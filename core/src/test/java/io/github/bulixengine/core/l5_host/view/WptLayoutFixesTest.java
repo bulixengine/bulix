@@ -252,8 +252,8 @@ class WptLayoutFixesTest {
     }
 
     /** {@code word} を含む最後の行の断片（文書順）。 */
-    private static io.github.bulixengine.core.l4_paint.scene.SceneRun lastRunContaining(TestBoxes.Box box, String word) {
-        io.github.bulixengine.core.l4_paint.scene.SceneRun hit = null;
+    private static io.github.bulixengine.core.l4_paint.scene.ops.SceneRun lastRunContaining(TestBoxes.Box box, String word) {
+        io.github.bulixengine.core.l4_paint.scene.ops.SceneRun hit = null;
         for (var run : box.runs()) if (run.text() != null && run.text().contains(word)) hit = run;
         for (TestBoxes.Box c : box.paintChildren()) {
             var h = lastRunContaining(c, word);

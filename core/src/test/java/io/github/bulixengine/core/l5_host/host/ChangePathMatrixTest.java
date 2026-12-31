@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.host.TouchedScenes.Page;
 import io.github.bulixengine.core.l5_host.host.TouchedScenes.Scene;
+import io.github.bulixengine.core.l5_host.host.surface.MutationScenario;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.ViewInternals;
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
 import io.github.bulixengine.core.Reachable;
 import io.github.bulixengine.host.ElementHandle;

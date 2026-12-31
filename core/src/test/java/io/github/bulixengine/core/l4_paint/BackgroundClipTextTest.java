@@ -1,11 +1,9 @@
 package io.github.bulixengine.core.l4_paint;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;

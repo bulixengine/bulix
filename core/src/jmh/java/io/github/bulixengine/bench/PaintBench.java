@@ -1,7 +1,6 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
 import io.github.bulixengine.core.l5_host.view.TestItem;
@@ -26,7 +25,7 @@ public class PaintBench {
     public String doc;
 
     private SoftwareRenderBackend cpu;
-    private io.github.bulixengine.core.l4_paint.RenderFrame frame;
+    private io.github.bulixengine.core.l4_paint.walk.RenderFrame frame;
     private long now = 1000;
 
     @Setup(Level.Trial)

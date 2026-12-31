@@ -86,7 +86,7 @@ final class SpikeView {
 
     /** 旧経路（{@code StandaloneHost}）を描画なしで回すためのバックエンド（比較・A/B 用）。 */
     static final class NullBackend implements io.github.bulixengine.core.l4_paint.RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

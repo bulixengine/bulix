@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.css.AnimationTiming;
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l2_document.css.TransformValue;
 import io.github.bulixengine.core.l2_document.css.MotionCurve;

@@ -23,21 +23,21 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** 編集の試験の頁 1 枚: 5 種の編集の対象を同じ書き方で読み書きし、編集のイベントを記録する（{@link EditHistoryTest}・{@link DraggedTextTest}）。 */
-final class EditPage implements AutoCloseable {
+/** 編集の試験の頁 1 枚: 5 種の編集の対象を同じ書き方で読み書きし、編集のイベントを記録する（{@code EditHistoryTest}・{@link DraggedTextTest}）。 */
+public final class EditPage implements AutoCloseable {
     /** 編集の対象: 編集の根 2 つ・平文だけの編集の根・1 行の欄・複数行の欄。 */
-    static final String[] TARGETS = {"host", "other", "plain", "line", "area"};
+    public static final String[] TARGETS = {"host", "other", "plain", "line", "area"};
     /** 書き込めなくする方法（編集の根では {@code readonly} も {@code disabled} も、{@code contenteditable=false}）。 */
-    static final String[] LOCKS = {"readonly", "disabled", "remove"};
+    public static final String[] LOCKS = {"readonly", "disabled", "remove"};
 
-    final View view;
-    final Document document;
+    public final View view;
+    public final Document document;
     private final Map<String, HTMLElement> elements = new HashMap<>();
     private final List<String> log = new ArrayList<>();
     private String stopped = "";
 
     /** どの対象の中身も {@code abcd}。 */
-    EditPage() {
+    public EditPage() {
         this("abcd", "abcd", "abcd", "abcd", "abcd");
     }
 
@@ -57,34 +57,34 @@ final class EditPage implements AutoCloseable {
     }
 
     /** 要素（外した後も同じもの）。 */
-    HTMLElement element(String id) {
+    public HTMLElement element(String id) {
         return elements.computeIfAbsent(id, k -> (HTMLElement) document.getElementById(k));
     }
 
     /** これから、この種類の {@code beforeinput} を止める。 */
-    void stop(String inputType) {
+    public void stop(String inputType) {
         stopped = inputType;
     }
 
     /** 前に読んでからの {@code beforeinput} と {@code input}。 */
-    String fired() {
+    public String fired() {
         String s = String.join(" ", log);
         log.clear();
         return s;
     }
 
     /** {@code from} から {@code to} への移動を取り消した（やり直した）ときのイベント。 */
-    static String travelled(String type, String from, String to) {
+    public static String travelled(String type, String from, String to) {
         return "beforeinput:" + type + "@" + from + " input:" + type + "@" + from + (from.equals(to) ? "" : " input:" + type + "@" + to);
     }
 
-    void select(String id, int from, int to) {
+    public void select(String id, int from, int to) {
         element(id).focus();
         range(id, from, to);
     }
 
     /** フォーカスを動かさずに選ぶ。 */
-    void range(String id, int from, int to) {
+    public void range(String id, int from, int to) {
         switch (element(id)) {
             case HTMLInputElement i -> i.setSelectionRange(from, to);
             case HTMLTextAreaElement a -> a.setSelectionRange(from, to);
@@ -92,7 +92,7 @@ final class EditPage implements AutoCloseable {
         }
     }
 
-    String text(String id) {
+    public String text(String id) {
         return switch (element(id)) {
             case HTMLInputElement i -> i.getValue();
             case HTMLTextAreaElement a -> a.getValue();
@@ -101,7 +101,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** スクリプトが中身を替える（編集の根なら、同じ文字の節の文字を）。 */
-    void replace(String id, String text) {
+    public void replace(String id, String text) {
         switch (element(id)) {
             case HTMLInputElement i -> i.setValue(text);
             case HTMLTextAreaElement a -> a.setValue(text);
@@ -110,7 +110,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** 頁が中身を組み直す: 編集の根なら同じ中身の新しい節に、欄なら同じ値を入れ直す。 */
-    void rerender(String id) {
+    public void rerender(String id) {
         switch (element(id)) {
             case HTMLInputElement i -> i.setValue(i.getValue());
             case HTMLTextAreaElement a -> a.setValue(a.getValue());
@@ -119,7 +119,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** 頁が、同じ文字の節（欄なら値）の始めに {@code s} を足す。 */
-    void prepend(String id, String s) {
+    public void prepend(String id, String s) {
         switch (element(id)) {
             case HTMLInputElement i -> i.setRangeText(s, 0, 0);
             case HTMLTextAreaElement a -> a.setRangeText(s, 0, 0);
@@ -128,7 +128,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** 次の、この種類の編集のイベント（{@code input:deleteByDrag} ほか）で 1 度だけ {@code action} を行う。 */
-    void when(String event, Runnable action) {
+    public void when(String event, Runnable action) {
         String type = event.split(":")[0], input = event.substring(event.indexOf(':') + 1);
         document.addEventListener(type, new EventListener() {
             @Override
@@ -141,7 +141,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** 書き込めなくする（{@link #LOCKS}）。 */
-    void lock(String id, String how) {
+    public void lock(String id, String how) {
         HTMLElement e = element(id);
         if (how.equals("remove")) e.remove();
         else if (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) e.setAttribute(how, "");
@@ -149,7 +149,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** また書き込めるようにする。 */
-    void free(String id) {
+    public void free(String id) {
         HTMLElement e = element(id);
         if (!e.isConnected()) document.getBody().appendChild(e);
         e.removeAttribute("readonly");
@@ -158,7 +158,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** フォーカスのある欄と、その選択の範囲（文字の数）。 */
-    String selected() {
+    public String selected() {
         HTMLElement at = (HTMLElement) document.getActiveElement();
         return at.getId() + " " + switch (at) {
             case HTMLInputElement i -> i.getSelectionStart() + "-" + i.getSelectionEnd();
@@ -175,12 +175,12 @@ final class EditPage implements AutoCloseable {
         };
     }
 
-    void type(String s) {
+    public void type(String s) {
         view.input().dispatch(HostInput.text(s));
     }
 
     /** 押して離す。修飾キーも離すまで。 */
-    void key(String key, int mods) {
+    public void key(String key, int mods) {
         String code = key.length() == 1 ? "Key" + key.toUpperCase(Locale.ROOT) : key;
         view.input().dispatch(HostInput.keyDown(key, code, mods));
         view.input().dispatch(HostInput.keyUp(key, code, mods));
@@ -188,7 +188,7 @@ final class EditPage implements AutoCloseable {
     }
 
     /** 選択の上を押して、{@code to} の右の端へ引いて落とす。 */
-    void drag(String from, String to, int mods) {
+    public void drag(String from, String to, int mods) {
         boolean inside = from.equals(to) && selected().endsWith(" 0-4"); // 全部を選んでいれば、選択の中へ
         drag(from, to, inside ? 16 : 180, mods, () -> { });
     }

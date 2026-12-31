@@ -1,7 +1,6 @@
 package io.github.bulixengine.bench;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
@@ -26,7 +25,7 @@ public final class RssProbeMain {
     private static final int FRAMES = 120;
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

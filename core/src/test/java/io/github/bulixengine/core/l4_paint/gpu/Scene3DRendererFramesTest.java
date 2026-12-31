@@ -2,14 +2,16 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.core.l5_host.host.TestScenes;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuPipelines;
+import io.github.bulixengine.core.l4_paint.gpu.scene3d.Scene3DRenderer;
+import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.l4_paint.budget.ResourceAccount;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
-import io.github.bulixengine.core.l1_base.scene3d.BlendMode3D;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.value.BlendMode3D;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Mesh;

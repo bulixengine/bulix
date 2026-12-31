@@ -1,5 +1,11 @@
 package io.github.bulixengine.core.l5_host.input;
 
+import io.github.bulixengine.core.l5_host.input.control.SelectController;
+import io.github.bulixengine.core.l5_host.input.edit.FieldInput;
+import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.Keys;
+import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l5_host.view.InputSessionState;
 import io.github.bulixengine.platform.window.KeyCodes;
@@ -14,7 +20,7 @@ import io.github.bulixengine.core.l2_document.dom.node.DefaultActionContext;
 import io.github.bulixengine.core.l2_document.dom.node.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node.StandardDefaultActions;
-import io.github.bulixengine.core.l4_paint.scene.SceneHit;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 
 
 /**
@@ -71,7 +77,7 @@ public class UiInput {
     public SelectController select() { return select; }
     public InputFocus focus() { return focus; }
     public ScrollInput scrolling() { return scrolling; }
-    ClipboardInput clipboard() { return clipboard; }
+    public ClipboardInput clipboard() { return clipboard; }
     ControlInput controls() { return controls; }
 
     /** このビューの入力の装置。 */

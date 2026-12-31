@@ -1,5 +1,11 @@
 package io.github.bulixengine.core.l5_host.host;
 
+import io.github.bulixengine.core.l5_host.host.media.VideoDecoderBridge;
+import io.github.bulixengine.core.l5_host.host.surface.EnginePrewarm;
+import io.github.bulixengine.core.l5_host.host.surface.EngineRuntime;
+import io.github.bulixengine.core.l5_host.host.surface.ExtensionInstaller;
+import io.github.bulixengine.core.l5_host.host.surface.Scene3DExtension;
+import io.github.bulixengine.core.l5_host.host.window.ViewWindow;
 import io.github.bulixengine.internal.EngineInstance;
 import io.github.bulixengine.internal.EnginePlatform;
 import io.github.bulixengine.internal.EngineSpec;

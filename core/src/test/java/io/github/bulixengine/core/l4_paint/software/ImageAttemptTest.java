@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.ClipPart;
 import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
@@ -114,7 +115,7 @@ class ImageAttemptTest {
     }
 
     private static int[] cpu(String html, GpuSink sink) {
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(html, 60, 40);
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 60, 40);
         try (OverPainter b = new OverPainter(60, 40, 1f)) {
             if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();
@@ -125,7 +126,7 @@ class ImageAttemptTest {
     void decodedImageReachesTheGpuAndRefusalFallsBackToIdenticalPixels() throws Exception {
         String uri = pngDataUri(4, 4, 0xFF336699);
         ImageSink acc = new ImageSink(true);
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(html(uri), 60, 40);
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html(uri), 60, 40);
         try (OverPainter b = new OverPainter(60, 40, 1f)) {
             b.paintOver(items.at(0), acc);
             assertNull(b.dirtyBounds(), "GPU が受け取った画像は CPU が塗らない");

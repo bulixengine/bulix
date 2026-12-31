@@ -1,5 +1,14 @@
 package io.github.bulixengine.core.l5_host.input;
 
+import io.github.bulixengine.core.l5_host.input.control.ElementInspector;
+import io.github.bulixengine.core.l5_host.input.control.SelectController;
+import io.github.bulixengine.core.l5_host.input.control.Tooltips;
+import io.github.bulixengine.core.l5_host.input.drag.DragController;
+import io.github.bulixengine.core.l5_host.input.edit.EditSnapshot;
+import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
+import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
+import io.github.bulixengine.core.l5_host.input.edit.UiFocus;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l5_host.view.PointerTracker;
 import io.github.bulixengine.platform.window.DragData;
@@ -17,9 +26,9 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.StandardDefaultActions;
 import io.github.bulixengine.core.l2_document.dom.node.TextControls;
-import io.github.bulixengine.core.l4_paint.OverlayOps;
-import io.github.bulixengine.core.l4_paint.scene.SceneHit;
-import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
+import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
 
 
 /**
@@ -30,7 +39,7 @@ import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
  * {@code <viewport-3d>} のカメラの回転・ズームを行う。以前は {@code StandaloneView} が持っていた。窓のホスト（{@code StandaloneHost}）は
  * 窓の座標を CSS px にしてここへ渡すだけで、入力の状態を持たない。
  *
- * <p>座標は文書の左上が原点の CSS px。キーは GLFW のキーコード（{@link Keys}）。見た目が変わる入力（一覧・キャレット・選択・
+ * <p>座標は文書の左上が原点の CSS px。キーは GLFW のキーコード（{@code Keys}）。見た目が変わる入力（一覧・キャレット・選択・
  * インスペクタ）のあとは {@link #takeRedraw()} が true を返すので、ホストはそれで描き直す。スレッドセーフではない。</p>
  */
 public final class InputRouter {
@@ -94,27 +103,24 @@ public final class InputRouter {
         this.ime = new ImeInput(edit, device, this::typingTarget);
     }
 
-    /** 進行中のドラッグ＆ドロップの状態（{@link InputFacts} 用。BX-361F）。 */
-    public DragSnapshot dragSnapshot() {
-        return drag.snapshot();
+    /** ドラッグ＆ドロップの取りまとめ（状態の写し・外のドラッグの結果・OS へ渡すドラッグはここへ直に問う）。 */
+    public DragController drag() {
+        return drag;
     }
 
-    /** 直近の外部ドラッグのドロップ効果（BX-361G）。 */
-    DropEffect dropOutcome() {
-        return drag.dropOutcome();
+    /** 外からのドラッグの答え。受けるなら、ビューが入力を使ったことにする。 */
+    private DropEffect taken(DropEffect eff) {
+        if (eff != DropEffect.NONE) outPrevented = outConsumed = true;
+        return eff;
     }
 
     /** 窓からのドラッグ入出力を委譲する（BX-361G）。 */
     public DropEffect dragEnter(double x, double y, int mods, DragData data) {
-        DropEffect eff = drag.onExternalEnter(x, y, mods, data);
-        if (eff != DropEffect.NONE) { outPrevented = true; outConsumed = true; }
-        return eff;
+        return taken(drag.onExternalEnter(x, y, mods, data));
     }
 
     public DropEffect dragOver(double x, double y, int mods, DragData data) {
-        DropEffect eff = drag.onExternalOver(x, y, mods, data);
-        if (eff != DropEffect.NONE) { outPrevented = true; outConsumed = true; }
-        return eff;
+        return taken(drag.onExternalOver(x, y, mods, data));
     }
 
     public void dragLeave() {
@@ -123,22 +129,12 @@ public final class InputRouter {
     }
 
     public DropEffect dragDrop(double x, double y, int mods, DragData data) {
-        DropEffect eff = drag.onExternalDrop(x, y, mods, data);
-        if (eff != DropEffect.NONE) { outPrevented = true; outConsumed = true; }
-        return eff;
+        return taken(drag.onExternalDrop(x, y, mods, data));
     }
 
     public void completeExternalDrag(DropEffect effect) {
         drag.completeExternalDrag(effect);
         consumed();
-    }
-
-    public DragData takeOutgoingDrag() {
-        return drag.takeOutgoingDrag();
-    }
-
-    public void rejectOutgoingDrag() {
-        drag.rejectOutgoingDrag();
     }
 
     /** 出ているツールチップ（文字と位置。出ていなければ null。BX-361D）。 */
@@ -152,11 +148,11 @@ public final class InputRouter {
 
     /** 直近のポインタの位置（文書の左上が原点の CSS px。窓の外なら -1）。 */
     public double pointerX() {
-        return device.pointerX;
+        return device.pointerX();
     }
 
     public double pointerY() {
-        return device.pointerY;
+        return device.pointerY();
     }
 
     /** 前に呼んでから、見た目の変わる入力があったか（呼ぶと下ろす）。 */
@@ -241,14 +237,14 @@ public final class InputRouter {
         pointers.moveTo(at.id());
         focus.movedTo(x, y);
         if (lockedMove()) return;
-        if (orbit != null && device.leftDown) {
+        if (orbit != null && device.leftDown()) {
             // ドラッグで回す: 右へ引くと対象が右へ回る（カメラは左へ回り込む）、下へ引くとカメラが上がって見下ろす
-            orbit.dragBy(x - device.pointerX, y - device.pointerY);
-            orbit.orbit((float) (device.pointerX - x) * ORBIT_RAD_PER_PIXEL, (float) (y - device.pointerY) * ORBIT_RAD_PER_PIXEL);
+            orbit.dragBy(x - device.pointerX(), y - device.pointerY());
+            orbit.orbit((float) (device.pointerX() - x) * ORBIT_RAD_PER_PIXEL, (float) (y - device.pointerY()) * ORBIT_RAD_PER_PIXEL);
         }
-        device.pointerX = x;
-        device.pointerY = y;
-        if (device.inspector) redraw = true;
+        device.pointerX(x);
+        device.pointerY(y);
+        if (device.inspector()) redraw = true;
         if (select.isOpen()) {
             select.hover(x, y);
             redraw = true;
@@ -257,14 +253,14 @@ public final class InputRouter {
                 return;
             }
         }
-        if (device.leftDown && drag.onMove(x, y)) { // HTML5 ドラッグ中はホバー・マウス移動・テキスト選択を抑止（BX-361F）
+        if (device.leftDown() && drag.onMove(x, y)) { // HTML5 ドラッグ中はホバー・マウス移動・テキスト選択を抑止（BX-361F）
             consumed();
             return;
         }
         if (input.hover(x, y) || heldConsumed) consumed(); // 描いた所の上か、UI で押した押下のドラッグ
         view.scene3d().pointerAt(x, y);
         tooltips.pointerAt(view.interactionState().hoveredNode(), x, y);
-        if (!device.leftDown) return;
+        if (!device.leftDown()) return;
         input.drag(x, y);
         int before = edit.version();
         edit.drag(x, y);
@@ -283,7 +279,7 @@ public final class InputRouter {
     private boolean lockedMove() {
         HtmlNode lock = focus.locked();
         if (lock == null) return false;
-        input.move(lock, device.pointerX, device.pointerY);
+        input.move(lock, device.pointerX(), device.pointerY());
         consumed();
         return true;
     }
@@ -299,7 +295,7 @@ public final class InputRouter {
      */
     public void hoverAfterScroll() {
         if (focus.locked() != null) return;
-        if (device.pointerX >= 0 && device.pointerY >= 0 && !(select.isOpen() && select.contains(device.pointerX, device.pointerY))) view.scene3d().pointerAt(device.pointerX, device.pointerY); // 3D の物が動いてポインタの下に来た・外れた
+        if (device.inside() && !(select.isOpen() && select.contains(device.pointerX(), device.pointerY()))) view.scene3d().pointerAt(device.pointerX(), device.pointerY()); // 3D の物が動いてポインタの下に来た・外れた
         int v = view.scrollState().version();
         if (v == hoverScrollVersion) return;
         hoverScrollVersion = v;
@@ -308,14 +304,14 @@ public final class InputRouter {
 
     /** 今の位置で {@code :hover} を当て直す（{@code untimed} なら入力ではない変化で、イベントに前の入力の時刻を付けない）。 */
     private void rehover(boolean untimed) {
-        if (focus.locked() != null || device.pointerX < 0 || device.pointerY < 0 || (select.isOpen() && select.contains(device.pointerX, device.pointerY))) return;
+        if (focus.locked() != null || !device.inside() || (select.isOpen() && select.contains(device.pointerX(), device.pointerY()))) return;
         // ポインタの下の要素が変わらなければ何もしない（ポインタは動いていないので mousemove も送らない）
-        SceneHit hit = view.hitTest(device.pointerX, device.pointerY);
+        SceneHit hit = view.hitTest(device.pointerX(), device.pointerY());
         HtmlNode under = view.target(hit); // UiInput#hover と同じ読み替え
         if (under != null && view.interactionState().isInert(under)) under = null;
         if (under == view.interactionState().hoveredNode()) return;
         if (untimed) view.inputState().pointer.untimed();
-        input.hover(device.pointerX, device.pointerY, hit);
+        input.hover(device.pointerX(), device.pointerY(), hit);
     }
 
     /**
@@ -337,13 +333,13 @@ public final class InputRouter {
         tooltips.leave();
         if (drag.isActive()) {
             drag.onMouseLeave();
-            device.pointerX = device.pointerY = -1;
+            device.leave();
             return;
         }
         view.scene3d().pointerLeft();
-        if (device.pointerX >= 0 && device.pointerY >= 0) input.hover(device.pointerX, device.pointerY, null);
+        if (device.inside()) input.hover(device.pointerX(), device.pointerY(), null);
         else view.edits().hover(null);
-        device.pointerX = device.pointerY = -1;
+        device.leave();
     }
 
     /**
@@ -364,7 +360,7 @@ public final class InputRouter {
         pointers.input(at, UiInput.buttonsMask(UiInput.domButton(hostButton)), down);
         goTo(id);
         button(down, hostButton);
-        pointers.pressing(device.leftDown || device.otherButton != -1 ? id : null);
+        pointers.pressing(device.leftDown() || device.otherButton() != -1 ? id : null);
     }
 
     /** 今の位置を、ポインター {@code id} が最後に居た所へ移す（下の要素が替われば {@code :hover} と境界のイベントも）。 */
@@ -372,9 +368,9 @@ public final class InputRouter {
         PointerTracker pointers = view.inputState().pointer;
         double[] p = pointers.isAt(id) ? null : pointers.placeOf(id);
         pointers.moveTo(id);
-        if (p == null || p[0] == device.pointerX && p[1] == device.pointerY) return;
-        device.pointerX = p[0];
-        device.pointerY = p[1];
+        if (p == null || p[0] == device.pointerX() && p[1] == device.pointerY()) return;
+        device.pointerX(p[0]);
+        device.pointerY(p[1]);
         rehover(false);
     }
 
@@ -384,22 +380,22 @@ public final class InputRouter {
         HtmlNode lock = focus.locked();
         if (lock != null) {
             if (!down) forgetPress(); // 押している間に捕捉した
-            input.lockedButton(lock, device.pointerX, device.pointerY, hostButton, down, linkSink);
+            input.lockedButton(lock, device.pointerX(), device.pointerY(), hostButton, down, linkSink);
             consumed();
             return;
         }
-        if (!down && heldConsumed && (hostButton == 0 ? device.leftDown : device.otherButton == hostButton)) consumed(); // UI で押した押下の解放
+        if (!down && heldConsumed && (hostButton == 0 ? device.leftDown() : device.otherButton() == hostButton)) consumed(); // UI で押した押下の解放
         if (hostButton != 0) {
             otherButton(down, hostButton);
         } else if (down) {
             leftPressed();
         } else {
-            device.leftDown = false;
+            device.leftDown(false);
             ViewportState orbited = orbit;
             orbit = null;
             edit.release();
-            boolean dropped = drag.onLeftRelease(device.pointerX, device.pointerY);
-            if (!takeSwallowedRelease() && !dropped) input.release(device.pointerX, device.pointerY, 0, true, linkSink);
+            boolean dropped = drag.onLeftRelease(device.pointerX(), device.pointerY());
+            if (!takeSwallowedRelease() && !dropped) input.release(device.pointerX(), device.pointerY(), 0, true, linkSink);
             else if (dropped) letGo();
             if (orbited != null) orbited.resetDrag(); // click を配った後
             heldConsumed = false;
@@ -408,9 +404,9 @@ public final class InputRouter {
 
     /** 文書の押下の途中（ドラッグ・文字の選択・3D の回転）を、離さずに忘れる。 */
     private void forgetPress() {
-        if (!device.leftDown && device.otherButton == -1) return;
-        device.leftDown = false;
-        device.otherButton = -1;
+        if (!device.leftDown() && device.otherButton() == -1) return;
+        device.leftDown(false);
+        device.otherButton(-1);
         orbit = null;
         edit.release();
         drag.cancel();
@@ -434,15 +430,15 @@ public final class InputRouter {
     private void leftPressed() {
         if (select.isOpen()) {
             redraw = true;
-            if (select.press(device.pointerX, device.pointerY, null)) { // 閉じる押下が select 自身なら開き直さない
+            if (select.press(device.pointerX(), device.pointerY(), null)) { // 閉じる押下が select 自身なら開き直さない
                 swallowRelease = true;
                 consumed();
                 return;
             }
         }
-        device.leftDown = true;
+        device.leftDown(true);
         HtmlNode root = view.rootNode();
-        UiInput.PressResult pressed = input.press(device.pointerX, device.pointerY, 0, UiInput.Host.NONE);
+        UiInput.PressResult pressed = input.press(device.pointerX(), device.pointerY(), 0, UiInput.Host.NONE);
         hold(pressed);
         if (view.rootNode() != root) return; // 受け手が文書を替えた
         SceneHit hit = pressed == null ? null : pressed.hit();
@@ -451,9 +447,9 @@ public final class InputRouter {
         HtmlNode focusable = focus.press(heldNode()); // 押した要素は、受け手が済むたびに読み直す（外れていれば null）
         edit.release();
         boolean isScrollbar = hit != null && hit.isScrollbar();
-        boolean waits = !isScrollbar && orbit == null && drag.onLeftPress(heldNode(), focusable, device.pointerX, device.pointerY);
+        boolean waits = !isScrollbar && orbit == null && drag.onLeftPress(heldNode(), focusable, device.pointerX(), device.pointerY());
         if (!waits && focusable != null && TextEditController.isEditableTarget(focusable)) {
-            edit.press(focusable, device.pointerX, device.pointerY); // キャレット・単語・行の選択
+            edit.press(focusable, device.pointerX(), device.pointerY()); // キャレット・単語・行の選択
             redraw = true;
         } else if (focusable != null && focusable.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.SELECT) && select.open(focusable)) {
             redraw = true;
@@ -463,8 +459,8 @@ public final class InputRouter {
     /** 左以外のボタン。押しているのは 1 つのボタンだけとして扱う（別のボタンの押下中の押下は無視）。 */
     private void otherButton(boolean down, int hostButton) {
         if (down) {
-            if (device.leftDown || device.otherButton != -1) return;
-            device.otherButton = hostButton;
+            if (device.leftDown() || device.otherButton() != -1) return;
+            device.otherButton(hostButton);
             if (select.isOpen()) {
                 select.close();
                 redraw = true;
@@ -472,12 +468,12 @@ public final class InputRouter {
                 consumed();
                 return;
             }
-            hold(input.press(device.pointerX, device.pointerY, hostButton, UiInput.Host.NONE));
+            hold(input.press(device.pointerX(), device.pointerY(), hostButton, UiInput.Host.NONE));
             return;
         }
-        if (device.otherButton != hostButton) return;
-        device.otherButton = -1;
-        if (!takeSwallowedRelease()) input.release(device.pointerX, device.pointerY, hostButton, true, linkSink);
+        if (device.otherButton() != hostButton) return;
+        device.otherButton(-1);
+        if (!takeSwallowedRelease()) input.release(device.pointerX(), device.pointerY(), hostButton, true, linkSink);
         heldConsumed = false;
     }
 
@@ -503,11 +499,11 @@ public final class InputRouter {
         if (!pointers.blocked(id)) goTo(id);
         tooltips.dismiss();
         HtmlNode lock = focus.locked();
-        SceneHit top = lock != null ? null : view.hitTest(device.pointerX, device.pointerY);
+        SceneHit top = lock != null ? null : view.hitTest(device.pointerX(), device.pointerY());
         if (top != null || lock != null) {
             HtmlNode node = lock != null ? lock : view.target(top);
             if (node != null && !view.interactionState().isInert(node)) {
-                var wheel = CoreEvent.wheel(device.pointerX, device.pointerY,
+                var wheel = CoreEvent.wheel(device.pointerX(), device.pointerY(),
                         scrolling.domDelta(notchesX, true), scrolling.domDelta(notchesY, true), view.inputState().pointer.current());
                 view.scene3d().enter(top, false);
                 try {
@@ -532,7 +528,7 @@ public final class InputRouter {
                 return true;
             }
         }
-        boolean used = scrolling.glide(device.pointerX, device.pointerY, notchesX, notchesY);
+        boolean used = scrolling.glide(device.pointerX(), device.pointerY(), notchesX, notchesY);
         if (used) consumed();
         return used;
     }
@@ -591,7 +587,7 @@ public final class InputRouter {
     private boolean keyDefault(HtmlNode told, HtmlNode focused, int key, int mods, KeyboardEvent ev) {
         boolean shift = (mods & KeyCodes.MOD_SHIFT) != 0;
         if (key == KeyCodes.F12) {
-            setInspectorEnabled(!device.inspector);
+            setInspectorEnabled(!device.inspector());
             return true;
         }
         if (select.isOpen()) {
@@ -786,19 +782,19 @@ public final class InputRouter {
 
     /** 要素インスペクタ（{@code F12}）を開閉する。開いている間はポインタの下の要素を検査して重ねる。 */
     public void setInspectorEnabled(boolean on) {
-        if (device.inspector == on) return;
-        device.inspector = on;
+        if (device.inspector() == on) return;
+        device.inspector(on);
         redraw = true;
     }
 
     public boolean inspectorEnabled() {
-        return device.inspector;
+        return device.inspector();
     }
 
     /** インスペクタが今見ている要素（開いていない・ポインタの下に要素が無いなら null）。 */
     public ElementInspector.Info inspected() {
-        if (!device.inspector || device.pointerX < 0 || device.pointerY < 0) return null;
-        return ElementInspector.inspect(view, ElementInspector.pick(view, device.pointerX, device.pointerY));
+        if (!device.inspector() || !device.inside()) return null;
+        return ElementInspector.inspect(view, ElementInspector.pick(view, device.pointerX(), device.pointerY()));
     }
 
     /**
@@ -811,7 +807,7 @@ public final class InputRouter {
         else edit.syncFocus(null);
         seenEdit = edit.version(); // 点滅の始まり・終わりはこの重ね描きに入っている
         select.overlay(out);
-        if (device.inspector) ElementInspector.overlay(out, inspected(), viewW, viewH);
+        if (device.inspector()) ElementInspector.overlay(out, inspected(), viewW, viewH);
         tooltips.overlay(out, viewW, viewH);
         drag.overlay(out);
     }

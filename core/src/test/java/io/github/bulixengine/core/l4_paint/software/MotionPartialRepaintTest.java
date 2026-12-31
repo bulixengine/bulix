@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.PreparedFrame;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l4_paint.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * 範囲で描いたフレームが実際に面の一部だけを描いたことも確かめる。補間の始まり・終わり（終わった後の位置）・祖先の錨の補間で動く子孫・
  * 動く項目を含むフィルターの層（ぼかしの届く幅だけ広げる。BX-303）も同じ比較で見る。
  */
-class MotionPartialRepaintTest {
+public class MotionPartialRepaintTest {
     private static final int W = 400, H = 300;
 
     /** 動く部品が小さく、止まった中身が大きいページ（ゲーム内の板の {@code animation_test.html} と同じ形）。 */
@@ -286,21 +286,21 @@ class MotionPartialRepaintTest {
      * 範囲で描く描画器と、同じフレームを新しい描画器で全面に描いた画素を比べる受け手。{@link #everyLayer} は費用に依らず層割りの全ての層を保つ
      * （保つ層の仕組みを安価な小さな箱で確かめる試験。{@code SoftwareRenderBackend#promoteByCost}）。
      */
-    static final class Twin implements RenderBackend {
-        final SoftwareRenderBackend partial = new SoftwareRenderBackend(W, H, 1f);
+    public static final class Twin implements RenderBackend {
+        public final SoftwareRenderBackend partial = new SoftwareRenderBackend(W, H, 1f);
         final ImageProvider images;
         final boolean everyLayer;
         /** 層を保たない（根の段だけで描く。描き直す範囲の取りこぼしを、層の出入りの全面に紛れさせずに数える）。 */
         boolean flat;
-        final StringBuilder report = new StringBuilder();
+        public final StringBuilder report = new StringBuilder();
         int frames;
 
-        Twin() { this(null, false); }
+        public Twin() { this(null, false); }
 
         Twin(ImageProvider images) { this(images, false); }
 
         /** 費用に依らず全ての層を保つ受け手（{@code everyLayer}）。 */
-        static Twin everyLayer() { return new Twin(null, true); }
+        public static Twin everyLayer() { return new Twin(null, true); }
 
         /** 層を保たない受け手（{@link #flat}）。 */
         static Twin flat() {

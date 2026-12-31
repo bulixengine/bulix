@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
-import io.github.bulixengine.core.l2_document.box.Display;
+import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.Style;
 import io.github.bulixengine.core.l2_document.css.TransitionStarts;
@@ -9,6 +9,18 @@ import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l3_layout.fragment.TableBorders;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
+import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
+import io.github.bulixengine.core.l4_paint.scene.layer.CollapsedBorders;
+import io.github.bulixengine.core.l4_paint.scene.layer.LayerGroup;
+import io.github.bulixengine.core.l4_paint.scene.layer.LayerMeasures;
+import io.github.bulixengine.core.l4_paint.scene.layer.LayerSource;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayerProps;
+import io.github.bulixengine.core.l4_paint.scene.layer.StackingKind;
+import io.github.bulixengine.core.l4_paint.scene.layer.Transform2D;
+import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
+import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 
 /**
  * 層 {@link SceneLayer} を 1 つ作る（BX-399C。以前は {@link SceneLayer} のコンストラクタ）: 描画命令を作る入力 {@link BoxPaint} から命令を作り、命令と子から

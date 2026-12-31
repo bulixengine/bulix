@@ -44,7 +44,7 @@ public record HostServices(
         java.util.function.Consumer<String> fontFaceRules,
         io.github.bulixengine.core.l3_layout.LayoutWorkers workers,
         io.github.bulixengine.core.l1_base.net.ClasspathResources classpath)
-        implements io.github.bulixengine.core.l4_paint.PaintServices.Source,
+        implements io.github.bulixengine.core.l4_paint.item.PaintServices.Source,
                 io.github.bulixengine.core.l1_base.text.font.FontFaceRules.Source,
                 io.github.bulixengine.core.l2_document.dom.parser.HtmlParser.Source,
                 io.github.bulixengine.core.l2_document.css.GlyphUnits.Source,
@@ -60,11 +60,11 @@ public record HostServices(
             .withElement(io.github.bulixengine.core.l2_document.dom.element.Scene3DElement.PANEL_NAME, io.github.bulixengine.core.l2_document.dom.element.Scene3DElement.PANEL);
 
     /**
-     * 何も差し込んでいない既定。画像の画素数の解決（{@code pixelSizeFallback}）は標準の画像の読み方（{@link io.github.bulixengine.core.l4_paint.software.ImageSizes#STANDARD}）
+     * 何も差し込んでいない既定。画像の画素数の解決（{@code pixelSizeFallback}）は標準の画像の読み方（{@link io.github.bulixengine.core.l4_paint.software.raster.ImageSizes#STANDARD}）
      * を値として持つ（BX-263 ①。以前はビューを作るたびに文脈へ書き戻し、同じ JVM の別のホストの解決を消していた）。
      */
     public static final HostServices DEFAULTS = new HostServices(null, null, null, null,
-            io.github.bulixengine.core.l4_paint.software.ImageSizes.STANDARD, null, null, null,
+            io.github.bulixengine.core.l4_paint.software.raster.ImageSizes.STANDARD, null, null, null,
             INTERNAL_VOCABULARY, null, null, null, null, null);
 
     public HostServices {

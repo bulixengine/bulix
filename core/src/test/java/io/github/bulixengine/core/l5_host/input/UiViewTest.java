@@ -3,10 +3,10 @@ package io.github.bulixengine.core.l5_host.input;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l5_host.view.ViewHost;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.SceneHit;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

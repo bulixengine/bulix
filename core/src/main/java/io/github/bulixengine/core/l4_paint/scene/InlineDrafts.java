@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
 import io.github.bulixengine.core.l2_document.box.BoxChildren;
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
@@ -9,6 +9,7 @@ import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
 import io.github.bulixengine.core.l4_paint.scene.SceneInlineBuilder.Child;
 import io.github.bulixengine.core.l4_paint.scene.SceneInlineBuilder.Draft;
 
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.IdentityHashMap;

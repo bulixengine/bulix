@@ -1,18 +1,18 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.core.l4_paint.gpu.GpuPipelines;
-import io.github.bulixengine.core.l1_base.scene3d.ViewportSnapshot;
-import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.core.l5_host.host.TestScenes;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuPipelines;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
+import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
 import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.core.l4_paint.gpu.Scene3DRenderer;
+import io.github.bulixengine.core.l4_paint.gpu.scene3d.Scene3DRenderer;
 import io.github.bulixengine.core.l4_paint.gpu.Scene3DSamples;
 import io.github.bulixengine.core.l4_paint.gpu.SceneMotionCheck;
-import io.github.bulixengine.core.l1_base.scene3d.MaterialDesc;
-import io.github.bulixengine.core.l1_base.scene3d.MeshHandle;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;

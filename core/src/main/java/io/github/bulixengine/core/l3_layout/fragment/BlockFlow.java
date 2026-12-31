@@ -1,8 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxChildren;
-import io.github.bulixengine.core.l2_document.box.BoxChunk;
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.BoxRole;
 import io.github.bulixengine.core.l2_document.css.CssLength;

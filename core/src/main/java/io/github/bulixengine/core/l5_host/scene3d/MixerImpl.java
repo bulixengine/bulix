@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
-import io.github.bulixengine.core.l1_base.scene3d.MotionAction;
-import io.github.bulixengine.core.l1_base.scene3d.MotionClip;
-import io.github.bulixengine.core.l1_base.scene3d.MotionMixer;
+import io.github.bulixengine.core.l1_base.scene3d.motion.MotionAction;
+import io.github.bulixengine.core.l1_base.scene3d.value.MotionClip;
+import io.github.bulixengine.core.l1_base.scene3d.motion.MotionMixer;
 import io.github.bulixengine.extension.scene3d.AnimationAction;
 import io.github.bulixengine.extension.scene3d.AnimationClip;
 import io.github.bulixengine.extension.scene3d.AnimationLoop;

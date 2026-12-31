@@ -267,7 +267,7 @@ class ModuleDependencyGuardTest {
             bad.addAll(checkCodeLines(repoRoot().resolve(dir), Pattern.compile("\\bSceneRasterizer\\b")));
         }
         // GPU の描画器が部品へ自分を画布として渡さない（渡すのは画布 GpuCanvas）
-        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "gpu/GpuRenderBackend.java"), Pattern.compile("paintOver\\([^;]*\\bthis\\b")));
+        bad.addAll(checkCodeLines(RatchetSupport.source("GpuRenderBackend"), Pattern.compile("paintOver\\([^;]*\\bthis\\b")));
         assertEquals(List.of(), bad, "GPU と CPU の描画器が呼び合っている（計画書 §3.4 BX-207。GPU は自分の SceneRasterizer を回す）");
     }
 

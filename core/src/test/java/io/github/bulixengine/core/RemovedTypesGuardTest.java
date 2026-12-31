@@ -135,8 +135,8 @@ class RemovedTypesGuardTest {
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("RenderHints")));
         String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         bad.addAll(checkCodeLines(repoRoot().resolve(paint), Pattern.compile("\\b(withHints|hintsReuse|reuseCandidate)\\(|\\.hints\\(\\)\\.")));
-        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/MetaWords.java"), Pattern.compile("\\bnew RenderMeta\\(|static RenderMeta ")));
-        bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/DrawOpsBuilder.java"),
+        bad.addAll(checkCodeLines(RatchetSupport.source("MetaWords"), Pattern.compile("\\bnew RenderMeta\\(|static RenderMeta ")));
+        bad.addAll(checkCodeLines(RatchetSupport.source("DrawOpsBuilder"),
                 Pattern.compile("RenderMeta\\[\\]|\\bsetMeta\\(|public RenderMeta meta\\(")));
         assertEquals(List.of(), bad, "付帯情報のオブジェクトか、メタを値に戻す口が戻った（付帯情報は語へ直接書く。計画書 §3.4 BX-209D）");
     }
@@ -149,16 +149,14 @@ class RemovedTypesGuardTest {
     @Test
     void itemAttributeTableStaysGone() throws IOException {
         List<String> bad = new ArrayList<>();
-        String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         Pattern table = Pattern.compile("Map<String,\\s*String>|\\bHAS_EVENTS\\b|\\bevents\\(\\)");
-        for (String f : List.of("model/PaintItem.java", "scene/OpItem.java", "scene/DrawOps.java",
-                "scene/DrawOpsBuilder.java", "OpList.java", "ItemProps.java", "OverlayOps.java")) {
-            bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), table));
+        for (String f : List.of("PaintItem", "OpItem", "DrawOps", "DrawOpsBuilder", "OpList", "ItemProps", "OverlayOps")) {
+            bad.addAll(checkCodeLines(RatchetSupport.source(f), table));
         }
         // 生成器は要素の属性の写し（DomValues）を読んでよいが、項目へ写す口は持たない
         Pattern copy = Pattern.compile("\\bHAS_EVENTS\\b|\\bevents\\(\\)|\\.put\\(\"(media-|canvas-|data-|on)");
-        for (String f : List.of("PaintSupport.java", "ControlPainter.java", "BoxItemPainter.java", "LayerImagePainter.java")) {
-            bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), copy));
+        for (String f : List.of("PaintSupport", "ControlPainter", "BoxItemPainter", "LayerImagePainter")) {
+            bad.addAll(checkCodeLines(RatchetSupport.source(f), copy));
         }
         Pattern read = Pattern.compile("\\b(it|el|item|c|p|phItem|mp3|wav|gif)\\.events\\(\\)");
         for (String root : allSourceRoots()) bad.addAll(checkCodeLines(repoRoot().resolve(root), read));
@@ -175,8 +173,8 @@ class RemovedTypesGuardTest {
         List<String> bad = new ArrayList<>();
         String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         Pattern words = Pattern.compile("\\b(HAS_BASE|BASE_OWNER|ID_SAME|ID_SUFFIX|ID_NUMBER|ID_FULL|idMask)\\b|\\bowner\\s*=\\s*-1|\\b(b|ops)\\.owner\\b");
-        for (String f : List.of("scene/DrawOps.java", "scene/DrawOpsBuilder.java", "scene/OpItem.java")) {
-            bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), words));
+        for (String f : List.of("DrawOps", "DrawOpsBuilder", "OpItem")) {
+            bad.addAll(checkCodeLines(RatchetSupport.source(f), words));
         }
         bad.addAll(checkCodeLines(repoRoot().resolve(paint), Pattern.compile("\\bString baseNodeId, String id\\b|\\bpartId\\(|\\.partKey\\(\\d")));
         bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l2_document/dom/"),

@@ -11,6 +11,8 @@ import io.github.bulixengine.core.l1_base.text.font.sfnt.MalformedFontException;
 import io.github.bulixengine.core.l1_base.text.font.sfnt.SfntFont;
 import io.github.bulixengine.core.l1_base.text.font.sfnt.TestFonts;
 import io.github.bulixengine.core.l1_base.text.font.sfnt.Woff;
+import io.github.bulixengine.core.l5_host.host.surface.BitmapEmojiTest;
+import io.github.bulixengine.core.l5_host.host.surface.ColrV1EmojiTest;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;

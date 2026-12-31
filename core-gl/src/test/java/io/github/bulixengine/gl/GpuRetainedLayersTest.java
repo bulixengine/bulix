@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
 import static io.github.bulixengine.core.l4_paint.gpu.RetainedLayerScenes.*;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;

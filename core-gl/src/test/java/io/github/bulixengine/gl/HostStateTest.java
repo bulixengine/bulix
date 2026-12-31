@@ -178,7 +178,7 @@ class HostStateTest {
         try (var gl = GpuBackends.open(GpuBackends.providerOnHost(GpuApi.GL), 32, 32, 1f,
                 HostGpu.openGl(Runnable::run), null)) {
             assertTrue(gl.surface().enableGpuTiming());
-            var page = new io.github.bulixengine.core.l5_host.host.StandaloneHost("<body style='background:#036'>x</body>", 32, 32);
+            var page = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost("<body style='background:#036'>x</body>", 32, 32);
             for (int i = 0; i < 30; i++) {
                 gl.invalidate();
                 page.frame(1000 + 16 * i, gl, true);

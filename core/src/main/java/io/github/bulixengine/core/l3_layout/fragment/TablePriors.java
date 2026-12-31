@@ -34,7 +34,7 @@ final class TablePriors {
         if (top[0].facts instanceof TableBorderPaint b) p.borders = b.bands;
         for (LayoutFragment f : top[0].frags) {
             if (f.box == null) continue;
-            if (f.box.kind == io.github.bulixengine.core.l2_document.box.BoxKind.TABLE_ROW_GROUP) {
+            if (f.box.kind == io.github.bulixengine.core.l2_document.box.value.BoxKind.TABLE_ROW_GROUP) {
                 if (f.flow != null) for (FlowChunk b : f.flow.chunks) p.add(b);
                 continue;
             }

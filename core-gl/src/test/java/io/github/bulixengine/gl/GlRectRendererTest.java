@@ -1,5 +1,5 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuPipelines;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuPipelines;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
@@ -17,7 +17,7 @@ import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRecordStore;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuRecordStore;
 import io.github.bulixengine.core.l4_paint.gpu.RectRenderer;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;

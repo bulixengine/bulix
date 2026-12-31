@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
 
@@ -17,7 +18,7 @@ import java.util.Locale;
  * <ol>
  *   <li>{@code white-space} による空白の正規化（{@link WhiteSpaceProcessing#normalize}）。</li>
  *   <li>{@code text-transform}（{@code uppercase} / {@code lowercase} / {@code capitalize}）。大文字・小文字の写像は言語に依らない
- *       {@link Locale#ROOT}。</li>
+ *       {@code Locale#ROOT}。</li>
  *   <li>描かれず幅も持たない書式文字（ゼロ幅の空白・BOM。CSS Text 3 §4.1.1）の除去。双方向の書式文字は残して並べ替えへ渡す（BX-308）。</li>
  * </ol>
  *

@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedKind;
 import io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
@@ -108,7 +108,7 @@ class CustomElementPainterTest {
     @Test
     void measurementPaintAndDispatchNoLongerNameHostTags() throws Exception {
         java.nio.file.Path core = java.nio.file.Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : List.of("l3_layout/fragment/ReplacedFlow.java", "l4_paint/ControlPainter.java", "l4_paint/SceneTraversal.java", "l4_paint/WalkSupport.java", "l4_paint/scene/SceneEmitter.java")) {
+        for (String f : List.of("l3_layout/fragment/ReplacedFlow.java", "l4_paint/item/ControlPainter.java", "l4_paint/walk/SceneTraversal.java", "l4_paint/walk/WalkSupport.java", "l4_paint/scene/SceneEmitter.java")) {
             String s = java.nio.file.Files.readString(core.resolve(f));
             for (String t : List.of("\"mc-scene\"", "\"mc-fluid\"", "\"mc-entity\"", "\"fluid:\"", "\"entity:\"")) {
                 assertFalse(s.contains(t), f + " が " + t + " を直書きしている（CustomElementPainter 経由にする）");

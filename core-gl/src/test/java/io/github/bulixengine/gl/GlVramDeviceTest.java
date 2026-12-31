@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.l1_base.kernel.gpu.GpuRecords;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.ShaderProgram;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRecordStore;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuRecordStore;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;

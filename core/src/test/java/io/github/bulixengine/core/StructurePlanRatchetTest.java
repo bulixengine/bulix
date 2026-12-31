@@ -95,11 +95,9 @@ class StructurePlanRatchetTest {
     void displayListBuilderRegexDoesNotGrow() throws IOException {
         // 表示リストを作る一群（シーンのたどり・シーン生成と、箱 1 つを描く部品）の合計（BX-196 で TreePainter・TreeStacking、BX-206B で一時アダプタを消した）
         List<String> found = new ArrayList<>();
-        for (String name : List.of("SceneTraversal", "WalkSupport", "ItemComposer", "scene/SceneEmitter", "scene/SceneLayerProps", "scene/SceneInlineBuilder",
+        for (String name : List.of("SceneTraversal", "WalkSupport", "ItemComposer", "SceneEmitter", "SceneLayerProps", "SceneInlineBuilder",
                 "PaintSupport", "BoxAnimation", "BoxDecorationPainter", "ControlPainter", "ItemProps", "BoxItemPainter", "TextRunPainter")) {
-            Path f = MAIN.resolve("core/l4_paint/" + name + ".java");
-            assertTrue(Files.isRegularFile(f), "番人が見ているファイルが無い（一覧を直す）: " + f);
-            Matcher m = Pattern.compile("Pattern\\.compile\\(").matcher(read(f));
+            Matcher m = Pattern.compile("Pattern\\.compile\\(").matcher(read(RatchetSupport.source(name)));
             while (m.find()) found.add(name);
         }
         assertAtMost("R6 DisplayListBuilder 一群の Pattern.compile", R6_MAX_DISPLAY_LIST_BUILDER_REGEX, found,
@@ -151,7 +149,7 @@ class StructurePlanRatchetTest {
 
     @Test
     void inputSynthesisIsCentralized() throws IOException {
-        Path input = MAIN.resolve("core/l5_host/input/UiInput.java");
+        Path input = RatchetSupport.source("UiInput");
         assertTrue(Files.isRegularFile(input), "入力経路の本体がありません: " + input);
         String inputContent = read(input);
         for (String marker : INPUT_SYNTHESIS_MARKERS) {
@@ -224,7 +222,7 @@ class StructurePlanRatchetTest {
                 continue;
             }
             boolean cssScope = rel.startsWith("core/l2_document/css/") || rel.equals("core/l3_layout/BoxTreeBuilder.java")
-                    || rel.equals("core/l3_layout/GridLayoutEngine.java") || rel.equals("core/l4_paint/BoxDecorations.java");
+                    || rel.equals("core/l3_layout/GridLayoutEngine.java") || rel.equals("core/l4_paint/item/BoxDecorations.java");
             if (!cssScope) continue;
             Matcher matcher = SPLIT_METHOD.matcher(content);
             while (matcher.find()) helpers.add(rel + "#" + matcher.group(1));

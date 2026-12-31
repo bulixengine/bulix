@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l1_base.diag.PipelineStage;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.BoxRole;
 import io.github.bulixengine.core.l2_document.box.BoxTreeCompiler;

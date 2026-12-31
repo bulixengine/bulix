@@ -67,8 +67,8 @@ l4_paint.emit.Clip#gpu | 比べる欄から作る控え（最初に問われた�
 l4_paint.emit.Clip#gpuComputed | gpu を作ったかの印
 l4_paint.model.ClipChainPart#radiiX | rect から作る控え
 l4_paint.model.ClipChainPart#radiiY | rect から作る控え
-l4_paint.scene.AnchorScroll#x | source（==）から写す
-l4_paint.scene.AnchorScroll#y | source（==）から写す
-l4_paint.scene.AnchorScroll#marginBox | source（==）から写す
-l4_paint.scene.AnchorScroll#cb | source（==）から写す
+l4_paint.scene.layer.AnchorScroll#x | source（==）から写す
+l4_paint.scene.layer.AnchorScroll#y | source（==）から写す
+l4_paint.scene.layer.AnchorScroll#marginBox | source（==）から写す
+l4_paint.scene.layer.AnchorScroll#cb | source（==）から写す
 l5_host.scene3d.SkinnedMeshImpl.Bones#data | 骨組みは同じ世界の中の番号 number から決まる

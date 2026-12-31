@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
+import io.github.bulixengine.core.l4_paint.gpu.lent.LentSurface;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuShared;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.HostGpu;
 import io.github.bulixengine.platform.gpu.HostTurn;
@@ -39,18 +41,18 @@ public final class GpuBackends {
 
     /**
      * @param api {@code null} か {@link GpuApi#AUTO} は自動（優先度順に、使える最初のもの）。指定したときはその API だけを試す
-     * @throws IllegalStateException 実装が無い・全て作れなかった（原因は suppressed に積む）
+     * @throws java.lang.IllegalStateException 実装が無い・全て作れなかった（原因は suppressed に積む）
      */
     public static Opened openContext(GpuApi api) {
         return openContext(api, providers());
     }
 
-    /** {@code api}（{@code null} か {@link GpuApi#AUTO} は優先度順）の使える最初の実装。無ければ {@link IllegalStateException}。 */
+    /** {@code api}（{@code null} か {@link GpuApi#AUTO} は優先度順）の使える最初の実装。無ければ {@code IllegalStateException}。 */
     public static GpuBackendProvider providerFor(GpuApi api) {
         return first(api, GpuBackendProvider::available);
     }
 
-    /** ホストの場所（{@code api} の文脈・装置）を借りて描ける最初の実装。無ければ {@link IllegalStateException}。 */
+    /** ホストの場所（{@code api} の文脈・装置）を借りて描ける最初の実装。無ければ {@code IllegalStateException}。 */
     public static GpuBackendProvider providerOnHost(GpuApi api) {
         return first(api, GpuBackendProvider::availableOnHost);
     }

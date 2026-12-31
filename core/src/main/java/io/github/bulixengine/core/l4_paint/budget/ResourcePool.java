@@ -14,7 +14,7 @@ import java.util.Map;
  * 知らせるだけ。</p>
  *
  * <p>スレッドセーフ（勘定の更新と問い合わせはこの予算で同期する。1 フレームに数回で、資源の確保の前後だけ）。プロセスに 1 つの状態は持たない
- * （作った持ち主のもの）。公開 API の {@code ResourceBudget} はこれを包む（{@code core.l5_host.host.EngineBudget}。core は公開 API を参照しない）。</p>
+ * （作った持ち主のもの）。公開 API の {@code ResourceBudget} はこれを包む（{@code core.l5_host.host.surface.EngineBudget}。core は公開 API を参照しない）。</p>
  */
 public final class ResourcePool {
     public static final int CPU = 0, GPU = 1;

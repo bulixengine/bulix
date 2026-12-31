@@ -45,7 +45,7 @@ module io.github.bulixengine.core {
     uses io.github.bulixengine.core.l1_base.raster.ColorSyntax;
     uses io.github.bulixengine.core.l1_base.raster.ImageDecoder;
     uses io.github.bulixengine.core.l1_base.text.font.ColrV1Renderer;
-    provides io.github.bulixengine.core.l2_document.dom.node.CanvasBacking.Factory with io.github.bulixengine.core.l2_document.box.CanvasContexts;
+    provides io.github.bulixengine.core.l2_document.dom.node.CanvasBacking.Factory with io.github.bulixengine.core.l2_document.box.value.CanvasContexts;
     provides io.github.bulixengine.core.l2_document.dom.node.NodeServices with io.github.bulixengine.core.l2_document.dom.DomNodeServices;
     provides io.github.bulixengine.core.l1_base.raster.ColorSyntax with io.github.bulixengine.core.l2_document.css.CssColorSyntax;
     provides io.github.bulixengine.core.l1_base.raster.ImageDecoder with io.github.bulixengine.core.l1_base.raster.awt.AwtImageDecoder;

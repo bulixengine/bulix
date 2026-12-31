@@ -2,7 +2,8 @@ package io.github.bulixengine.core.l4_paint.software;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.software.raster.SceneRasterizer;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.ArrayList;
 import java.util.List;

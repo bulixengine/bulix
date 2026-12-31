@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.text;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
@@ -29,7 +29,7 @@ public class NameSharingRetentionTest {
     }
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

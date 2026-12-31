@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l4_paint.LayerOps;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l4_paint.item.LayerOps;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

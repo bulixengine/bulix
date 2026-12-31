@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.Test;
  * 届かない: 参照してよいのは装置の契約（{@code platform.gpu}）と自分たちだけ。走査・描画器・ビューを番の中へ持ち込むと、ここで落ちる。
  */
 class HostTurnGuardTest {
-    private static final String GPU = "core/l4_paint/gpu/";
     /** 番の中で動くコード。 */
     private static final List<String> INSIDE = List.of("HostPlace", "LentDevice", "LentFrame", "LentSurface", "StagedPixels");
 
@@ -29,19 +29,26 @@ class HostTurnGuardTest {
                 if (m.owner().startsWith("io/github/bulixengine/platform/gpu/HostGpu") && m.name().equals("turn")) readers.add(e.getKey());
             }
         }
-        assertEquals(Set.of(GPU + "HostPlace.java"), askers, "ホストの番を求める所");
+        assertEquals(Set.of(file("HostPlace")), askers, "ホストの番を求める所");
         readers.remove("platform/gpu/HostGpu.java");
-        assertEquals(Set.of(GPU + "GpuBackends.java"), readers, "ホストの番を受け取る所");
+        assertEquals(Set.of(file("GpuBackends")), readers, "ホストの番を受け取る所");
+    }
+
+    /** {@code core} の本体の型 {@code name} のソース（{@code ClassRefs.scan} の鍵の形）。 */
+    private static String file(String name) throws IOException {
+        return RatchetSupport.rel(RatchetSupport.mainRoot(), RatchetSupport.source(name));
     }
 
     @Test
     void codeInsideTheTurnCannotReachHostCode() throws IOException {
+        List<String> inside = new ArrayList<>();
+        for (String name : INSIDE) inside.add(RatchetSupport.internalName(name));
         Pattern allowed = Pattern.compile("java/.*|org/slf4j/.*|org/jetbrains/.*|\\[.*|io/github/bulixengine/platform/(gpu/.*|OwnedResources)(\\$.*)?"
-                + "|io/github/bulixengine/core/l4_paint/gpu/(" + String.join("|", INSIDE) + ")(\\$.*)?");
+                + "|(" + String.join("|", inside) + ")(\\$.*)?");
         Map<String, ClassRefs.Refs> all = ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/gpu");
         Set<String> wrong = new TreeSet<>();
         for (String name : INSIDE) {
-            ClassRefs.Refs refs = all.get(GPU + name + ".java");
+            ClassRefs.Refs refs = all.get(file(name));
             assertTrue(refs != null, name + " が無い");
             for (String c : refs.classes()) if (!allowed.matcher(c).matches()) wrong.add(name + " → " + c);
         }

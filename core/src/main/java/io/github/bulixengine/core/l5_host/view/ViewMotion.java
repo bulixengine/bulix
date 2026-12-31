@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.box.StackingMotion;
 import io.github.bulixengine.core.l2_document.css.MotionCurve;
 import io.github.bulixengine.core.l2_document.css.MotionTable;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
 
 /**
  * 補間の表（{@link MotionTable}。書き手 {@code StyleAnimator} の 1 つが公開する。BX-329 ⑦）から、時刻ごとの property tree の動いている値

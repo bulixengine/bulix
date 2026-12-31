@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import io.github.bulixengine.core.l5_host.input.UiFocus;
+import io.github.bulixengine.core.l5_host.input.edit.UiFocus;
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;

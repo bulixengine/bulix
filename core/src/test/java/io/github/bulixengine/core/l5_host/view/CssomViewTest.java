@@ -13,7 +13,7 @@ import io.github.bulixengine.web.IntersectionObserver;
 import io.github.bulixengine.web.ResizeObserver;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -49,8 +49,8 @@ public class CssomViewTest {
             live = (HtmlDocument) doc.root;
             live.setInteractionState(state);
             query = new BoxLayoutQuery(scroll, this::reposition, () -> root == null ? null
-                    : new BoxLayoutQuery.Frame(root, io.github.bulixengine.core.l4_paint.scene.PropertyTrees.of(scroll.offsets(), W, H), doc.sheet,
-                            io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots.EMPTY), null);
+                    : new BoxLayoutQuery.Frame(root, io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees.of(scroll.offsets(), W, H), doc.sheet,
+                            io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots.EMPTY), null);
             live.owner(new io.github.bulixengine.core.l2_document.dom.node.DocumentOwner() {
                 @Override
                 public io.github.bulixengine.core.l2_document.dom.node.LayoutQuery layoutQuery() {

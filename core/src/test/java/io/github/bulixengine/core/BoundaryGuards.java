@@ -164,17 +164,17 @@ final class BoundaryGuards {
             "core/l2_document/css/AlignShorthands.java", "core/l2_document/css/LogicalProperties.java", "core/l2_document/css/DeclarationMemo.java", "core/l2_document/css/CssParser.java",
             "core/l2_document/css/InlineDeclarations.java", "core/l2_document/css/PresentationalHints.java");
 
-    private static final String LAYER_SOURCES = "io/github/bulixengine/core/l4_paint/scene/LayerSource";
+    private static final String LAYER_SOURCES = "io/github/bulixengine/core/l4_paint/scene/layer/LayerSource";
 
     /** 層の控えを引いてよい {@code core/l4_paint} のファイル（{@link Guard#LAYER_SOURCE} の外）: シーンの組み立てと命令の作り手・当たり判定・問い合わせ。 */
     private static final Set<String> READS_LAYER_SOURCES = Set.of(
-            "core/l4_paint/TablePartBackground.java", "core/l4_paint/scene/BoxPaint.java", "core/l4_paint/scene/CanvasBackground.java",
-            "core/l4_paint/scene/InlineDrafts.java", "core/l4_paint/scene/LayerMaker.java", "core/l4_paint/scene/LayerSource.java",
-            "core/l4_paint/scene/OofHosting.java", "core/l4_paint/scene/PrevLayers.java", "core/l4_paint/scene/SceneChildren.java",
-            "core/l4_paint/scene/SceneChunk.java", "core/l4_paint/scene/SceneEmitter.java", "core/l4_paint/scene/SceneInlineBuilder.java",
-            "core/l4_paint/scene/SceneLayer.java", "core/l4_paint/scene/SceneNodes.java",
-            "core/l4_paint/scene/PanelHits.java", "core/l4_paint/scene/SceneHit.java", "core/l4_paint/scene/SceneHitGeometry.java",
-            "core/l4_paint/scene/SceneLines.java", "core/l4_paint/scene/SceneLocation.java", "core/l4_paint/scene/SceneQuery.java");
+            "core/l4_paint/item/TablePartBackground.java", "core/l4_paint/scene/layer/BoxPaint.java", "core/l4_paint/scene/layer/CanvasBackground.java",
+            "core/l4_paint/scene/InlineDrafts.java", "core/l4_paint/scene/LayerMaker.java", "core/l4_paint/scene/layer/LayerSource.java",
+            "core/l4_paint/scene/OofHosting.java", "core/l4_paint/scene/OofOrder.java", "core/l4_paint/scene/PrevLayers.java", "core/l4_paint/scene/layer/SceneChildren.java",
+            "core/l4_paint/scene/layer/SceneChunk.java", "core/l4_paint/scene/SceneEmitter.java", "core/l4_paint/scene/SceneInlineBuilder.java",
+            "core/l4_paint/scene/layer/SceneLayer.java", "core/l4_paint/scene/layer/SceneNodes.java",
+            "core/l4_paint/scene/query/PanelHits.java", "core/l4_paint/scene/query/SceneHit.java", "core/l4_paint/scene/query/SceneHitGeometry.java",
+            "core/l4_paint/scene/query/SceneLines.java", "core/l4_paint/scene/query/SceneLocation.java", "core/l4_paint/scene/query/SceneQuery.java");
 
     enum Guard {
         PHYSICAL_STYLE("physical", List.of("core/l3_layout"), Set.of("core/l3_layout/fragment/LogicalBox.java",
@@ -196,8 +196,8 @@ final class BoundaryGuards {
         UNIT_RESOLVE("unit-resolve", List.of("core", "extension", "host", "inspect", "internal", "platform", "testing", "ui", "web"),
                 Set.of("core/l2_document/css/", "core/l1_base/kernel/style/CssUnits.java")),
         LAYER_SOURCE("layer-source", List.of("core/l4_paint"), READS_LAYER_SOURCES),
-        LAYER_STYLE("layer-style", List.of("core/l4_paint/scene/PanelHits.java", "core/l4_paint/scene/SceneHit.java", "core/l4_paint/scene/SceneHitGeometry.java",
-                "core/l4_paint/scene/SceneHitTest.java", "core/l5_host/host"), Set.of());
+        LAYER_STYLE("layer-style", List.of("core/l4_paint/scene/query/PanelHits.java", "core/l4_paint/scene/query/SceneHit.java", "core/l4_paint/scene/query/SceneHitGeometry.java",
+                "core/l4_paint/scene/query/SceneHitTest.java", "core/l5_host/host"), Set.of());
 
         final String key;
         final List<String> roots;

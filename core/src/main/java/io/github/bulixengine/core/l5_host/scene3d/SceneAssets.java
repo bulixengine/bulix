@@ -2,11 +2,11 @@ package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.raster.DecodedBitmap;
 import io.github.bulixengine.core.l1_base.raster.ImageDecoder;
-import io.github.bulixengine.core.l1_base.scene3d.GeometryPool;
-import io.github.bulixengine.core.l1_base.scene3d.MaterialPool;
-import io.github.bulixengine.core.l1_base.scene3d.MeshHandle;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.Texture3D;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.GeometryPool;
+import io.github.bulixengine.core.l1_base.scene3d.material.MaterialPool;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Texture;

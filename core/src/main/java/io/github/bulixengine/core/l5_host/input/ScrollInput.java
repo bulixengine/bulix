@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.input;
 
+import io.github.bulixengine.core.l5_host.input.edit.InputDevice;
 import io.github.bulixengine.core.l5_host.view.PanelSpace;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
@@ -7,9 +8,9 @@ import io.github.bulixengine.core.l5_host.view.SmoothScrolls;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.SceneHit;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.SceneLocation;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
 
 import java.util.List;
 

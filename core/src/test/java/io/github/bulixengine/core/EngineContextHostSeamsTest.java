@@ -44,7 +44,7 @@ class EngineContextHostSeamsTest {
         io.github.bulixengine.core.l3_layout.model.IntrinsicSizeResolver mine = src -> new int[] {7, 9};
         ctx.updateHost(h -> h.withPixelSizeFallback(mine));
         EngineContext.callWith(ctx, () -> {
-            new io.github.bulixengine.core.l5_host.host.StandaloneHost("<p>x</p>", 100, 50).close();
+            new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost("<p>x</p>", 100, 50).close();
             io.github.bulixengine.core.l5_host.view.SoftwareRendering.frame("<p>x</p>", 100, 50,
                     io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
             return null;
@@ -165,7 +165,7 @@ class EngineContextHostSeamsTest {
             assertFalse(src.contains("static synchronized void register"), f + " に static の登録口が戻った（HostServices の with… を使う）");
             assertFalse(src.contains("static synchronized void resetToDefaults"), f + " に static の後始末が戻った");
         }
-        assertFalse(Files.readString(main.resolve("l4_paint/SceneTraversal.java")).contains("public static void set"), "SceneTraversal に static setter が戻った");
-        assertFalse(Files.readString(main.resolve("l4_paint/scene/SceneEmitter.java")).contains("public static void set"), "SceneEmitter に static setter が戻った");
+        assertFalse(Files.readString(RatchetSupport.source("SceneTraversal")).contains("public static void set"), "SceneTraversal に static setter が戻った");
+        assertFalse(Files.readString(RatchetSupport.source("SceneEmitter")).contains("public static void set"), "SceneEmitter に static setter が戻った");
     }
 }

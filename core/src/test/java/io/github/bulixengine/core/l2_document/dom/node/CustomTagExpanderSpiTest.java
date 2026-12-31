@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node;
 
+import io.github.bulixengine.core.RatchetSupport;
 import io.github.bulixengine.core.l2_document.dom.node.NodeBuild;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -89,7 +90,7 @@ class CustomTagExpanderSpiTest {
 
     @Test
     void coreExpanderHoldsNoMinecraftTagNames() throws IOException {
-        String s = Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/l2_document/dom/node/CustomTagExpander.java"));
+        String s = Files.readString(RatchetSupport.source("CustomTagExpander"));
         assertFalse(s.contains("\"mc-"), "タグ名の直書きを戻さない（文脈の語彙の tagMacros 経由）");
         assertFalse(s.contains("mc-slot\""));
     }

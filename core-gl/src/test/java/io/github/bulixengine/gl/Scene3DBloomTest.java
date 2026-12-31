@@ -1,6 +1,6 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.l4_paint.gpu.GpuPipelines;
-import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuPipelines;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
@@ -10,11 +10,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice.Command;
 import io.github.bulixengine.platform.gpu.TextureFormat;
-import io.github.bulixengine.core.l4_paint.gpu.Scene3DRenderer;
+import io.github.bulixengine.core.l4_paint.gpu.scene3d.Scene3DRenderer;
 import io.github.bulixengine.core.l4_paint.gpu.Scene3DSamples;
-import io.github.bulixengine.core.l4_paint.software.SoftwareScene3DRasterizer;
+import io.github.bulixengine.core.l4_paint.software.scene3d.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.core.l1_base.scene3d.Bloom3D;
+import io.github.bulixengine.core.l1_base.scene3d.draw.Bloom3D;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;

@@ -1,12 +1,11 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
@@ -20,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 描かないフレームの判定（BX-210。{@link RenderBackend#needsRepaint}）: 前に描いたフレームの画素を使い回すホスト（MOD の面）が、
  * 描画器に「描き直す範囲が空か」を描く前に聞き、空なら描かない。旧 {@code StaticFrameGate} の項目の同一性の後追い照合を、シーンの違い
- * （{@link SceneDamage}）と走査器が足すシーンの外の変化（補間・外の事情・重ね描き）に置き換えた。
+ * （{@code SceneDamage}）と走査器が足すシーンの外の変化（補間・外の事情・重ね描き）に置き換えた。
  *
  * <p>正しさは外から見た画素で確かめる: 描かないと答えたフレームも含めて、ホストが持ち続けた画素が、そのフレームを<b>新しい描画器で全面に
  * 描いた画素</b>と 1 画素も違わないこと（実文書 9 本の全フレームと、変化の種類ごとの小さな文書）。判定が描くと答えすぎていないこと
@@ -88,11 +87,11 @@ class RepaintSkipTest {
             long t = 1000;
             twin.step(v, t);
             assertFalse(twin.step(v, t += 16));
-            io.github.bulixengine.core.l4_paint.scene.DrawOps overlay =
-                    new io.github.bulixengine.core.l4_paint.OverlayOps().rect("ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
+            io.github.bulixengine.core.l4_paint.scene.ops.DrawOps overlay =
+                    new io.github.bulixengine.core.l4_paint.walk.OverlayOps().rect("ov_r", 90, 90, 60, 20, 0xFF33AA33).build();
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "重ね描きを足したら描く");
             assertFalse(twin.stepOverlays(v, overlay, t += 16), "同じ重ね描きのままなら描かない");
-            overlay = new io.github.bulixengine.core.l4_paint.OverlayOps().rect("ov_r", 96, 90, 60, 20, 0xFF33AA33).build();
+            overlay = new io.github.bulixengine.core.l4_paint.walk.OverlayOps().rect("ov_r", 96, 90, 60, 20, 0xFF33AA33).build();
             assertTrue(twin.stepOverlays(v, overlay, t += 16), "動いた重ね描きは描く");
             assertTrue(twin.step(v, t += 16), "重ね描きを外したフレームは描く（前の重ね描きの跡を消す）");
             assertFalse(twin.step(v, t += 16), "外し終えたら描かない");
@@ -181,7 +180,7 @@ class RepaintSkipTest {
         }
 
         /** ビューの今の列に重ね描き {@code overlays} を添えたフレームを描く。描いたら true。 */
-        boolean stepOverlays(StandaloneHost v, io.github.bulixengine.core.l4_paint.scene.DrawOps overlays, long now) {
+        boolean stepOverlays(StandaloneHost v, io.github.bulixengine.core.l4_paint.scene.ops.DrawOps overlays, long now) {
             return paint(v.ui().renderFrame(overlays, null, now));
         }
 
@@ -192,9 +191,9 @@ class RepaintSkipTest {
 
         long partialFrames() { return persistent.partialFrames(); }
 
-        private boolean paint(io.github.bulixengine.core.l4_paint.RenderFrame f) {
+        private boolean paint(io.github.bulixengine.core.l4_paint.walk.RenderFrame f) {
             double now = f.nowMs();
-            io.github.bulixengine.core.l4_paint.PreparedFrame mine = persistent.prepare(f);
+            io.github.bulixengine.core.l4_paint.walk.PreparedFrame mine = persistent.prepare(f);
             boolean need = lastNeed = mine.needsRepaint();
             if (need) persistent.render(mine);
             else skipped++;
@@ -217,7 +216,7 @@ class RepaintSkipTest {
             return need;
         }
 
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { paint(frame.frame()); }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { paint(frame.frame()); }
         @Override public Pixmap pixmap() { return persistent.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
         @Override public void close() { persistent.close(); }

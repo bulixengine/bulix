@@ -1,9 +1,11 @@
 package io.github.bulixengine.core.l5_host.host;
 
+import io.github.bulixengine.core.l5_host.host.surface.IncrementalVsFullTest;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
-import io.github.bulixengine.core.l4_paint.scene.SceneRun;
+import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;

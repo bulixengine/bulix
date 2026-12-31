@@ -2,7 +2,6 @@ package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.BoxRole;
 import io.github.bulixengine.core.l2_document.css.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.TabSize;
 import io.github.bulixengine.core.l2_document.css.CssLength;

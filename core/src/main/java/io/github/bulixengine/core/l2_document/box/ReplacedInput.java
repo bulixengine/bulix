@@ -2,6 +2,8 @@ package io.github.bulixengine.core.l2_document.box;
 
 import io.github.bulixengine.core.l1_base.net.ResourceUrls;
 
+import io.github.bulixengine.core.l2_document.box.value.CanvasContext2D;
+import io.github.bulixengine.core.l2_document.box.value.ViewImages;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;

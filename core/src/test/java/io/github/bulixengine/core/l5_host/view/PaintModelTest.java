@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
-import io.github.bulixengine.core.l4_paint.BoxDecorations;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l4_paint.item.BoxDecorations;
 import io.github.bulixengine.core.l2_document.css.CssGradient;
 import io.github.bulixengine.core.l4_paint.model.Gradients;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l4_paint.model.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
@@ -546,7 +545,7 @@ public class PaintModelTest {
     @Test
     public void testInlineBoxPaintsOneBackgroundPerLineAndSlicesItsBorders() {
         Rendered r = render("<div style=\"width: 60px;\"><span id=\"s\" style=\"border: 2px solid rgb(255, 0, 0); background-color: rgb(0, 255, 0); padding: 0 3px;\">alpha beta gamma delta</span></div>");
-        List<? extends io.github.bulixengine.core.l4_paint.scene.SceneRun> frags = find(r.root, "s").runs();
+        List<? extends io.github.bulixengine.core.l4_paint.scene.ops.SceneRun> frags = find(r.root, "s").runs();
         assertTrue(frags.size() > 1, "折り返しが起きていない");
         // 以前は語ごとに背景の部品があり、枠線は描かれなかった
         assertEquals(frags.size(), numbered(r, "s_frag_").size());

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.ScrollCurve;
+import io.github.bulixengine.core.l4_paint.scene.motion.ScrollCurve;
 import java.util.ArrayList;
 import org.jetbrains.annotations.Nullable;
 

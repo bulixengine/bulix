@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.SceneRun;
+import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

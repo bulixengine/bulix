@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l1_base.kernel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.RatchetSupport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,7 +40,7 @@ class StyleHotPathGuardTest {
 
     @Test
     void styleResolverDoesNotScanAllRulesForInteractivity() throws IOException {
-        String resolver = Files.readString(MAIN.resolve("core/l2_document/css/StyleResolver.java"));
+        String resolver = Files.readString(RatchetSupport.source("StyleResolver"));
         int at = resolver.indexOf("public static boolean hasInteractiveRules");
         assertTrue(at > 0);
         String body = resolver.substring(at, resolver.indexOf("}", at));

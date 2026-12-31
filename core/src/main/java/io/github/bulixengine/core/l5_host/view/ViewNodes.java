@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.SceneHit;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
 
 /**
  * ビューの部品（{@link LiveDocument} とその {@link DomEdits}・{@link Scene3DWorlds}）がビューへ求めること: 節を引く・点を当てる・描き直しを求める・

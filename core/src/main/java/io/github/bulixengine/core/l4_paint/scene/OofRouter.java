@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.Display;
+import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l3_layout.fragment.FlowChunk;
@@ -10,6 +10,11 @@ import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.OofPath;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 
+import io.github.bulixengine.core.l4_paint.scene.layer.OofBase;
+import io.github.bulixengine.core.l4_paint.scene.layer.OofRoute;
+import io.github.bulixengine.core.l4_paint.scene.layer.OofRouteTable;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayerProps;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -18,7 +23,7 @@ import java.util.Map;
 
 /**
  * 流れの外の層を描く順の親へ通す（BX-313 ①。計画書 §3.5「BX-313 ① の設計」）。{@link SceneEmitter} の 1 回の組み立ての間だけ使う作業領域で、記憶ではない
- * （層の控えが持つ通す列 {@link LayerSource#routes} が記憶の鍵の一部）。
+ * （層の控えが持つ通す列 {@code LayerSource#routes} が記憶の鍵の一部）。
  *
  * <p>包含ブロック C が流れの外の断片を置くとき、道（{@link OofPath}）の上に C を作らない重ねの文脈（不透明度・{@code clip-path}・マスク・混合・
  * {@code isolation}・z-index のある flex と grid の項目）があれば、最も内側のもの（主）の層の子に置く（{@link #originate}）。項は道に沿って子へ渡り
@@ -451,7 +456,7 @@ final class OofRouter {
         return (pos != null && pos != Position.STATIC) || lb.style.facts.containsFixed || lb.style.facts.containsAbsolute;
     }
 
-    /** 通した項 {@code originated}（{@link #originate}）のどれかが位置の基準を持つか（包含ブロックの層の印 {@link SceneLayer#FLAG_PLACES_OOF_AWAY}）。 */
+    /** 通した項 {@code originated}（{@link #originate}）のどれかが位置の基準を持つか（包含ブロックの層の印 {@code SceneLayer#FLAG_PLACES_OOF_AWAY}）。 */
     static boolean withBase(OofRoute[] originated) {
         if (originated != null) for (OofRoute r : originated) if (r != null && r.base != null) return true;
         return false;

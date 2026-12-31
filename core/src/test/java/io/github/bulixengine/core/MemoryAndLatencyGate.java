@@ -1,8 +1,7 @@
 package io.github.bulixengine.core;
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -178,7 +177,7 @@ public final class MemoryAndLatencyGate {
     private static String lastStagesLine = "";
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

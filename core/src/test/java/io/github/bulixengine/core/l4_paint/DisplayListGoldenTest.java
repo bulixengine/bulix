@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l4_paint;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.GoldenFiles;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
 import io.github.bulixengine.core.l5_host.view.TestItem;
@@ -14,7 +14,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l4_paint.model.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
@@ -119,7 +118,7 @@ public class DisplayListGoldenTest {
 
     public static String dumpDisplayList(String html, int viewportW, int viewportH) {
         Document doc = DocumentLoader.parseDocument(html, "", viewportW, viewportH);
-        List<TestItem> elements = io.github.bulixengine.core.l5_host.host.TestItems.absolute(TestItems.of(io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, viewportW, viewportH,
+        List<TestItem> elements = io.github.bulixengine.core.l5_host.host.surface.TestItems.absolute(TestItems.of(io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, viewportW, viewportH,
                 FontResolver.FALLBACK)));
 
         StringBuilder sb = new StringBuilder();

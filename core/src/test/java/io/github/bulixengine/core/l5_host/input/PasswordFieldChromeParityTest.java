@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.input;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.KeyMods;

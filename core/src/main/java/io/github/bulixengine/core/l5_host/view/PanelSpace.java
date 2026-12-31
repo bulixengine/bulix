@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.SceneHit;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.TransformTree;
-import io.github.bulixengine.core.l1_base.scene3d.ViewportSnapshot;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.motion.TransformTree;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
 
 /**
  * 画面の座標と、3D の板（BX-213J）の中の文書の座標の行き来。シーンの位置の問い（{@link EngineView#locate}）は、板を文書の左上に

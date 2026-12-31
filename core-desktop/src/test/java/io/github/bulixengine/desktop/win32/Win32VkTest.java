@@ -1,16 +1,16 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.core.l5_host.host.TestWindowRenderer;
+import io.github.bulixengine.core.l5_host.host.window.TestWindowRenderer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.abort;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
-import io.github.bulixengine.core.l5_host.host.WindowApp;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.window.WindowApp;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.core.l5_host.host.WindowedView;
+import io.github.bulixengine.core.l5_host.host.window.WindowedView;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.vulkan.VkContext;

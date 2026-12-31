@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint;
 
 import io.github.bulixengine.core.l4_paint.model.Gradients;
 import io.github.bulixengine.core.l2_document.css.ColorParser;
-import io.github.bulixengine.core.l4_paint.BoxDecorations.Rect;
+import io.github.bulixengine.core.l4_paint.item.BoxDecorations.Rect;
 import io.github.bulixengine.core.l2_document.css.CssGradient;
 import io.github.bulixengine.core.l2_document.css.CssGradient.ConicGradient;
 import io.github.bulixengine.core.l2_document.css.Gradient;

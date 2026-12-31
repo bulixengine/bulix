@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.port;
 
 import io.github.bulixengine.core.l4_paint.model.LayerSpec;
-import io.github.bulixengine.core.l4_paint.scene.LayerCost;
-import io.github.bulixengine.core.l4_paint.scene.Layerization;
+import io.github.bulixengine.core.l4_paint.scene.layer.LayerCost;
+import io.github.bulixengine.core.l4_paint.scene.motion.Layerization;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;
 
 /**

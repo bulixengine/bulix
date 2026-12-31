@@ -5,10 +5,10 @@ import io.github.bulixengine.core.l2_document.css.MotionTable;
 import io.github.bulixengine.core.l2_document.css.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.MotionFrame;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.TransformTree;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.motion.TransformTree;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.util.List;
@@ -25,31 +25,31 @@ public final class FrameRender {
      * 1 回のフレームの結果: 不変の描画シーン・動的状態（スクロール等）と、描画器へ渡すシーンの添え物（表示項目の列は持たない。BX-233）。
      * {@code motion} はこのフレームの組み立てが始めた補間の表（BX-329 ⑦。時刻 {@code motionOrigin} に始めた。無ければ null）。
      */
-    public record Frame(DisplayScene scene, PropertyTrees properties, io.github.bulixengine.core.l4_paint.SceneSource source, MotionTable motion,
+    public record Frame(DisplayScene scene, PropertyTrees properties, io.github.bulixengine.core.l4_paint.walk.SceneSource source, MotionTable motion,
                         double motionOrigin) {
-        public Frame(DisplayScene scene, PropertyTrees properties, io.github.bulixengine.core.l4_paint.SceneSource source) {
+        public Frame(DisplayScene scene, PropertyTrees properties, io.github.bulixengine.core.l4_paint.walk.SceneSource source) {
             this(scene, properties, source, null, 0);
         }
 
         /** {@link #renderFrameAt} の時刻 0 の形。 */
-        public io.github.bulixengine.core.l4_paint.RenderFrame renderFrame() {
+        public io.github.bulixengine.core.l4_paint.walk.RenderFrame renderFrame() {
             return renderFrameAt(0);
         }
 
         /**
          * 描画器へ渡す時刻 {@code nowMs} のフレームの値（シーンつき。列は描画器が組む）。シーンが無ければ何も描かないフレーム。この 1 回の
          * フレームの組み立てが始めた補間（描画の側のチャネルの曲線）は時刻 {@code nowMs} に始めたものにずらす（BX-282・BX-329 ⑦）。同じ値を後の
-         * 時刻で描くホストは {@link io.github.bulixengine.core.l4_paint.RenderFrame#at} で時刻を進める。
+         * 時刻で描くホストは {@link io.github.bulixengine.core.l4_paint.walk.RenderFrame#at} で時刻を進める。
          */
-        public io.github.bulixengine.core.l4_paint.RenderFrame renderFrameAt(double nowMs) {
-            if (source == null) return new io.github.bulixengine.core.l4_paint.RenderFrame(null, null, null, null, nowMs);
+        public io.github.bulixengine.core.l4_paint.walk.RenderFrame renderFrameAt(double nowMs) {
+            if (source == null) return new io.github.bulixengine.core.l4_paint.walk.RenderFrame(null, null, null, null, nowMs);
             MotionFrame moving = motion != null ? ViewMotion.frameAt(motion, motionOrigin).rebased(motionOrigin, nowMs) : MotionFrame.NONE;
-            io.github.bulixengine.core.l4_paint.SceneSource s = source;
+            io.github.bulixengine.core.l4_paint.walk.SceneSource s = source;
             if (!moving.isEmpty()) {
-                s = new io.github.bulixengine.core.l4_paint.SceneSource(scene, properties.withTransform(TransformTree.of(scene, moving, null, nowMs)),
+                s = new io.github.bulixengine.core.l4_paint.walk.SceneSource(scene, properties.withTransform(TransformTree.of(scene, moving, null, nowMs)),
                         source.keyframes(), source.devicePixelRatio());
             }
-            return new io.github.bulixengine.core.l4_paint.RenderFrame(null, null, s, null, nowMs);
+            return new io.github.bulixengine.core.l4_paint.walk.RenderFrame(null, null, s, null, nowMs);
         }
     }
 
@@ -58,7 +58,7 @@ public final class FrameRender {
         DisplayScene scene = frame.scene();
         if (scene == null) return new Frame(null, null, null);
         PropertyTrees dyn = frame.propertyTrees(scroll);
-        return new Frame(scene, dyn, new io.github.bulixengine.core.l4_paint.SceneSource(scene, dyn, frame.keyframes(),
+        return new Frame(scene, dyn, new io.github.bulixengine.core.l4_paint.walk.SceneSource(scene, dyn, frame.keyframes(),
                 frame.devicePixelRatio()), motion, motionOrigin);
     }
 
@@ -76,7 +76,7 @@ public final class FrameRender {
      * 読み方と同じもの。null なら引かない）を渡す形（BX-323B。WPT の木の画像を読む）。
      */
     public static Frame document(Document doc, int w, int h, Map<String, String> env, ScrollState scroll, FontResolver fonts,
-                                 InteractionState state, io.github.bulixengine.core.l2_document.box.ViewImages images) {
+                                 InteractionState state, io.github.bulixengine.core.l2_document.box.value.ViewImages images) {
         return document(doc, w, h, env, scroll, fonts, state, images, true);
     }
 
@@ -85,7 +85,7 @@ public final class FrameRender {
      * 撮り方と同じくビューポートのスクロールバーを描かない）。
      */
     public static Frame document(Document doc, int w, int h, Map<String, String> env, ScrollState scroll, FontResolver fonts,
-                                 InteractionState state, io.github.bulixengine.core.l2_document.box.ViewImages images, boolean viewportScrollbars) {
+                                 InteractionState state, io.github.bulixengine.core.l2_document.box.value.ViewImages images, boolean viewportScrollbars) {
         V3Frame frame = new V3Frame();
         frame.viewportScrollbars(viewportScrollbars);
         frame.images(images);

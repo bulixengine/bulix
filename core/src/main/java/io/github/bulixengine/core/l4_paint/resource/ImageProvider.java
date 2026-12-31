@@ -301,7 +301,7 @@ public interface ImageProvider {
         }
 
         /**
-         * 動画の復号の口（ホストの SPI を {@code core.l5_host.host.VideoDecoderBridge} が写して渡す。既定は {@link VideoSource#NONE} で、{@code <video>} に「再生できない」と描く）。
+         * 動画の復号の口（ホストの SPI を {@code core.l5_host.host.media.VideoDecoderBridge} が写して渡す。既定は {@link VideoSource#NONE} で、{@code <video>} に「再生できない」と描く）。
          * 開く・閉じる仕事はエンジンの動画の実行器で走らせる。
          */
         public Web videoSource(VideoSource decoder) {

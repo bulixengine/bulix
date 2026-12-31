@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
-import io.github.bulixengine.core.l1_base.scene3d.GeometryPool;
-import io.github.bulixengine.core.l1_base.scene3d.MeshHandle;
-import io.github.bulixengine.core.l1_base.scene3d.MeshSource;
-import io.github.bulixengine.core.l1_base.scene3d.PackedNormal;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.SkinRange;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.GeometryPool;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshSource;
+import io.github.bulixengine.core.l1_base.scene3d.value.PackedNormal;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.SkinRange;
 import io.github.bulixengine.extension.scene3d.BufferAttribute;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;
 import java.nio.ByteBuffer;

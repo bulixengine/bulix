@@ -1,5 +1,11 @@
 package io.github.bulixengine.core.l5_host.input;
 
+import io.github.bulixengine.core.l5_host.input.edit.ClipboardContents;
+import io.github.bulixengine.core.l5_host.input.edit.DomSelectionNav;
+import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.Keys;
+import io.github.bulixengine.core.l5_host.input.edit.TargetEditor;
+import io.github.bulixengine.core.l5_host.input.edit.TextEditController;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.node.CoreClipboardEvent;
 import io.github.bulixengine.core.l2_document.dom.node.CoreDataTransfer;
@@ -20,9 +26,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>パスワードの欄からは何も出さない（イベントも起きない。貼り付けはできる）。</li>
  * </ul>
  */
-final class ClipboardInput {
+public final class ClipboardInput {
     /** 操作（名前はイベントの種類）。 */
-    enum Operation {
+    public enum Operation {
         COPY, CUT, PASTE;
 
         final String type = name().toLowerCase(java.util.Locale.ROOT);
@@ -53,7 +59,7 @@ final class ClipboardInput {
     }
 
     /** 操作を 1 回行う。{@code plain} なら文字だけを貼る。ビューが使ったか（頁が止めた・何かを写したか入れた・編集の対象にフォーカスがある）。 */
-    boolean run(Operation op, boolean plain) {
+    public boolean run(Operation op, boolean plain) {
         HtmlNode focused = focus.focused();
         boolean editing = TextEditController.isEditableTarget(focused);
         if (!(view.rootNode() instanceof HtmlDocument document) || op != Operation.PASTE && isSecret(focused)) return editing;

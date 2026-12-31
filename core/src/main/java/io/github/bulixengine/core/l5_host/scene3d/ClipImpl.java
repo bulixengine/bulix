@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
-import io.github.bulixengine.core.l1_base.scene3d.MotionClip;
-import io.github.bulixengine.core.l1_base.scene3d.MotionCurve;
-import io.github.bulixengine.core.l1_base.scene3d.MotionPath;
-import io.github.bulixengine.core.l1_base.scene3d.MotionTrack;
+import io.github.bulixengine.core.l1_base.scene3d.value.MotionClip;
+import io.github.bulixengine.core.l1_base.scene3d.value.MotionCurve;
+import io.github.bulixengine.core.l1_base.scene3d.value.MotionPath;
+import io.github.bulixengine.core.l1_base.scene3d.value.MotionTrack;
 import io.github.bulixengine.extension.scene3d.AnimationClip;
 import io.github.bulixengine.extension.scene3d.KeyframeTrack;
 import java.util.List;

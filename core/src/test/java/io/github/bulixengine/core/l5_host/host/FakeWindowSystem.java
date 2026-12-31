@@ -81,7 +81,7 @@ public final class FakeWindowSystem implements WindowSystem {
     }
 
     /** 試験の窓 1 つ。OS の操作を真似る口は出来事を積み、{@link #pollEvents()} で届く。 */
-    final class FakeWindow implements PlatformWindow {
+    public final class FakeWindow implements PlatformWindow {
         final WindowEvents events;
         final IntFunction<String> names;
         final Clipboard clipboard = Clipboard.inMemory();
@@ -89,24 +89,48 @@ public final class FakeWindowSystem implements WindowSystem {
         int pixelW, pixelH;
         float scale;
         boolean closeRequested, closed;
+
+        public boolean closed() { return closed; }
         int presents;
+
+        public int presents() { return presents; }
         int[] lastPixels;
         int lastW, lastH;
+
+        public int lastH() { return lastH; }
+
+        public int lastW() { return lastW; }
         /** 窓へ渡されたポインタの形と、その回数（BX-259 ②）。 */
         CursorShape cursor;
+
+        public CursorShape cursor() { return cursor; }
         int cursorCalls;
+
+        public int cursorCalls() { return cursorCalls; }
         /** ポインタの捕捉（BX-213J）: 捕捉できる窓か、捕捉しているか。 */
         boolean canLock = true, locked;
+
+        public void canLock(boolean v) { canLock = v; }
+
+        public boolean locked() { return locked; }
         /** 窓へ渡された IME のキャレットの矩形（画素。null は IME を切った）と、その回数。 */
         float[] caret;
+
+        public float[] caret() { return caret; }
         int caretCalls;
         /** 頁から窓への求め（BX-259 ②）と、それを行ったスレッド。 */
-        final List<Command> performed = new ArrayList<>();
-        final List<Thread> performedOn = new ArrayList<>();
+        public final List<Command> performed = new ArrayList<>();
+        public final List<Thread> performedOn = new ArrayList<>();
         /** ドラッグ入出力の記録（BX-361G）。 */
         boolean supportOutgoingDrag = true;
+
+        public void supportOutgoingDrag(boolean v) { supportOutgoingDrag = v; }
         DragData startedDrag;
+
+        public DragData startedDrag() { return startedDrag; }
         int startDragCount;
+
+        public int startDragCount() { return startDragCount; }
         Consumer<DropEffect> dragCallback;
         final List<DropEffect> dragResponses = new ArrayList<>();
 
@@ -131,12 +155,14 @@ public final class FakeWindowSystem implements WindowSystem {
         }
 
         /** 窓の画素 {@code (x, y)} の色（0xRRGGBB）。 */
-        int pixel(int x, int y) {
+        public int pixel(int x, int y) {
             return lastPixels[y * lastW + x] & 0xFFFFFF;
         }
 
         /** 押している修飾キー（{@code KeyCodes} のビット。以後のポインタの出来事が運ぶ）。 */
         int mods;
+
+        public void mods(int v) { mods = v; }
 
         @Override
         public boolean pointerLock(boolean on) {
@@ -144,46 +170,48 @@ public final class FakeWindowSystem implements WindowSystem {
         }
 
         /** 窓の系（コンポジタ）が捕捉を解いた。 */
-        void loseLock() { post(WindowEvents::pointerLockLost); }
+        public void loseLock() { post(WindowEvents::pointerLockLost); }
 
         /** 捕捉しているポインタの相対の移動（窓の画素）。 */
-        void moveBy(double dx, double dy) {
+        public void moveBy(double dx, double dy) {
             int held = mods;
             post(e -> e.mouseMovedBy(dx, dy, held));
         }
 
-        void wheel(double dx, double dy) {
+        public void wheel(double dx, double dy) {
             int held = mods;
             post(e -> e.wheel(dx, dy, held));
         }
 
-        void move(double x, double y) {
+        public void move(double x, double y) {
             int held = mods;
             post(e -> e.mouseMoved(x, y, held));
         }
 
-        void leave() {
+        public void leave() {
             post(WindowEvents::mouseLeft);
         }
 
-        void button(int button, boolean down) {
+        public void button(int button, boolean down) {
             int held = mods;
             post(e -> e.mouseButton(button, down, held));
         }
 
         /** IME の未確定の文字列（入力の始まりも送る）。 */
-        void compose(String text, int cursor) {
+        public void compose(String text, int cursor) {
             post(WindowEvents::compositionStart);
             post(e -> e.compositionUpdate(text, cursor));
         }
 
         /** IME の確定（取り消しは空）。 */
-        void commit(String text) {
+        public void commit(String text) {
             post(e -> e.compositionEnd(text));
         }
 
         /** 前に出した絵が画面に出たか（偽なら、窓の系が次の拍をまだ返していない）。 */
         boolean ready = true;
+
+        public void ready(boolean v) { ready = v; }
 
         @Override
         public boolean frameReady() {
@@ -191,40 +219,40 @@ public final class FakeWindowSystem implements WindowSystem {
         }
 
         /** OS の当たり判定の問い（窓の系が同期で聞く）。 */
-        WindowEvents.Region regionAt(double x, double y) {
+        public WindowEvents.Region regionAt(double x, double y) {
             return events.regionAt(x, y);
         }
 
-        boolean dragAt(double x, double y) {
+        public boolean dragAt(double x, double y) {
             return regionAt(x, y) == WindowEvents.Region.CAPTION;
         }
 
         /** OS が窓の表示の状態を変えた（利用者が OS のボタンで最小化した・最大化した）。 */
-        void osDisplayState(WindowState.DisplayState s) {
+        public void osDisplayState(WindowState.DisplayState s) {
             post(e -> e.displayStateChanged(s));
         }
 
         /** OS が窓を前面にした・外した。 */
-        void osFocus(boolean on) {
+        public void osFocus(boolean on) {
             post(e -> e.focusChanged(on));
         }
 
-        void click(double x, double y) {
+        public void click(double x, double y) {
             move(x, y);
             button(0, true);
             button(0, false);
         }
 
-        void type(String text) {
+        public void type(String text) {
             text.codePoints().forEach(cp -> post(e -> e.character(cp)));
         }
 
-        void key(int key, boolean down) {
+        public void key(int key, boolean down) {
             post(e -> e.key(key, 0, down));
         }
 
         /** 利用者が窓の大きさを変えた。 */
-        void resizeTo(int w, int h) {
+        public void resizeTo(int w, int h) {
             queue.add(() -> {
                 pixelW = w;
                 pixelH = h;
@@ -233,7 +261,7 @@ public final class FakeWindowSystem implements WindowSystem {
         }
 
         /** 窓を倍率 {@code s} の画面へ移した（OS は窓を倍率に合わせて拡げ、倍率と大きさの出来事を続けて送る）。 */
-        void moveToScreen(float s) {
+        public void moveToScreen(float s) {
             queue.add(() -> {
                 int w = Math.round(pixelW / scale * s), h = Math.round(pixelH / scale * s);
                 scale = s;
@@ -245,33 +273,33 @@ public final class FakeWindowSystem implements WindowSystem {
         }
 
         /** OS が描き直しを求めた（窓の移動の間）。 */
-        void osRefresh() {
+        public void osRefresh() {
             post(WindowEvents::refresh);
         }
 
-        DropEffect osDragEnter(double x, double y, int mods, DragData data) {
+        public DropEffect osDragEnter(double x, double y, int mods, DragData data) {
             DropEffect eff = events.dragEnter(x, y, mods, data);
             dragResponses.add(eff);
             return eff;
         }
 
-        DropEffect osDragOver(double x, double y, int mods, DragData data) {
+        public DropEffect osDragOver(double x, double y, int mods, DragData data) {
             DropEffect eff = events.dragOver(x, y, mods, data);
             dragResponses.add(eff);
             return eff;
         }
 
-        void osDragLeave() {
+        public void osDragLeave() {
             events.dragLeave();
         }
 
-        DropEffect osDragDrop(double x, double y, int mods, DragData data) {
+        public DropEffect osDragDrop(double x, double y, int mods, DragData data) {
             DropEffect eff = events.dragDrop(x, y, mods, data);
             dragResponses.add(eff);
             return eff;
         }
 
-        void finishOsDrag(DropEffect effect) {
+        public void finishOsDrag(DropEffect effect) {
             Consumer<DropEffect> cb = dragCallback;
             dragCallback = null;
             if (cb != null) cb.accept(effect);
@@ -287,11 +315,11 @@ public final class FakeWindowSystem implements WindowSystem {
         }
 
         /** OS がメッセージの回しを握っている間の拍（窓を動かしている・題の棒を押している間）。 */
-        void osPulse() {
+        public void osPulse() {
             post(WindowEvents::pulse);
         }
 
-        void requestClose() {
+        public void requestClose() {
             queue.add(() -> closeRequested = true);
         }
 

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.Display;
+import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.ImageLayers;
 import io.github.bulixengine.core.l2_document.css.Style;
@@ -18,6 +18,13 @@ import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
 import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
 
+import io.github.bulixengine.core.l4_paint.scene.layer.LayerSource;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayerProps;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodes;
+import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

@@ -3,8 +3,7 @@ package io.github.bulixengine.core.l4_paint.gpu;
 import static io.github.bulixengine.core.l4_paint.gpu.SceneMaterialCheck.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
-import io.github.bulixengine.core.l5_host.host.TestScenes;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.extension.scene3d.Blending;
 import io.github.bulixengine.extension.scene3d.BufferAttribute;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;

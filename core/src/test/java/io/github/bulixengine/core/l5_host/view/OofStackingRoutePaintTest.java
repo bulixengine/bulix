@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -226,7 +226,7 @@ class OofStackingRoutePaintTest {
 
     /**
      * 不透明度 .5 の sticky の箱の中の固定配置の箱（包含ブロックは画面）は、sticky の効果を受け、文書をスクロールして sticky が貼り付いても画面の
-     * 同じ所にいる（位置は根の子の原点から: {@link io.github.bulixengine.core.l4_paint.scene.OofBase}。BX-313C）。描画・当たり判定・矩形とも。
+     * 同じ所にいる（位置は根の子の原点から: {@link io.github.bulixengine.core.l4_paint.scene.layer.OofBase}。BX-313C）。描画・当たり判定・矩形とも。
      */
     @Test
     void aFixedBoxInATranslucentStickyStaysWithTheViewport() {

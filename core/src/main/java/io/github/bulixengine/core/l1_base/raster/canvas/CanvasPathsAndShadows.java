@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l1_base.raster.canvas;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;
 
 /**
- * 公開の Web の 2D の文脈（{@code core.l2_document.box.CanvasContext2D}。BX-366B）だけが使う、{@link CanvasRenderingContext2D} の本体に足さない読み書き:
+ * 公開の Web の 2D の文脈（{@code core.l2_document.box.value.CanvasContext2D}。BX-366B）だけが使う、{@link CanvasRenderingContext2D} の本体に足さない読み書き:
  * 2 次の曲線（{@code quadraticCurveTo}）と影の様式の読み出し（本体は書く口だけを持つ）。本体の型の形（メソッドの数）を増やさない。
  */
 public final class CanvasPathsAndShadows {

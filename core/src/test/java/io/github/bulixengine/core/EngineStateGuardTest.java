@@ -113,7 +113,7 @@ class EngineStateGuardTest {
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/node/ElementRegistry.java",
             "core/src/main/java/io/github/bulixengine/core/l2_document/dom/parser/HtmlParser.java",
             "core/src/main/java/io/github/bulixengine/core/l3_layout/LayoutTaskPool.java",
-            "core/src/main/java/io/github/bulixengine/core/l4_paint/PaintServices.java",
+            "core/src/main/java/io/github/bulixengine/core/l4_paint/item/PaintServices.java",
             "core/src/main/java/io/github/bulixengine/core/l4_paint/port/GpuCoverage.java",
             "core/src/main/java/io/github/bulixengine/core/l1_base/raster/ImageDecoder.java",
                         "core/src/main/java/io/github/bulixengine/core/l1_base/text/font/FontFaceRules.java",
@@ -284,7 +284,7 @@ class EngineStateGuardTest {
 
     @Test
     void standaloneHostHoldsNoInputState() throws IOException {
-        Path host = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l5_host/host/StandaloneHost.java");
+        Path host = RatchetSupport.source("StandaloneHost");
         String code = RatchetSupport.stripCommentsAndStrings(Files.readString(host, StandardCharsets.UTF_8), false);
         List<String> bad = new ArrayList<>();
         Matcher m = HOST_INPUT_STATE.matcher(code);

@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l5_host.host.FrameOracle;
-import io.github.bulixengine.core.l5_host.host.MutationScenario;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.FrameOracle;
+import io.github.bulixengine.core.l5_host.host.surface.MutationScenario;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
-import io.github.bulixengine.core.l4_paint.scene.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -169,7 +169,7 @@ class SceneLatestBoxesTest {
             color(List.of(v), "#456");
             v.frame(now += 16, noDraw, false);
             var videos = v.ui().videos();
-            assertEquals(List.of("b.mp4"), videos.stream().map(io.github.bulixengine.core.l4_paint.scene.SceneVideo::src).toList(),
+            assertEquals(List.of("b.mp4"), videos.stream().map(io.github.bulixengine.core.l4_paint.scene.query.SceneVideo::src).toList(),
                     "窓の外の行の動画の一覧は最新の箱の属性");
             assertEquals("b.mp4", videos.get(0).playback().src(), "再生の鍵も新しい src の状態（BX-367B）");
         }

@@ -102,9 +102,9 @@ class LayoutPaintGuardTest {
     void baselineFormulasLiveInOnePlace() throws IOException {
         Path main = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core");
         List<String> bad = new ArrayList<>(checkCodeLines(main.resolve("l4_paint"), BASELINE_FORMULA));
-        bad.addAll(checkCodeLines(main.resolve("l3_layout/fragment/ScrollableOverflow.java"), BASELINE_FORMULA));
+        bad.addAll(checkCodeLines(RatchetSupport.source("ScrollableOverflow"), BASELINE_FORMULA));
         // はみ出しの計算は書体を引いて文字の並びを測り直さない（字の下も行の片の記録 descent を読む）
-        bad.addAll(checkCodeLines(main.resolve("l3_layout/fragment/ScrollableOverflow.java"), Pattern.compile("\\.face\\(")));
+        bad.addAll(checkCodeLines(RatchetSupport.source("ScrollableOverflow"), Pattern.compile("\\.face\\(")));
         Pattern definition = Pattern.compile("\\bstatic\\s+\\w+\\s+(alignBaseline|runBaseline|leadingAbove|centralBaseline|baselineOf|itemBaseline|baselineY|synthesize)\\s*\\(");
         for (String hit : checkCodeLines(main, definition)) {
             if (!hit.replace('\\', '/').startsWith("l3_layout/fragment/Baselines.java:")) bad.add(hit);

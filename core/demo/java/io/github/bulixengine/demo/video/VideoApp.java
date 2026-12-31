@@ -7,8 +7,8 @@ import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLMediaElement;
 import io.github.bulixengine.web.Node;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
-import io.github.bulixengine.core.l5_host.host.VideoDecoderBridge;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.media.VideoDecoderBridge;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.demo.DemoLaunch;
 

@@ -7,10 +7,10 @@
 core/l1_base/raster/canvas/CanvasRenderingContext2D.java | 0 | 104 | 0 | 0
 core/l5_host/view/InputSessionState.java | 11 | 0 | 0 | 0
 core/l2_document/css/StyleSheet.java | 10 | 0 | 0 | 0
-core/l1_base/scene3d/Raycaster3D.java | 9 | 0 | 0 | 0
+core/l1_base/scene3d/node/Raycaster3D.java | 9 | 0 | 0 | 0
 core/l2_document/dom/parser/HtmlTokenizer.java | 6 | 0 | 0 | 0
-core/l5_host/input/TextEditing.java | 2 | 0 | 0 | 0
-core/l4_paint/AnimatedValues.java | 4 | 0 | 0 | 0
+core/l5_host/input/edit/TextEditing.java | 2 | 0 | 0 | 0
+core/l4_paint/item/AnimatedValues.java | 4 | 0 | 0 | 0
 core/l5_host/document/Document.java | 3 | 0 | 0 | 0
 core/l4_paint/gpu/RectStream.java | 2 | 0 | 0 | 0
 core/l5_host/view/UiTimers.java | 1 | 0 | 0 | 0

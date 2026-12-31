@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l4_paint.software;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l4_paint.software.raster.OverPainter;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.emit.Clip;
 import io.github.bulixengine.core.l4_paint.emit.ClipPart;
 import io.github.bulixengine.core.l4_paint.emit.GpuAttempt;
@@ -97,7 +98,7 @@ class ShadowAttemptTest {
             + "border-radius:8px;box-shadow:inset 3px 3px 8px rgba(0,0,0,0.7)'></div></body></html>";
 
     private static int[] cpu(String html, GpuSink sink) {
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(html, 120, 90);
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 120, 90);
         try (OverPainter b = new OverPainter(120, 90, 1f)) {
             if (sink == null) b.render(items.at(0)); else b.paintOver(items.at(0), sink);
             return b.pixmap().pixels().clone();

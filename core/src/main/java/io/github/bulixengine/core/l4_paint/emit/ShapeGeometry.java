@@ -1,17 +1,17 @@
 package io.github.bulixengine.core.l4_paint.emit;
 
-import io.github.bulixengine.core.l4_paint.AnimatedValues;
-import io.github.bulixengine.core.l4_paint.BorderDashPattern;
-import io.github.bulixengine.core.l4_paint.ImagePlacement;
-import io.github.bulixengine.core.l4_paint.ObjectFit;
+import io.github.bulixengine.core.l4_paint.item.AnimatedValues;
+import io.github.bulixengine.core.l4_paint.item.BorderDashPattern;
+import io.github.bulixengine.core.l4_paint.item.ImagePlacement;
+import io.github.bulixengine.core.l4_paint.item.ObjectFit;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.model.CircleBorderSpec;
 import io.github.bulixengine.core.l4_paint.model.Tiling;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.font.GlyphBitmap;
 import io.github.bulixengine.core.l1_base.text.font.LoadedFace;
-import io.github.bulixengine.core.l4_paint.BorderPath;
-import io.github.bulixengine.core.l4_paint.BoxDecorationPainter;
+import io.github.bulixengine.core.l4_paint.item.BorderPath;
+import io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter;
 import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 

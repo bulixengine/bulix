@@ -115,7 +115,7 @@ final class GpuEffects {
         return cov;
     }
 
-    /** このフレームの根が閉じた群か（{@link io.github.bulixengine.core.l4_paint.RenderFrame#isolatesRoot}。BX-322 ②）。 */
+    /** このフレームの根が閉じた群か（{@link io.github.bulixengine.core.l4_paint.walk.RenderFrame#isolatesRoot}。BX-322 ②）。 */
     private boolean isolated;
 
     void beginFrame(boolean isolatedRoot) { isolated = isolatedRoot; }

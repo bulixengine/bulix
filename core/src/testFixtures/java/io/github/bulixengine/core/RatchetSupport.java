@@ -51,6 +51,22 @@ public final class RatchetSupport {
     }
 
     /**
+     * {@code :core} の本体の型 {@code name} のソース。番人はフォルダーの道でなく型の名前で引く（葉のフォルダーへ移しても番人を直さない。BX-419B）。
+     * 無いか、同じ名前の型が 2 つあれば落ちる（番人が何も見ないまま通らない）。
+     */
+    public static Path source(String name) throws IOException {
+        List<Path> found = new ArrayList<>();
+        for (Path p : javaFiles(mainRoot())) if (p.getFileName().toString().equals(name + ".java")) found.add(p);
+        if (found.size() != 1) throw new AssertionError("番人が見ている型のソースが 1 つに決まらない（一覧を直す）: " + name + " " + found);
+        return found.get(0);
+    }
+
+    /** {@link #source} の、本体のクラスの内部名（{@code io/github/bulixengine/…}）。 */
+    public static String internalName(String name) throws IOException {
+        return "io/github/bulixengine/" + rel(mainRoot(), source(name)).replaceAll("\\.java$", "");
+    }
+
+    /**
      * モジュールのビルドの設定の全文: 配布用の枝にも入る {@code build.gradle} と、開発だけの {@code dev.gradle}（BX-251 で分けた）。
      * ビルドの設定を文字で読む番人は、どちらへ書いても見えるようにこれを読む。
      */

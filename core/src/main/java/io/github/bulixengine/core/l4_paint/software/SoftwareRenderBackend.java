@@ -1,10 +1,13 @@
 package io.github.bulixengine.core.l4_paint.software;
 
-import io.github.bulixengine.core.l4_paint.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.software.raster.RasterProbe;
+import io.github.bulixengine.core.l4_paint.software.raster.RetainedLayers;
+import io.github.bulixengine.core.l4_paint.software.raster.SceneRasterizer;
+import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l4_paint.RenderFrame;
-import io.github.bulixengine.core.l4_paint.SceneWalker;
-import io.github.bulixengine.core.l4_paint.scene.LayerCost;
+import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.SceneWalker;
+import io.github.bulixengine.core.l4_paint.scene.layer.LayerCost;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;
 import io.github.bulixengine.core.l4_paint.budget.ResourceAccount;
@@ -27,6 +30,8 @@ import java.util.List;
  */
 public final class SoftwareRenderBackend implements RenderBackend {
     SceneRasterizer raster;
+
+    public SceneRasterizer raster() { return raster; }
     SceneWalker walker;
     private ResourceAccount account;
     private long seenCreated;
@@ -55,7 +60,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     private SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, PaintResources resources, SceneRasterizer.Switches switches) {
         this.raster = new SceneRasterizer(cssW, cssH, devicePixelRatio, resources, java.util.Objects.requireNonNull(switches, "switches"));
         this.walker = raster.walker;
-        this.account = raster.retained.cpu().account;
+        this.account = raster.retained.cpu().account();
     }
 
     @Override public ResourceAccount account() { return account; }
@@ -65,7 +70,8 @@ public final class SoftwareRenderBackend implements RenderBackend {
     public void account(ResourceAccount next) {
         if (next == account) return;
         account.close();
-        account = raster.retained.cpu().account = next;
+        account = next;
+        raster.retained.cpu().account(next);
         report();
     }
 
@@ -87,7 +93,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     private void replace(SceneRasterizer next) {
         raster = next;
         walker = next.walker;
-        next.retained.cpu().account = account;
+        next.retained.cpu().account(account);
         seenCreated = 0;
     }
 
@@ -102,7 +108,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
         long fixed = raster.retained.cpu().fixedBytes(); // 合成の作業用のタイルは捨てても残る
         account.hold(ResourceAccount.CPU_SCREEN, screenBytes() + fixed + raster.worlds.heldBytes());
         account.hold(ResourceAccount.CPU_RETAINED, raster.retained.heldBytes() - fixed);
-        long created = raster.retained.cpu().created;
+        long created = raster.retained.cpu().created();
         account.count(created - seenCreated, 0);
         seenCreated = created;
     }
@@ -123,30 +129,30 @@ public final class SoftwareRenderBackend implements RenderBackend {
      * 層を保つ合成を切り替える（BX-300。既定は入）。切ると層割りを使わずに毎フレーム描く。比較の基準用: 補間の値・走査器の範囲・GPU との画素の
      * 一致を、層の画素を写す合成（双一次・段の重ね）と切り分けて見る。
      */
-    public SoftwareRenderBackend retainLayers(boolean on) { raster.retained.enabled = on; return this; }
+    public SoftwareRenderBackend retainLayers(boolean on) { raster.retained.enabled(on); return this; }
 
     /** 比較の基準を作る切り替え（BX-301 ②）: 偽なら保つ層を画面に見える窓に絞らず、包含矩形の全部を画素にする。絵は同じでなければならない。 */
-    SoftwareRenderBackend layerWindows(boolean on) { raster.retained.windows = on; return this; }
+    public SoftwareRenderBackend layerWindows(boolean on) { raster.retained.windows(on); return this; }
 
     /**
      * 比較の基準を作る切り替え（BX-301 ④）: 偽なら費用に依らず層割りの全ての層を保つ（安価な層も保つ。保つ層の仕組みを小さな単色の箱で確かめる
      * 試験が使う）。
      */
-    SoftwareRenderBackend promoteByCost(boolean on) { raster.retained.byCost = on; return this; }
+    public SoftwareRenderBackend promoteByCost(boolean on) { raster.retained.byCost(on); return this; }
 
     /**
      * 比較の基準を作る切り替え（BX-313G）: 保つ層を別の描画器の重み {@code w} で選ぶ（GPU と同じ層を保って画素を比べる。保つ層は小数の位置へ写す
      * ので、保つ層が違うと字の縁が違う）。
      */
-    public SoftwareRenderBackend costWeights(LayerCost.Weights w) { raster.retained.weights = w; return this; }
+    public SoftwareRenderBackend costWeights(LayerCost.Weights w) { raster.retained.weights(w); return this; }
 
     /** 比較の基準を作る切り替え（BX-301 ②）: 偽なら段のタイルを下の段へ併合しない。絵は丸めの差を除いて同じでなければならない。 */
-    SoftwareRenderBackend squashSegments(boolean on) { raster.retained.cpu().squash(on); return this; }
+    public SoftwareRenderBackend squashSegments(boolean on) { raster.retained.cpu().squash(on); return this; }
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
     @Override public Pixmap pixmap() { return raster.pixmap(); }
     /** 診断の口（状態は OFF と ON。{@link RasterProbe}）。 */
-    RasterProbe probe() { return raster.raster.probe; }
+    public RasterProbe probe() { return raster.raster().probe; }
 
     @Override public float devicePixelRatio() { return raster.dpr; }
 
@@ -170,17 +176,17 @@ public final class SoftwareRenderBackend implements RenderBackend {
     }
 
     /** 診断用: 差分描画したフレーム数。 */
-    public long partialFrames() { return raster.partialFrames; }
+    public long partialFrames() { return raster.partialFrames(); }
 
     /** 診断用: 全面を描き直したフレーム数（計画書 BX-331 の監査の負荷が差分描画の取りこぼしを数える）。 */
-    public long fullFrames() { return raster.fullFrames; }
+    public long fullFrames() { return raster.fullFrames(); }
 
     /** 保つ層の部品（試験の読み口）。 */
-    RetainedLayers retainer() { return raster.retained; }
+    public RetainedLayers retainer() { return raster.retained; }
 
-    long untouchedPixels() { return raster.untouchedPixels; }
+    long untouchedPixels() { return raster.untouchedPixels(); }
 
-    long culledItems() { return raster.culledItems; }
+    long culledItems() { return raster.culledItems(); }
 
     /** 診断用: 同じフレームの別の項目が組んだクリップを使い回した回数。 */
     long sharedClips() { return raster.sharedClips(); }

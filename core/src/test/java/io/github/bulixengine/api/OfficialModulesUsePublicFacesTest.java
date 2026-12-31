@@ -50,11 +50,11 @@ class OfficialModulesUsePublicFacesTest {
     void guardCatchesImportsQualifiedNamesStaticImportsAndInternalPackages() throws IOException {
         RatchetSupport.withTempSources(Map.of(
                 "a/A.java", "package io.github.bulixengine.gl;\nimport io.github.bulixengine.core.l4_paint.RenderBackend;\nclass A {}",
-                "b/B.java", "package io.github.bulixengine.vulkan;\nclass B { Object o = new io.github.bulixengine.core.l5_host.host.StandaloneHost(\"\", 1, 1); }",
-                "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.core.l5_host.input.Keys.*;\nclass C {}",
+                "b/B.java", "package io.github.bulixengine.vulkan;\nclass B { Object o = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost(\"\", 1, 1); }",
+                "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.core.l5_host.input.edit.Keys.*;\nclass C {}",
                 "d/D.java", "package io.github.bulixengine.core.l4_paint.gl;\nclass D {}",
                 "e/E.java", "package io.github.bulixengine.lwjgl;\n/** {@link io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend} */\n"
-                        + "class E { String s = \"io.github.bulixengine.core.l5_host.input.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }",
+                        + "class E { String s = \"io.github.bulixengine.core.l5_host.input.edit.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }",
                 "f/module-info.java", "module m { requires io.github.bulixengine.core; requires static transitive io.github.bulixengine.core;\n"
                         + "uses io.github.bulixengine.core.l1_base.raster.ImageDecoder; }",
                 "g/G.java", "package io.github.bulixengine.gl;\nclass G { io.github.bulixengine.internal.EnginePlatform p; }"),

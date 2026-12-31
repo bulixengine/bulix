@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l4_paint.LayerOps;
+import io.github.bulixengine.core.l4_paint.item.LayerOps;
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l2_document.box.StyleSource;
 import io.github.bulixengine.core.l3_layout.fragment.FragmentPipeline;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 

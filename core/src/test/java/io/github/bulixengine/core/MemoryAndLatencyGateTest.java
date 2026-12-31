@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.MemoryAndLatencyGate.BaselineEntry;
 import io.github.bulixengine.core.MemoryAndLatencyGate.ScenarioTarget;
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 class MemoryAndLatencyGateTest {
 
     private static final class NoOpBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

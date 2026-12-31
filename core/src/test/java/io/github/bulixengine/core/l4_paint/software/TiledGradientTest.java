@@ -1,5 +1,4 @@
 package io.github.bulixengine.core.l4_paint.software;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

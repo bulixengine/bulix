@@ -76,7 +76,7 @@ tasks.register('runViewer', JavaExec) {
     group = 'application'
     description = 'HTML を GLFW の窓（または --png で画像）に表示する単体ビューア'
     classpath = sourceSets.main.output + configurations.viewerRuntime
-    mainClass = 'io.github.bulixengine.core.l5_host.host.StandaloneViewer'
+    mainClass = 'io.github.bulixengine.core.l5_host.host.window.StandaloneViewer'
     workingDir = rootProject.projectDir
 }
 

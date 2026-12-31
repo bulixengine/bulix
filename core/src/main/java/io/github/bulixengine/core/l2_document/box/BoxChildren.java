@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import java.util.List;
 
 /**

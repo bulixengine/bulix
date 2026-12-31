@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.TestDocuments;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -15,7 +15,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * CPU の差分描画が、散った範囲を重ならない塊ごとに分けて描く（BX-313K。{@link DamageRegion#sealBlocks}）とき、毎フレーム全面を描き直す場合と全画素で
+ * CPU の差分描画が、散った範囲を重ならない塊ごとに分けて描く（BX-313K。{@code DamageRegion#sealBlocks}）とき、毎フレーム全面を描き直す場合と全画素で
  * 同じ絵になり、塊の間の止まった画素を描き直さないこと。以前は範囲の外接矩形 1 つを描き直したので、離れた 2 つのボタンのホバーで間の画素まで描いた
  * （showcase のホバーで面の 26%）。
  *

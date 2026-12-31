@@ -1,5 +1,5 @@
 package io.github.bulixengine.core.l4_paint.software;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 
 import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
@@ -191,7 +191,7 @@ class SoftwareRenderBackendTest {
 
     @Test
     void layersDoNotLeakBetweenFrames() {
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(BODY0 + OVERLAP + "</body></html>", 80, 80);
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(BODY0 + OVERLAP + "</body></html>", 80, 80);
         SoftwareRenderBackend s = new SoftwareRenderBackend(80, 80);
         s.render(items.at(T0));
         int first = px(s, 30, 30);
@@ -266,7 +266,7 @@ class SoftwareRenderBackendTest {
 
     @Test
     void filterAndMaskLayersDoNotLeakBetweenFrames() {
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(BODY0 + "<div style='width:40px;height:40px;background:#ff0000;filter:blur(3px);"
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(BODY0 + "<div style='width:40px;height:40px;background:#ff0000;filter:blur(3px);"
                 + "mask-image:linear-gradient(#000000,#000000)'></div></body></html>", 80, 80);
         SoftwareRenderBackend s = new SoftwareRenderBackend(80, 80);
         s.render(items.at(T0));
@@ -463,7 +463,7 @@ class SoftwareRenderBackendTest {
     void canvasPixelsComeFromTheElementNotFromTheHostImageProvider() {
         String canvasHtml = BODY0 + "<canvas width='4' height='4' style='display:block;width:40px;height:30px'></canvas></body></html>";
         List<TestItem> list = TestItems.displayList(canvasHtml, 60, 40);
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(canvasHtml, 60, 40);
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(canvasHtml, 60, 40);
         var canvas = list.stream().filter(i -> i.type() == io.github.bulixengine.core.l4_paint.model.ElementType.CANVAS).findFirst().orElseThrow();
         // 描いていない canvas は透明
         SoftwareRenderBackend none = new SoftwareRenderBackend(60, 40);
@@ -520,7 +520,7 @@ class SoftwareRenderBackendTest {
     void keyframeOpacityFollowsTheClock() {
         String html = BODY0 + "<style>@keyframes fade{from{opacity:0}to{opacity:1}}"
                 + "#b{width:30px;height:30px;background:#000;animation:fade 1s linear forwards}</style><div id='b'></div></body></html>";
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrameAt(html, 40, 40, 5_000); // 錨の補間は 5 秒に始まる
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrameAt(html, 40, 40, 5_000); // 錨の補間は 5 秒に始まる
         SoftwareRenderBackend s = new SoftwareRenderBackend(40, 40);
         s.render(items.at(5_000));
         int start = a(px(s, 15, 15));
@@ -545,13 +545,13 @@ class SoftwareRenderBackendTest {
     @Test
     void renderingIsDeterministicAndClearsBetweenFrames() {
         String html = BODY0 + "<div style='width:30px;height:30px;background:#123456;border-radius:6px;box-shadow:0 2px 6px #000'></div></body></html>";
-        io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(html, 60, 60);
+        io.github.bulixengine.core.l4_paint.walk.RenderFrame items = TestItems.sceneFrame(html, 60, 60);
         SoftwareRenderBackend s = new SoftwareRenderBackend(60, 60);
         s.render(items.at(T0));
         int[] first = s.pixmap().pixels().clone();
         s.render(items.at(T0));
         assertTrue(java.util.Arrays.equals(first, s.pixmap().pixels()), "same input, same pixels (no accumulation)");
-        s.render(io.github.bulixengine.core.l4_paint.RenderFrame.empty(T0));
+        s.render(io.github.bulixengine.core.l4_paint.walk.RenderFrame.empty(T0));
         for (int p : s.pixmap().pixels()) assertEquals(0, p);
     }
 

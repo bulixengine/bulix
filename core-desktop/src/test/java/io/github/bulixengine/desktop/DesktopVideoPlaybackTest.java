@@ -3,7 +3,7 @@ package io.github.bulixengine.desktop;
 import io.github.bulixengine.platform.media.AudioOutput;
 import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l5_host.host.VideoDecoderBridge;
+import io.github.bulixengine.core.l5_host.host.media.VideoDecoderBridge;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l1_base.media.MediaPlayback;
 import io.github.bulixengine.core.l1_base.media.os.MediaSamples;

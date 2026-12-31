@@ -221,7 +221,7 @@ class DeclarationRewriteTest {
         if (!m.find() || m.group(1).equals("0")) return WptReftestRatchetTest.render(html);
         int y = Integer.parseInt(m.group(1));
         int w = WptReftestRatchetTest.W, h = WptReftestRatchetTest.H;
-        io.github.bulixengine.core.l5_host.context.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(io.github.bulixengine.core.l4_paint.software.ImageSizes.STANDARD));
+        io.github.bulixengine.core.l5_host.context.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(io.github.bulixengine.core.l4_paint.software.raster.ImageSizes.STANDARD));
         io.github.bulixengine.core.l5_host.document.Document doc = DocumentLoader.parseDocument(html, "", w, h);
         io.github.bulixengine.core.l2_document.dom.InteractionState state = new io.github.bulixengine.core.l2_document.dom.InteractionState();
         if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.node.HtmlDocument hd) hd.setInteractionState(state);

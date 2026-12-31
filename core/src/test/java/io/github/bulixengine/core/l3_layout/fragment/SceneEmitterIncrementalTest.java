@@ -5,14 +5,14 @@ import io.github.bulixengine.core.l2_document.box.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l5_host.view.TestItem;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.SceneRun;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +54,7 @@ class SceneEmitterIncrementalTest {
     void hoverKeepsTheOpsOfUntouchedLayers() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.variedList(60)), 640, UNWINDOWED_H);
         SceneEmitter emitter = new SceneEmitter(v.layout.session());
-        emitter.opsSource(new io.github.bulixengine.core.l4_paint.LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
+        emitter.opsSource(new io.github.bulixengine.core.l4_paint.item.LayerOps(v.vw, v.vh, v.doc.sheet.keyframes));
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         SceneLayer untouched = find(s0.root, v.byId("item-40"));
         SceneLayer hovered = find(s0.root, v.byId("item-20"));

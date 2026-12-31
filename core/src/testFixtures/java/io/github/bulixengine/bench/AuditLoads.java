@@ -2,7 +2,7 @@ package io.github.bulixengine.bench;
 
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.l5_host.view.LogicLoop;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l1_base.diag.PipelineStage;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;

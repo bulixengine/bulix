@@ -1,10 +1,8 @@
 package io.github.bulixengine.bench;
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
-import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.PaintSampleCategories;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
@@ -60,7 +58,7 @@ public final class FineProfileMain {
 
     /** 描かないバックエンド（パイプラインのコストだけを見る）。 */
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }

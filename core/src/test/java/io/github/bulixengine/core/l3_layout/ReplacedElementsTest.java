@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l3_layout;
 
-import io.github.bulixengine.core.l2_document.box.Display;
+import io.github.bulixengine.core.RatchetSupport;
+import io.github.bulixengine.core.l2_document.box.value.Display;
 
 import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.element.ReplacedContent;
@@ -76,17 +77,17 @@ class ReplacedElementsTest {
         var node = io.github.bulixengine.core.l2_document.dom.node.HtmlNode.create("x-gauge");
         var style = new io.github.bulixengine.core.l2_document.css.ComputedStyle(java.util.Map.of());
         assertEquals(Display.INLINE, Display.of(node, style.typed()));
-        assertEquals(io.github.bulixengine.core.l2_document.box.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.l2_document.box.BoxKind.of(node, style.typed(), false),
+        assertEquals(io.github.bulixengine.core.l2_document.box.value.BoxKind.INLINE_BLOCK, io.github.bulixengine.core.l2_document.box.value.BoxKind.of(node, style.typed(), false),
                 "登録したホストの要素はインライン水準の原子");
         io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
         // 登録の無い要素も display の初期値の inline（BX-323C: 以前は描画の Display が名前の表に無い要素をブロックにし、レイアウトの BoxKind と食い違っていた）
         assertEquals(Display.INLINE, Display.of(node, style.typed()));
-        assertEquals(io.github.bulixengine.core.l2_document.box.BoxKind.INLINE, io.github.bulixengine.core.l2_document.box.BoxKind.of(node, style.typed(), false));
+        assertEquals(io.github.bulixengine.core.l2_document.box.value.BoxKind.INLINE, io.github.bulixengine.core.l2_document.box.value.BoxKind.of(node, style.typed(), false));
     }
 
     @Test
     void layoutAndPaintNoLongerHardcodeHostTags() throws IOException {
-        for (String f : List.of("l4_paint/scene/SceneHitTest.java", "l4_paint/scene/SceneQuery.java", "l4_paint/WalkBox.java",
+        for (String f : List.of("l4_paint/scene/query/SceneHitTest.java", "l4_paint/scene/query/SceneQuery.java", "l4_paint/walk/WalkBox.java",
                 "l3_layout/fragment/GridFlow.java", "l3_layout/fragment/FlexFlow.java",
                 "l3_layout/fragment/BlockFlow.java", "l3_layout/fragment/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
@@ -94,8 +95,8 @@ class ReplacedElementsTest {
                 assertFalse(s.contains(t), f + " が " + t + " を直書きしている（ReplacedElements 経由にする）");
             }
         }
-        String painter = Files.readString(CORE.resolve("l4_paint/SceneTraversal.java")) + Files.readString(CORE.resolve("l4_paint/WalkSupport.java"))
-                + Files.readString(CORE.resolve("l4_paint/scene/SceneEmitter.java"));
+        String painter = Files.readString(RatchetSupport.source("SceneTraversal")) + Files.readString(RatchetSupport.source("WalkSupport"))
+                + Files.readString(RatchetSupport.source("SceneEmitter"));
         assertFalse(painter.contains("\"mc-"), "描画にホスト固有タグを直書きしない");
     }
 }

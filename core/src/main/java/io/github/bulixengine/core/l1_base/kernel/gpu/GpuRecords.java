@@ -5,7 +5,7 @@ package io.github.bulixengine.core.l1_base.kernel.gpu;
  * 各表は {@link PersistentVramBuffer}（固定長レコードの SSBO 領域）で、レコードの配置は下の定数で固定。
  *
  * <p><b>平坦な転送</b>（計画書 §1.13 決定 BL。BX-280）: 記録は図形ごとの今のフレームの姿勢・不透明度をそのまま持ち、親・補間・スクロールの表を持たない。
- * 階層と今の姿勢は CPU の property tree（{@code core.l4_paint.scene.PropertyTrees}）が解き、ここへは解いた結果だけが流れる。以前はこの型が
+ * 階層と今の姿勢は CPU の property tree（{@code core.l4_paint.scene.motion.PropertyTrees}）が解き、ここへは解いた結果だけが流れる。以前はこの型が
  * {@code PropertyTrees} という名で、シェーダーが時刻から補間する変換・不透明度の動き・スクロール量の表・曲線の表を持っていたが、本番の書き手は無かった。</p>
  *
  * <pre>

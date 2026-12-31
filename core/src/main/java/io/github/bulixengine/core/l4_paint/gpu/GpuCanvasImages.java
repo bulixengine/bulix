@@ -2,6 +2,10 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import io.github.bulixengine.core.l1_base.raster.ImageContent;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuImages;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuLayerPool;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuOwnership;
+import io.github.bulixengine.core.l4_paint.gpu.resource.OwnedTextures;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.TextureDesc;
@@ -53,7 +57,7 @@ final class GpuCanvasImages {
     private final GpuRenderBackend gpu;
     /** この描画器だけのテクスチャの持ち主。 */
     private final OwnedTextures own;
-    /** 名前のある中身の置き場（{@link GpuShared#images}）。 */
+    /** 名前のある中身の置き場（{@code GpuShared#images}）。 */
     private final GpuImages shared;
     private final Map<Object, Entry> images = new HashMap<>();
     private long ownBytes;

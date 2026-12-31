@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.l5_host.input;
 
+import io.github.bulixengine.core.l5_host.input.edit.FieldInput;
+import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
+import io.github.bulixengine.core.l5_host.input.edit.UiFocus;
 import io.github.bulixengine.core.l5_host.view.BoxLayoutQuery;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l5_host.view.InputSessionState;
@@ -14,8 +17,8 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NumberRange;
 import io.github.bulixengine.core.l2_document.dom.node.TextControls;
-import io.github.bulixengine.core.l4_paint.scene.SceneHit;
-import io.github.bulixengine.core.l4_paint.scene.SceneLocation;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHit;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
 import io.github.bulixengine.platform.window.KeyCodes;
 import java.util.List;
 import java.util.function.Consumer;

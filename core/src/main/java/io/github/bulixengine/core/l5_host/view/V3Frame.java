@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l2_document.box.RememberedScroll;
+import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.box.StackingMotion;
 import io.github.bulixengine.core.l2_document.box.StyleSource;
 import io.github.bulixengine.core.l2_document.css.StyleSheet;
@@ -11,17 +11,17 @@ import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.scene.AnchorScroll;
+import io.github.bulixengine.core.l4_paint.scene.layer.AnchorScroll;
 import io.github.bulixengine.core.l3_layout.fragment.FragmentPipeline;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.SceneAnchorFollow;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.motion.SceneAnchorFollow;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.SceneWindows;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneWindows;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.util.List;
@@ -59,7 +59,7 @@ public final class V3Frame {
      */
     private final Map<HtmlNode, RememberedScroll> remembered = new java.util.IdentityHashMap<>();
     /** ビューの画像の固有の画素数の口（BX-290。箱の木が置換要素の写しを作るときに引く。全体の作り直しをまたいで結び直す）。 */
-    private io.github.bulixengine.core.l2_document.box.ViewImages images;
+    private io.github.bulixengine.core.l2_document.box.value.ViewImages images;
     /**
      * 箱の木に写している走っている補間の重ねの文脈（BX-306。{@link StackingMotion}）。替えるときは、前の値と違う節を同じ世代の台帳の
      * {@link ChangeKind#MOTION} で箱の木へ届ける（{@link #stackingMotion}・{@link #frame} の 2 回目の組み立て）。全体の作り直しをまたいで持ち、
@@ -153,7 +153,7 @@ public final class V3Frame {
         return ledger == null || resized || scene.root != prevRoot || !onlyRestyleOrScroll(ledger);
     }
 
-    /** ビューポートのスクロールバーを描くか（{@link io.github.bulixengine.core.l4_paint.scene.DisplayScene#viewportScrollbars}。BX-356）。 */
+    /** ビューポートのスクロールバーを描くか（{@link io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene#viewportScrollbars}。BX-356）。 */
     /** 診断: {@code node} に掛かる規則（まだ組んでいなければ null。{@code Inspector}。BX-362C）。 */
     public io.github.bulixengine.core.l2_document.css.MatchedRules matchedRules(HtmlNode node) {
         return pipeline != null ? pipeline.styles().matchedRules(node) : null;
@@ -177,7 +177,7 @@ public final class V3Frame {
     private void newEmitter(int w, int h) {
         emitter = new SceneEmitter(session);
         emitter.viewportScrollbars(viewportScrollbars);
-        io.github.bulixengine.core.l4_paint.LayerOps layerOps = new io.github.bulixengine.core.l4_paint.LayerOps(w, h, keyframes);
+        io.github.bulixengine.core.l4_paint.item.LayerOps layerOps = new io.github.bulixengine.core.l4_paint.item.LayerOps(w, h, keyframes);
         layerOps.setDevicePixelRatio(dpr);
         emitter.opsSource(layerOps);
     }
@@ -255,7 +255,7 @@ public final class V3Frame {
     }
 
     /** 画像の固有の画素数と SVG の文書を答える口を結ぶ（BX-290・BX-323B。答えが変わった要素は、ビューが台帳の {@link ChangeKind#REPLACED} で知らせる）。 */
-    void images(io.github.bulixengine.core.l2_document.box.ViewImages images) {
+    void images(io.github.bulixengine.core.l2_document.box.value.ViewImages images) {
         this.images = images;
         if (pipeline != null) pipeline.compiler().images(images);
     }
@@ -354,7 +354,7 @@ public final class V3Frame {
     /** 要素 {@code node} の算出スタイル（CSSOM の {@code getComputedStyle}）。 */
     public io.github.bulixengine.core.l2_document.css.ComputedStyle styleOf(HtmlNode node) {
         io.github.bulixengine.core.l2_document.box.BoxNode b = boxOf(node);
-        return b != null && b.kind != io.github.bulixengine.core.l2_document.box.BoxKind.TEXT ? new io.github.bulixengine.core.l2_document.css.ComputedStyle(b.style) : null;
+        return b != null && b.kind != io.github.bulixengine.core.l2_document.box.value.BoxKind.TEXT ? new io.github.bulixengine.core.l2_document.css.ComputedStyle(b.style) : null;
     }
 
     /** 直近のフレームの箱の木の根（まだ組んでいなければ null）。 */

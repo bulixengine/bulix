@@ -221,17 +221,17 @@ core.l2_document.css.RuleChanges.Key = 1 | 前後のシートの同じ規則
 
 # ---- L4 描画と画像
 
-core.l4_paint.BoxAnimation.AnimKey = 4 | animation の定義の、箱の寸法で解いた値（スタイルごと）
+core.l4_paint.item.BoxAnimation.AnimKey = 4 | animation の定義の、箱の寸法で解いた値（スタイルごと）
 #keyframes | @keyframes の表（==）
 #w | 変形の % の基準の幅
 #h | 変形の % の基準の高さ
 #bg | 背景色。キャンバスに譲った要素だけがスタイルと違う
 
-core.l4_paint.BoxDecorations.LayerKey = 2 | 背景とマスクの層の列（スタイルごと）
+core.l4_paint.item.BoxDecorations.LayerKey = 2 | 背景とマスクの層の列（スタイルごと）
 #mask | 背景かマスクか
 #dppx | 画像の候補を選ぶ解像度
 
-core.l4_paint.scene.Layerization.Shape = 2 | 保つ層の画素の置き場
+core.l4_paint.scene.motion.Layerization.Shape = 2 | 保つ層の画素の置き場
 #keys | 保つ層の節
 #scales | 層を描く倍率
 
@@ -247,15 +247,15 @@ core.l4_paint.resource.SharedImage.PixelsKey = 2 | 復号した画像（ホス�
 #argb | 画素の配列の弱い参照（配列の ==）。写し終えた配列は読まない。回収された配列の参照は自分とだけ等しいので、同じ番地の別の配列とは当たらない
 #width | 幅。高さは配列の長さから決まる
 
-core.l4_paint.gpu.GpuImages.Key = 2 | 書き換えない画像のテクスチャ
+core.l4_paint.gpu.resource.GpuImages.Key = 2 | 書き換えない画像のテクスチャ
 #group | 物を分け合う装置の組
 #content | 画像の中身（==）
 
-core.l4_paint.gpu.GpuPrograms.Key = 2 | 組み立てたシェーダー
+core.l4_paint.gpu.resource.GpuPrograms.Key = 2 | 組み立てたシェーダー
 #group | 物を分け合う装置の組
 #shader | シェーダー（原文と、バッファ・画像の数）。頂点の並びはこれで決まる
 
-core.l4_paint.gpu.SceneImages.PanelKey = 2 | 3D の板の絵
+core.l4_paint.gpu.resource.SceneImages.PanelKey = 2 | 3D の板の絵
 #viewport | 3D の窓
 #number | 板の節の番号
 
@@ -283,7 +283,7 @@ core.l1_base.text.font.ColorGlyphs.ForegroundKey = 3 | 前景色を使うカラ�
 #sizeBits | 大きさ
 #foregroundArgb | 前景色
 
-core.l4_paint.software.GlyphCache.Key = 7 | 字形のビットマップ
+core.l4_paint.software.raster.GlyphCache.Key = 7 | 字形のビットマップ
 #face | 書体の面
 #codePoint | 文字か字形の番号
 #pixelSize | 大きさ

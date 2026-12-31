@@ -2,6 +2,9 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l4_paint.gpu.lent.LentDevice;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuOwnership;
+import io.github.bulixengine.core.l4_paint.gpu.resource.OwnedTextures;
 import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuFrame;

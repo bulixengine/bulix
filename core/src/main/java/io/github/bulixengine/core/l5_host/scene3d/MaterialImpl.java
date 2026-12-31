@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
-import io.github.bulixengine.core.l1_base.scene3d.BlendMode3D;
-import io.github.bulixengine.core.l1_base.scene3d.DrawState;
-import io.github.bulixengine.core.l1_base.scene3d.MaterialDesc;
-import io.github.bulixengine.core.l1_base.scene3d.MaterialPool;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.Texture3D;
+import io.github.bulixengine.core.l1_base.scene3d.value.BlendMode3D;
+import io.github.bulixengine.core.l1_base.scene3d.value.DrawState;
+import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
+import io.github.bulixengine.core.l1_base.scene3d.material.MaterialPool;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
 import io.github.bulixengine.extension.scene3d.Blending;
 import io.github.bulixengine.extension.scene3d.Color;
 import io.github.bulixengine.extension.scene3d.DepthFunc;

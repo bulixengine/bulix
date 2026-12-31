@@ -1,10 +1,10 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.core.l5_host.view.LogicLoop;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 

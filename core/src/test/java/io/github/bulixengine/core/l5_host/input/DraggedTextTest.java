@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /**
- * 引いた文字（{@link DragTextEdit}。BX-381）: 引いている間と落とす途中に、打つ・選び直す・スクリプトが中身を変える・組み直す・編集を禁じる・外すが割り込んでも、消えるのは
+ * 引いた文字（{@code DragTextEdit}。BX-381）: 引いている間と落とす途中に、打つ・選び直す・スクリプトが中身を変える・組み直す・編集を禁じる・外すが割り込んでも、消えるのは
  * 運んだ文字だけ。Chrome との比較は {@link ContentEditableDragsTest}。
  */
 class DraggedTextTest {

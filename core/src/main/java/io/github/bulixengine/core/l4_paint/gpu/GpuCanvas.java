@@ -1,5 +1,9 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
+import io.github.bulixengine.core.l4_paint.gpu.resource.AtlasPacker;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuOwnership;
+import io.github.bulixengine.core.l4_paint.gpu.resource.OwnedTextures;
+import io.github.bulixengine.core.l4_paint.gpu.scene3d.Scene3DRenderer;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.platform.gpu.TextureDesc;
@@ -12,8 +16,8 @@ import io.github.bulixengine.core.l4_paint.port.GpuSink;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l4_paint.port.PanelPixels;
-import io.github.bulixengine.core.l1_base.scene3d.ViewportSnapshot;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots;
 import io.github.bulixengine.core.l1_base.text.font.GlyphBitmap;
 import java.nio.ByteBuffer;
 import java.util.HashMap;

@@ -101,11 +101,11 @@ class KeyEqualsFieldsTest {
             Map.entry("core/l1_base/kernel/gpu/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）"),
             Map.entry("core/l1_base/kernel/style/PackedCssValue.java", "CSS の値の詰めた語"),
             Map.entry("core/l3_layout/fragment/Baselines.java", "ベースラインと種類を詰めた語"),
-            Map.entry("core/l4_paint/scene/DrawOps.java", "描画の命令の列"),
-            Map.entry("core/l4_paint/scene/DrawOpsBuilder.java", "描画の命令の列"),
-            Map.entry("core/l4_paint/scene/MetaWords.java", "描画の命令の付帯情報の列"),
-            Map.entry("core/l4_paint/gpu/LentFrame.java", "溜めた命令の数（同じビットで読み戻す）"),
-            Map.entry("core/l1_base/scene3d/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き"),
+            Map.entry("core/l4_paint/scene/ops/DrawOps.java", "描画の命令の列"),
+            Map.entry("core/l4_paint/scene/ops/DrawOpsBuilder.java", "描画の命令の列"),
+            Map.entry("core/l4_paint/scene/ops/MetaWords.java", "描画の命令の付帯情報の列"),
+            Map.entry("core/l4_paint/gpu/lent/LentFrame.java", "溜めた命令の数（同じビットで読み戻す）"),
+            Map.entry("core/l1_base/scene3d/draw/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き"),
             Map.entry("core/l1_base/text/font/ColorGlyphs.java", "字の大きさを詰めた鍵")));
 
     /**

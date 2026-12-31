@@ -6,7 +6,7 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

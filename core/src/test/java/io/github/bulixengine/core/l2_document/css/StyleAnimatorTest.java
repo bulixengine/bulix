@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.css;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.l5_host.view.FrameRender;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
 
 import io.github.bulixengine.core.l5_host.document.Document;
@@ -137,10 +137,10 @@ public class StyleAnimatorTest {
      * 箱の木から読むので、1 回だけのフレームを作り直す形では測れない）。項目は親相対のまま比べる（{@link #staticFrame} と同じ形）。
      */
     private static final class Live {
-        final io.github.bulixengine.core.l5_host.host.StandaloneHost view;
+        final io.github.bulixengine.core.l5_host.host.surface.StandaloneHost view;
 
         Live(String html, long now) {
-            view = new io.github.bulixengine.core.l5_host.host.StandaloneHost("", W, H, FontResolver.FALLBACK);
+            view = new io.github.bulixengine.core.l5_host.host.surface.StandaloneHost("", W, H, FontResolver.FALLBACK);
             view.load(html);
             view.frame(now, NO_DRAW, true); // @keyframes は文書を入れた後の最初のフレームの時刻から始まる
         }
@@ -166,7 +166,7 @@ public class StyleAnimatorTest {
     }
 
     private static final io.github.bulixengine.core.l4_paint.RenderBackend NO_DRAW = new io.github.bulixengine.core.l4_paint.RenderBackend() {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     };

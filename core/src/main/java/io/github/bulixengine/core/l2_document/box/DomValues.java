@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l2_document.box;
 
+import io.github.bulixengine.core.l2_document.box.value.ControlNumbers;
+import io.github.bulixengine.core.l2_document.box.value.ViewImages;
 import io.github.bulixengine.core.l2_document.css.StyleResolver;
 import io.github.bulixengine.core.l2_document.css.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.SvgContext;

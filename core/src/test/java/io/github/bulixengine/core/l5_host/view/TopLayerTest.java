@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
-import io.github.bulixengine.core.l2_document.box.Display;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l2_document.box.value.Display;
 
 import io.github.bulixengine.core.l2_document.dom.node.DefaultActionContext;
 import io.github.bulixengine.core.l2_document.dom.node.EventScope;
@@ -118,7 +118,7 @@ public class TopLayerTest {
         var items = render(c);
         var bd = item(items, "d_backdrop");
         assertNotNull(bd, "backdrop item");
-        var absBd = io.github.bulixengine.core.l5_host.host.TestItems.absolute(items, bd);
+        var absBd = io.github.bulixengine.core.l5_host.host.surface.TestItems.absolute(items, bd);
         assertEquals(0, absBd.x());
         assertEquals(0, absBd.y());
         assertEquals(W, absBd.width());

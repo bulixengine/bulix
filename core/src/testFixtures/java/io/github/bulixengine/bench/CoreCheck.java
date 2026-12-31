@@ -1,7 +1,7 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.bench.BenchScenario.Input;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

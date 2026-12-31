@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l5_host.host.FidelityDumpPage;
+import io.github.bulixengine.core.l5_host.host.window.FidelityDumpPage;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -19,7 +19,6 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
 import io.github.bulixengine.core.l3_layout.model.Viewport;

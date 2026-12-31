@@ -7,7 +7,7 @@ import java.io.IOException;
 
 /**
  * エンジンの内側の動画の復号の口（計画書 §3.8 BX-261）。{@code core} は公開 SPI（{@code platform.media.VideoDecoder}）を知らないので、
- * ホストの実装は {@code core.l5_host.host.VideoDecoderBridge} がこの形へ写す（BX-103 と同じ層の向き）。
+ * ホストの実装は {@code core.l5_host.host.media.VideoDecoderBridge} がこの形へ写す（BX-103 と同じ層の向き）。
  */
 public interface VideoSource {
 

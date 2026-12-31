@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l5_host.host;
 
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l5_host.input.InputFocus;
-import io.github.bulixengine.core.l5_host.input.SelectController;
-import io.github.bulixengine.core.l5_host.input.SelectPopup;
+import io.github.bulixengine.core.l5_host.input.edit.InputFocus;
+import io.github.bulixengine.core.l5_host.input.control.SelectController;
+import io.github.bulixengine.core.l5_host.input.control.SelectPopup;
 import io.github.bulixengine.core.l5_host.input.UiInput;
 import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l4_paint.OverlayOps;
+import io.github.bulixengine.core.l4_paint.walk.OverlayOps;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 

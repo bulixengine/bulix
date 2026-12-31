@@ -26,6 +26,6 @@ unit-table/core/l2_document/css/CssMath.java | 1
 unit-resolve/core/l2_document/svg/SvgUnits.java | 4
 value-words/core/l2_document/css/CssLength.java | 2
 view-size/core/l2_document/box/BoxTreeCompiler.java | 4
-view-size/core/l2_document/box/CanvasContext2D.java | 2
+view-size/core/l2_document/box/value/CanvasContext2D.java | 2
 view-size/core/l2_document/box/PseudoBoxes.java | 2
-layer-source/core/l4_paint/ClipTextMasks.java | 1
+layer-source/core/l4_paint/walk/ClipTextMasks.java | 1

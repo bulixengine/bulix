@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l4_paint.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.atomic.AtomicReference;

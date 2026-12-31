@@ -2,11 +2,11 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.MotionFrame;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.ScrollCurve;
-import io.github.bulixengine.core.l4_paint.scene.TransformTree;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.motion.ScrollCurve;
+import io.github.bulixengine.core.l4_paint.scene.motion.TransformTree;
 
 /**
  * 直近のシーンの property tree（スクロール位置・ビューポートの寸法と、動いている錨の曲線・利用者の平行移動）の 1 層のメモ（計画書 §2.3）。鍵はシーンの根・

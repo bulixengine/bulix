@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l4_paint.software;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
-import io.github.bulixengine.core.l4_paint.gpu.WorkLayerExtentCheck;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.gpu.resource.WorkLayerExtentCheck;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.stream.Stream;

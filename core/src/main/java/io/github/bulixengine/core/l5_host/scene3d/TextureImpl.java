@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.Texture3D;
-import io.github.bulixengine.core.l1_base.scene3d.TextureSlot;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
+import io.github.bulixengine.core.l1_base.scene3d.material.TextureSlot;
 import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
 

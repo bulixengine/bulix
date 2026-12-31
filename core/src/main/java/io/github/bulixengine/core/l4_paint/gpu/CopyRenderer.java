@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.core.l1_base.raster.Matrix2D;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuPipelines;
 import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuPass;

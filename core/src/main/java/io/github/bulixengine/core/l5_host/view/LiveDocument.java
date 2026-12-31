@@ -15,7 +15,7 @@ import io.github.bulixengine.core.l2_document.dom.node.ResourceLoads;
 import io.github.bulixengine.core.l1_base.media.ImageAnswer;
 import io.github.bulixengine.core.l1_base.media.ImageChoice;
 import io.github.bulixengine.core.l1_base.media.ImageRequest;
-import io.github.bulixengine.core.l4_paint.RenderFrame;
+import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.web.Event;
 import org.jetbrains.annotations.Nullable;

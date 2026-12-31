@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l3_layout.fragment.InlineSpans.Open;
 import io.github.bulixengine.core.l3_layout.fragment.InlineSpans.SpanAt;

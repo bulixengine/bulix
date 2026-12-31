@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.web.HTMLInputElement;

@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.l5_host.input;
 
+import io.github.bulixengine.core.l5_host.input.control.Tooltips;
+import io.github.bulixengine.core.l5_host.input.drag.DragSnapshot;
+import io.github.bulixengine.core.l5_host.input.edit.EditSnapshot;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.host.TextInputHints;
 import io.github.bulixengine.platform.window.CursorShape;
@@ -47,14 +50,14 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
         int cursor = snap != null ? snap.compositionCursor() : 0;
         String textBefore = snap != null ? snap.textBefore() : "";
         String textAfter = snap != null ? snap.textAfter() : "";
-        DragSnapshot ds = router.dragSnapshot();
+        DragSnapshot ds = router.drag().snapshot();
         HtmlNode lock = ui.document() == null ? null : router.lockedNode();
         HtmlNode dragSrc = ds.active() ? ds.source() : null;
         return new InputFacts(ui.documentGeneration(), f != null ? f.key() : "", f, number(f),
                 f != null && ui.interactionState().getOrCreate(f).isFocusVisible(), field != null && field == f,
                 held, number(held),
                 start, end, backward, composition, cursor, caret, textBefore, textAfter, hints(f), tooltip(router.tooltips()),
-                ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.dropOutcome(),
+                ds.active(), dragSrc, number(dragSrc), ds.types(), ds.dropEffect(), ds.effectAllowed(), ds.cursor(), router.drag().dropOutcome(),
                 lock, number(lock), router.imeStranded());
     }
 

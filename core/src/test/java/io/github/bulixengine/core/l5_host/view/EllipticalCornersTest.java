@@ -2,13 +2,13 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
-import io.github.bulixengine.core.l4_paint.BorderDashPattern;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l4_paint.item.BorderDashPattern;
 
 import io.github.bulixengine.core.l2_document.css.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.LengthResolver;
-import io.github.bulixengine.core.l4_paint.BorderPath;
-import io.github.bulixengine.core.l4_paint.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.item.BorderPath;
+import io.github.bulixengine.core.l4_paint.item.BoxDecorations;
 import io.github.bulixengine.core.l4_paint.model.ClipRect;
 import io.github.bulixengine.core.l4_paint.model.Corners;
 import io.github.bulixengine.core.l4_paint.model.ElementType;

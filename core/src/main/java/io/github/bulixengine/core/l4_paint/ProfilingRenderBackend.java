@@ -5,6 +5,8 @@ import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 
+import io.github.bulixengine.core.l4_paint.walk.PreparedFrame;
+import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
 import java.util.List;
 
 /**

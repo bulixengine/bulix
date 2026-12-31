@@ -2,15 +2,16 @@ package io.github.bulixengine.core.l4_paint.software;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.software.raster.SceneRasterizer;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * BX-401: 行ごとにまとめて計算する塗り（{@link GradientRamp#paintRow}・{@link Ring#flat}・{@link Ring#band}・{@link Ring#clipRow}）と、横幅いっぱいの
+ * BX-401: 行ごとにまとめて計算する塗り（{@code GradientRamp#paintRow}・{@code Ring#flat}・{@code Ring#band}・{@code Ring#clipRow}）と、横幅いっぱいの
  * 帯の並列は、画素を変えない。比べる相手は、近道も帯も使わずに 1 画素ずつ計算した同じ文書
- * （{@link SceneRasterizer.Switches#withFastSolid}・{@link SceneRasterizer.Switches#withStrips}）。{@link SoftwarePaintCostTest} の乱数の文書に無い、
+ * （{@link SceneRasterizer.Switches#withFastSolid}・{@link SceneRasterizer.Switches#withStrips}）。{@code SoftwarePaintCostTest} の乱数の文書に無い、
  * 敷き詰めた勾配・角丸の切り抜きの中の勾配・中心が箱の中にある放射・半端な位置と拡縮・端数の画素密度を通す。
  */
 class RowPaintParityTest {

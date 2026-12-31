@@ -3,9 +3,9 @@ package io.github.bulixengine.core.l4_paint.emit;
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l4_paint.port.GpuCoverage;
 import io.github.bulixengine.core.l4_paint.port.GpuSink;
-import io.github.bulixengine.core.l4_paint.BorderDashPattern;
-import io.github.bulixengine.core.l4_paint.ImagePlacement;
-import io.github.bulixengine.core.l4_paint.ObjectFit;
+import io.github.bulixengine.core.l4_paint.item.BorderDashPattern;
+import io.github.bulixengine.core.l4_paint.item.ImagePlacement;
+import io.github.bulixengine.core.l4_paint.item.ObjectFit;
 import io.github.bulixengine.core.l4_paint.model.PaintItem;
 import io.github.bulixengine.core.l4_paint.model.TextureRef;
 import io.github.bulixengine.core.l4_paint.model.RoundedBorderSpec;
@@ -226,7 +226,7 @@ public final class GpuAttempt {
 
     /** {@code <viewport-3d>} を GPU 側 FBO ＋ゼロコピーテクスチャ合成で描けたら true。 */
     public static boolean scene3D(GpuSink sink, Matrix2D pose,
-                           io.github.bulixengine.core.l1_base.scene3d.ViewportSnapshot view, io.github.bulixengine.core.l4_paint.port.PanelPixels panels,
+                           io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot view, io.github.bulixengine.core.l4_paint.port.PanelPixels panels,
                            int fboW, int fboH, float x0, float y0, float x1, float y1,
                            float[] rx, float[] ry, Clip clip, float opacity) {
         if (sink == null) return false;
@@ -235,7 +235,7 @@ public final class GpuAttempt {
     }
 
     /** フォールバック合成用に 3D シーンの描画結果を事前乗算 ARGB ピクセルへ読み戻す。 */
-    public static Pixmap renderScene3DPixmap(GpuSink sink, io.github.bulixengine.core.l1_base.scene3d.ViewportSnapshot view,
+    public static Pixmap renderScene3DPixmap(GpuSink sink, io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot view,
                                       io.github.bulixengine.core.l4_paint.port.PanelPixels panels, int fboW, int fboH) {
         return sink == null ? null : sink.renderScene3DPixmap(view, panels, fboW, fboH);
     }

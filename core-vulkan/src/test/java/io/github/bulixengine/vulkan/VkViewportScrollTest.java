@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
 import io.github.bulixengine.core.l4_paint.gpu.ViewportScrollScenes;

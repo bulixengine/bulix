@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
-import io.github.bulixengine.core.l1_base.scene3d.NodePart;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.node.NodePart;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.Camera;
 import io.github.bulixengine.extension.scene3d.OrthographicCamera;
 import io.github.bulixengine.extension.scene3d.PerspectiveCamera;

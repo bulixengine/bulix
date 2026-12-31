@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.accessibility;
 
 import static io.github.bulixengine.host.AccessibilityRole.*;
 
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.GeneratedText;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.l4_paint.budget.ResourcePool;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuShared;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuSurface;
 import java.util.ArrayList;
@@ -16,7 +17,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 組み立てたシェーダーを、同じ装置の組の描画器が分け合う（BX-403。計画書 §2.3 の {@link GpuPrograms}）。
+ * 組み立てたシェーダーを、同じ装置の組の描画器が分け合う（BX-403。計画書 §2.3 の {@code GpuPrograms}）。
  *
  * <p>何が遅かったか: ビューを開くたびに同じシェーダーを組み立て、GL で 9〜11 ms かかった。</p>
  */

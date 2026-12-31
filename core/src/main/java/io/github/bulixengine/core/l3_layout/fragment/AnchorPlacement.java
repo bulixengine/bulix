@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.RememberedScroll;
+import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.css.LengthResolver;
 import io.github.bulixengine.core.l2_document.css.Style;
 import io.github.bulixengine.core.l2_document.css.model.PositionArea.Region;

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.ViewImages;
+import io.github.bulixengine.core.l2_document.box.value.ViewImages;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import org.junit.jupiter.api.Test;
 

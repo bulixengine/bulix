@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l2_document.box.BoxKind;
+import io.github.bulixengine.core.l2_document.box.value.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l2_document.box.Display;
+import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.WritingModes;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
@@ -18,6 +18,20 @@ import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
 import io.github.bulixengine.core.l3_layout.model.ScrollPositions;
 
+import io.github.bulixengine.core.l4_paint.scene.layer.BoxPaint;
+import io.github.bulixengine.core.l4_paint.scene.layer.CollapsedBorders;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.LayerSource;
+import io.github.bulixengine.core.l4_paint.scene.layer.OofRoute;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayerProps;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneNodes;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneWindow;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneWindows;
+import io.github.bulixengine.core.l4_paint.scene.layer.UnbuiltSource;
+import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

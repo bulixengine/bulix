@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.css.MotionCurve;
-import io.github.bulixengine.core.l4_paint.scene.MotionFrame;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.Transform2D;
+import io.github.bulixengine.core.l4_paint.scene.layer.MotionFrame;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.layer.Transform2D;
 
 import java.util.Arrays;
 import java.util.Map;

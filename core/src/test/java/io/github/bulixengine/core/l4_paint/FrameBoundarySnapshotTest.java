@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l4_paint;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l4_paint.walk.RenderFrame;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.TestItem;
 import io.github.bulixengine.core.l4_paint.model.ElementType;
 import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
-import io.github.bulixengine.core.l4_paint.scene.DrawOps;
 import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
@@ -22,13 +22,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * BX-139 ③: {@link PaintOffsets} のフレーム境界スナップショット契約と、フレームの値 {@link RenderFrame} の写し（{@link RenderFrame#snapshot}）の
+ * BX-139 ③: {@code PaintOffsets} のフレーム境界スナップショット契約と、フレームの値 {@link RenderFrame} の写し（{@link RenderFrame#snapshot}）の
  * 凍結・並行描画（BX-113 前提）を検証する（BX-205 で旧 {@code PaintFrame} を置き換えた）。
  */
 class FrameBoundarySnapshotTest {
 
     private static final class NoDrawBackend implements RenderBackend, AutoCloseable {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { return null; }
         @Override public float devicePixelRatio() { return 1f; }
         @Override public void close() {}

@@ -30,7 +30,7 @@ public final class SoftwareRendering {
     }
 
     /** 描画器へ渡すフレームの値（シーンから描画器が列を組む。列だけのフレームにしない〔BX-230。マスクの印は組む側の階層にある〕）。 */
-    private static io.github.bulixengine.core.l4_paint.RenderFrame renderFrame(String html, int width, int height, double nowMs) {
+    private static io.github.bulixengine.core.l4_paint.walk.RenderFrame renderFrame(String html, int width, int height, double nowMs) {
         return frame(html, width, height, SystemFonts.system()).renderFrameAt(nowMs);
     }
 

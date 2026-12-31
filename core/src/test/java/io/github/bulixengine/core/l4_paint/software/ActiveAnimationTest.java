@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;

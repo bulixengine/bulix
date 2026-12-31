@@ -1,7 +1,7 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.l1_base.diag.StageProfiler;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.port;
 
-import io.github.bulixengine.core.l1_base.scene3d.ViewportSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportSnapshot;
 
 import io.github.bulixengine.core.l4_paint.model.ClipShape;
 import io.github.bulixengine.core.l4_paint.model.FilterOp;
@@ -13,7 +13,7 @@ import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.font.GlyphBitmap;
 
 /**
- * 図形を GPU の命令にする画布の口。走査と図形への分解（{@link io.github.bulixengine.core.l4_paint.software.SceneRasterizer}）が図形ごとに
+ * 図形を GPU の命令にする画布の口。走査と図形への分解（{@link io.github.bulixengine.core.l4_paint.software.raster.SceneRasterizer}）が図形ごとに
  * まずここへ渡し、受け取れなければ（{@code false}）その図形だけを CPU の画素へ描く。描く順は呼び出しの順で保たれる。
  * GPU の描画器が持つ画布（{@code GpuCanvas}）が実装する。描画器そのものは実装しない（BX-207。描画器が自分を渡して呼び返させない）。
  *

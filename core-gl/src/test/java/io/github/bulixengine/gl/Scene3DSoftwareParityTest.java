@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l4_paint.software.SoftwareScene3DRasterizer;
+import io.github.bulixengine.core.l4_paint.software.scene3d.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l4_paint.gpu.Scene3DSamples;
 import org.junit.jupiter.api.Assumptions;

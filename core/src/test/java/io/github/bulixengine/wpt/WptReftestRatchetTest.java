@@ -1,7 +1,6 @@
 package io.github.bulixengine.wpt;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
 import io.github.bulixengine.core.l2_document.css.TransformList;
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
 
@@ -94,7 +93,7 @@ class WptReftestRatchetTest {
         if (images != null) b.images(images);
         // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（M9-3B）
         io.github.bulixengine.core.l5_host.view.FrameRender.Frame frame = io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, W, H, Map.of(),
-                new io.github.bulixengine.core.l5_host.view.ScrollState(), fonts, state, images == null ? null : io.github.bulixengine.core.l2_document.box.ViewImages.of(images::intrinsicSize, images::svg,
+                new io.github.bulixengine.core.l5_host.view.ScrollState(), fonts, state, images == null ? null : io.github.bulixengine.core.l2_document.box.value.ViewImages.of(images::intrinsicSize, images::svg,
                         src -> { var img = images.load(src, 0, 0); return img == null ? null : img.pixmap(); }),
                 false); // ブラウザの WPT の撮り方（スクロールバーを隠す）と同じく、ビューポートのスクロールバーは描かない（M8-23）
         b.render(frame.renderFrameAt(T0));

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.host;
 
+import io.github.bulixengine.core.l5_host.host.surface.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

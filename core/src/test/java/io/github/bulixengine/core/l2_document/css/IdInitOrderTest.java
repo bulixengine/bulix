@@ -20,8 +20,8 @@ class IdInitOrderTest {
             "io.github.bulixengine.core.l2_document.css.StyleFacts",
             "io.github.bulixengine.core.l2_document.css.Shorthands",
             "io.github.bulixengine.core.l2_document.css.StyleTable",
-            "io.github.bulixengine.core.l4_paint.BoxDecorationPainter",
-            "io.github.bulixengine.core.l4_paint.SceneTraversal");
+            "io.github.bulixengine.core.l4_paint.item.BoxDecorationPainter",
+            "io.github.bulixengine.core.l4_paint.walk.SceneTraversal");
 
     @Test
     void idTablesAreCorrectWhicheverClassIsTouchedFirst() throws Exception {

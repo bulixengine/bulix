@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
-import io.github.bulixengine.core.l5_host.host.TestScenes;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;

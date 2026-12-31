@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.MemoryAndLatencyGateAccess;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
@@ -27,7 +27,7 @@ public final class V3HeapBreakdownMain {
     private V3HeapBreakdownMain() { }
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.walk.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }
@@ -222,13 +222,13 @@ public final class V3HeapBreakdownMain {
      * 層の描画命令の中身の調べ（BX-201 に足し、BX-203 で詰めた命令〔{@code DrawOps}〕の形に直した）: 命令の種類ごとの数、詰めた語の数、
      * 参照の表の欄の数と種類ごとの数（同じ参照・同じ値の文字列は層の中で 1 欄を共有する）、行の値を命令に持つ文字の命令の数。
      */
-    private static void opCensus(io.github.bulixengine.core.l4_paint.scene.DisplayScene scene) {
+    private static void opCensus(io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene scene) {
         if (scene == null) return;
         Map<String, int[]> byType = new java.util.TreeMap<>(), refKinds = new java.util.TreeMap<>();
         int ops = 0, layers = 0, withOps = 0, lines = 0;
         long words = 0, refs = 0, metas = 0;
-        var c = new io.github.bulixengine.core.l4_paint.scene.DrawOps.Cursor();
-        ArrayDeque<io.github.bulixengine.core.l4_paint.scene.SceneLayer> stack = new ArrayDeque<>();
+        var c = new io.github.bulixengine.core.l4_paint.scene.ops.DrawOps.Cursor();
+        ArrayDeque<io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer> stack = new ArrayDeque<>();
         stack.push(scene.root);
         while (!stack.isEmpty()) {
             var l = stack.pop();

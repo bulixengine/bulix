@@ -2,7 +2,8 @@ package io.github.bulixengine.core.l4_paint.software;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l4_paint.software.PaintTally.Unit;
+import io.github.bulixengine.core.l4_paint.software.raster.PaintCostProbe;
+import io.github.bulixengine.core.l4_paint.software.raster.PaintTally.Unit;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,13 +18,13 @@ import org.junit.jupiter.api.Test;
  * 描画の素因数（{@code docs/COVERAGE.html} §2）: CSS の機能が画面に載るときに書く画素の数を、描く前に px から式で求められることを確かめる。
  *
  * <p>各機能について、箱の寸法 {@code w × h}（整数の px・整数の位置・等倍）と値から、描くときの単位（{@link Unit}）ごとの画素の数を
- * 式で予測し、ソフトウェア描画で数えた値（{@link PaintTally}。何も無い文書の分を引く）と<b>完全に</b>一致することを見る。寸法と値は
+ * 式で予測し、ソフトウェア描画で数えた値（{@code PaintTally}。何も無い文書の分を引く）と<b>完全に</b>一致することを見る。寸法と値は
  * 固定の種の乱数で選ぶ。式が外れたら、式か描画のどちらかが変わった（文書の式を直す）。</p>
  */
 class PaintCostFormulaTest {
     static int pos(int x) { return Math.max(0, x); }
 
-    /** 角丸の内側（行ごとに埋める領域）が四隅で欠ける画素の数。半径 {@code r} だけで決まる（形の値 {@link Ring} の円の角の行ごとの区間の規則を閉じた式にしたもの）。 */
+    /** 角丸の内側（行ごとに埋める領域）が四隅で欠ける画素の数。半径 {@code r} だけで決まる（形の値 {@code Ring} の円の角の行ごとの区間の規則を閉じた式にしたもの）。 */
     static long cornerLoss(int r) {
         double e = 0.503; // 被覆率 1 と言える内側の余白（0.5 画素＋丸めの余裕。Ring.margin）
         long lost = 0;

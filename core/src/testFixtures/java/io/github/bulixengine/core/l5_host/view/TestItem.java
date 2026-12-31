@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.css.model.AnimationSpec;
-import io.github.bulixengine.core.l4_paint.BoxDecorations;
+import io.github.bulixengine.core.l4_paint.item.BoxDecorations;
 import io.github.bulixengine.core.l4_paint.model.CircleBorderSpec;
 import io.github.bulixengine.core.l4_paint.model.ClipChainPart;
 import io.github.bulixengine.core.l4_paint.model.ClipRect;

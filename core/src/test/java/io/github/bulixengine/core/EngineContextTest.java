@@ -130,7 +130,7 @@ class EngineContextTest {
     @Test
     void staticHooksAreGoneFromThePipeline() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine");
-        String frame = Files.readString(main.resolve("core/l5_host/view/FrameRender.java")) + Files.readString(main.resolve("core/l5_host/view/V3Frame.java"));
+        String frame = Files.readString(RatchetSupport.source("FrameRender")) + Files.readString(RatchetSupport.source("V3Frame"));
         assertFalse(frame.contains("public static IntrinsicSizeResolver intrinsicSizeResolver"));
         assertFalse(frame.contains("static volatile"), "1 回のフレームとビューのフレームはプロセス共有の状態を持たない");
     }

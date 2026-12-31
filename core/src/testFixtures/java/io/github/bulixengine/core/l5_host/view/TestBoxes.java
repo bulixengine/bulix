@@ -2,20 +2,20 @@ package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
-import io.github.bulixengine.core.l2_document.box.Display;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
+import io.github.bulixengine.core.l2_document.box.value.Display;
 import io.github.bulixengine.core.l2_document.css.ComputedStyle;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.NodeType;
-import io.github.bulixengine.core.l4_paint.scene.DisplayScene;
-import io.github.bulixengine.core.l4_paint.scene.OofBases;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.SceneChunk;
-import io.github.bulixengine.core.l4_paint.scene.SceneChildren;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
-import io.github.bulixengine.core.l4_paint.scene.ScrollTree;
-import io.github.bulixengine.core.l4_paint.scene.SceneRun;
+import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
+import io.github.bulixengine.core.l4_paint.scene.layer.OofBases;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChunk;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneChildren;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.motion.ScrollTree;
+import io.github.bulixengine.core.l4_paint.scene.ops.SceneRun;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.util.ArrayList;
@@ -51,7 +51,7 @@ public final class TestBoxes {
         /** 試験が読む層の要素の名前（節の名前。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}。BX-323C で層から名前を外した）。 */
         private static String tagOf(SceneLayer layer) {
             if (layer.node() != null) return layer.node().tag;
-            return layer.source().box.kind == io.github.bulixengine.core.l2_document.box.BoxKind.TEXT ? "#text" : layer.source().box.anonymousTableBox() ? "div" : "span";
+            return layer.source().box.kind == io.github.bulixengine.core.l2_document.box.value.BoxKind.TEXT ? "#text" : layer.source().box.anonymousTableBox() ? "div" : "span";
         }
 
         private Box(SceneLayer layer, Box parent, float x, float y, float originX, float originY, PropertyTrees dynamic, float stickyDy, OofBases bases) {

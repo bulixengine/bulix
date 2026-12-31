@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
-import io.github.bulixengine.core.l1_base.scene3d.NodePart.LightKind;
-import io.github.bulixengine.core.l1_base.scene3d.NodePart;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.node.NodePart.LightKind;
+import io.github.bulixengine.core.l1_base.scene3d.node.NodePart;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.AmbientLight;
 import io.github.bulixengine.extension.scene3d.DirectionalLight;
 import io.github.bulixengine.extension.scene3d.Light;

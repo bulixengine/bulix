@@ -3,11 +3,11 @@ package io.github.bulixengine.core.l5_host.view;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
-import io.github.bulixengine.core.l4_paint.scene.PropertyTrees;
-import io.github.bulixengine.core.l4_paint.scene.SceneHitTest;
-import io.github.bulixengine.core.l4_paint.scene.SceneLayer;
+import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
+import io.github.bulixengine.core.l4_paint.scene.query.SceneHitTest;
+import io.github.bulixengine.core.l4_paint.scene.layer.SceneLayer;
 
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshots;
 import java.util.function.Predicate;
 
 /**

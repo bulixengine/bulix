@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.host.MotionTestPage;
+import io.github.bulixengine.core.l5_host.host.surface.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 /**

@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
-import io.github.bulixengine.core.l1_base.scene3d.ClipsPart;
-import io.github.bulixengine.core.l1_base.scene3d.NodePart;
-import io.github.bulixengine.core.l1_base.scene3d.PanelPart;
-import io.github.bulixengine.core.l1_base.scene3d.Raycaster3D;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
-import io.github.bulixengine.core.l1_base.scene3d.SkinPart;
+import io.github.bulixengine.core.l1_base.scene3d.node.ClipsPart;
+import io.github.bulixengine.core.l1_base.scene3d.node.NodePart;
+import io.github.bulixengine.core.l1_base.scene3d.node.PanelPart;
+import io.github.bulixengine.core.l1_base.scene3d.node.Raycaster3D;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.node.SkinPart;
 import io.github.bulixengine.extension.scene3d.Intersection;
 import java.util.Arrays;
 

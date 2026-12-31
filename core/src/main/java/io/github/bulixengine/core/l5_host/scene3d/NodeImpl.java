@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l5_host.scene3d;
 
 import io.github.bulixengine.core.l1_base.kernel.Lease;
 import io.github.bulixengine.core.l1_base.kernel.memory.OffHeapFloatColumn;
-import io.github.bulixengine.core.l1_base.scene3d.ClipsPart;
-import io.github.bulixengine.core.l1_base.scene3d.MeshHandle;
-import io.github.bulixengine.core.l1_base.scene3d.NodeAim;
-import io.github.bulixengine.core.l1_base.scene3d.NodePart;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DArena;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.node.ClipsPart;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
+import io.github.bulixengine.core.l1_base.scene3d.node.NodeAim;
+import io.github.bulixengine.core.l1_base.scene3d.node.NodePart;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DArena;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
 import io.github.bulixengine.extension.scene3d.AnimationClip;
 import io.github.bulixengine.extension.scene3d.Box3;
 import io.github.bulixengine.extension.scene3d.Group;

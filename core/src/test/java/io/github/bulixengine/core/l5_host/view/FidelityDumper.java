@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
-import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l2_document.css.CssProperty;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
@@ -19,7 +19,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import io.github.bulixengine.core.l5_host.document.Document;
-import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l4_paint.model.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.model.*;
@@ -121,7 +120,7 @@ public final class FidelityDumper {
         float h = box.h();
         int z = stackDepthAtCenter(box, paintedWithId);
 
-        boolean isInlineNonBfc = box.display() != null && box.display().isInlineLevel() && box.display().inner() == io.github.bulixengine.core.l2_document.box.Display.Inner.FLOW;
+        boolean isInlineNonBfc = box.display() != null && box.display().isInlineLevel() && box.display().inner() == io.github.bulixengine.core.l2_document.box.value.Display.Inner.FLOW;
         boolean collapsedTable = box.isCollapsedTable();
         float cw = isInlineNonBfc ? 0 : collapsedTable ? w : Math.max(0, w - box.bL() - box.bR());
         float ch = isInlineNonBfc ? 0 : collapsedTable ? h : Math.max(0, h - box.bT() - box.bB());

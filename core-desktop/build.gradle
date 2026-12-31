@@ -70,7 +70,7 @@ tasks.register('runViewer', JavaExec) {
     group = 'application'
     description = 'HTML を窓（Windows は Win32〈FFM。GL は WGL〉・他は GLFW）に表示し、<video> を Java の分離器と OS のデコーダ（FFM）で再生する単体ビューア'
     classpath = sourceSets.main.runtimeClasspath + configurations.viewerRuntime
-    mainClass = 'io.github.bulixengine.core.l5_host.host.StandaloneViewer' // 窓の系は WindowSystem の順で選ぶ（Windows は Win32）
+    mainClass = 'io.github.bulixengine.core.l5_host.host.window.StandaloneViewer' // 窓の系は WindowSystem の順で選ぶ（Windows は Win32）
     workingDir = rootProject.projectDir
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }

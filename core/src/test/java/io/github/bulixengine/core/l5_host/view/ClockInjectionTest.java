@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.view;
 
-import io.github.bulixengine.core.l5_host.host.MutationScenario;
-import io.github.bulixengine.core.l5_host.host.ResizeSettle;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.surface.MutationScenario;
+import io.github.bulixengine.core.l5_host.host.surface.ResizeSettle;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

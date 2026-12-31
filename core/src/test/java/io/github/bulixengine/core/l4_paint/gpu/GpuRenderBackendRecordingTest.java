@@ -2,13 +2,13 @@ package io.github.bulixengine.core.l4_paint.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.core.l5_host.host.TestScenes;
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
+import io.github.bulixengine.core.l5_host.host.surface.TestScenes;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
-import io.github.bulixengine.core.l1_base.scene3d.MaterialDesc;
-import io.github.bulixengine.core.l1_base.scene3d.MeshHandle;
-import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
+import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.util.List;
 import org.junit.jupiter.api.Test;

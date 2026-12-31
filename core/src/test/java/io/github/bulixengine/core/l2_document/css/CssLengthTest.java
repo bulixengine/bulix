@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l2_document.css;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.core.RatchetSupport;
 import org.junit.jupiter.api.Test;
 
 /** {@link CssLength} の px 解決（CSS Values 4 の単位と数式）と、キーワード・式の分類。 */
@@ -66,9 +67,9 @@ class CssLengthTest {
     void stylesHoldNoCompiledLengthTablesAndKernelStyleStaysPure() throws Exception {
         // 数式の評価器は LengthResolver だけ（消した CalcProgram の番人は RemovedTypesGuardTest#removedTypesStayGone）
         java.nio.file.Path main = java.nio.file.Path.of("core/src/main/java/io/github/bulixengine/core");
-        assertFalse(java.nio.file.Files.readString(main.resolve("l2_document/css/StyleFacts.java")).contains("CompiledLength[]"));
-        assertFalse(java.nio.file.Files.readString(main.resolve("l2_document/css/ComputedStyle.java")).contains("CompiledLength[]"));
-        assertFalse(java.nio.file.Files.readString(main.resolve("l1_base/kernel/style/PackedCssValue.java")).contains("core.l2_document.css"),
+        assertFalse(java.nio.file.Files.readString(RatchetSupport.source("StyleFacts")).contains("CompiledLength[]"));
+        assertFalse(java.nio.file.Files.readString(RatchetSupport.source("ComputedStyle")).contains("CompiledLength[]"));
+        assertFalse(java.nio.file.Files.readString(RatchetSupport.source("PackedCssValue")).contains("core.l2_document.css"),
                 "kernel.style は css を知らない（パッケージ循環を作らない）");
     }
 }

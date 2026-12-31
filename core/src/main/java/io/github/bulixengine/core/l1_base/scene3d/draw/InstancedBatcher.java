@@ -1,0 +1,192 @@
+package io.github.bulixengine.core.l1_base.scene3d.draw;
+
+import io.github.bulixengine.core.l1_base.kernel.gpu.PersistentVramBuffer;
+
+import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
+import io.github.bulixengine.core.l1_base.scene3d.node.PoseSlots;
+import io.github.bulixengine.core.l1_base.scene3d.node.Scene3DSnapshot;
+import io.github.bulixengine.core.l1_base.scene3d.value.CameraSpec;
+import java.util.Arrays;
+
+/**
+ * フラスタムカリング、プリミティブソート、128B/インスタンスの TBO パッキング、
+ * 同じメッシュと描き方（{@link Scene3DSnapshot#kind}・{@link MaterialDesc#drawsWith}）ごとのバッチ化を行う。
+ */
+public final class InstancedBatcher {
+    public static final int INSTANCE_STRIDE_BYTES = 128;
+    private static final int SLOT_FLOATS = INSTANCE_STRIDE_BYTES / Float.BYTES;
+    private final PoseSlots poses = new PoseSlots();
+    /** 骨の姿勢を置いた最初のスロット（{@link #writePoses}）。 */
+    private int poseSlot;
+    private long[] sortKeys = new long[256];
+    private int[] sortNodes = new int[256];
+    private final float[] normal = new float[9];
+
+    /**
+     * 写し {@code s} の描きうるノードを、カメラ {@code camera}（描画の側の作業用。描く範囲の縦横比を入れたもの）でカリングし、
+     * 描く順（{@link #orderKey}）に並べて、まとめ描きに分ける。
+     * 計画の番号は写しのノードの番号。
+     */
+    public void preparePlan(Scene3DSnapshot s, CameraSpec camera, Scene3DUploadPlan plan) {
+        poses.clear();
+        plan(s, camera, plan, false);
+    }
+
+    /** 影のカメラ {@code light} に写る、影を落とす物の計画（{@link #preparePlan} の後に呼ぶ。骨の姿勢は同じ置き場所を使う）。 */
+    public void prepareShadowPlan(Scene3DSnapshot s, CameraSpec light, Scene3DUploadPlan plan) { plan(s, light, plan, true); }
+
+    private void plan(Scene3DSnapshot s, CameraSpec camera, Scene3DUploadPlan plan, boolean shadow) {
+        int n = s.count();
+        plan.reset(n);
+        if (sortKeys.length < n) {
+            int nextCap = Math.max(n, sortKeys.length * 2);
+            sortKeys = new long[nextCap];
+            sortNodes = new int[nextCap];
+        }
+        int visible = 0;
+        int culled = 0;
+        for (int i = s.next(0); i >= 0; i = s.next(i + 1)) {
+            if (shadow && !s.castsShadow(i)) continue;
+            if (!camera.intersectsAabb(s.bound(i, 0), s.bound(i, 1), s.bound(i, 2), s.bound(i, 3), s.bound(i, 4), s.bound(i, 5))) {
+                culled++;
+                continue;
+            }
+            sortKeys[visible] = orderKey(camera, s, i);
+            sortNodes[visible] = i;
+            visible++;
+            float[] pose = s.pose(i);
+            if (pose != null) poses.add(pose);
+        }
+
+        sort(sortKeys, sortNodes, visible);
+
+        int[] dstNodes = plan.sortedNodesArray();
+        System.arraycopy(sortNodes, 0, dstNodes, 0, visible);
+        plan.setCounts(visible, culled, n);
+
+        int i = 0;
+        while (i < visible) {
+            int first = dstNodes[i];
+            int meshId = s.meshId(first);
+            MaterialDesc look = s.material(first);
+
+            int j = i + 1;
+            while (j < visible) {
+                int node = dstNodes[j];
+                MaterialDesc next = s.material(node);
+                if (s.meshId(node) != meshId || !next.drawsWith(look) || s.kind(next) != s.kind(look)) break;
+                j++;
+            }
+            plan.addBatch(meshId, i, j - i, look);
+            i = j;
+        }
+    }
+
+    /**
+     * ノード {@code i} を描く順の鍵（小さい方が先。CPU の描画器も同じ鍵で並べる。同じ奥行きに重なる面は、後に描いた物が見える）。組
+     * （{@link MaterialDesc#order}）の順で、透けない組の中は（シェーダー・両面・メッシュ・材質）の順（状態の切り替えを減らす。シェーダーの切り替えが最も高い）、透ける組は奥のものほど小さい
+     * （負でない float のビットは大きさの順）。下位は番号。
+     */
+    public static long orderKey(CameraSpec camera, Scene3DSnapshot s, int i) {
+        MaterialDesc mat = s.material(i);
+        long group = (long) mat.order() << 61;
+        if (mat.blended()) return group | (0x7FFFFFFFL - (Float.floatToIntBits(s.sortDepth(camera, i)) & 0x7FFFFFFFL)) << 28 | i & 0xFFFFFFFL;
+        int state = s.kind(mat).ordinal() << 2 | (s.pose(i) != null ? 2 : 0) | (mat.doubleSided() ? 1 : 0);
+        return group | (long) state << 56 | (s.meshId(i) & 0x7FFFFFFL) << 29 | mat.materialId() & 0x1FFFFFFFL;
+    }
+
+    /** {@code nodes} の先頭 {@code count} 個を {@code keys}（{@link #orderKey}）の小さい順に並べる（鍵も一緒に並べ替わる）。 */
+    public static void sort(long[] keys, int[] nodes, int count) { if (count > 1) quicksort(keys, nodes, 0, count - 1); }
+
+    /** 計画した物の骨の姿勢を置くスロットの数。 */
+    public int poseSlots() { return (poses.floats() + SLOT_FLOATS - 1) / SLOT_FLOATS; }
+
+    /** 計画した物の骨の姿勢を {@code firstSlot} 番目のスロットから書く（{@link #writeInstances} の前に呼ぶ）。 */
+    public void writePoses(PersistentVramBuffer instanceBuffer, int firstSlot) {
+        poseSlot = firstSlot;
+        if (poses.floats() == 0) return;
+        reserve(instanceBuffer, firstSlot + poseSlots());
+        for (int i = 0; i < poses.capacity(); i++) {
+            float[] pose = poses.pose(i);
+            if (pose == null) continue;
+            for (int k = 0, at = poses.start(i); k < pose.length; k++, at++) {
+                instanceBuffer.putFloat(firstSlot + at / SLOT_FLOATS, at % SLOT_FLOATS * Float.BYTES, pose[k]);
+            }
+        }
+    }
+
+    private static void reserve(PersistentVramBuffer buffer, int end) {
+        while (buffer.highWater() < end) if (buffer.allocate() < 0) return;
+    }
+
+    /**
+     * 計画の順に、写し {@code s} のノードの行列・法線行列・材質を {@code instanceBuffer} の {@code firstSlot} 番目のスロットから詰める。
+     * 1 フレームに複数のワールドを描くとき、先のワールドの範囲を上書きしないよう後のワールドは後ろへ置く（描画コマンドは書き込みのあとで実行されるため）。
+     */
+    public int writeInstances(Scene3DSnapshot s, Scene3DUploadPlan plan, PersistentVramBuffer instanceBuffer, int firstSlot) {
+        int count = Math.min(plan.instanceCount(), Math.max(0, instanceBuffer.capacity() - firstSlot));
+        reserve(instanceBuffer, firstSlot + count);
+        int[] nodes = plan.sortedNodesArray();
+
+        for (int i = 0; i < count; i++) {
+            int slot = firstSlot + i;
+            int id = nodes[i];
+
+            s.writePlacement(id, instanceBuffer, slot, normal); // Texel 0..6.x: ワールドの行列（64B）と法線の行列（36B）
+
+            // Texel 7: 物ごとに違ってよい材質の値（1 回の命令で同じ値は、描画器が定数で渡す）。Texel 6 の残りは使わない
+            MaterialDesc mat = s.material(id);
+            float[] pose = s.pose(id);
+            instanceBuffer.putInt(slot, 112, mat.drawnColorArgb());
+            instanceBuffer.putInt(slot, 116, clampByte(mat.metallic() * 255.0f) | clampByte(mat.roughness() * 255.0f) << 8 | (s.receivesShadow(id) ? 1 << 16 : 0));
+            instanceBuffer.putInt(slot, 120, mat.emissiveRgb() & 0x00FFFFFF | clampByte((mat.emissiveStrength() / 4.0f) * 255.0f) << 24);
+            instanceBuffer.putInt(slot, 124, pose == null ? 0 : poseSlot * (SLOT_FLOATS / 4) + poses.at(pose) / 4); // 骨の行列の最初の行（0 なら骨で動かない）
+        }
+        return count;
+    }
+
+    private static int clampByte(float v) {
+        return Math.max(0, Math.min(255, Math.round(v)));
+    }
+
+    private static void quicksort(long[] keys, int[] vals, int lo, int hi) {
+        while (lo < hi) {
+            if (hi - lo < 16) {
+                for (int i = lo + 1; i <= hi; i++) {
+                    long k = keys[i];
+                    int v = vals[i];
+                    int j = i - 1;
+                    while (j >= lo && keys[j] > k) {
+                        keys[j + 1] = keys[j];
+                        vals[j + 1] = vals[j];
+                        j--;
+                    }
+                    keys[j + 1] = k;
+                    vals[j + 1] = v;
+                }
+                return;
+            }
+            int mid = (lo + hi) >>> 1;
+            long pivot = keys[mid];
+            int i = lo;
+            int j = hi;
+            while (i <= j) {
+                while (keys[i] < pivot) i++;
+                while (keys[j] > pivot) j--;
+                if (i <= j) {
+                    long tk = keys[i]; keys[i] = keys[j]; keys[j] = tk;
+                    int tv = vals[i]; vals[i] = vals[j]; vals[j] = tv;
+                    i++;
+                    j--;
+                }
+            }
+            if (j - lo < hi - i) {
+                if (lo < j) quicksort(keys, vals, lo, j);
+                lo = i;
+            } else {
+                if (i < hi) quicksort(keys, vals, i, hi);
+                hi = j;
+            }
+        }
+    }
+}

@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuPipelines;
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuRecordStore;
 import io.github.bulixengine.core.l4_paint.port.GpuClip;
 import io.github.bulixengine.core.l1_base.kernel.gpu.GpuRecords;
 import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;

@@ -4,7 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.software.raster.SceneRasterizer;
+import io.github.bulixengine.core.l5_host.host.surface.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
@@ -12,7 +13,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * CPU の画像の命令（{@link ImageOp}。BX-313K の重さ「中」の不具合）: 標本の位置を 16.16 の固定小数で行の始めと歩みから求め、軸平行では列と行ごとに 1 度だけ
+ * CPU の画像の命令（{@code ImageOp}。BX-313K の重さ「中」の不具合）: 標本の位置を 16.16 の固定小数で行の始めと歩みから求め、軸平行では列と行ごとに 1 度だけ
  * 求め、被覆率 1 の内側では距離を解かず、タイルごとに並列に貼る。近道とタイルを切った描画器（画素ごとの式をそのまま解く）と全画素で
  * 一致し、等倍の画像は元の画素をそのまま写し、単色の画像は拡縮・回転しても内側が同じ色になる。
  */

@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
 import io.github.bulixengine.core.l5_host.view.EngineView;
-import io.github.bulixengine.core.l2_document.box.BoxKind;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.box.GeneratedText;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;

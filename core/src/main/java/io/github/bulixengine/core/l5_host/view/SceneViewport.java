@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view;
 
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
+import io.github.bulixengine.core.l1_base.scene3d.node.ViewportState;
 
 /**
  * 要素 {@code <viewport-3d>} 1 つの窓: 要素と、窓の状態 {@link ViewportState} と、利用者へ見せる取っ手。要素の側が持つ（{@link HtmlNode#attachment}）

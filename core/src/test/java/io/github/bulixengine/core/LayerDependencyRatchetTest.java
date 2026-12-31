@@ -37,7 +37,7 @@ class LayerDependencyRatchetTest {
     /**
      * 既知の逆方向参照（ファイル → 参照先の型）。解消したら外すこと。2026-11-10 時点で全て解消済み（空集合）。
      * 逆転の手段: SPI（{@code dom.BindingHooks}・{@code raster.ColorSyntax}）、型の下層への移設（{@code media.ImageSources}・
-     * {@code raster.CanvasPixels}）、上位層へのメソッド移設（{@code l4_paint.ItemFonts}）。
+     * {@code raster.CanvasPixels}）、上位層へのメソッド移設（{@code l4_paint.item.ItemFonts}）。
      */
     private static final Set<String> KNOWN_UPWARD = Set.of();
 
@@ -150,7 +150,7 @@ class LayerDependencyRatchetTest {
                 + "import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;\n" // 同一層: 可
                 + "import io.github.bulixengine.core.l1_base.kernel.memory.AtomTable;\n"
                 + "/** {@link io.github.bulixengine.core.l4_paint.model.PaintItem} */\n" // コメント: 無視
-                + "// io.github.bulixengine.core.l4_paint.ItemProps\nclass C {}";
+                + "// io.github.bulixengine.core.l4_paint.item.ItemProps\nclass C {}";
         assertEquals(Set.of(), upwardReferences("core/l3_layout/C.java", src));
     }
 

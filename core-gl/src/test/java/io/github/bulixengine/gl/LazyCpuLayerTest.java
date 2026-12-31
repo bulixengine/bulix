@@ -2,7 +2,6 @@ package io.github.bulixengine.gl;
 import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.core.l5_host.host.TestItems;
 import io.github.bulixengine.core.l4_paint.resource.PaintResources;
 
 import io.github.bulixengine.core.l5_host.view.SoftwareRendering;

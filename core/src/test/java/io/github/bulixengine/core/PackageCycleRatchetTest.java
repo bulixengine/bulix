@@ -170,7 +170,7 @@ class PackageCycleRatchetTest {
     /** {@code core/l5_host/view/EngineView} の {@code view}。 */
     private static String layer(String type) {
         String[] parts = type.split("/");
-        return parts.length == 4 ? parts[2] : "";
+        return parts.length >= 4 ? parts[2] : "";
     }
 
     // ---- 検査器自身の検証 ----

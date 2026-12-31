@@ -151,7 +151,7 @@ class CommonSizingCoreTest {
         for (BoxNode b : all) {
             if (b.def.role() == ElementRole.BR) br++;
             if (b.def.role() == ElementRole.WBR) wbr++;
-            if (b.kind == io.github.bulixengine.core.l2_document.box.BoxKind.TEXT) {
+            if (b.kind == io.github.bulixengine.core.l2_document.box.value.BoxKind.TEXT) {
                 assertEquals(BoxRole.NONE, b.role);
                 assertEquals(ElementRole.TEXT, b.def.role());
             }

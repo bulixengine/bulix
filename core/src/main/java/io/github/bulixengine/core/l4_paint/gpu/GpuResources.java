@@ -1,11 +1,13 @@
 package io.github.bulixengine.core.l4_paint.gpu;
 
+import io.github.bulixengine.core.l4_paint.gpu.resource.GpuLayerPool;
+import io.github.bulixengine.core.l4_paint.gpu.scene3d.Scene3DRenderer;
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.l4_paint.budget.ResourceAccount;
 import io.github.bulixengine.core.l4_paint.budget.ResourcePool;
 
 /**
- * GPU の描画器の資源の勘定（BX-313J）: 作業用の層（{@link GpuWorkLayers}）と保つ層（{@link GpuRetainedLayers}）の会計を面の予算
+ * GPU の描画器の資源の勘定（BX-313J）: 作業用の層（{@code GpuWorkLayers}）と保つ層（{@link GpuRetainedLayers}）の会計を面の予算
  * （{@link ResourceAccount}）へつなぐ。作業用の層の予算は毎フレーム {@code min(既定, 予算の空き)}、保つ層は {@code min(上限, 予算の空き)} で、
  * 予算が返すよう求めれば、描くスレッドで空きの作業用の層、保つ層の順に返す（使用中の層は返さない）。1 フレームに要る作業用の層は予算を超えても借り、
  * 流し終えたら予算まで返す（BX-403）。保つ層は理由つきで拒む（BX-313E）。絵は予算に依らない。描画スレッドだけが触る。
@@ -105,7 +107,7 @@ final class GpuResources {
         account.hold(ResourceAccount.GPU_OVERLAY, gpu.pixels.bytes());
         account.hold(ResourceAccount.CPU_SCREEN, gpu.cpuPixelsAllocated() ? 4L * gpu.width * gpu.height : 0L);
         account.hold(ResourceAccount.CPU_RETAINED, gpu.retainedScratchBytes());
-        long created = gpu.work.created + gpu.retained.created;
+        long created = gpu.work.created() + gpu.retained.created;
         account.count(created - seenCreated, 0);
         seenCreated = created;
     }
