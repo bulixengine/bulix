@@ -2,8 +2,8 @@ package io.github.bulixengine.vulkan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.PasswordFieldCheck;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.PasswordFieldCheck;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

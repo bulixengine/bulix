@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.common.input.Keys;
+import io.github.bulixengine.core.l5_host.input.Keys;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import java.util.ArrayList;

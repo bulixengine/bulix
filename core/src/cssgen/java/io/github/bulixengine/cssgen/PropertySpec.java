@@ -62,7 +62,7 @@ final class PropertySpec {
     final List<String> longhands = new ArrayList<>();
     /** ショートハンドの展開器（{@code Function<ParsedValue, Map<String, ParsedValue>>} の式）。null の展開しないショートハンドは文字列で持つ。 */
     String expander;
-    /** キーワードだけを取るプロパティのエンジンの列挙（{@code core.css.model} からの名前。例 {@code CssKeywords.Clear}）。 */
+    /** キーワードだけを取るプロパティのエンジンの列挙（{@code core.l2_document.css.model} からの名前。例 {@code CssKeywords.Clear}）。 */
     String engineEnum;
     /** 公開 API の列挙名と値（エンジンの列挙を持たないキーワードのプロパティ）。 */
     String apiEnum;
@@ -73,7 +73,7 @@ final class PropertySpec {
     Api api;
     Storage storage = Storage.AUTO;
     /**
-     * {@link Storage#VALUE} の型（{@code core.css.model} の単純名か、{@code core.css} の型なら {@code css.} を前に付けた名前。
+     * {@link Storage#VALUE} の型（{@code core.l2_document.css.model} の単純名か、{@code core.l2_document.css} の型なら {@code css.} を前に付けた名前。
      * {@code static parse(String)}・{@code cssText()} を持つ）。
      */
     String valueType;
@@ -186,7 +186,7 @@ final class PropertySpec {
     }
 
     /**
-     * 算出値を型 {@code type}（{@code core.css.model}）の不変の値で持つ。宣言が無い・解けないなら null。{@code Type::method} は読む
+     * 算出値を型 {@code type}（{@code core.l2_document.css.model}）の不変の値で持つ。宣言が無い・解けないなら null。{@code Type::method} は読む
      * メソッドを選ぶ（{@code translate}・{@code rotate}・{@code scale} は変形の列の型を別の文法で読む。BX-323A）。
      */
     PropertySpec typed(String type) {

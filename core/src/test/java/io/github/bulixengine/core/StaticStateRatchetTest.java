@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code :core} の本体（{@code core.*}・{@code common.*}・{@code api.*}）の、可変になりうる static 欄の振り分け（計画書 §1.9 決定 AG・§3.6 BX-245B）。
+ * {@code :core} の本体（{@code core.*} と公開の面）の、可変になりうる static 欄の振り分け（計画書 §1.9 決定 AG・§3.6 BX-245B）。
  *
  * <p>不変の定数（{@code static final} の基本型・文字列・{@code List.of} など・空配列・配列リテラルの定数表）のほかは、型で安全な欄
  * （{@code volatile}・{@code ThreadLocal}・{@code Concurrent*}・{@code Atomic*}・{@code LongAdder}・{@code CopyOnWrite*}・{@code synchronized*}）も含めて

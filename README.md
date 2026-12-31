@@ -87,7 +87,7 @@ The engine and its backends are cleanly split into five Gradle modules. `:core` 
 | **`:core-lwjgl`** | `bulix-lwjgl` | LWJGL implementation of `GlApi`, GLFW GL context (offscreen, window, or shared with a host GL context), the GL `GpuBackendProvider` and the GLFW `WindowSystem` (provisional name) | `:core`, `:core-gl`, `lwjgl-opengl`, `lwjgl-glfw` |
 | **`:core-desktop`** | `bulix-desktop` | **Java 25** desktop module: calls the OS through FFM (`java.lang.foreign`) — `<video>`/`<audio>` playback with the engine's Java demuxers and the OS decoders (Media Foundation / GStreamer), found via `ServiceLoader`, and the Win32 `WindowSystem` (OpenGL through WGL with an FFM `GlApi` generated from Khronos `gl.xml`, falling back to software presentation, or Vulkan through `VK_KHR_win32_surface` with `--render vulkan`; chosen first on Windows by `StandaloneViewer` and `openWindow()`). Needs `--enable-native-access=ALL-UNNAMED` | `:core`, `:core-gl`, `:core-vulkan` (no LWJGL, no JNA, no bundled natives) |
 
-Inside `:core`, dependencies are strictly unidirectional across 7 architectural layers (`L1`–`L7`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring the public API never leaks internal implementation types).
+Inside `:core`, dependencies are strictly unidirectional across 5 architectural layers (packages `core.l1_base`, `core.l2_document`, `core.l3_layout`, `core.l4_paint`, `core.l5_host`), mechanically enforced in CI by `LayerDependencyRatchetTest`, `PackageCycleRatchetTest`, `ModulePurityRatchetTest`, and `ApiBoundaryTest` (ensuring the public API never leaks internal implementation types).
 
 ---
 

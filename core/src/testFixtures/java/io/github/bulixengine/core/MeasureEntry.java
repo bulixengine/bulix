@@ -1,6 +1,6 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.layout.LayoutTaskPool;
+import io.github.bulixengine.core.l3_layout.LayoutTaskPool;
 
 /**
  * 計測の入口（ゲート・ベンチ・診断の {@code main}）が、起動引数の設定をエンジンへ渡す口（BX-241）。

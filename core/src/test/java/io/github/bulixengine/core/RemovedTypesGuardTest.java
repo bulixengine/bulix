@@ -40,8 +40,8 @@ class RemovedTypesGuardTest {
             for (String hit : checkTypeNames(repoRoot().resolve(root), M3B431_DELETED_TYPES)) bad.add(root + "/" + hit);
         }
         for (String f : M3B431_DELETED_TYPES) {
-            Path src = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/kernel/" + f + ".java");
-            if (Files.exists(src)) bad.add("core/kernel/" + f + ".java が戻った");
+            Path src = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l1_base/kernel/" + f + ".java");
+            if (Files.exists(src)) bad.add("core/l1_base/kernel/" + f + ".java が戻った");
         }
         assertEquals(List.of(), bad, "プロセス共有の切り替えの表が戻った（切り替えは読む所の設定にする。計画書 §3.4 BX-241）");
     }
@@ -115,7 +115,7 @@ class RemovedTypesGuardTest {
         for (String hit : checkTypeNames(repoRoot().resolve("core/src/testFixtures/java"), List.of("RenderMeta", "RenderHints"))) {
             bad.add("core/src/testFixtures/java/" + hit);
         }
-        String model = "core/src/main/java/io/github/bulixengine/core/paint/";
+        String model = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         for (String f : List.of("model/PaintItem", "scene/OpItem", "scene/DrawOps")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(model + f + ".java"), Pattern.compile("\\bmetaValue\\(|\\bRenderMeta\\s+meta\\b")));
         }
@@ -133,7 +133,7 @@ class RemovedTypesGuardTest {
         List<String> bad = new ArrayList<>();
         List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("RenderHints")));
-        String paint = "core/src/main/java/io/github/bulixengine/core/paint/";
+        String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         bad.addAll(checkCodeLines(repoRoot().resolve(paint), Pattern.compile("\\b(withHints|hintsReuse|reuseCandidate)\\(|\\.hints\\(\\)\\.")));
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/MetaWords.java"), Pattern.compile("\\bnew RenderMeta\\(|static RenderMeta ")));
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/DrawOpsBuilder.java"),
@@ -149,7 +149,7 @@ class RemovedTypesGuardTest {
     @Test
     void itemAttributeTableStaysGone() throws IOException {
         List<String> bad = new ArrayList<>();
-        String paint = "core/src/main/java/io/github/bulixengine/core/paint/";
+        String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         Pattern table = Pattern.compile("Map<String,\\s*String>|\\bHAS_EVENTS\\b|\\bevents\\(\\)");
         for (String f : List.of("model/PaintItem.java", "scene/OpItem.java", "scene/DrawOps.java",
                 "scene/DrawOpsBuilder.java", "OpList.java", "ItemProps.java", "OverlayOps.java")) {
@@ -162,7 +162,7 @@ class RemovedTypesGuardTest {
         }
         Pattern read = Pattern.compile("\\b(it|el|item|c|p|phItem|mp3|wav|gif)\\.events\\(\\)");
         for (String root : allSourceRoots()) bad.addAll(checkCodeLines(repoRoot().resolve(root), read));
-        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/io/github/bulixengine/common/view/TestItem.java"), table));
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/io/github/bulixengine/core/l5_host/view/TestItem.java"), table));
         assertEquals(List.of(), bad, "描く項目の属性の表が戻った（置換の中身は ItemContent の型で渡す。計画書 §3.5 BX-323B ②）");
     }
 
@@ -173,13 +173,13 @@ class RemovedTypesGuardTest {
     @Test
     void drawIdSpellingWordsStayGone() throws IOException {
         List<String> bad = new ArrayList<>();
-        String paint = "core/src/main/java/io/github/bulixengine/core/paint/";
+        String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         Pattern words = Pattern.compile("\\b(HAS_BASE|BASE_OWNER|ID_SAME|ID_SUFFIX|ID_NUMBER|ID_FULL|idMask)\\b|\\bowner\\s*=\\s*-1|\\b(b|ops)\\.owner\\b");
         for (String f : List.of("scene/DrawOps.java", "scene/DrawOpsBuilder.java", "scene/OpItem.java")) {
             bad.addAll(checkCodeLines(repoRoot().resolve(paint + f), words));
         }
         bad.addAll(checkCodeLines(repoRoot().resolve(paint), Pattern.compile("\\bString baseNodeId, String id\\b|\\bpartId\\(|\\.partKey\\(\\d")));
-        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/dom/"),
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l2_document/dom/"),
                 Pattern.compile("\\bpartKey(Cache|Base)?\\b")));
         assertEquals(List.of(), bad, "命令の描画 ID の綴りの語か、生成器が ID の文字列を渡す口が戻った（ID は持ち主の節と部品の番号から組む。計画書 §3.4 BX-209E）");
     }

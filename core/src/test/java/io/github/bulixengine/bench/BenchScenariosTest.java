@@ -5,8 +5,8 @@ import com.google.gson.JsonParser;
 import io.github.bulixengine.bench.BenchScenario.Input;
 import io.github.bulixengine.bench.TrialRecord.Kinds;
 import io.github.bulixengine.bench.TrialRecord.Names;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -219,7 +219,7 @@ class BenchScenariosTest {
         List<String> bad = new ArrayList<>();
         for (BenchScenario s : BenchScenarios.all()) {
             if (!s.scrolls()) continue;
-            io.github.bulixengine.common.host.StandaloneHost h = new io.github.bulixengine.common.host.StandaloneHost(BenchScenarios.documentText(s),
+            io.github.bulixengine.core.l5_host.host.StandaloneHost h = new io.github.bulixengine.core.l5_host.host.StandaloneHost(BenchScenarios.documentText(s),
                     s.width(), s.height(), FontResolver.FALLBACK);
             try (SoftwareRenderBackend be = new SoftwareRenderBackend(s.width(), s.height())) {
                 h.frame(1000, be, true);

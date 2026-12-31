@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * BX-365A: 公式のモジュール（GL・LWJGL・Vulkan・デスクトップ）の本体は、外の利用者と同じく公開の面（{@link PublicFaces#PACKAGES}。
- * 装置の契約は {@code platform}）だけで書く。エンジンの内部（{@code core.*}・{@code common.*}）の型を import・完全名・静的 import で
+ * 装置の契約は {@code platform}）だけで書く。エンジンの内部（{@code core.*}）の型を import・完全名・静的 import で
  * 参照しない・内部のパッケージに型を置かない（同じパッケージの名前で内部へ届かない）。注釈と文字列の中の名前は数えない。
  *
  * <p>エンジンの描画器・窓の描画器・動画の復号器はエンジンが装置の契約の上に組み（{@code GpuBackends}・{@code WindowRenderer}・
@@ -49,14 +49,14 @@ class OfficialModulesUsePublicFacesTest {
     @Test
     void guardCatchesImportsQualifiedNamesStaticImportsAndInternalPackages() throws IOException {
         RatchetSupport.withTempSources(Map.of(
-                "a/A.java", "package io.github.bulixengine.gl;\nimport io.github.bulixengine.core.paint.RenderBackend;\nclass A {}",
-                "b/B.java", "package io.github.bulixengine.vulkan;\nclass B { Object o = new io.github.bulixengine.common.host.StandaloneHost(\"\", 1, 1); }",
-                "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.common.input.Keys.*;\nclass C {}",
-                "d/D.java", "package io.github.bulixengine.core.paint.gl;\nclass D {}",
-                "e/E.java", "package io.github.bulixengine.lwjgl;\n/** {@link io.github.bulixengine.core.paint.gpu.GpuRenderBackend} */\n"
-                        + "class E { String s = \"io.github.bulixengine.common.input.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }",
+                "a/A.java", "package io.github.bulixengine.gl;\nimport io.github.bulixengine.core.l4_paint.RenderBackend;\nclass A {}",
+                "b/B.java", "package io.github.bulixengine.vulkan;\nclass B { Object o = new io.github.bulixengine.core.l5_host.host.StandaloneHost(\"\", 1, 1); }",
+                "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.core.l5_host.input.Keys.*;\nclass C {}",
+                "d/D.java", "package io.github.bulixengine.core.l4_paint.gl;\nclass D {}",
+                "e/E.java", "package io.github.bulixengine.lwjgl;\n/** {@link io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend} */\n"
+                        + "class E { String s = \"io.github.bulixengine.core.l5_host.input.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }",
                 "f/module-info.java", "module m { requires io.github.bulixengine.core; requires static transitive io.github.bulixengine.core;\n"
-                        + "uses io.github.bulixengine.core.raster.ImageDecoder; }",
+                        + "uses io.github.bulixengine.core.l1_base.raster.ImageDecoder; }",
                 "g/G.java", "package io.github.bulixengine.gl;\nclass G { io.github.bulixengine.internal.EnginePlatform p; }"),
                 dir -> {
                     List<String> found = internalReferences(dir, "x");

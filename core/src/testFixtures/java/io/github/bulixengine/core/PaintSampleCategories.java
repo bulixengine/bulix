@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>分け方: 描画器の {@code render} の中（スタックに {@code ProfilingRenderBackend.render} がある）は、最も内側のエンジンか LWJGL の
  * フレームのパッケージ・クラスで分ける（走査のうち姿勢を解くクラスは {@code paint.pose}、CPU と GPU が共に使う図形の組み立て
- * {@code core.paint.emit} は {@code paint.shapes}）。外は段（箱の木・レイアウト・シーン）で分ける。JDK のフレームは、その呼び手のエンジンのフレームへ
+ * {@code core.l4_paint.emit} は {@code paint.shapes}）。外は段（箱の木・レイアウト・シーン）で分ける。JDK のフレームは、その呼び手のエンジンのフレームへ
  * 入れる。標本は {@link Thread#getStackTrace} なのでセーフポイントに寄る（ループの中ではメソッドの単位でしか正しくない）。種類の単位の
  * 割合を見るためのもので、判定には使わない（時間の主張は交互 A/B だけ。計画書 §5 の運用ルール 6）。
  */
@@ -73,18 +73,18 @@ public final class PaintSampleCategories {
         if (c.startsWith("org.lwjgl.") || c.contains(".bulixengine.gl.") || c.contains(".bulixengine.lwjgl.") || c.contains(".bulixengine.vulkan.") || c.contains(".bulixengine.platform.gpu.")) {
             return "paint.gpu-api";
         }
-        if (c.contains(".core.paint.gpu.") || c.contains(".core.paint.port.") || c.contains(".core.kernel.gpu.")) return "paint.gpu-record";
-        if (c.contains(".core.paint.emit.")) return "paint.shapes";
-        if (c.contains(".core.paint.software.") || c.contains(".core.raster.") || c.contains(".core.text.")) return "paint.raster";
+        if (c.contains(".core.l4_paint.gpu.") || c.contains(".core.l4_paint.port.") || c.contains(".core.l1_base.kernel.gpu.")) return "paint.gpu-record";
+        if (c.contains(".core.l4_paint.emit.")) return "paint.shapes";
+        if (c.contains(".core.l4_paint.software.") || c.contains(".core.l1_base.raster.") || c.contains(".core.l1_base.text.")) return "paint.raster";
         if (simple.contains("Damage") || simple.equals("OutsideSceneRecord")) return "paint.damage";
-        if (c.contains(".core.paint.")) return "paint.traverse";
+        if (c.contains(".core.l4_paint.")) return "paint.traverse";
         return "paint.other";
     }
 
     private static String pipelineCategory(String c) {
-        if (c.contains(".core.box.") || c.contains(".core.css.") || c.contains(".core.style.")) return "box-tree";
-        if (c.contains(".core.layout.") || c.contains(".core.text.")) return "layout";
-        if (c.contains(".core.paint.")) return "scene";
+        if (c.contains(".core.l2_document.box.") || c.contains(".core.l2_document.css.")) return "box-tree";
+        if (c.contains(".core.l3_layout.") || c.contains(".core.l1_base.text.")) return "layout";
+        if (c.contains(".core.l4_paint.")) return "scene";
         return "other";
     }
 

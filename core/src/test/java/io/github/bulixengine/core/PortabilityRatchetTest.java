@@ -24,10 +24,10 @@ class PortabilityRatchetTest {
 
     /**
      * 現状の依存。OpenGL・GLFW・Vulkan は BX-128 で {@code :core-gl}・{@code :core-vulkan}・{@code :core-lwjgl} へ出したので、
-     * {@code :core} に残るのは AWT の画像復号（L3 の {@code AwtImageDecoder}）だけ（BX-115 で純 Java の復号器へ）。
+     * {@code :core} に残るのは AWT の画像復号（L1 の {@code AwtImageDecoder}）だけ（BX-115 で純 Java の復号器へ）。
      */
     private static final Set<String> ALLOWED = Set.of(
-            "core/raster/awt/AwtImageDecoder.java");
+            "core/l1_base/raster/awt/AwtImageDecoder.java");
 
     private static final Pattern FORBIDDEN = Pattern.compile("org[.]lwjgl[.](opengl|vulkan|glfw)|java[.]awt");
 
@@ -115,7 +115,7 @@ class PortabilityRatchetTest {
         added.removeAll(ALLOWED);
         Set<String> removed = new TreeSet<>(ALLOWED);
         removed.removeAll(found);
-        assertEquals(Set.of(), added, "新たに GL / GLFW / AWT へ依存したファイル（L0/L1 に持ち込まない。§6.1）");
+        assertEquals(Set.of(), added, "新たに GL / GLFW / AWT へ依存したファイル（L1 に持ち込まない。§6.1）");
         assertEquals(Set.of(), removed, "依存がなくなったファイルを ALLOWED から外すこと（ラチェットを締める）");
     }
 
@@ -123,21 +123,21 @@ class PortabilityRatchetTest {
 
     /**
      * GLSL のシェーダー本体（{@code void main()}）を持つファイルと、その本数。BX-127（シェーダーの単一ソース化）で
-     * {@code core.kernel.gpu.shader} の 3 つ（{@code ShaderSources}・BX-242 で分けた {@code LayerShaderSources}・{@code Scene3DShaderSources}）へ集め終えた。ここ以外へ GLSL を書き足してはならない。
+     * {@code core.l1_base.kernel.gpu.shader} の 3 つ（{@code ShaderSources}・BX-242 で分けた {@code LayerShaderSources}・{@code Scene3DShaderSources}）へ集め終えた。ここ以外へ GLSL を書き足してはならない。
      * 版の行（{@code #version}）は {@code Glsl}（API ごとの前置き）だけが持つ。
      */
     private static final Map<String, Integer> GLSL_SOURCES = Map.of(
-            "core/kernel/gpu/shader/ShaderSources.java", 2,
-            "core/kernel/gpu/shader/LayerShaderSources.java", 5, // 貼るだけの 2 本は BX-405F
-            "core/kernel/gpu/shader/Scene3DShaderSources.java", 4);
+            "core/l1_base/kernel/gpu/shader/ShaderSources.java", 2,
+            "core/l1_base/kernel/gpu/shader/LayerShaderSources.java", 5, // 貼るだけの 2 本は BX-405F
+            "core/l1_base/kernel/gpu/shader/Scene3DShaderSources.java", 4);
 
     /** 版の行（GLSL の {@code #version N}）を書いてよいファイル（行頭または文字列の先頭。Javadoc の言及は数えない）。 */
     private static final Set<String> GLSL_VERSION_FILES = Set.of("platform/gpu/Glsl.java"); // BX-365A: 前置きは装置の契約（GL の実装が本体に付ける）
 
     /**
-     * GL のパッケージ（{@code io.github.bulixengine.gl}。BX-365A で {@code core.paint.gl} から移した）の外から、その型を参照しているファイル
+     * GL のパッケージ（{@code io.github.bulixengine.gl}。BX-365A で {@code core.l4_paint.gl} から移した）の外から、その型を参照しているファイル
      * （エンジンのモジュールの main。{@code :core-gl} 自身は除く）。{@code :core} は BX-128 の {@code ServiceLoader}（{@code GpuBackendProvider}）で
-     * 見つけるので 1 つも持たない。残るのは、GL の口と面を作る LWJGL の実装（{@code :core-lwjgl}。BX-365A で {@code core.paint.gl.lwjgl} と
+     * 見つけるので 1 つも持たない。残るのは、GL の口と面を作る LWJGL の実装（{@code :core-lwjgl}。BX-365A で {@code core.l4_paint.gl.lwjgl} と
      * {@code common.glfw} を {@code lwjgl} へ移したので、パッケージの外になった）と FFM の GL の口。MOD の側（{@code MinecraftHostSurface}
      * だけ）は MOD の {@code ModHealthRatchetTest} が見る（BX-339）。
      */
@@ -170,7 +170,7 @@ class PortabilityRatchetTest {
             }
         }
         assertEquals(new java.util.TreeMap<>(GLSL_SOURCES), found,
-                "GLSL を持つファイル・本数が一覧と違う（シェーダーは core.kernel.gpu.shader の *ShaderSources だけに書く）");
+                "GLSL を持つファイル・本数が一覧と違う（シェーダーは core.l1_base.kernel.gpu.shader の *ShaderSources だけに書く）");
     }
 
     @Test

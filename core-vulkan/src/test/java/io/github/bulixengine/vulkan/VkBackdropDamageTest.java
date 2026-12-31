@@ -1,10 +1,10 @@
 package io.github.bulixengine.vulkan;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.paint.gpu.BackdropDamageScenes;
-import io.github.bulixengine.core.paint.gpu.PartialRepaintCheck;
+import io.github.bulixengine.core.l4_paint.gpu.BackdropDamageScenes;
+import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;

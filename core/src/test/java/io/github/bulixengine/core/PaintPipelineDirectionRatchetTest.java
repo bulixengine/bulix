@@ -13,7 +13,7 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * L5 の描画パイプラインの依存の向きのラチェット（ENGINE_REARCHITECTURE_PLAN BX-138・BX-207）。
+ * L4 の描画パイプラインの依存の向きのラチェット（ENGINE_REARCHITECTURE_PLAN BX-138・BX-207）。
  * 共有の型（{@code paint.model}・{@code paint.resource}・{@code paint.port}・{@code paint.emit}）は描画実装（{@code paint.gpu}・{@code paint.software}）を知らない。
  *
  * <p>GPU と CPU の向きは一方向（BX-207）: CPU の側（{@code paint.software}）は GPU の側を知らない。GPU の描画器は、走査と図形への分解・
@@ -21,9 +21,9 @@ import org.junit.jupiter.api.Test;
  * {@code port} の工場（{@code CpuFallback}）越しに CPU の描画器へフレームを任せ、CPU の描画器が GPU の描画器へ問い返していた（呼び合い）。
  */
 class PaintPipelineDirectionRatchetTest {
-    private static final String GPU = "core.paint.gpu";
-    private static final String SOFTWARE = "core.paint.software";
-    private static final Set<String> SHARED = Set.of("core.paint.model", "core.paint.port", "core.paint.resource", "core.paint.emit");
+    private static final String GPU = "core.l4_paint.gpu";
+    private static final String SOFTWARE = "core.l4_paint.software";
+    private static final Set<String> SHARED = Set.of("core.l4_paint.model", "core.l4_paint.port", "core.l4_paint.resource", "core.l4_paint.emit");
 
     private static Set<String> violations(Set<String> from, Set<String> forbidden) throws IOException {
         Map<String, Set<String>> g = PackageCycleRatchetTest.graph();
@@ -52,7 +52,7 @@ class PaintPipelineDirectionRatchetTest {
 
     @Test
     void gpuReadsOnlyTheSceneRasterizerFromTheSoftwareSide() throws IOException {
-        Path gpu = RatchetSupport.mainRoot().resolve("core/paint/gpu");
+        Path gpu = RatchetSupport.mainRoot().resolve("core/l4_paint/gpu");
         assertTrue(Files.isDirectory(gpu), "paint.gpu が無い（空振りの合格を防ぐ）");
         Set<String> bad = new TreeSet<>();
         for (Path f : RatchetSupport.javaFiles(gpu)) {
@@ -69,7 +69,7 @@ class PaintPipelineDirectionRatchetTest {
     @Test
     void thePackagesExistAndAreScanned() throws IOException {
         Map<String, Set<String>> g = PackageCycleRatchetTest.graph();
-        for (String p : Set.of(GPU, SOFTWARE, "core.paint.port", "core.paint.resource", "core.paint.emit")) {
+        for (String p : Set.of(GPU, SOFTWARE, "core.l4_paint.port", "core.l4_paint.resource", "core.l4_paint.emit")) {
             assertTrue(g.containsKey(p), p + " がグラフに無い（パッケージ名が変わったらこのテストも直す。空振りの合格を防ぐ）");
         }
     }

@@ -1,13 +1,13 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.view.SoftwareRendering;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Assumptions;
@@ -90,11 +90,11 @@ class CpuFallbackOfRareShapesTest {
 
     @Test
     void legacyBatchPathStaysRemoved() throws Exception {
-        for (String name : new String[]{"io.github.bulixengine.core.paint.gpu.GpuBatchPacker",
-                "io.github.bulixengine.core.paint.gpu.BatchDevice"}) {
+        for (String name : new String[]{"io.github.bulixengine.core.l4_paint.gpu.GpuBatchPacker",
+                "io.github.bulixengine.core.l4_paint.gpu.BatchDevice"}) {
             assertThrows(ClassNotFoundException.class, () -> Class.forName(name), name + " は撤去した");
         }
-        Path src = Path.of("core/src/main/java/io/github/bulixengine/core/paint/gpu/GpuRenderBackend.java"); // BX-365A: GL の包みを消し、描画器を直に見る
+        Path src = Path.of("core/src/main/java/io/github/bulixengine/core/l4_paint/gpu/GpuRenderBackend.java"); // BX-365A: GL の包みを消し、描画器を直に見る
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"GpuBatchPacker", "BatchDevice", "SHAPE_FRAG", "SHAPE_VERT", "shapeProgram", "dataTex", "extTex",

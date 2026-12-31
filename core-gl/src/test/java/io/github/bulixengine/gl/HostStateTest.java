@@ -2,8 +2,8 @@ package io.github.bulixengine.gl;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -178,7 +178,7 @@ class HostStateTest {
         try (var gl = GpuBackends.open(GpuBackends.providerOnHost(GpuApi.GL), 32, 32, 1f,
                 HostGpu.openGl(Runnable::run), null)) {
             assertTrue(gl.surface().enableGpuTiming());
-            var page = new io.github.bulixengine.common.host.StandaloneHost("<body style='background:#036'>x</body>", 32, 32);
+            var page = new io.github.bulixengine.core.l5_host.host.StandaloneHost("<body style='background:#036'>x</body>", 32, 32);
             for (int i = 0; i < 30; i++) {
                 gl.invalidate();
                 page.frame(1000 + 16 * i, gl, true);

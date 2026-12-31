@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.platform.window.WindowSystem;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 import java.util.List;
 import java.util.ServiceLoader;
 import org.junit.jupiter.api.Assumptions;

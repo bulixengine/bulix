@@ -70,7 +70,7 @@ public final class Reachable {
      * 同じ手順で中身だけを増やして作った {@code larger} の方が多く届く型（数か長さ。多い順に {@code limit} 個まで、道を添えて）。空なら、届く物は
      * 中身の量に依らない。
      *
-     * @param own 取っ手が持っていてよい物の型の名前の頭（{@code core.dom} など）。その型の物と、それがじかに持つ JDK の物は数えない
+     * @param own 取っ手が持っていてよい物の型の名前の頭（{@code core.l2_document.dom} など）。その型の物と、それがじかに持つ JDK の物は数えない
      */
     public String growthIn(Reachable larger, int limit, String... own) {
         record Growth(String type, long count, long length) {

@@ -17,8 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * OSI 参照モデル型の 7 層単方向依存（ENGINE_REARCHITECTURE_PLAN §1.3）を機械的に固定するラチェット。
+ * 5 層の単方向依存（計画書 §2.2）を機械的に固定するラチェット: 層の番号はフォルダーの名前（{@code core/l3_layout} の 3）から読み、
  * 「第 N 層は第 N 層以下の型しか参照してはならない」。{@code import}（ワイルドカード含む）と完全修飾名の直接参照の両方を数える。
+ * {@code core} の下には層のフォルダーだけを置くので、どの型も必ず層に属す（表に書き漏らした置き場が番人から漏れない）。
  *
  * <p>{@link #KNOWN_UPWARD} は解消待ちの逆方向参照で、<b>増やしてはならない</b>。解消したら一覧から外すこと
  * （残っていると失敗する）。目標は空集合。
@@ -27,26 +28,16 @@ class LayerDependencyRatchetTest {
 
     private static final String BASE = "io.github.bulixengine.";
 
-    /** 層の割り当て。先頭一致の長い順に評価する。SVG は DOM を解析するので L3。 */
-    private static final String[][] LAYERS = {
-            {"core.raster.svg", "3"},
-            {"core.kernel", "1"},
-            {"core.diag", "1"},
-            {"core.text", "2"},
-            {"core.raster", "2"},
-            {"core.net", "2"},
-            {"core.media", "2"},
-            {"core.scene3d", "2"},
-            {"core.dom", "3"},
-            {"core.css", "3"},
-            {"core.layout", "4"},
-            {"core.paint", "5"},
-    };
+    /** 層のフォルダー（下から）。 */
+    static final List<String> LAYERS = List.of("l1_base", "l2_document", "l3_layout", "l4_paint", "l5_host");
+    private static final Pattern LAYER = Pattern.compile("core\\.(l[1-9]_[a-z]+)(?:\\..*)?");
+    /** L1 の中の底（記憶・時計・記録の道具）。L1 のほかの置き場も参照しない。 */
+    private static final Pattern BOTTOM = Pattern.compile("core\\.l1_base\\.(?:kernel|diag)(?:\\..*)?");
 
     /**
      * 既知の逆方向参照（ファイル → 参照先の型）。解消したら外すこと。2026-11-10 時点で全て解消済み（空集合）。
-     * 逆転の手段: SPI（{@code dom.BindingHooks}・{@code raster.ColorSyntax}）、型の下層への移設（{@code media.ImageSources}）、
-     * 上位層へのメソッド移設（{@code paint.ItemFonts}）。
+     * 逆転の手段: SPI（{@code dom.BindingHooks}・{@code raster.ColorSyntax}）、型の下層への移設（{@code media.ImageSources}・
+     * {@code raster.CanvasPixels}）、上位層へのメソッド移設（{@code l4_paint.ItemFonts}）。
      */
     private static final Set<String> KNOWN_UPWARD = Set.of();
 
@@ -55,18 +46,15 @@ class LayerDependencyRatchetTest {
     private static final Pattern COMMENTS = Pattern.compile("/\\*.*?\\*/|//[^\\n]*", Pattern.DOTALL);
     private static final Pattern PACKAGE = Pattern.compile("^\\s*package\\s+([\\w.]+);", Pattern.MULTILINE);
 
-    /** 層番号（1〜7）。{@code core} 直下は L6（{@code EngineContext}）。core 以外（common / api / client…）は空。 */
+    /** 層の順位（層の番号 × 10。L1 の底は 9）。core の外（公開の面・ほかのモジュール）は空。 */
     static OptionalInt layerOf(String pkgRelativeToBase) {
-        for (String[] e : LAYERS) {
-            if (pkgRelativeToBase.equals(e[0]) || pkgRelativeToBase.startsWith(e[0] + ".")) {
-                return OptionalInt.of(Integer.parseInt(e[1]));
-            }
-        }
-        if (pkgRelativeToBase.equals("core")) return OptionalInt.of(6);
-        return OptionalInt.empty();
+        Matcher m = LAYER.matcher(pkgRelativeToBase);
+        int n = m.matches() ? LAYERS.indexOf(m.group(1)) + 1 : 0;
+        if (n == 0) return OptionalInt.empty();
+        return OptionalInt.of(BOTTOM.matcher(pkgRelativeToBase).matches() ? 9 : n * 10);
     }
 
-    /** {@code core.css.ColorParser} / {@code core.css.model.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
+    /** {@code core.l2_document.css.ColorParser} / {@code core.l2_document.css.model.*} のような名前から、パッケージ部分（大文字始まりの手前まで）を取り出す。 */
     private static String packageOf(String dotted) {
         StringBuilder sb = new StringBuilder();
         for (String part : dotted.split("[.]")) {
@@ -125,53 +113,56 @@ class LayerDependencyRatchetTest {
         added.removeAll(KNOWN_UPWARD);
         Set<String> removed = new TreeSet<>(KNOWN_UPWARD);
         removed.removeAll(found);
-        assertEquals(Set.of(), added, "新たな逆方向（下位層 → 上位層）参照。依存方向を直すこと（計画書 §1.3）");
+        assertEquals(Set.of(), added, "新たな逆方向（下位層 → 上位層）参照。依存方向を直すこと（計画書 §2.2）");
         assertEquals(Set.of(), removed, "解消した逆方向参照を KNOWN_UPWARD から外すこと（ラチェットを締める）");
+    }
+
+    /** {@code core} の直下は 5 つの層のフォルダーだけ（型も、ほかのフォルダーも置かない）。 */
+    @Test
+    void coreHoldsOnlyTheLayerFolders() throws IOException {
+        try (Stream<Path> s = Files.list(Path.of("core/src/main/java/io/github/bulixengine/core"))) {
+            assertEquals(LAYERS, s.map(p -> p.getFileName().toString()).sorted().toList());
+        }
     }
 
     // ---- 検査器自身の検証（偽陰性で素通りしないことを固定する） ----
 
     @Test
     void detectsUpwardImport() {
-        String src = "package io.github.bulixengine.core.css;\nimport io.github.bulixengine.core.layout.fragment.LayoutFragment;\nclass A {}";
-        assertEquals(Set.of("core/css/A.java -> core.layout.fragment.LayoutFragment"), upwardReferences("core/css/A.java", src));
+        String src = "package io.github.bulixengine.core.l2_document.css;\nimport io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;\nclass A {}";
+        assertEquals(Set.of("core/l2_document/css/A.java -> core.l3_layout.fragment.LayoutFragment"), upwardReferences("core/l2_document/css/A.java", src));
     }
 
     @Test
     void detectsWildcardAndFullyQualifiedReferences() {
-        String src = "package io.github.bulixengine.core.layout;\n"
-                + "import io.github.bulixengine.core.paint.*;\n"
-                + "class B { Object o = io.github.bulixengine.core.paint.model.PaintItem.class; }";
-        Set<String> got = upwardReferences("core/layout/B.java", src);
-        assertTrue(got.contains("core/layout/B.java -> core.paint.*"), got.toString());
-        assertTrue(got.contains("core/layout/B.java -> core.paint.model.PaintItem"), got.toString());
+        String src = "package io.github.bulixengine.core.l3_layout;\n"
+                + "import io.github.bulixengine.core.l4_paint.*;\n"
+                + "class B { Object o = io.github.bulixengine.core.l4_paint.model.PaintItem.class; }";
+        Set<String> got = upwardReferences("core/l3_layout/B.java", src);
+        assertTrue(got.contains("core/l3_layout/B.java -> core.l4_paint.*"), got.toString());
+        assertTrue(got.contains("core/l3_layout/B.java -> core.l4_paint.model.PaintItem"), got.toString());
     }
 
     @Test
     void ignoresDownwardSameLayerAndComments() {
-        String src = "package io.github.bulixengine.core.layout;\n"
-                + "import io.github.bulixengine.core.css.ComputedStyle;\n"      // 下向き: 可
-                + "import io.github.bulixengine.core.layout.model.LayoutMetrics;\n" // 同一層: 可
-                + "import io.github.bulixengine.core.kernel.memory.AtomTable;\n"
-                + "/** {@link io.github.bulixengine.core.paint.model.PaintItem} */\n" // コメント: 無視
-                + "// io.github.bulixengine.core.paint.ItemProps\nclass C {}";
-        assertEquals(Set.of(), upwardReferences("core/layout/C.java", src));
+        String src = "package io.github.bulixengine.core.l3_layout;\n"
+                + "import io.github.bulixengine.core.l2_document.css.ComputedStyle;\n"      // 下向き: 可
+                + "import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;\n" // 同一層: 可
+                + "import io.github.bulixengine.core.l1_base.kernel.memory.AtomTable;\n"
+                + "/** {@link io.github.bulixengine.core.l4_paint.model.PaintItem} */\n" // コメント: 無視
+                + "// io.github.bulixengine.core.l4_paint.ItemProps\nclass C {}";
+        assertEquals(Set.of(), upwardReferences("core/l3_layout/C.java", src));
     }
 
     @Test
-    void layerAssignmentFollowsTheReferenceModel() {
-        assertEquals(1, layerOf("core.kernel.memory").getAsInt());
-        assertEquals(2, layerOf("core.text.font").getAsInt());
-        assertEquals(3, layerOf("core.raster.svg").getAsInt());
-        assertEquals(2, layerOf("core.raster").getAsInt());
-        assertEquals(3, layerOf("core.css.model").getAsInt());
-        assertEquals(4, layerOf("core.layout.model").getAsInt());
-        assertEquals(5, layerOf("core.paint.gpu").getAsInt());
-        assertEquals(2, layerOf("core.scene3d").getAsInt(), "3D シーンは L2 相当（計画書 §3.1）");
-        assertEquals(2, layerOf("core.scene3d.anything").getAsInt());
-        assertEquals(6, layerOf("core").getAsInt());
-        assertTrue(layerOf("common").isEmpty());
-        assertTrue(List.of("core.kernel", "core.text", "core.dom", "core.layout", "core.paint").stream()
-                .allMatch(p -> layerOf(p).isPresent()));
+    void layersAreReadFromTheFolderNames() {
+        assertEquals(9, layerOf("core.l1_base.kernel.memory").getAsInt());
+        assertEquals(10, layerOf("core.l1_base.text.font").getAsInt());
+        assertEquals(20, layerOf("core.l2_document.svg").getAsInt());
+        assertEquals(20, layerOf("core.l2_document.box").getAsInt(), "箱の木も層に属す（以前の表は書き漏らしていた）");
+        assertEquals(30, layerOf("core.l3_layout.model").getAsInt());
+        assertEquals(40, layerOf("core.l4_paint.gpu").getAsInt());
+        assertEquals(50, layerOf("core.l5_host.view").getAsInt());
+        for (String p : List.of("core", "host", "web", "core.l6_other", "core.l1_basement")) assertTrue(layerOf(p).isEmpty(), p);
     }
 }

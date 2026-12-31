@@ -1,9 +1,9 @@
 package io.github.bulixengine.demo.nohtml;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.ui.css.CssCheck;
 import org.junit.jupiter.api.Test;
 

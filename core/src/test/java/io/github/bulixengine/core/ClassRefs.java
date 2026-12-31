@@ -1,5 +1,6 @@
 package io.github.bulixengine.core;
 
+import io.github.bulixengine.core.l5_host.context.EngineContext;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,8 +54,8 @@ public final class ClassRefs {
     }
 
     /**
-     * {@code pkgDir}（{@code io/github/bulixengine/core/paint} の形。下のパッケージも含む）のクラスを、ソースのファイル
-     * （{@code core/paint/X.java} の形。{@code io/github/bulixengine/} からの相対）ごとに集めた参照。
+     * {@code pkgDir}（{@code io/github/bulixengine/core/l4_paint} の形。下のパッケージも含む）のクラスを、ソースのファイル
+     * （{@code core/l4_paint/X.java} の形。{@code io/github/bulixengine/} からの相対）ごとに集めた参照。
      */
     public static Map<String, Refs> scan(Path classesRoot, String pkgDir) throws IOException {
         if (Files.isRegularFile(classesRoot)) {

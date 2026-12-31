@@ -1,13 +1,13 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.common.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.paint.model.PaintOffsets;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l4_paint.model.PaintOffsets;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -78,7 +78,7 @@ class GoldenFrameTest {
                 long t = T0;
                 record(out, doc + "/open", v, sw, t);
                 // :hover の規則が掛かる要素（リストは item-100.. / それ以外はボタン）を順に乗せる
-                List<io.github.bulixengine.core.dom.node.HtmlNode> hoverNodes = new ArrayList<>();
+                List<io.github.bulixengine.core.l2_document.dom.node.HtmlNode> hoverNodes = new ArrayList<>();
                 if (doc.equals("showcase")) collectButtons(v.root(), hoverNodes, 4);
                 else for (int i = 100; i < 104; i++) hoverNodes.add(v.root().getNodeById("item-" + i));
                 for (int i = 0; i < hoverNodes.size(); i++) {
@@ -107,7 +107,7 @@ class GoldenFrameTest {
                         v.frame(t += 500, sw, true);
                         try { Thread.sleep(40); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                     }
-                    io.github.bulixengine.common.host.ResizeSettle.frameUntilApplied(v, sw, t); // 6 フレームで反映されなかった場合も待つ（§6-178）
+                    io.github.bulixengine.core.l5_host.host.ResizeSettle.frameUntilApplied(v, sw, t); // 6 フレームで反映されなかった場合も待つ（§6-178）
                     record(out, doc + "/resize" + w, v, sw, t += 500);
                 }
                 v.invalidate();
@@ -117,7 +117,7 @@ class GoldenFrameTest {
         return out;
     }
 
-    private static void collectButtons(io.github.bulixengine.core.dom.node.HtmlNode n, List<io.github.bulixengine.core.dom.node.HtmlNode> out, int max) {
+    private static void collectButtons(io.github.bulixengine.core.l2_document.dom.node.HtmlNode n, List<io.github.bulixengine.core.l2_document.dom.node.HtmlNode> out, int max) {
         if (out.size() >= max) return;
         if ("button".equals(n.tag)) out.add(n);
         for (var c : n.children()) collectButtons(c, out, max);
@@ -144,7 +144,7 @@ class GoldenFrameTest {
         write(file, m, null);
     }
 
-    /** {@code header} があれば先頭に書く（画素のファイルの書体の環境の指紋。{@link io.github.bulixengine.core.paint.FontEnvironment}）。 */
+    /** {@code header} があれば先頭に書く（画素のファイルの書体の環境の指紋。{@link io.github.bulixengine.core.l4_paint.FontEnvironment}）。 */
     private static void write(Path file, Map<String, String> m, String header) throws IOException {
         List<String> lines = new ArrayList<>();
         if (header != null) lines.add(header);
@@ -174,7 +174,7 @@ class GoldenFrameTest {
         if (Boolean.getBoolean("golden.update")) {
             write(RESOURCE, items);
             write(pixelsResource, pixels,
-                    io.github.bulixengine.core.paint.FontEnvironment.HEADER + io.github.bulixengine.core.paint.FontEnvironment.fingerprint());
+                    io.github.bulixengine.core.l4_paint.FontEnvironment.HEADER + io.github.bulixengine.core.l4_paint.FontEnvironment.fingerprint());
             return;
         }
         Map<String, String> goldenItems = read(RESOURCE);
@@ -186,7 +186,7 @@ class GoldenFrameTest {
         Map<String, String> goldenPixels = read(pixelsResource);
         String pixelsText = Files.isRegularFile(pixelsResource) ? Files.readString(pixelsResource, StandardCharsets.UTF_8) : null;
         // 書体の環境が記録と違う（CI の ubuntu-latest など）なら画素は比べない（表示リストは比べる）
-        if (goldenPixels != null && io.github.bulixengine.core.paint.FontEnvironment.pixelsComparable(pixelsText, "GoldenFrameTest")) {
+        if (goldenPixels != null && io.github.bulixengine.core.l4_paint.FontEnvironment.pixelsComparable(pixelsText, "GoldenFrameTest")) {
             for (var e : pixels.entrySet()) if (!e.getValue().equals(goldenPixels.get(e.getKey()))) bad.add("pixels " + e.getKey() + " now=" + e.getValue() + " golden=" + goldenPixels.get(e.getKey()));
         }
         assertTrue(bad.isEmpty(), "ゴールデンと違う: " + bad);

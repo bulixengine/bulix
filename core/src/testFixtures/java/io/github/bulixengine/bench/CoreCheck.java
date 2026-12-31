@@ -1,10 +1,10 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.bench.BenchScenario.Input;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

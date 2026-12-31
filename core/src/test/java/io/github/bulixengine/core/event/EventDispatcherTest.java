@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.event;
 
-import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.core.dom.node.DefaultActionContext;
-import io.github.bulixengine.core.dom.node.DocumentOwner;
-import io.github.bulixengine.core.dom.node.EventScope;
-import io.github.bulixengine.core.dom.node.HtmlDocument;
-import io.github.bulixengine.core.dom.node.StandardDefaultActions;
-import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.node.DefaultActionContext;
+import io.github.bulixengine.core.l2_document.dom.node.DocumentOwner;
+import io.github.bulixengine.core.l2_document.dom.node.EventScope;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlDocument;
+import io.github.bulixengine.core.l2_document.dom.node.StandardDefaultActions;
+import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,16 +18,16 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.view.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
+import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l4_paint.*;
+import io.github.bulixengine.core.l1_base.text.*;
+import io.github.bulixengine.core.l1_base.text.model.*;
+import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l3_layout.model.Viewport;
+import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
+import io.github.bulixengine.core.l2_document.css.model.Overflow;
+import io.github.bulixengine.core.l2_document.css.model.TextAlign;
+import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 public class EventDispatcherTest {
     private interface InlineAction { void run(HtmlNode node, Event event, String action); }
@@ -174,7 +174,7 @@ public class EventDispatcherTest {
     @Test
     void captureListenersOfTheTargetRunBeforeTheOthers() {
         for (boolean stop : new boolean[] {false, true}) {
-            io.github.bulixengine.core.dom.node.HtmlElement target = io.github.bulixengine.core.dom.node.HtmlElement.create("div");
+            io.github.bulixengine.core.l2_document.dom.node.HtmlElement target = io.github.bulixengine.core.l2_document.dom.node.HtmlElement.create("div");
             java.util.List<String> log = new java.util.ArrayList<>();
             target.addEventListener("ping", e -> log.add("bubble"));
             target.addEventListener("ping", e -> {
@@ -182,7 +182,7 @@ public class EventDispatcherTest {
                 if (stop) e.stopPropagation();
             }, true);
             target.addEventListener("ping", e -> log.add("capture 2"), true);
-            target.dispatchEvent(new io.github.bulixengine.core.dom.node.CoreUIEvent("ping", true, true, 0));
+            target.dispatchEvent(new io.github.bulixengine.core.l2_document.dom.node.CoreUIEvent("ping", true, true, 0));
             assertEquals(stop ? java.util.List.of("capture 2", "capture 2") : java.util.List.of("capture 2", "capture 2", "bubble"), log);
         }
     }

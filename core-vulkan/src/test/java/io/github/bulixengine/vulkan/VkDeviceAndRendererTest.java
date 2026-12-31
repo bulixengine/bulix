@@ -1,29 +1,29 @@
 package io.github.bulixengine.vulkan;
-import io.github.bulixengine.core.paint.gpu.GpuPipelines;
-import io.github.bulixengine.core.scene3d.ViewportState;
-import io.github.bulixengine.common.host.TestScenes;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuPipelines;
+import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
+import io.github.bulixengine.core.l5_host.host.TestScenes;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.TextureDesc;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.kernel.gpu.GpuSceneSync;
-import io.github.bulixengine.core.kernel.gpu.SimdTileSoftwareRenderer;
+import io.github.bulixengine.core.l1_base.kernel.gpu.GpuSceneSync;
+import io.github.bulixengine.core.l1_base.kernel.gpu.SimdTileSoftwareRenderer;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuRecordStore;
-import io.github.bulixengine.core.paint.gpu.RectRenderer;
-import io.github.bulixengine.core.paint.gpu.Scene3DRenderer;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.scene3d.MaterialDesc;
-import io.github.bulixengine.core.scene3d.MeshHandle;
-import io.github.bulixengine.core.scene3d.Scene3DWorld;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRecordStore;
+import io.github.bulixengine.core.l4_paint.gpu.RectRenderer;
+import io.github.bulixengine.core.l4_paint.gpu.Scene3DRenderer;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l4_paint.model.ElementType;
+import io.github.bulixengine.core.l1_base.scene3d.MaterialDesc;
+import io.github.bulixengine.core.l1_base.scene3d.MeshHandle;
+import io.github.bulixengine.core.l1_base.scene3d.Scene3DWorld;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;

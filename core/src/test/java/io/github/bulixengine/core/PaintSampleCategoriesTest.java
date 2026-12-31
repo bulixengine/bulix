@@ -23,48 +23,48 @@ class PaintSampleCategoriesTest {
         return st;
     }
 
-    private static final String RENDER = P + "core.paint.ProfilingRenderBackend.render";
-    private static final String FRAME = P + "common.host.StandaloneHost.frame";
+    private static final String RENDER = P + "core.l4_paint.ProfilingRenderBackend.render";
+    private static final String FRAME = P + "core.l5_host.host.StandaloneHost.frame";
 
     @Test
     void insideRenderTheInnermostEngineFrameDecides() {
         assertEquals("paint.traverse", PaintSampleCategories.categoryOf(stack(
-                "java.util.ArrayList.get", P + "core.paint.SceneWalker.walk", P + "core.paint.software.SceneRasterizer.paint", RENDER, FRAME)));
+                "java.util.ArrayList.get", P + "core.l4_paint.SceneWalker.walk", P + "core.l4_paint.software.SceneRasterizer.paint", RENDER, FRAME)));
         assertEquals("paint.traverse", PaintSampleCategories.categoryOf(stack(
-                P + "core.paint.scene.DrawOps.read", P + "core.paint.SceneWalker.walk", RENDER)));
+                P + "core.l4_paint.scene.DrawOps.read", P + "core.l4_paint.SceneWalker.walk", RENDER)));
         assertEquals("paint.pose", PaintSampleCategories.categoryOf(stack(
-                P + "core.paint.scene.TransformTree.poseOf", P + "core.paint.SceneWalker.walk", RENDER)));
+                P + "core.l4_paint.scene.TransformTree.poseOf", P + "core.l4_paint.SceneWalker.walk", RENDER)));
         assertEquals("paint.pose", PaintSampleCategories.categoryOf(stack(
-                P + "core.raster.Matrix2D.multiply", P + "core.paint.WalkPoses$Pose.resolve", RENDER)));
+                P + "core.l1_base.raster.Matrix2D.multiply", P + "core.l4_paint.WalkPoses$Pose.resolve", RENDER)));
         assertEquals("paint.shapes", PaintSampleCategories.categoryOf(stack(
-                P + "core.paint.emit.SoftShapes.rect", P + "core.paint.software.SceneRasterizer.paint", RENDER)));
+                P + "core.l4_paint.emit.SoftShapes.rect", P + "core.l4_paint.software.SceneRasterizer.paint", RENDER)));
         assertEquals("paint.raster", PaintSampleCategories.categoryOf(stack(
-                P + "core.paint.software.CpuRaster.fill", P + "core.paint.SceneWalker.walk", RENDER)));
+                P + "core.l4_paint.software.CpuRaster.fill", P + "core.l4_paint.SceneWalker.walk", RENDER)));
         assertEquals("paint.raster", PaintSampleCategories.categoryOf(stack(
-                P + "core.raster.Pixmap.blend", P + "core.paint.software.CpuRaster.fill", RENDER)));
+                P + "core.l1_base.raster.Pixmap.blend", P + "core.l4_paint.software.CpuRaster.fill", RENDER)));
         assertEquals("paint.gpu-record", PaintSampleCategories.categoryOf(stack(
-                P + "core.paint.gpu.RectStream.add", P + "core.paint.SceneWalker.walk", RENDER)));
+                P + "core.l4_paint.gpu.RectStream.add", P + "core.l4_paint.SceneWalker.walk", RENDER)));
         assertEquals("paint.gpu-record", PaintSampleCategories.categoryOf(stack(
-                P + "core.kernel.gpu.GpuRecords.put", RENDER)));
+                P + "core.l1_base.kernel.gpu.GpuRecords.put", RENDER)));
         assertEquals("paint.gpu-api", PaintSampleCategories.categoryOf(stack(
-                "org.lwjgl.opengl.GL11C.nglDrawArrays", P + "gl.GlDevice.draw", P + "core.paint.gpu.GpuRenderBackend.render", RENDER)));
+                "org.lwjgl.opengl.GL11C.nglDrawArrays", P + "gl.GlDevice.draw", P + "core.l4_paint.gpu.GpuRenderBackend.render", RENDER)));
         assertEquals("paint.gpu-api", PaintSampleCategories.categoryOf(stack(
                 P + "platform.gpu.GpuFrame.beginPass", RENDER)));
         assertEquals("paint.damage", PaintSampleCategories.categoryOf(stack(
-                P + "core.paint.MotionDamage.add", P + "core.paint.software.SceneRasterizer.paint", RENDER)));
+                P + "core.l4_paint.MotionDamage.add", P + "core.l4_paint.software.SceneRasterizer.paint", RENDER)));
         assertEquals("paint.damage", PaintSampleCategories.categoryOf(stack(
-                P + "core.paint.SceneDamage$Walk.visit", RENDER)));
+                P + "core.l4_paint.SceneDamage$Walk.visit", RENDER)));
     }
 
     @Test
     void outsideRenderTheStageDecides() {
-        assertEquals("box-tree", PaintSampleCategories.categoryOf(stack(P + "core.box.BoxTreeCompiler.compileNode", FRAME)));
-        assertEquals("box-tree", PaintSampleCategories.categoryOf(stack(P + "core.css.CssSyntax.parse", FRAME)));
-        assertEquals("layout", PaintSampleCategories.categoryOf(stack(P + "core.layout.fragment.FragmentLayout.layout", FRAME)));
-        assertEquals("scene", PaintSampleCategories.categoryOf(stack(P + "core.paint.scene.SceneEmitter.emit", FRAME)));
+        assertEquals("box-tree", PaintSampleCategories.categoryOf(stack(P + "core.l2_document.box.BoxTreeCompiler.compileNode", FRAME)));
+        assertEquals("box-tree", PaintSampleCategories.categoryOf(stack(P + "core.l2_document.css.CssSyntax.parse", FRAME)));
+        assertEquals("layout", PaintSampleCategories.categoryOf(stack(P + "core.l3_layout.fragment.FragmentLayout.layout", FRAME)));
+        assertEquals("scene", PaintSampleCategories.categoryOf(stack(P + "core.l4_paint.scene.SceneEmitter.emit", FRAME)));
         // 描画の外の時計・ビューの仕事は種類に分けない
         assertEquals("other", PaintSampleCategories.categoryOf(stack("java.lang.Thread.sleep", FRAME)));
-        assertEquals("other", PaintSampleCategories.categoryOf(stack(P + "common.view.EngineView.drain", FRAME)));
+        assertEquals("other", PaintSampleCategories.categoryOf(stack(P + "core.l5_host.view.EngineView.drain", FRAME)));
     }
 
     @Test
@@ -76,8 +76,8 @@ class PaintSampleCategoriesTest {
     @Test
     void reportSplitsTheFrameByShare() {
         PaintSampleCategories c = new PaintSampleCategories();
-        for (int i = 0; i < 3; i++) c.add(stack(P + "core.paint.SceneWalker.walk", RENDER));
-        c.add(stack(P + "core.paint.software.CpuRaster.fill", RENDER));
+        for (int i = 0; i < 3; i++) c.add(stack(P + "core.l4_paint.SceneWalker.walk", RENDER));
+        c.add(stack(P + "core.l4_paint.software.CpuRaster.fill", RENDER));
         c.add(new StackTraceElement[0]); // 空の標本は数えない
         String r = c.report(2.0).replaceAll("[ \t]+", " ");
         assertTrue(r.startsWith("CATEGORIES samples=4 frameMs=2.0000"), r);

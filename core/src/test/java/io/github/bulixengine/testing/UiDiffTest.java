@@ -109,7 +109,7 @@ class UiDiffTest {
     @Test
     void aSuppliedFontIsUsedForLayoutAndPaint() throws Exception {
         java.nio.file.Path font = null;
-        for (java.nio.file.Path dir : io.github.bulixengine.core.text.font.FontScanner.defaultDirectories()) {
+        for (java.nio.file.Path dir : io.github.bulixengine.core.l1_base.text.font.FontScanner.defaultDirectories()) {
             if (font != null || !java.nio.file.Files.isDirectory(dir)) continue;
             try (var files = java.nio.file.Files.walk(dir, 3)) {
                 font = files.filter(p -> p.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".ttf")).sorted().findFirst().orElse(null);

@@ -1,13 +1,13 @@
 package io.github.bulixengine.vulkan;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.platform.gpu.GpuContext;
 import io.github.bulixengine.host.BulixEngine;

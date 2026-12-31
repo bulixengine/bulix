@@ -228,7 +228,7 @@ $$</li>
 <p>※ 箱の木の $\sum_p C_p$ は、子に変更のあった親で DOM の子の並びと前回のチャンクを節ごとに照合する分（§3.4.3）。確保は $O(c + C_p/c)$。</p>
 <hr />
 <h2 id="section-3">2. L1: 文字・メディア・プリミティブ・RHI</h2>
-<p><code>core/kernel</code>・<code>core/text</code>・<code>core/raster</code>・<code>core/scene3d</code>・<code>core/kernel/gpu</code>。上の層が共通に使う、文書に依らない部品。</p>
+<p><code>core/l1_base/kernel</code>・<code>core/l1_base/text</code>・<code>core/l1_base/raster</code>・<code>core/l1_base/scene3d</code>・<code>core/l1_base/kernel/gpu</code>。上の層が共通に使う、文書に依らない部品。</p>
 <h3>2.1 <code>AtomTable</code>: 文字列の整数化と Bloom ビット</h3>
 <p>タグ・id・class の名前を 32-bit の整数（atom）に対応づける追記専用の辞書。</p>
 <ul>
@@ -369,7 +369,7 @@ $$</p>
 <li><strong><code>InstancedBatcher</code></strong>: フラスタムカリング $O(n_3)$ → (メッシュ, 混合, 両面) ごとのバッチ化 → 1 インスタンス 128 B に詰める。</li>
 </ul>
 <h3>2.5 RHI と GPU 側のデータ構造</h3>
-<p><code>core/kernel/gpu/rhi/GpuDevice</code> は OpenGL・Vulkan の型を出さない描画 API 中立の口で、粒度は「パス」と「バッチ」である
+<p><code>core/l1_base/kernel/gpu/rhi/GpuDevice</code> は OpenGL・Vulkan の型を出さない描画 API 中立の口で、粒度は「パス」と「バッチ」である
 （図形ごとの口が無い）。実装は <code>:core-gl</code>・<code>:core-vulkan</code> と、GL 無しで呼び出しを記録する <code>RecordingGpuDevice</code>。</p>
 <ul>
 <li><strong><code>GpuRecords</code></strong>: GPU が読む平坦な記録の表（Transform 32 B・Clip 64 B・Effect 16 B・Primitive 128 B の固定長レコードと描画順）。
@@ -393,7 +393,7 @@ $$</p>
 </ul>
 <hr />
 <h2 id="section-4">3. L2: DOM・変更台帳・スタイル・箱の木</h2>
-<p><code>core/dom</code>・<code>core/css</code>・<code>core/box</code>。ライブ DOM と CSS から、レイアウトの入力になる不変の木 <code>BoxNode</code> を増分で作る。</p>
+<p><code>core/l2_document/dom</code>・<code>core/l2_document/css</code>・<code>core/l2_document/box</code>。ライブ DOM と CSS から、レイアウトの入力になる不変の木 <code>BoxNode</code> を増分で作る。</p>
 <h3>3.1 DOM</h3>
 <div class="table"><table>
 <thead>
@@ -438,7 +438,7 @@ $$</p>
 1 つの節の語が変わるのは高々 64 回。よって木の一生を通じた <code>orUp</code> の仕事の総量は $O(64N + \text{呼び出しの数})$ で、
 呼び出し 1 回あたり償却 $O(1)$ である（深さ $d$ に比例しない）。</p>
 </blockquote>
-<p>HTML の解析（<code>core/dom/parser</code>）は WHATWG のツリー構築（§13.2.6）で、開いている要素のスタックと書式要素の一覧を持つ。
+<p>HTML の解析（<code>core/l2_document/dom/parser</code>）は WHATWG のツリー構築（§13.2.6）で、開いている要素のスタックと書式要素の一覧を持つ。
 入力の長さ $n$ に対して $O(n)$（adoption agency の内側のループは仕様が回数を固定の上限で打ち切る）。</p>
 <h3>3.2 CSS: 規則の振り分け・照合・無効化セット</h3>
 <p><strong>規則の振り分け（<code>StyleSheet</code>）</strong>: 規則を、右端の複合セレクタの id・class・タグで 4 種類の桶（<code>byId</code>・<code>byClass</code>・<code>byTag</code>・<code>universal</code>）に
@@ -641,7 +641,7 @@ $$</p>
 2 つの木は同じ形（<code>children</code>・<code>flow</code> の位置が対応する）なので、シーンは位置で並走して最新の箱を引く（§5.2）。</p>
 <hr />
 <h2 id="section-5">4. L3: 純粋なレイアウト</h2>
-<p><code>core/layout/fragment</code>。$\mathrm{layout} : (\texttt{BoxNode},\ \texttt{ConstraintSpace}) \to \texttt{LayoutFragment}$。</p>
+<p><code>core/l3_layout/fragment</code>。$\mathrm{layout} : (\texttt{BoxNode},\ \texttt{ConstraintSpace}) \to \texttt{LayoutFragment}$。</p>
 <h3>4.1 入出力</h3>
 <p><strong><code>ConstraintSpace</code></strong>（親が子へ渡す制約。値）: 包含ブロックの幅・親が決めた枠の幅と高さ（無ければ NaN）・% の高さの基準・フラグ・
 同じ BFC の外の float の除外領域・付加の入力（枠線を重ねる表のセルの枠線、またはサブグリッドの軸）。</p>
@@ -797,7 +797,7 @@ $$</p>
 実際に変わった結果で、キャッシュの欠陥ではない。箱の木の側は、ビューポートに依る要素だけを解き直す（§3.4.3）。</p>
 <hr />
 <h2 id="section-6">5. L4: シーンとラスタ</h2>
-<p><code>core/paint</code>。L4a は断片から不変の木 <code>DisplayScene</code> を作り、L4b は <code>DisplayScene</code> と動的な値から画素を作る。</p>
+<p><code>core/l4_paint</code>。L4a は断片から不変の木 <code>DisplayScene</code> を作り、L4b は <code>DisplayScene</code> と動的な値から画素を作る。</p>
 <h3>5.1 <code>DisplayScene</code> のデータモデル</h3>
 <p>箱 1 つの描画の記述は不変で、3 つに分けて持つ。</p>
 <ul>
@@ -975,7 +975,7 @@ $O(\text{変わったレコード})$ で、ドローコールは $O(\text{パス
 （<code>GpuRenderBackend#layerPool</code>）から借りる。GPU が描けない要素は CPU で描いてテクスチャとして渡す。</p>
 <hr />
 <h2 id="section-7">6. L5: ホストとビュー</h2>
-<p><code>common/view</code>・<code>common/input</code>・<code>common/host</code>・<code>api/</code>。1 つの「生きた画面」を持ち、入力と時刻をパイプラインへつなぐ。現在の型は 1 画面の核 <code>EngineView</code>（文書・状態・無効化。ホストは継がずに持ち、
+<p><code>core/l5_host/view</code>・<code>core/l5_host/input</code>・<code>core/l5_host/host</code>・<code>api/</code>。1 つの「生きた画面」を持ち、入力と時刻をパイプラインへつなぐ。現在の型は 1 画面の核 <code>EngineView</code>（文書・状態・無効化。ホストは継がずに持ち、
 事情は <code>ViewHost</code> で渡す）、窓のホスト <code>StandaloneHost</code>（表示領域の大きさ・クリップボード・描画ループだけ。窓の入力は
 <code>InputRouter</code> へ渡す）、<code>UiInput</code>（ポインタ・クリックの合成・フォーム。編集・一覧・フォーカス・スクロールの部品を持つ）。</p>
 <h3>6.1 状態の置き場</h3>
@@ -1342,7 +1342,7 @@ card の padding が変わっても、変わるのはチャンクの原点だけ
 <p>ここまでで、ビューは箱の木・断片の木・シーンを「前回の値」として持つ。次のフレームからは、これらが §0.3〜§0.4 のキャッシュになる。</p>
 <hr />
 <h2 id="section-9">8. Java から DOM を操作したときの動き</h2>
-<p>DOM の API（<code>web</code> パッケージ）は Web IDL の形をした Java のインターフェースで（対応表は <code>core/src/test/resources/web-idl-mapping.txt</code>）、<code>core/dom/node</code> の <code>HtmlNode</code>・<code>HtmlElement</code>（と種類ごとの <code>HtmlElementKinds</code>）・<code>HtmlDocument</code> が実装する。
+<p>DOM の API（<code>web</code> パッケージ）は Web IDL の形をした Java のインターフェースで（対応表は <code>core/src/test/resources/web-idl-mapping.txt</code>）、<code>core/l2_document/dom/node</code> の <code>HtmlNode</code>・<code>HtmlElement</code>（と種類ごとの <code>HtmlElementKinds</code>）・<code>HtmlDocument</code> が実装する。
 <code>View#window()</code> の <code>getDocument()</code> で文書を得る（ワーカー方式は <code>view.post(window -&gt; …)</code> の中）。§7 の文書に対する操作の例:</p>
 <pre><code class="language-java">Document doc = view.window().getDocument();
 Element card = doc.getElementById(&quot;c&quot;);

@@ -1,11 +1,11 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.view.SoftwareRendering;
+import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

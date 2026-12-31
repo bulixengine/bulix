@@ -1,16 +1,16 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 /** 文書を開いて 1 フレーム描いたあとの、保持しているヒープの大きさ（GC 後の使用量の差）を測る。 */
 public final class MemFootprintMain {
     private MemFootprintMain() { }
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) { }
-        @Override public io.github.bulixengine.core.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
+        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }
 

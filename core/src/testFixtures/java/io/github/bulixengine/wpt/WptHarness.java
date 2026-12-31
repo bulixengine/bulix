@@ -19,17 +19,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
-import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.paint.model.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.view.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
+import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l4_paint.*;
+import io.github.bulixengine.core.l4_paint.model.*;
+import io.github.bulixengine.core.l1_base.text.*;
+import io.github.bulixengine.core.l1_base.text.model.*;
+import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l3_layout.model.Viewport;
+import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
+import io.github.bulixengine.core.l2_document.css.model.Overflow;
+import io.github.bulixengine.core.l2_document.css.model.TextAlign;
+import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * WPT (Web Platform Tests) の testharness.js テストケースを JUnit に移植するための基盤。

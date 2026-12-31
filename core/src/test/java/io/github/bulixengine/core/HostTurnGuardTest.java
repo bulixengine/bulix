@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
  * 届かない: 参照してよいのは装置の契約（{@code platform.gpu}）と自分たちだけ。走査・描画器・ビューを番の中へ持ち込むと、ここで落ちる。
  */
 class HostTurnGuardTest {
-    private static final String GPU = "core/paint/gpu/";
+    private static final String GPU = "core/l4_paint/gpu/";
     /** 番の中で動くコード。 */
     private static final List<String> INSIDE = List.of("HostPlace", "LentDevice", "LentFrame", "LentSurface", "StagedPixels");
 
@@ -37,8 +37,8 @@ class HostTurnGuardTest {
     @Test
     void codeInsideTheTurnCannotReachHostCode() throws IOException {
         Pattern allowed = Pattern.compile("java/.*|org/slf4j/.*|org/jetbrains/.*|\\[.*|io/github/bulixengine/platform/(gpu/.*|OwnedResources)(\\$.*)?"
-                + "|io/github/bulixengine/core/paint/gpu/(" + String.join("|", INSIDE) + ")(\\$.*)?");
-        Map<String, ClassRefs.Refs> all = ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/paint/gpu");
+                + "|io/github/bulixengine/core/l4_paint/gpu/(" + String.join("|", INSIDE) + ")(\\$.*)?");
+        Map<String, ClassRefs.Refs> all = ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/gpu");
         Set<String> wrong = new TreeSet<>();
         for (String name : INSIDE) {
             ClassRefs.Refs refs = all.get(GPU + name + ".java");

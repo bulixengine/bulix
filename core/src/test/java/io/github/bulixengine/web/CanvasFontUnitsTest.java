@@ -1,8 +1,8 @@
 package io.github.bulixengine.web;
 
-import io.github.bulixengine.core.css.FontShorthand;
-import io.github.bulixengine.core.css.LengthUnits;
-import io.github.bulixengine.core.css.model.ContainerBox;
+import io.github.bulixengine.core.l2_document.css.FontShorthand;
+import io.github.bulixengine.core.l2_document.css.LengthUnits;
+import io.github.bulixengine.core.l2_document.css.model.ContainerBox;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;

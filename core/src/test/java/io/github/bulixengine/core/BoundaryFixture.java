@@ -1,8 +1,8 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.css.Style;
-import io.github.bulixengine.core.css.LengthUnits;
-import io.github.bulixengine.core.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.css.Style;
+import io.github.bulixengine.core.l2_document.css.LengthUnits;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import java.util.List;
 import java.util.function.Function;
 
@@ -18,7 +18,7 @@ final class BoundaryFixture {
         HtmlNode alias = n;
         HtmlNode p = alias.parent();                                   // dom-read（局所の名前を通しても数える）
         String t = alias.tag;                                          // dom-tag
-        boolean b = n.is(io.github.bulixengine.core.dom.element.ElementRole.BUTTON); // dom-tag（節から引く定義）
+        boolean b = n.is(io.github.bulixengine.core.l2_document.dom.element.ElementRole.BUTTON); // dom-tag（節から引く定義）
         Object d = n.definition().role();                              // dom-tag（同じ型の別のメンバー）。定義の欄の読みは数えない
         String k = alias.key() + n.paintHandle();                      // dom-read（節の鍵と番号。BX-323D で例外を外した）
         String a = e.getAttribute("title");                            // dom-read（org.w3c.dom の口）
@@ -40,14 +40,14 @@ final class BoundaryFixture {
 
     /** 後の段で単位を換算し直し、縁と行の高さをスタイルから解き直す見本（{@code unit-resolve}・{@code used-edges}）。 */
     static List<Object> resolves(Style st) {
-        io.github.bulixengine.core.css.UnitBasis basis = io.github.bulixengine.core.css.UnitBasis.of(100, 100, 16, 16); // unit-resolve
+        io.github.bulixengine.core.l2_document.css.UnitBasis basis = io.github.bulixengine.core.l2_document.css.UnitBasis.of(100, 100, 16, 16); // unit-resolve
         long padding = st.box.paddingLeft;                                 // used-edges（縁の長さ）
         float line = st.facts.lineHeightValue;                             // used-edges（行の高さ）
         return List.of(basis.fontSize(), padding, line, st.box.position);  // 縁でない欄・基準の値を読む口（数えない）
     }
 
     /** 描画が層の控えからスタイルを読み返す見本（{@code layer-source}・{@code layer-style}）。 */
-    static Style layerStyle(io.github.bulixengine.core.paint.scene.SceneLayer l) {
+    static Style layerStyle(io.github.bulixengine.core.l4_paint.scene.SceneLayer l) {
         return l.nodeId() > 0 ? l.source().box.style : null;               // 層が解いて持つ値は数えない
     }
 

@@ -106,18 +106,18 @@ class EngineStateGuardTest {
      * 切り替えを読まなくなったファイルは一覧から外す（{@link #newPathDoesNotReadProcessSwitches} が古い行を落とす）。
      */
     static final List<String> PROCESS_SWITCH_HOLDERS = List.of(
-            "core/src/main/java/io/github/bulixengine/core/EngineContext.java",
-            "core/src/main/java/io/github/bulixengine/core/css/GlyphUnits.java",
-            "core/src/main/java/io/github/bulixengine/core/dom/BindingHooks.java",
-            "core/src/main/java/io/github/bulixengine/core/dom/parser/CharacterReferences.java",
-            "core/src/main/java/io/github/bulixengine/core/dom/node/ElementRegistry.java",
-            "core/src/main/java/io/github/bulixengine/core/dom/parser/HtmlParser.java",
-            "core/src/main/java/io/github/bulixengine/core/layout/LayoutTaskPool.java",
-            "core/src/main/java/io/github/bulixengine/core/paint/PaintServices.java",
-            "core/src/main/java/io/github/bulixengine/core/paint/port/GpuCoverage.java",
-            "core/src/main/java/io/github/bulixengine/core/raster/ImageDecoder.java",
-                        "core/src/main/java/io/github/bulixengine/core/text/font/FontFaceRules.java",
-            "core/src/main/java/io/github/bulixengine/core/text/font/SystemFonts.java");
+            "core/src/main/java/io/github/bulixengine/core/l5_host/context/EngineContext.java",
+            "core/src/main/java/io/github/bulixengine/core/l2_document/css/GlyphUnits.java",
+            "core/src/main/java/io/github/bulixengine/core/l2_document/dom/BindingHooks.java",
+            "core/src/main/java/io/github/bulixengine/core/l2_document/dom/parser/CharacterReferences.java",
+            "core/src/main/java/io/github/bulixengine/core/l2_document/dom/node/ElementRegistry.java",
+            "core/src/main/java/io/github/bulixengine/core/l2_document/dom/parser/HtmlParser.java",
+            "core/src/main/java/io/github/bulixengine/core/l3_layout/LayoutTaskPool.java",
+            "core/src/main/java/io/github/bulixengine/core/l4_paint/PaintServices.java",
+            "core/src/main/java/io/github/bulixengine/core/l4_paint/port/GpuCoverage.java",
+            "core/src/main/java/io/github/bulixengine/core/l1_base/raster/ImageDecoder.java",
+                        "core/src/main/java/io/github/bulixengine/core/l1_base/text/font/FontFaceRules.java",
+            "core/src/main/java/io/github/bulixengine/core/l1_base/text/font/SystemFonts.java");
 
     /**
      * 近道・切り分けの切り替え（{@code Shortcut}・{@code EngineFlags}・文脈の {@code ContextFlags} とその読み口 {@code ctx.flags()}・{@code EngineContext.current().flags()}）・
@@ -155,7 +155,7 @@ class EngineStateGuardTest {
      */
     @Test
     void theDisabledAttributeIsReadOnlyByTheFormRules() throws IOException {
-        String dom = "core/src/main/java/io/github/bulixengine/core/dom/node/";
+        String dom = "core/src/main/java/io/github/bulixengine/core/l2_document/dom/node/";
         java.util.Map<String, Integer> reads = new java.util.TreeMap<>();
         for (String root : ALL_MODULE_MAIN_ROOTS) {
             Path dir = repoRoot().resolve(root);
@@ -193,13 +193,13 @@ class EngineStateGuardTest {
     }
 
     /**
-     * 節の欄（属性の表・子の並び・親・文字・文書・印・重ね先）は {@code core.dom.node} の中だけが触り、外は読む口と構築の口を通す
+     * 節の欄（属性の表・子の並び・親・文字・文書・印・重ね先）は {@code core.l2_document.dom.node} の中だけが触り、外は読む口と構築の口を通す
      * （BX-221 ①。表現を替えられるようにするため）。公開の欄は不変の {@code nodeType}・{@code tag} だけ。
      */
     @Test
     void domNodeFieldsStayHidden() {
         List<String> exposed = new ArrayList<>();
-        for (Class<?> c = io.github.bulixengine.core.dom.node.HtmlElement.class; c != Object.class; c = c.getSuperclass()) {
+        for (Class<?> c = io.github.bulixengine.core.l2_document.dom.node.HtmlElement.class; c != Object.class; c = c.getSuperclass()) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 int m = f.getModifiers();
                 if (java.lang.reflect.Modifier.isStatic(m) || !java.lang.reflect.Modifier.isPublic(m)) continue;
@@ -244,9 +244,9 @@ class EngineStateGuardTest {
         roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java"));
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M4_3A_DELETED_TYPES));
         // MOD の側（EditBox・SelectPopup・UiFocus を直接持たない）は MOD の ModHealthRatchetTest が見る（BX-339）
-        for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/common"),
+        for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l5_host"),
                 Pattern.compile("\\b(inputScrollOffsets|textareaCursorIndex|textareaScrollRow|clearTextEditState|activeInputText)\\b"))) {
-            bad.add("core/common/" + hit);
+            bad.add("core/l5_host/" + hit);
         }
         assertEquals(List.of(), bad, "テキスト欄の編集の別の実装が戻った（TextEditController だけで編集する。計画書 §3.6 BX-246A）");
     }
@@ -284,7 +284,7 @@ class EngineStateGuardTest {
 
     @Test
     void standaloneHostHoldsNoInputState() throws IOException {
-        Path host = repoRoot().resolve("core/src/main/java/io/github/bulixengine/common/host/StandaloneHost.java");
+        Path host = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l5_host/host/StandaloneHost.java");
         String code = RatchetSupport.stripCommentsAndStrings(Files.readString(host, StandardCharsets.UTF_8), false);
         List<String> bad = new ArrayList<>();
         Matcher m = HOST_INPUT_STATE.matcher(code);
@@ -307,7 +307,7 @@ class EngineStateGuardTest {
             for (String hit : checkCodeLines(repoRoot().resolve(root), SESSION_KEYED_ANIMATION)) bad.add(root + "/" + hit);
         }
         Pattern backendSession = Pattern.compile("\\bsessionId\\b|\\bSESSIONS\\b|hasActiveAnimation\\(");
-        for (String dir : List.of("core/src/main/java/io/github/bulixengine/core/paint", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
+        for (String dir : List.of("core/src/main/java/io/github/bulixengine/core/l4_paint", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
             for (String hit : checkCodeLines(repoRoot().resolve(dir), backendSession)) bad.add(dir + "/" + hit);
         }
         assertEquals(List.of(), bad, "補間の状態をセッションの名前で引く共有の表か、描画器のセッションの名前が戻った（ビューが持つ。計画書 §3.6 BX-245A）");
@@ -316,7 +316,7 @@ class EngineStateGuardTest {
     /**
      * BX-284（計画書 §1.16 の 1・§2.1）: DOM の節とビューが節ごとに持つ状態（{@code StateFlags}）は汚れの印を持たない。変化の入口は変更台帳
      * {@code ChangeLedger} 1 本で、「次のフレームに仕事があるか」も凍結の前の台帳が空か（{@code ChangeLedger#hasPending}）で答える。
-     * {@code core.dom} の下には {@code dirty} を名に含む識別子（印の欄・ビット・数・立てる口・片付ける口）を置かず、全てのモジュールから
+     * {@code core.l2_document.dom} の下には {@code dirty} を名に含む識別子（印の欄・ビット・数・立てる口・片付ける口）を置かず、全てのモジュールから
      * 印を数える・問う口を呼ばない。
      */
     static final Pattern DOM_DIRTY_MARK = Pattern.compile("(?<![a-z])dirty|Dirty|DIRTY"); // 小文字の綴りは語の頭だけ（BX-314。小文字に続けば別の語）
@@ -327,7 +327,7 @@ class EngineStateGuardTest {
 
     @Test
     void domNodesCarryNoDirtyMarks() throws IOException {
-        List<String> bad = new ArrayList<>(checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/dom"), DOM_DIRTY_MARK));
+        List<String> bad = new ArrayList<>(checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l2_document/dom"), DOM_DIRTY_MARK));
         for (String root : ALL_MODULE_MAIN_ROOTS) bad.addAll(checkCodeLines(repoRoot().resolve(root), DIRTY_NODE_QUERY));
         assertEquals(List.of(), bad, "DOM の節に汚れの印が戻った（入口は変更台帳だけ。計画書 §1.16 の 1・BX-284）");
     }
@@ -338,7 +338,7 @@ class EngineStateGuardTest {
     @Test
     void ruleSetsAndDomCarryNoVersionCounters() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String dir : List.of("core/css", "core/dom", "core/box", "common/document/Document.java")) {
+        for (String dir : List.of("core/l2_document/css", "core/l2_document/dom", "core/l2_document/box", "core/l5_host/document/Document.java")) {
             bad.addAll(checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/" + dir), VERSION_COUNTER));
         }
         assertEquals(List.of(), bad, "規則の集合・宣言・DOM の属性に版の数が戻った（派生は不変の値の一部で、読み手は == で比べる。計画書 §1.16 の 2・3・BX-285）");

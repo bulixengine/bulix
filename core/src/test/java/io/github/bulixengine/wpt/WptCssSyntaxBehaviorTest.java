@@ -1,20 +1,20 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.document.DocumentLoader;
-import io.github.bulixengine.common.view.FrameRender;
-import io.github.bulixengine.common.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.view.TestBoxes;
 
-import io.github.bulixengine.core.css.ColorParser;
-import io.github.bulixengine.core.css.ComputedStyle;
-import io.github.bulixengine.core.css.CssParser;
-import io.github.bulixengine.core.css.CssProperty;
-import io.github.bulixengine.core.css.SelectorEngine;
-import io.github.bulixengine.core.css.StyleSheet;
-import io.github.bulixengine.core.css.StyleSheet.StyleRule;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.parser.HtmlParser;
-import io.github.bulixengine.common.view.ScrollState;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l2_document.css.ColorParser;
+import io.github.bulixengine.core.l2_document.css.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.CssParser;
+import io.github.bulixengine.core.l2_document.css.CssProperty;
+import io.github.bulixengine.core.l2_document.css.SelectorEngine;
+import io.github.bulixengine.core.l2_document.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.StyleSheet.StyleRule;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.wpt.WptHarness.WptCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,15 +28,15 @@ import static io.github.bulixengine.wpt.WptHarness.assertFalseWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertNotEqualsWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertTrueWpt;
 import static io.github.bulixengine.wpt.WptHarness.test;
-import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
+import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l4_paint.*;
+import io.github.bulixengine.core.l1_base.text.*;
+import io.github.bulixengine.core.l1_base.text.model.*;
+import io.github.bulixengine.core.l3_layout.model.Viewport;
+import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
+import io.github.bulixengine.core.l2_document.css.model.Overflow;
+import io.github.bulixengine.core.l2_document.css.model.TextAlign;
+import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * WPT の {@code css/css-syntax/} から採用したケースの移植。ブラウザの CSSOM（{@code cssRules} /

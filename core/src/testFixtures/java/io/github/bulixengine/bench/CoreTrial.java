@@ -4,12 +4,12 @@ import io.github.bulixengine.bench.BenchScenario.Input;
 import io.github.bulixengine.bench.TrialRecord.Kinds;
 import io.github.bulixengine.bench.TrialRecord.Names;
 import io.github.bulixengine.bench.TrialRecord.Segment;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.diag.PipelineStage;
-import io.github.bulixengine.core.diag.StageProfiler;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.diag.PipelineStage;
+import io.github.bulixengine.core.l1_base.diag.StageProfiler;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.util.function.Supplier;
 

@@ -1,14 +1,14 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.common.document.DocumentLoader;
-import io.github.bulixengine.common.host.TestItems;
-import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.common.view.FrameRender;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.openjdk.jmh.annotations.*;
 
 import java.util.List;
@@ -39,8 +39,8 @@ public class PipelineBench {
     private long now = 1000;
 
     private static final RenderBackend NO_DRAW = new RenderBackend() {
-        @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) { }
-        @Override public io.github.bulixengine.core.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
+        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     };
 

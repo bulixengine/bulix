@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.layout.LayoutTaskPool;
+import io.github.bulixengine.core.l3_layout.LayoutTaskPool;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceUsage;
 import io.github.bulixengine.host.View;

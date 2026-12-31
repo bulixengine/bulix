@@ -47,7 +47,7 @@ public final class PackageGraph {
         return Map.entry(own, refs);
     }
 
-    /** {@code core.css.ColorParser} / {@code core.css.model} などから、パッケージ部分（大文字始まりの手前まで）。 */
+    /** {@code core.l2_document.css.ColorParser} / {@code core.l2_document.css.model} などから、パッケージ部分（大文字始まりの手前まで）。 */
     public static String packageOf(String dotted, boolean wildcard, boolean isStatic) {
         StringBuilder sb = new StringBuilder();
         for (String part : dotted.split("[.]")) {

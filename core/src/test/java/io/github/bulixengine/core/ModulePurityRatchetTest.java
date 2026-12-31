@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@code :core} 配布物の純度のラチェット（ENGINE_REARCHITECTURE_PLAN BX-137 ③）: Minecraft 側の {@code client} / {@code server} を持たない・
- * {@code core.dom} が 3D / ラスタへ依存しない・使われていないワイルドカード {@code import} を残さない。
+ * {@code core.l2_document.dom} が 3D / ラスタへ依存しない・使われていないワイルドカード {@code import} を残さない。
  */
 class ModulePurityRatchetTest {
     private static final String BASE = "io.github.bulixengine.";
@@ -29,12 +29,12 @@ class ModulePurityRatchetTest {
         Map<String, Set<String>> g = PackageCycleRatchetTest.graph();
         Set<String> bad = new TreeSet<>();
         for (var e : g.entrySet()) {
-            if (!e.getKey().equals("core.dom") && !e.getKey().startsWith("core.dom.")) continue;
+            if (!e.getKey().equals("core.l2_document.dom") && !e.getKey().startsWith("core.l2_document.dom.")) continue;
             for (String ref : e.getValue()) {
-                if (ref.startsWith("core.scene3d") || ref.startsWith("core.raster")) bad.add(e.getKey() + " -> " + ref);
+                if (ref.startsWith("core.l1_base.scene3d") || ref.startsWith("core.l1_base.raster")) bad.add(e.getKey() + " -> " + ref);
             }
         }
-        assertEquals(Set.of(), bad, "core.dom が 3D・ラスタへ依存している（アダプタは common などの上の層へ置く）");
+        assertEquals(Set.of(), bad, "core.l2_document.dom が 3D・ラスタへ依存している（アダプタは common などの上の層へ置く）");
     }
 
     /** 1 ファイルの、使われていないワイルドカード import（パッケージ名）。同じパッケージの import と、型が 1 つも出てこない import。 */
@@ -78,14 +78,14 @@ class ModulePurityRatchetTest {
     @Test
     void detectsUnusedSamePackageAndUsedWildcards() {
         Map<String, Set<String>> types = Map.of(
-                BASE + "core.text", Set.of("BidiText", "LineBreaker"),
-                BASE + "core.css", Set.of("ColorParser"));
-        String src = "package " + BASE + "core.text.model;\n"
-                + "import " + BASE + "core.text.*;\n"      // 型が出てこない → 未使用
-                + "import " + BASE + "core.css.*;\n"       // ColorParser が出てくる → 使用
+                BASE + "core.l1_base.text", Set.of("BidiText", "LineBreaker"),
+                BASE + "core.l2_document.css", Set.of("ColorParser"));
+        String src = "package " + BASE + "core.l1_base.text.model;\n"
+                + "import " + BASE + "core.l1_base.text.*;\n"      // 型が出てこない → 未使用
+                + "import " + BASE + "core.l2_document.css.*;\n"       // ColorParser が出てくる → 使用
                 + "class A { ColorParser p; }\n";
-        assertEquals(Set.of(BASE + "core.text"), unusedWildcards(src, types));
-        String same = "package " + BASE + "core.text;\nimport " + BASE + "core.text.*;\nclass B { BidiText t; }\n";
-        assertEquals(Set.of(BASE + "core.text"), unusedWildcards(same, types), "自分のパッケージの import は常に不要");
+        assertEquals(Set.of(BASE + "core.l1_base.text"), unusedWildcards(src, types));
+        String same = "package " + BASE + "core.l1_base.text;\nimport " + BASE + "core.l1_base.text.*;\nclass B { BidiText t; }\n";
+        assertEquals(Set.of(BASE + "core.l1_base.text"), unusedWildcards(same, types), "自分のパッケージの import は常に不要");
     }
 }

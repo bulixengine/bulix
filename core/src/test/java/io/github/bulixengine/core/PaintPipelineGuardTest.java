@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 class PaintPipelineGuardTest {
 
     /**
-     * 論理の側（ビュー・レイアウト・入力）が書き換える状態の型。描画の側（{@code core.paint}・core-gl・core-vulkan）はこれらを読まず、
+     * 論理の側（ビュー・レイアウト・入力）が書き換える状態の型。描画の側（{@code core.l4_paint}・core-gl・core-vulkan）はこれらを読まず、
      * {@code EngineView#renderFrame} が作る不変のフレームの値（シーン・スクロール量の写し {@code ScrollOffsets}・平行移動の写し・重ね描き）
      * だけを読む。以前はフレームの動的な値がビューのライブの {@code ScrollState} を持ち、描画器がフレームごとにそれを写していた。
      * 3D のワールドも、論理の側が変形を解いて作る不変の写し {@code Scene3DSnapshot}（{@code SceneSource#scene3d}）だけを読む（BX-248B。以前は
@@ -45,13 +45,13 @@ class PaintPipelineGuardTest {
     @Test
     void drawSideReadsOnlyTheFrameValues() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String root : List.of("core/src/main/java/io/github/bulixengine/core/paint", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
+        for (String root : List.of("core/src/main/java/io/github/bulixengine/core/l4_paint", "core-gl/src/main/java", "core-vulkan/src/main/java")) {
             for (String hit : checkTypeNames(repoRoot().resolve(root), LOGIC_SIDE_STATE_TYPES)) bad.add(root + "/" + hit);
         }
-        for (Class<?> c : List.of(io.github.bulixengine.core.paint.RenderFrame.class, io.github.bulixengine.core.paint.SceneSource.class,
-                io.github.bulixengine.core.paint.scene.PropertyTrees.class, io.github.bulixengine.core.paint.scene.ScrollTree.class,
-                io.github.bulixengine.core.paint.scene.TransformTree.class, io.github.bulixengine.core.paint.scene.MotionFrame.class,
-                io.github.bulixengine.core.css.MotionCurve.class)) {
+        for (Class<?> c : List.of(io.github.bulixengine.core.l4_paint.RenderFrame.class, io.github.bulixengine.core.l4_paint.SceneSource.class,
+                io.github.bulixengine.core.l4_paint.scene.PropertyTrees.class, io.github.bulixengine.core.l4_paint.scene.ScrollTree.class,
+                io.github.bulixengine.core.l4_paint.scene.TransformTree.class, io.github.bulixengine.core.l4_paint.scene.MotionFrame.class,
+                io.github.bulixengine.core.l2_document.css.MotionCurve.class)) {
             for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
             }
@@ -59,8 +59,8 @@ class PaintPipelineGuardTest {
         assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 BX-248A）");
     }
 
-    private static final String HOST = "io/github/bulixengine/common/host/StandaloneHost", DRAW = "io/github/bulixengine/common/host/DrawSide",
-            VIEW = "io/github/bulixengine/common/view/EngineView";
+    private static final String HOST = "io/github/bulixengine/core/l5_host/host/StandaloneHost", DRAW = "io/github/bulixengine/core/l5_host/host/DrawSide",
+            VIEW = "io/github/bulixengine/core/l5_host/view/EngineView";
 
     /**
      * 窓のホストの描画の側（{@code StandaloneHost} の {@code draw}・{@code drawFrame}・{@code stepMedia} と、描画の側の持ち物 {@code DrawSide} の口。どちらも
@@ -78,8 +78,8 @@ class PaintPipelineGuardTest {
         assertTrue(host.keySet().containsAll(entries), "描画の側の口が無い: " + entries);
         assertTrue(MethodRefs.reachable(host, HOST, entries).size() > entries.size(), "口から先をたどれていない");
         Set<String> allowed = Set.of("committedFrame", "noteDrawn", "profiler");
-        Set<String> logic = Set.of("io/github/bulixengine/common/input/InputRouter", "io/github/bulixengine/common/input/UiInput",
-                "io/github/bulixengine/common/view/LogicLoop", "io/github/bulixengine/common/host/HostedDocument");
+        Set<String> logic = Set.of("io/github/bulixengine/core/l5_host/input/InputRouter", "io/github/bulixengine/core/l5_host/input/UiInput",
+                "io/github/bulixengine/core/l5_host/view/LogicLoop", "io/github/bulixengine/core/l5_host/host/HostedDocument");
         // 描画の側の持ち物。閉じ終えると空の物に替える（volatile）
         assertEquals(List.of(), drawSideViolations(host, HOST, entries, VIEW, allowed, logic, Set.of("L" + DRAW + ";")),
                 "窓のホストの描画の側が論理の側を読んだ・呼んだ（確定したフレームだけを読む）");
@@ -133,7 +133,7 @@ class PaintPipelineGuardTest {
         assertEquals(4, m.get("tick").stream().filter(s -> s.kind() == MethodRefs.Kind.WRITE).count(), "switch の後の命令も読む");
     }
 
-    /** {@code :core} の本体の、{@code path}（パッケージかファイルの頭。{@code core/paint/X} の形）で始まるソースのうち {@code member} に当たる参照を持つもの（{@code except} を除く）。 */
+    /** {@code :core} の本体の、{@code path}（パッケージかファイルの頭。{@code core/l4_paint/X} の形）で始まるソースのうち {@code member} に当たる参照を持つもの（{@code except} を除く）。 */
     private static List<String> usersOf(String path, Predicate<ClassRefs.Member> member, Set<String> except) throws IOException {
         List<String> out = new ArrayList<>();
         int files = 0;
@@ -165,7 +165,7 @@ class PaintPipelineGuardTest {
      * <p>以前は、描くときに項目ごとの 10 欄を前の目標と比べて補間を始めた（{@code CssAnimator.AnimState#hasTargetChanged}・描画の側の表
      * {@code AnimationStates}・{@code SceneSource#animations}）。論理の側は前後のシーンの層を位置で対にしてたどり（{@code AnchorMotion}・
      * {@code WalkMotion#pair}）、走査器は見えない節の始まりのために描く範囲の外を組んだ（{@code SceneWalker#walkMotionOnly}）。それらの型と口が
-     * 戻ったら落ちる。走査器とその部品が補間の書き手・表を呼ぶ形、ビューの側（{@code common/}・MOD）が補間の値を読む形、本体の
+     * 戻ったら落ちる。走査器とその部品が補間の書き手・表を呼ぶ形、ビューの側（{@code core/l5_host}・MOD）が補間の値を読む形、本体の
      * {@code ChannelCurves} の外で曲線を作る形（2 本目の持ち手。BX-329 ⑦ で {@code StyleMotion} を消した）も落とす。</p>
      */
     @Test
@@ -176,16 +176,16 @@ class PaintPipelineGuardTest {
         for (String root : ALL_MODULE_MAIN_ROOTS) {
             for (String hit : checkCodeLines(repoRoot().resolve(root), gone)) bad.add(root + "/" + hit);
         }
-        String paint = "core/src/main/java/io/github/bulixengine/core/paint/";
+        String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         Pattern logic = Pattern.compile("\\b(StyleAnimator|MotionTable|ChannelCurves|observeChannels)\\b");
         for (String f : List.of("SceneWalker", "WalkPoses", "WalkAnchor", "WalkMotion", "WalkBox", "MotionDamage", "OutsideSceneRecord", "BackdropRecord",
                 "SceneTraversal", "ItemComposer", "SceneSource", "RenderFrame")) {
             for (String hit : checkCodeLines(repoRoot().resolve(paint + f + ".java"), logic)) bad.add(hit);
         }
-        for (var e : ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/common").entrySet()) {
-            if (e.getValue().classes().contains("io/github/bulixengine/core/paint/AnimatedValues")) bad.add(e.getKey() + ": AnimatedValues");
+        for (var e : ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l5_host").entrySet()) {
+            if (e.getValue().classes().contains("io/github/bulixengine/core/l4_paint/AnimatedValues")) bad.add(e.getKey() + ": AnimatedValues");
         }
-        bad.addAll(usersOf("", member("css/MotionCurve", "next", "of"), Set.of("core/css/ChannelCurves.java", "core/css/MotionCurve.java")));
+        bad.addAll(usersOf("", member("l2_document/css/MotionCurve", "next", "of"), Set.of("core/l2_document/css/ChannelCurves.java", "core/l2_document/css/MotionCurve.java")));
         assertEquals(List.of(), bad, "補間の始まりを描画の出力から推した・描画の側が補間の表を持った（計画書 §3.5a BX-282）");
     }
 
@@ -202,7 +202,7 @@ class PaintPipelineGuardTest {
         for (String root : ALL_MODULE_MAIN_ROOTS) {
             for (String hit : checkCodeLines(repoRoot().resolve(root), gone)) bad.add(root + "/" + hit);
         }
-        bad.addAll(usersOf("", member("paint/scene/MovingLayers", "of"), Set.of("core/paint/scene/TransformTree.java")));
+        bad.addAll(usersOf("", member("l4_paint/scene/MovingLayers", "of"), Set.of("core/l4_paint/scene/TransformTree.java")));
         assertEquals(List.of(), bad, "カリングから外す層の列を変形の木の外で求めた・表の外の記憶に持った（計画書 §3.5a BX-283）");
     }
 
@@ -215,13 +215,13 @@ class PaintPipelineGuardTest {
         List<String> bad = new ArrayList<>();
         List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("ScrollContentRanges")));
-        Path walker = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/SceneWalker.java");
-        Path poses = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/WalkPoses.java");
+        Path walker = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint/SceneWalker.java");
+        Path poses = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint/WalkPoses.java");
         for (Path p : List.of(walker, poses)) {
             bad.addAll(checkCodeLines(p, Pattern.compile("\\bkeyOf\\(|Long2IntOpenHashMap|\\.parentKey\\(\\)|\\.parentId\\(\\)")));
         }
         // BX-230: グループ・マスクの層も列の範囲（錨から何個）でなく階層から引く
-        Path spec = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/model/LayerSpec.java");
+        Path spec = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint/model/LayerSpec.java");
         bad.addAll(checkCodeLines(walker, Pattern.compile("\\.span\\(\\)|maskFrom|fxAnchors")));
         bad.addAll(checkCodeLines(spec, Pattern.compile("\\bint span\\b|\\bmaskFrom\\b|withSpan\\(")));
         assertEquals(List.of(), bad, "走査器が列から鍵・ID・範囲で親・グループ・保持層を引き直している（シーンのたどりが渡す錨を読む。計画書 §3.4 BX-206B）");
@@ -237,7 +237,7 @@ class PaintPipelineGuardTest {
         List<String> bad = new ArrayList<>();
         List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), List.of("ScenePaths")));
-        Path scene = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/scene");
+        Path scene = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint/scene");
         bad.addAll(checkCodeLines(scene.resolve("DisplayScene.java"), Pattern.compile("HashMap|\\bMap<|private\\s+(volatile\\s+)?(List|ScenePaths)")));
         bad.addAll(checkCodeLines(scene.resolve("SceneAnimations.java"), Pattern.compile("children\\.chunks|\\bfor\\s*\\(")));
         bad.addAll(checkCodeLines(scene.resolve("SceneEmitter.java"), Pattern.compile("\\bchildIndex\\(")));
@@ -252,7 +252,7 @@ class PaintPipelineGuardTest {
      */
     @Test
     void paintersReadItemsFromWordsNotMetaObjects() throws IOException {
-        String paint = "core/src/main/java/io/github/bulixengine/core/paint/";
+        String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         List<String> bad = new ArrayList<>();
         Pattern metaObjects = Pattern.compile("\\.(meta|hints)\\(\\)");
         for (String f : List.of("SceneWalker", "WalkPoses", "ItemComposer", "SceneTraversal",
@@ -274,11 +274,11 @@ class PaintPipelineGuardTest {
      */
     @Test
     void anchorsAreReusedRecordsNotPerFrameItems() throws IOException {
-        Path paint = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint");
-        List<String> bad = new ArrayList<>(usersOf("core/paint", member("paint/WalkAnchor", "<init>"), Set.of("core/paint/ItemComposer.java")));
-        bad.addAll(usersOf("core/paint", member("paint/scene/OpItem", "<init>"), Set.of("core/paint/ItemComposer.java", "core/paint/WalkAnchor.java")));
+        Path paint = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint");
+        List<String> bad = new ArrayList<>(usersOf("core/l4_paint", member("l4_paint/WalkAnchor", "<init>"), Set.of("core/l4_paint/ItemComposer.java")));
+        bad.addAll(usersOf("core/l4_paint", member("l4_paint/scene/OpItem", "<init>"), Set.of("core/l4_paint/ItemComposer.java", "core/l4_paint/WalkAnchor.java")));
         for (String f : List.of("ItemComposer", "WalkAnchor")) { // 読み口を作るのは、持ち主を作るときの 1 つだけ
-            MethodRefs.of(ClassRefs.mainClasses(), "io/github/bulixengine/core/paint/" + f).forEach((name, sites) -> {
+            MethodRefs.of(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/" + f).forEach((name, sites) -> {
                 for (Site s : sites) {
                     if (s.kind() == MethodRefs.Kind.NEW && s.owner().endsWith("/OpItem") && !name.equals("<init>")) bad.add(f + "#" + name + ": new OpItem");
                 }
@@ -298,17 +298,17 @@ class PaintPipelineGuardTest {
      */
     @Test
     void walkMakesNoPerItemCopiesOrShiftedValues() throws IOException {
-        List<String> bad = new ArrayList<>(usersOf("", m -> m.name().equals("stable") && m.owner().startsWith("io/github/bulixengine/core/paint/"), Set.of()));
+        List<String> bad = new ArrayList<>(usersOf("", m -> m.name().equals("stable") && m.owner().startsWith("io/github/bulixengine/core/l4_paint/"), Set.of()));
         for (String t : List.of("model.PaintItem", "scene.OpItem")) {
-            for (var m : type("io.github.bulixengine.core.paint." + t).getDeclaredMethods()) if (m.getName().equals("stable")) bad.add(t + "#stable");
+            for (var m : type("io.github.bulixengine.core.l4_paint." + t).getDeclaredMethods()) if (m.getName().equals("stable")) bad.add(t + "#stable");
         }
-        Predicate<ClassRefs.Member> shift = m -> m.name().equals("offset") && m.owner().startsWith("io/github/bulixengine/core/paint/model/");
-        bad.addAll(usersOf("core/paint/scene/OpItem", shift.or(member("paint/scene/OpItem", "<init>")), Set.of()));
-        bad.addAll(usersOf("core/paint/software/ItemRaster", shift, Set.of()));
-        bad.addAll(usersOf("core/paint/ItemComposer", m -> m.owner().endsWith("/ClipRect") && m.name().equals("<init>")
+        Predicate<ClassRefs.Member> shift = m -> m.name().equals("offset") && m.owner().startsWith("io/github/bulixengine/core/l4_paint/model/");
+        bad.addAll(usersOf("core/l4_paint/scene/OpItem", shift.or(member("l4_paint/scene/OpItem", "<init>")), Set.of()));
+        bad.addAll(usersOf("core/l4_paint/software/ItemRaster", shift, Set.of()));
+        bad.addAll(usersOf("core/l4_paint/ItemComposer", m -> m.owner().endsWith("/ClipRect") && m.name().equals("<init>")
                 || Set.of("intersectClipRect", "appendChain", "rebase", "rebased").contains(m.name()), Set.of()));
         // 字の色の表（256 段）を作るのは、置き場の空きを埋めるときと、置き場が足りないときの 2 か所だけ
-        long tables = MethodRefs.of(ClassRefs.mainClasses(), "io/github/bulixengine/core/paint/software/TextRaster").values().stream().flatMap(List::stream)
+        long tables = MethodRefs.of(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/software/TextRaster").values().stream().flatMap(List::stream)
                 .filter(s -> s.kind() == MethodRefs.Kind.NEW_ARRAY && s.constant() == 256).count();
         if (tables != 2) bad.add("TextRaster: 字の色の表を作る所が " + tables + "（置き場の 2 か所）");
         assertEquals(List.of(), bad, "描くフレームが項目ごとの写し・積み直したクリップ・ずらした形・字の色の表を作っている（計画書 §3.4 BX-209F）");
@@ -329,7 +329,7 @@ class PaintPipelineGuardTest {
      */
     @Test
     void walkerReadsTheListOnceForward() throws IOException {
-        Path walker = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/SceneWalker.java");
+        Path walker = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint/SceneWalker.java");
         List<String> bad = new ArrayList<>(checkCodeLines(walker, Pattern.compile("\\bmembers\\[|extraMembers|\\bretainAt\\(|\\.drawList\\(\\)")));
         assertEquals(List.of(), bad, "走査器が描く前に先にたどっている（描く順に 1 回。計画書 §3.4 BX-206A・BX-206B）");
     }
@@ -347,7 +347,7 @@ class PaintPipelineGuardTest {
             if (!Files.isDirectory(r)) continue;
             for (String hit : checkCodeLines(r, byPosition)) if (!hit.contains("SceneWalker.java")) bad.add(hit);
         }
-        Path painter = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/Painter.java");
+        Path painter = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint/Painter.java");
         bad.addAll(checkCodeLines(painter, Pattern.compile("\\bint\\s+(index|nodeIndex|from|to)\\b")));
         assertEquals(List.of(), bad, "描画側が列の位置で走査器に問うている（層の文脈 LayerContext を読む。計画書 §3.4 BX-234）");
     }
@@ -417,11 +417,11 @@ class PaintPipelineGuardTest {
 
     @Test
     void sceneRasterizerKeepsItsExtractedPartsOut() throws IOException {
-        Path src = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/software/SceneRasterizer.java");
+        Path src = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l4_paint/software/SceneRasterizer.java");
         String code = RatchetSupport.stripCommentsAndStrings(Files.readString(src, StandardCharsets.UTF_8), false);
         List<String> bad = new ArrayList<>();
-        for (String owner : List.of("paint/port/GpuSink", "paint/BorderPath", "paint/software/PixmapPool", "paint/ObjectFit")) {
-            bad.addAll(usersOf("core/paint/software/SceneRasterizer", member(owner), Set.of()));
+        for (String owner : List.of("l4_paint/port/GpuSink", "l4_paint/BorderPath", "l4_paint/software/PixmapPool", "l4_paint/ObjectFit")) {
+            bad.addAll(usersOf("core/l4_paint/software/SceneRasterizer", member(owner), Set.of()));
         }
         SCENE_RASTERIZER_MOVED_OUT.forEach((part, needles) -> {
             for (String n : needles) if (code.contains(n)) bad.add(n + "（" + part + " へ移した）");

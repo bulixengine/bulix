@@ -1,16 +1,16 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import io.github.bulixengine.core.TestDocuments;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.view.SoftwareRendering;
-import io.github.bulixengine.core.paint.DecorationCorpus;
-import io.github.bulixengine.core.paint.port.GpuCoverage;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l4_paint.DecorationCorpus;
+import io.github.bulixengine.core.l4_paint.port.GpuCoverage;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -10,22 +10,22 @@
 #   baseline-shape: 描画の ascent・descent を半分にする式（BX-330 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）
 #   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。BX-330 ② で 0）
 #   dom-tag: 要素の名前と節から引く要素の定義の読み（BX-323C で 0。箱の def を読む）
-#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（BX-330 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。BX-329 ③ でキーフレーム・緩急を型付きにして 0。行は無い）
+#   css-helper: 描画・レイアウトが文字列を受け取る core.l2_document.css・core.l1_base.media の口を呼ぶ（BX-330 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。BX-329 ③ でキーフレーム・緩急を型付きにして 0。行は無い）
 #   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（BX-399A で 0。行は無い）
 #   unit-resolve: スタイルの段の外で長さの単位を px にする口（BX-399A。文書のスタイルの算出を通らない SVG の SvgUnits だけ。BX-399A の続きで FontValues#sizePx も数える）
 #   layer-source: 描画が層の控え LayerSource を引く（BX-399C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）
 #   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（BX-399C で 0。行は無い）
-css-parse/core/paint/model/PaintParts.java | 2
-retokenize/core/css/CompiledDeclarations.java | 3
-retokenize/core/css/CssParser.java | 2
-retokenize/core/css/DeclarationMemo.java | 1
-retokenize/core/css/InlineDeclarations.java | 1
-retokenize/core/css/PresentationalHints.java | 1
-retokenize/core/css/Shorthands.java | 1
-unit-table/core/css/CssMath.java | 1
-unit-resolve/core/raster/svg/SvgUnits.java | 4
-value-words/core/css/CssLength.java | 2
-view-size/core/box/BoxTreeCompiler.java | 4
-view-size/core/box/CanvasContext2D.java | 2
-view-size/core/box/PseudoBoxes.java | 2
-layer-source/core/paint/ClipTextMasks.java | 1
+css-parse/core/l4_paint/model/PaintParts.java | 2
+retokenize/core/l2_document/css/CompiledDeclarations.java | 3
+retokenize/core/l2_document/css/CssParser.java | 2
+retokenize/core/l2_document/css/DeclarationMemo.java | 1
+retokenize/core/l2_document/css/InlineDeclarations.java | 1
+retokenize/core/l2_document/css/PresentationalHints.java | 1
+retokenize/core/l2_document/css/Shorthands.java | 1
+unit-table/core/l2_document/css/CssMath.java | 1
+unit-resolve/core/l2_document/svg/SvgUnits.java | 4
+value-words/core/l2_document/css/CssLength.java | 2
+view-size/core/l2_document/box/BoxTreeCompiler.java | 4
+view-size/core/l2_document/box/CanvasContext2D.java | 2
+view-size/core/l2_document/box/PseudoBoxes.java | 2
+layer-source/core/l4_paint/ClipTextMasks.java | 1

@@ -11,9 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import io.github.bulixengine.core.EngineContext;
-import io.github.bulixengine.core.HostServices;
-import io.github.bulixengine.core.text.font.WebFonts;
+import io.github.bulixengine.core.l5_host.context.EngineContext;
+import io.github.bulixengine.core.l5_host.context.HostServices;
+import io.github.bulixengine.core.l1_base.text.font.WebFonts;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;

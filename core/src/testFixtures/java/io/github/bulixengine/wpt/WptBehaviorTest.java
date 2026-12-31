@@ -4,16 +4,16 @@ import io.github.bulixengine.wpt.WptHarness.WptCase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
-import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.view.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
+import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l4_paint.*;
+import io.github.bulixengine.core.l1_base.text.*;
+import io.github.bulixengine.core.l1_base.text.model.*;
+import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l3_layout.model.Viewport;
+import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
+import io.github.bulixengine.core.l2_document.css.model.Overflow;
+import io.github.bulixengine.core.l2_document.css.model.TextAlign;
+import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 /**
  * WPT の挙動テストの基底クラス。

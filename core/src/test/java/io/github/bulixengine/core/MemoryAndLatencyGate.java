@@ -1,17 +1,17 @@
 package io.github.bulixengine.core;
-import io.github.bulixengine.common.view.InvalidationLevel;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.view.EngineView;
-import io.github.bulixengine.core.dom.node.HtmlElement;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.HtmlText;
-import io.github.bulixengine.core.dom.node.NodeType;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view.EngineView;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
+import io.github.bulixengine.core.l2_document.dom.node.NodeType;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -178,7 +178,7 @@ public final class MemoryAndLatencyGate {
     private static String lastStagesLine = "";
 
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }
@@ -357,7 +357,7 @@ public final class MemoryAndLatencyGate {
         HtmlNode anchor;
         HtmlNode added;
         List<HtmlNode> fragmentChildren = List.of();
-        io.github.bulixengine.core.dom.node.HtmlNode[] hoverNodes = {null, null};
+        io.github.bulixengine.core.l2_document.dom.node.HtmlNode[] hoverNodes = {null, null};
         CardGridLive live;
 
         static ScenarioTarget find(StandaloneHost v, String doc) {
@@ -368,7 +368,7 @@ public final class MemoryAndLatencyGate {
                 t.parent = row.parent();
                 t.anchor = row;
                 if (!row.children().isEmpty() && row.children().get(0) instanceof HtmlText tx) t.textTarget = tx;
-                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{v.root().getNodeById("item-100"), v.root().getNodeById("item-101")};
+                t.hoverNodes = new io.github.bulixengine.core.l2_document.dom.node.HtmlNode[]{v.root().getNodeById("item-100"), v.root().getNodeById("item-101")};
             } else if (doc.startsWith("multicol-")) {
                 int n = Integer.parseInt(doc.substring(doc.lastIndexOf('-') + 1));
                 HtmlNode p = v.root().getNodeById("p" + n / 2);
@@ -386,7 +386,7 @@ public final class MemoryAndLatencyGate {
                 t.anchor = btn;
                 t.textTarget = firstNonBlankText(firstTag(v.root(), "body"));
                 HtmlNode b2 = secondTag(v.root(), "button", btn);
-                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{btn, (b2 != null ? b2 : btn)};
+                t.hoverNodes = new io.github.bulixengine.core.l2_document.dom.node.HtmlNode[]{btn, (b2 != null ? b2 : btn)};
             }
             t.bodyTarget = firstTag(v.root(), "body");
             if (doc.startsWith("card-grid-")) t.live = CardGridLive.of(v);
@@ -536,9 +536,9 @@ public final class MemoryAndLatencyGate {
         warmUp();
         long before = usedBytesAfterGc();
         String html = loadHtml(doc);
-        var backend = new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
+        var backend = new io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
         StandaloneHost view = new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK);
-        var clock = new io.github.bulixengine.core.kernel.Clock.Manual(5_000_000_000L);
+        var clock = new io.github.bulixengine.core.l1_base.kernel.Clock.Manual(5_000_000_000L);
         view.clock(clock);
         long now = 5000;
         for (int i = 0; i < PIXEL_FRAMES; i++) {
@@ -563,8 +563,8 @@ public final class MemoryAndLatencyGate {
         boolean stages = Boolean.getBoolean("gate.stages");
         // 描画まで含めた 1 フレーム（BX-225。CPU の描画器で差分描画する。-Pgate.backend=gl は内訳を見るときだけ）
         RenderBackend raw = "gl".equals(System.getProperty("gate.backend"))
-                ? io.github.bulixengine.core.paint.gpu.GpuBackends.gl(VIEWPORT_W, VIEWPORT_H, 1f)
-                : new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
+                ? io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(VIEWPORT_W, VIEWPORT_H, 1f)
+                : new io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
         RenderBackend backend = raw; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（BX-362C）
         StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
         if (stages) view[0].ui().useProfiler(GateStages.PROFILER);
@@ -757,7 +757,7 @@ public final class MemoryAndLatencyGate {
             else if (args[1].equals("heappixels")) runChildHeapPixels(args[2]);
             else if (args[1].equals("heapstages")) {
                 holdClasspathJars();
-                double mb = io.github.bulixengine.common.view.V3HeapBreakdownMain.engineStagesMb(args[2], args[3]);
+                double mb = io.github.bulixengine.core.l5_host.view.V3HeapBreakdownMain.engineStagesMb(args[2], args[3]);
                 System.out.printf(Locale.ROOT, "HEAPSTAGES scenario=%s:%s mb=%.3f%n", args[2], args[3], mb);
             }
             else if (args[1].equals("latency")) runChildLatency(args[2], args[3], args[4],

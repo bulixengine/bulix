@@ -1,6 +1,6 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
@@ -8,10 +8,10 @@ import io.github.bulixengine.platform.gpu.ViewFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.kernel.gpu.GpuRecords;
+import io.github.bulixengine.core.l1_base.kernel.gpu.GpuRecords;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.ShaderProgram;
-import io.github.bulixengine.core.paint.gpu.GpuRecordStore;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRecordStore;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL30;
 
 /**
  * 実際の OpenGL 上で {@link GlDevice} のレコードバッファ・永続 3 面リング・フェンス同期を確かめる。
- * GPU のシェーダー（{@link io.github.bulixengine.core.kernel.gpu.shader.ShaderSources#RECORDS}）がバッファテクスチャ越しに変換の記録を読み、
+ * GPU のシェーダー（{@link io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderSources#RECORDS}）がバッファテクスチャ越しに変換の記録を読み、
  * その結果を CPU が書いた記録と突き合わせる（記録は平坦な行列。決定 BL）。永続マップ経路と {@code glBufferSubData} 経路の両方を通す。
  * GL を使えない環境ではスキップ。
  */
@@ -52,7 +52,7 @@ class GlVramDeviceTest {
                         vec2 p = vec2(float((EF_VERTEX_ID << 1) & 2), float(EF_VERTEX_ID & 2));
                         gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
                     }
-                    """), io.github.bulixengine.platform.gpu.Glsl.gl150(io.github.bulixengine.core.kernel.gpu.shader.ShaderSources.RECORDS + """
+                    """), io.github.bulixengine.platform.gpu.Glsl.gl150(io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderSources.RECORDS + """
                     out vec4 o;
                     void main() {
                         int x = int(gl_FragCoord.x);

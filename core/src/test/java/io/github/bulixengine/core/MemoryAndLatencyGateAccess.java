@@ -1,7 +1,7 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
 
 import java.io.IOException;
 

@@ -1,8 +1,8 @@
 package io.github.bulixengine.vulkan;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 
-import io.github.bulixengine.core.paint.gpu.PartialRepaintCheck;
-import io.github.bulixengine.core.paint.gpu.ScatteredMotion;
+import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
+import io.github.bulixengine.core.l4_paint.gpu.ScatteredMotion;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

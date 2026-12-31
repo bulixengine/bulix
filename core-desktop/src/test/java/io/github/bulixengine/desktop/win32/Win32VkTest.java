@@ -1,23 +1,23 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.common.host.TestWindowRenderer;
+import io.github.bulixengine.core.l5_host.host.TestWindowRenderer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.abort;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.host.WindowApp;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.WindowApp;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.common.host.WindowedView;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.core.l5_host.host.WindowedView;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.vulkan.VkContext;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
-import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;

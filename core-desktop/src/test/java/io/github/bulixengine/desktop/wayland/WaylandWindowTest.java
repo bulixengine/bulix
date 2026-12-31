@@ -1,12 +1,12 @@
 package io.github.bulixengine.desktop.wayland;
-import io.github.bulixengine.common.host.TestWindowRenderer;
+import io.github.bulixengine.core.l5_host.host.TestWindowRenderer;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.common.input.Keys;
+import io.github.bulixengine.core.l5_host.input.Keys;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowState;
-import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

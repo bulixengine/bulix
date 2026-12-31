@@ -1,9 +1,9 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@code docs/COVERAGE.html} §2 の部品の検証: 機能（宣言・要素）が、他の部品だけで書いた宣言へ書き直せるか（割れるか）を画素で確かめる。
- * 素因数（描くときの画素の単位と式）は {@code core.paint.software.PaintCostFormulaTest} が確かめる。
+ * 素因数（描くときの画素の単位と式）は {@code core.l4_paint.software.PaintCostFormulaTest} が確かめる。
  *
  * <p>各組は A（調べる機能を使った文書）と B（同じ結果を他の部品だけで書いた文書）。書き直しは宣言と DOM だけから決まる静的な規則で、
  * レイアウトの結果を見て書いた値を含めない（1 つの出力は絶対配置の箱でいつでも作れるので、1 枚の一致は何も示さない）。だから組は
@@ -221,14 +221,14 @@ class DeclarationRewriteTest {
         if (!m.find() || m.group(1).equals("0")) return WptReftestRatchetTest.render(html);
         int y = Integer.parseInt(m.group(1));
         int w = WptReftestRatchetTest.W, h = WptReftestRatchetTest.H;
-        io.github.bulixengine.core.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(io.github.bulixengine.core.paint.software.ImageSizes.STANDARD));
-        io.github.bulixengine.common.document.Document doc = DocumentLoader.parseDocument(html, "", w, h);
-        io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
-        if (doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
-        io.github.bulixengine.common.view.ScrollState scroll = new io.github.bulixengine.common.view.ScrollState();
+        io.github.bulixengine.core.l5_host.context.EngineContext.current().updateHost(x -> x.withPixelSizeFallback(io.github.bulixengine.core.l4_paint.software.ImageSizes.STANDARD));
+        io.github.bulixengine.core.l5_host.document.Document doc = DocumentLoader.parseDocument(html, "", w, h);
+        io.github.bulixengine.core.l2_document.dom.InteractionState state = new io.github.bulixengine.core.l2_document.dom.InteractionState();
+        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.node.HtmlDocument hd) hd.setInteractionState(state);
+        io.github.bulixengine.core.l5_host.view.ScrollState scroll = new io.github.bulixengine.core.l5_host.view.ScrollState();
         scroll.setScroll(doc.root.getElementById("s"), 0, y);
-        io.github.bulixengine.core.paint.software.SoftwareRenderBackend b = new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(w, h, 1f).clearColor(0xFFFFFFFF); // render と同じ白い地
-        b.render(io.github.bulixengine.common.view.FrameRender.document(doc, w, h, Map.of(), scroll, WptReftestRatchetTest.FONTS, state)
+        io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend b = new io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend(w, h, 1f).clearColor(0xFFFFFFFF); // render と同じ白い地
+        b.render(io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, w, h, Map.of(), scroll, WptReftestRatchetTest.FONTS, state)
                 .renderFrameAt(WptReftestRatchetTest.T0));
         return b.pixmap();
     }

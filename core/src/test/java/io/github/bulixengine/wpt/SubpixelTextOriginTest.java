@@ -1,7 +1,7 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

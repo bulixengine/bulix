@@ -1,9 +1,9 @@
 package io.github.bulixengine.vulkan;
 
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.SceneMaterialCheck;
-import io.github.bulixengine.core.paint.gpu.SceneMaterialCheck.Target;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.SceneMaterialCheck;
+import io.github.bulixengine.core.l4_paint.gpu.SceneMaterialCheck.Target;
 import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;

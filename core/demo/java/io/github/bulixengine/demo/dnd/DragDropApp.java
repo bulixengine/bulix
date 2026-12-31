@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.dnd;
 
-import io.github.bulixengine.common.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 import io.github.bulixengine.web.DataTransfer;
 import io.github.bulixengine.web.Document;
@@ -27,7 +27,7 @@ public final class DragDropApp {
 
     public static void main(String[] args) throws Exception {
         DemoLaunch.open(PAGE, WIDTH, HEIGHT, args, (StandaloneHost view) -> {
-            if (view.ui().domDocument() instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) {
+            if (view.ui().domDocument() instanceof io.github.bulixengine.core.l2_document.dom.node.HtmlDocument hd) {
                 wire(hd.window());
             }
         });

@@ -1,11 +1,13 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.dom.node.ElementRegistry;
+import io.github.bulixengine.core.l5_host.context.HostServices;
+import io.github.bulixengine.core.l5_host.context.EngineContext;
+import io.github.bulixengine.core.l2_document.dom.node.ElementRegistry;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.dom.parser.HtmlParser;
-import io.github.bulixengine.core.dom.parser.ParseLimits;
-import io.github.bulixengine.core.text.font.FontFaceRules;
+import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.parser.ParseLimits;
+import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -28,7 +30,7 @@ class EngineContextHostSeamsTest {
         for (String gone : new String[] {"intrinsicSizeResolver", "svgSource", "svgResourceReader", "svgHttpSource"}) {
             assertThrows(NoSuchMethodException.class, () -> HostServices.class.getMethod(gone), "文脈に " + gone + " が戻った");
         }
-        assertThrows(ClassNotFoundException.class, () -> Class.forName("io.github.bulixengine.core.raster.svg.SvgSources"));
+        assertThrows(ClassNotFoundException.class, () -> Class.forName("io.github.bulixengine.core.l2_document.svg.SvgSources"));
     }
 
     /**
@@ -39,12 +41,12 @@ class EngineContextHostSeamsTest {
     @Test
     void creatingAViewDoesNotRewriteTheContextsImageSizes() throws Exception {
         EngineContext ctx = new EngineContext();
-        io.github.bulixengine.core.layout.model.IntrinsicSizeResolver mine = src -> new int[] {7, 9};
+        io.github.bulixengine.core.l3_layout.model.IntrinsicSizeResolver mine = src -> new int[] {7, 9};
         ctx.updateHost(h -> h.withPixelSizeFallback(mine));
         EngineContext.callWith(ctx, () -> {
-            new io.github.bulixengine.common.host.StandaloneHost("<p>x</p>", 100, 50).close();
-            io.github.bulixengine.common.view.SoftwareRendering.frame("<p>x</p>", 100, 50,
-                    io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
+            new io.github.bulixengine.core.l5_host.host.StandaloneHost("<p>x</p>", 100, 50).close();
+            io.github.bulixengine.core.l5_host.view.SoftwareRendering.frame("<p>x</p>", 100, 50,
+                    io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK);
             return null;
         });
         assertSame(mine, ctx.host().pixelSizeFallback(), "ビューの作成がホストの解決を書き換えた");
@@ -105,8 +107,8 @@ class EngineContextHostSeamsTest {
 
     @Test
     void replacedElementsAreRegisteredPerContext() {
-        io.github.bulixengine.core.dom.element.CustomElementPainter p = new io.github.bulixengine.core.dom.element.CustomElementPainter() {
-            @Override public io.github.bulixengine.core.dom.element.ReplacedKind kind() { return io.github.bulixengine.core.dom.element.ReplacedKind.IMAGE_LIKE; }
+        io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter p = new io.github.bulixengine.core.l2_document.dom.element.CustomElementPainter() {
+            @Override public io.github.bulixengine.core.l2_document.dom.element.ReplacedKind kind() { return io.github.bulixengine.core.l2_document.dom.element.ReplacedKind.IMAGE_LIKE; }
         };
         EngineContext a = new EngineContext(), b = new EngineContext();
         a.updateHost(h -> h.withReplacedElement("x-iso", p));
@@ -124,8 +126,8 @@ class EngineContextHostSeamsTest {
     @Test
     void tagMacrosDoNotCrossContextsAcrossThreads() throws Exception {
         EngineContext a = new EngineContext(), b = new EngineContext();
-        a.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("i"))));
-        b.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.dom.node.HtmlElement.create("b"))));
+        a.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node.HtmlElement.create("i"))));
+        b.updateHost(h -> h.withTagMacro("x-t", src -> List.of(io.github.bulixengine.core.l2_document.dom.node.HtmlElement.create("b"))));
         AtomicReference<String> fail = new AtomicReference<>();
         Thread[] ts = new Thread[2];
         for (int t = 0; t < 2; t++) {
@@ -134,7 +136,7 @@ class EngineContextHostSeamsTest {
             ts[t] = new Thread(() -> EngineContext.runWith(mine, () -> {
                 for (int i = 0; i < 3000 && fail.get() == null; i++) {
                     var root = HtmlParser.parse("<div><x-t></x-t></div>");
-                    io.github.bulixengine.core.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
+                    io.github.bulixengine.core.l2_document.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
                     boolean ok = root.children().get(0).children().size() == 1 && tag.equals(root.children().get(0).children().get(0).tag);
                     if (!ok) fail.compareAndSet(null, "混ざった: 反復 " + i);
                 }
@@ -144,7 +146,7 @@ class EngineContextHostSeamsTest {
         for (Thread t : ts) t.join();
         assertNull(fail.get());
         var root = HtmlParser.parse("<div><x-t></x-t></div>");
-        io.github.bulixengine.core.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
+        io.github.bulixengine.core.l2_document.dom.node.CustomTagExpander.expand(root, EngineContext.current().host().tagMacros());
         assertEquals("x-t", root.children().get(0).children().get(0).tag, "global には効かない");
     }
 
@@ -152,18 +154,18 @@ class EngineContextHostSeamsTest {
     @Test
     void seamsStayStateless() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : new String[] {"text/font/FontFaceRules.java", "dom/parser/HtmlParser.java", "css/GlyphUnits.java", "dom/node/ElementRegistry.java"}) {
+        for (String f : new String[] {"l1_base/text/font/FontFaceRules.java", "l2_document/dom/parser/HtmlParser.java", "l2_document/css/GlyphUnits.java", "l2_document/dom/node/ElementRegistry.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("public static void set"), f + " に static setter が戻った");
             assertEquals(1, src.split("static volatile java.util.function.Supplier<Source>", -1).length - 1, f + ": 文脈の引き口は 1 つだけ");
         }
 
-        for (String f : new String[] {"dom/node/CustomTagExpander.java"}) {
+        for (String f : new String[] {"l2_document/dom/node/CustomTagExpander.java"}) {
             String src = Files.readString(main.resolve(f));
             assertFalse(src.contains("static synchronized void register"), f + " に static の登録口が戻った（HostServices の with… を使う）");
             assertFalse(src.contains("static synchronized void resetToDefaults"), f + " に static の後始末が戻った");
         }
-        assertFalse(Files.readString(main.resolve("paint/SceneTraversal.java")).contains("public static void set"), "SceneTraversal に static setter が戻った");
-        assertFalse(Files.readString(main.resolve("paint/scene/SceneEmitter.java")).contains("public static void set"), "SceneEmitter に static setter が戻った");
+        assertFalse(Files.readString(main.resolve("l4_paint/SceneTraversal.java")).contains("public static void set"), "SceneTraversal に static setter が戻った");
+        assertFalse(Files.readString(main.resolve("l4_paint/scene/SceneEmitter.java")).contains("public static void set"), "SceneEmitter に static setter が戻った");
     }
 }

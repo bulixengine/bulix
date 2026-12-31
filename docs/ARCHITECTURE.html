@@ -15,7 +15,7 @@
 <a href="#section-2">2. 実行モデル</a>
 <a href="#section-3">3. コア（<code>core/</code>）</a>
 <a href="#section-4">4. クライアント（<code>client/</code>）</a>
-<a href="#section-5">5. 描画パイプライン（<code>common/view/V3Frame</code>）</a>
+<a href="#section-5">5. 描画パイプライン（<code>core/l5_host/view/V3Frame</code>）</a>
 <a href="#section-6">6. 設計原則（崩さない不変条件）</a>
 <a href="#section-7">7. 管理指標とアーキテクチャの番人（ラチェット）</a>
 <a href="#section-8">面（Surface）の描画経路</a>
@@ -48,7 +48,7 @@
 <tr>
 <td style="text-align:left"><code>:core</code>（<code>core/</code>）</td>
 <td style="text-align:center">21</td>
-<td style="text-align:left">エンジン本体。Minecraft に依存しない <code>core</code>・<code>common</code>・<code>api</code> のパッケージ（HTML・CSS・DOM・レイアウト・描画シーン・CPU の描画器・純 Java の書体〈<code>core.text.font.sfnt</code>〉・動画の分離器・ホストの層〈<code>EngineView</code>・<code>StandaloneHost</code>・窓の口 <code>WindowSystem</code>〉・公開 API と SPI）。OpenGL・GLFW・Vulkan・LWJGL に依存しない</td>
+<td style="text-align:left">エンジン本体。Minecraft に依存しない <code>core</code> と公開の面のパッケージ（HTML・CSS・DOM・レイアウト・描画シーン・CPU の描画器・純 Java の書体〈<code>core.l1_base.text.font.sfnt</code>〉・動画の分離器・ホストの層〈<code>EngineView</code>・<code>StandaloneHost</code>・窓の口 <code>WindowSystem</code>〉・公開 API と SPI）。OpenGL・GLFW・Vulkan・LWJGL に依存しない</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>:core-gl</code></td>
@@ -86,9 +86,9 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
     │  ╲     │   ╲
     │   network/  ── 登録時だけ server のハンドラを参照
     ↓      ↓
- common/                      （文書の読み込み・パイプライン）
+ 公開の面                      （web・ui・host・extension・platform・inspect・testing）
     ↓
- core/  ──→ api/dom, api/event（純 Java の DOM / イベントのインターフェース）
+ core/  l5_host → l4_paint → l3_layout → l2_document → l1_base（下の層は上の層を参照しない）
     ✕
  net.minecraft / net.neoforged / com.mojang
 </code></pre>
@@ -109,21 +109,21 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <tr>
 <td style="text-align:left"><strong><code>api/</code></strong></td>
 <td style="text-align:left">Minecraft / NeoForge</td>
-<td style="text-align:left"><strong>公開 API</strong>。下流 Mod がコンパイルする面。実装パッケージ（<code>core</code> / <code>common</code> / <code>client</code> / <code>server</code> / <code>network</code>）を参照しない（<code>ApiBoundaryTest</code>）。&lt;br&gt;<code>api/dom</code>・<code>api/event</code> は Web IDL の形をした純 Java のインターフェースで、<code>core/dom</code> がこれを実装する。</td>
+<td style="text-align:left"><strong>公開 API</strong>。下流 Mod がコンパイルする面。実装パッケージ（<code>core</code> / <code>common</code> / <code>client</code> / <code>server</code> / <code>network</code>）を参照しない（<code>ApiBoundaryTest</code>）。&lt;br&gt;<code>api/dom</code>・<code>api/event</code> は Web IDL の形をした純 Java のインターフェースで、<code>core/l2_document/dom</code> がこれを実装する。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong><code>common/</code></strong></td>
-<td style="text-align:left"><code>core/</code>, <code>api/</code></td>
-<td style="text-align:left">4 つの層に分け、後ろのものだけが前のものを見る（<code>PackageCycleRatchetTest#commonLayersLookOnlyDown</code>）: <code>common/document</code>（文書の読み込み。<code>DocumentLoader</code>・<code>SheetLoader</code>・<code>CssResources</code>）→ <code>common/view</code>（1 画面の核 <code>EngineView</code> と 1 フレームの組み立て <code>V3Frame</code>。1 回だけのフレームは <code>FrameRender</code>）→ <code>common/input</code>（入力の振り分け・編集・選択・ドラッグ。<code>UiInput</code>・<code>InputRouter</code>）→ <code>common/host</code>（公開の API の実体と窓。<code>EngineRuntime</code>・<code>EngineSurface</code>・<code>StandaloneHost</code>）。モジュールの外へは公開しない。</td>
+<td style="text-align:left"><strong><code>core/l5_host/</code></strong></td>
+<td style="text-align:left"><code>core/</code> の下の層と公開の面</td>
+<td style="text-align:left">置き場に順を付け、後ろのものだけが前のものを見る（<code>PackageCycleRatchetTest#hostFoldersLookOnlyDown</code>）: <code>core/l5_host/context</code>（ホストから受け取る文脈 <code>EngineContext</code>・<code>HostServices</code>）→ <code>core/l5_host/document</code>（文書の読み込み。<code>DocumentLoader</code>・<code>SheetLoader</code>・<code>CssResources</code>）→ <code>core/l5_host/view</code>（1 画面の核 <code>EngineView</code> と 1 フレームの組み立て <code>V3Frame</code>。1 回だけのフレームは <code>FrameRender</code>）→ <code>core/l5_host/input</code>（入力の振り分け・編集・選択・ドラッグ。<code>UiInput</code>・<code>InputRouter</code>）→ <code>core/l5_host/host</code>（公開の API の実体と窓。<code>EngineRuntime</code>・<code>EngineSurface</code>・<code>StandaloneHost</code>）。モジュールの外へは公開しない。</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong><code>client/</code></strong></td>
-<td style="text-align:left"><code>core/</code>, <code>api/</code>, <code>common/</code>, <code>network/</code></td>
+<td style="text-align:left"><code>core/</code>, <code>api/</code>, <code>network/</code></td>
 <td style="text-align:left"><strong>クライアント側の実行系</strong>。セッション（<code>SessionContext</code>）、入力（<code>SessionInput</code>）、宣言的バインディングの状態（<code>ReactiveStateStore</code>）、テンプレート（<code>client/template</code>）、描画（<code>client/renderer</code>）、画面ホスト（<code>client/gui</code>）。</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong><code>server/</code></strong></td>
-<td style="text-align:left"><code>core/</code>, <code>api/</code>, <code>common/</code>, <code>network/</code></td>
+<td style="text-align:left"><code>core/</code>, <code>api/</code>, <code>network/</code></td>
 <td style="text-align:left"><strong>サーバー側の実行系</strong>。Headless State（<code>server/state</code>）、互換モードのセッション（<code>WebSession</code> / <code>WebSessionManager</code>）、Pub/Sub、コマンド、データパック、アクセス制御とレート制限。</td>
 </tr>
 <tr>
@@ -224,7 +224,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <h3>ライブ DOM と単一所有権</h3>
 <ul>
 <li><strong>Single DOM</strong>: 1 つの <code>HtmlDocument</code> を Java のクライアントコード・サーバーの変異・宣言的バインディングの全員が同じ API で変える。</li>
-<li><strong>オブジェクト同一性</strong>: 対話状態（<code>:hover</code> / <code>:focus</code> など、<code>InteractionState</code>）とスクロール量（<code>core/layout/model/ScrollState</code>）は
+<li><strong>オブジェクト同一性</strong>: 対話状態（<code>:hover</code> / <code>:focus</code> など、<code>InteractionState</code>）とスクロール量（<code>core/l3_layout/model/ScrollState</code>）は
 ノードのインスタンスがキー。<code>InteractionState</code> の実体はビューの表が持ち（<code>WeakHashMap</code> は使わない）、文書の節は番号の空間
 （<code>NodeIds</code>）の番号で引く表（<code>NodeIds.NodeSlots</code>。番号が再利用されると世代で無効になる）、仮想の節は別の表に置く。</li>
 <li><strong>ノードの鍵</strong>: <code>getId()</code> は作者が書いた id だけ（パーサは <code>gen_N</code> / <code>txt_N</code> を属性へ振らない）。描画・ネットワークで節を指す
@@ -244,7 +244,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 子の並びから外す子が既に別の親へ結ばれていれば（パーサの adoption agency は新しい親へ足してから古い並びを空にする）、
 並びから抜くだけで、位置・id 索引・番号は新しい親の側のものとして残す。</li>
 <li><strong>DOM の側の分け方（BX-199）</strong>: <code>HtmlElement</code> は Element の API の入口で、<code>classList</code> は <code>HtmlDOMTokenList</code>、<code>style</code> は
-<code>HtmlCSSStyleDeclaration</code>、dialog / popover は <code>TopLayerOps</code>。パーサ（<code>core/dom/parser</code>）は公開の入口 <code>HtmlParser</code>、
+<code>HtmlCSSStyleDeclaration</code>、dialog / popover は <code>TopLayerOps</code>。パーサ（<code>core/l2_document/dom/parser</code>）は公開の入口 <code>HtmlParser</code>、
 1 回の解析の状態と挿入モード <code>TreeBuilder</code>、書式要素の一覧と adoption agency <code>ActiveFormatting</code>、表の挿入モード
 <code>TableModes</code>、字句の判定と文字の整え方 <code>ParserText</code>、要素名の集合 <code>TagSets</code>。状態の値の束縛は、節が持つ <code>NodeBinding</code>（書かれた <code>{{…}}</code>
 と束縛の属性・最後に写した値・一覧の行）、それを読み解いた <code>BindingPlan</code>、値を写す <code>ReactiveDomBinder</code>。値はスクリプトと同じ口で書き、
@@ -280,7 +280,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 <li><code>font-family</code> は既定でシステムの書体（<code>SystemFonts</code>、CSS Fonts 4 §5.2 の照合）に解決し、<code>@font-face</code> の TTF / OTF / WOFF 1.0 も
 <code>WebFonts</code> を通して同じ <code>OutlineFontFace</code> の経路で測り描きする。<code>minecraft:*</code> などの名前と、読めない形式（WOFF2 ほか）の <code>@font-face</code>
 だけが Minecraft のビットマップ書体（<code>BitmapFontFace</code>）で描かれる。</li>
-<li>OS の書体の一覧は、全ファイルを純 Java の sfnt の読み手（<code>core.text.font.sfnt</code>）で開く走査（<code>FontScanner</code>）の結果を
+<li>OS の書体の一覧は、全ファイルを純 Java の sfnt の読み手（<code>core.l1_base.text.font.sfnt</code>）で開く走査（<code>FontScanner</code>）の結果を
 利用者のキャッシュのフォルダの目録（<code>FontCatalog</code>。Windows は <code>%LOCALAPPDATA%\Bulix</code>、macOS は <code>~/Library/Caches/Bulix</code>、
 それ以外は <code>$XDG_CACHE_HOME/bulix</code>）に書き、次の起動ではフォルダの更新時刻が記録と同じなら目録だけを読む（約 25 ms）。
 目録は走査の結果をそのまま写すので、解決の結果は目録の有無で変わらない（<code>FontCatalogTest</code>）。</li>
@@ -317,7 +317,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 </ul>
 <h3>宣言的バインディング</h3>
 <p>画面の状態の <code>{{key}}</code>、<code>data-model</code> / <code>data-bind</code> / <code>data-if</code> / <code>data-show</code> / <code>data-for</code> / <code>data-class</code> / <code>data-i18n</code> の評価はエンジンの
-公開の状態 <code>View#state()</code>（中は <code>core/dom/ReactiveDomBinder</code>）で行う。MOD の <code>ReactiveStateStore</code>（Headless State の状態もここに入る）は
+公開の状態 <code>View#state()</code>（中は <code>core/l2_document/dom/ReactiveDomBinder</code>）で行う。MOD の <code>ReactiveStateStore</code>（Headless State の状態もここに入る）は
 値を持ってセッションのビューの <code>View#state()</code> へ渡す。<code>data-for</code> の行は鍵（項目の <code>data-key</code>・<code>id</code>・<code>key</code> か番号）で既存ノードを再利用する。
 翻訳を差し込まないビューでは、<code>{{i18n:…}}</code> と <code>data-i18n</code> は訳さず、書かれたまま残る。
 MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</code>・仮想リストの <code>data-list</code>・HUD と追跡表示の <code>data-hud</code> / <code>data-tracker</code>・テンプレート変数
@@ -345,7 +345,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 編集中の欄のキャレットは論理の側の <code>SessionOverlay</code> が確定のときに、スタンドアロンと同じ計算（<code>TextFieldOverlay</code>）で組み、確定したフレーム（<code>SessionFrame#overlay</code>）に添える。MOD のゴーストの品物（要素の <code>data-ghost-item</code>）も同じ重ね描きの下の段に描く（<code>GhostItems</code> が MutationObserver で要素を覚える。BX-323B ② でエンジンの箱の描画から移した）。
 <code>title</code> のツールチップ（<code>SurfaceTooltip</code>）と遠距離の 1 色の塗りだけは、ホストの飾りとして板の上に Minecraft の描画で重ねる。</p>
 <hr />
-<h2 id="section-5">5. 描画パイプライン（<code>common/view/V3Frame</code>）</h2>
+<h2 id="section-5">5. 描画パイプライン（<code>core/l5_host/view/V3Frame</code>）</h2>
 <p>スタイル解決から描画要素の生成までは <code>V3Frame</code> の 1 箇所で組み立てる（M5。経路は 1 本。旧 <code>RenderPipeline</code> / <code>LayoutBox</code> の経路は
 2026-11-26 の BX-188 で削除した。計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md">ENGINE_REARCHITECTURE_PLAN.md</a> §3.2）。</p>
 <ol class="flow">
@@ -443,7 +443,7 @@ MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ�
 </tr>
 <tr>
 <td style="text-align:left"><strong>DOM直書き</strong></td>
-<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。BX-164B で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.dom.node</code> の外から見えない（BX-221 ①）</td>
+<td style="text-align:left"><code>node/</code>・パーサ・直列化以外の、知らせを出さない属性の書き込み（構築の口 <code>NodeBuild.putAttribute</code> / <code>deleteAttribute</code>。BX-164B で節のメソッドから役割の型へ出した）。節の欄そのものは <code>core.l2_document.dom.node</code> の外から見えない（BX-221 ①）</td>
 <td style="text-align:center">0</td>
 </tr>
 <tr>
@@ -461,7 +461,7 @@ MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ�
 <p>MOD の構造の番人は <code>ModHealthRatchetTest</code>（クラスの行数・プロセスに 1 つの状態・同梱のネイティブ・MOD の消した型・描画の口・
 MOD が使う :core の内部の型の台帳 <code>mod-internal-imports.txt</code>）。MOD の <code>ArchitectureTest</code> は指標の外にも、次を検査している。</p>
 <ul>
-<li><code>client/</code> が <code>server/</code> を参照しない（両側で使う型は <code>network/</code> か <code>common/</code> に置く）。</li>
+<li><code>client/</code> が <code>server/</code> を参照しない（両側で使う型は <code>network/</code> に置く）。</li>
 <li>MOD のパッケージに循環が無い（BX-249A）。クライアントは <code>client</code>（セッション・入力・HUD の結び・書体）→ <code>client/renderer/surface</code> →
 <code>client/renderer</code>（面の描画・<code>Surfaces</code>）→ <code>client/gui</code>（画面・世界に貼った面へのマウスの入力 <code>WorldSurfaceInput</code>）→ <code>client/gui/desktop</code> →
 <code>client/boot</code>（<code>EnderFrameClientInit</code>）の一方向。<code>network</code> は <code>server</code> を知らず（サーバーの受け手は MOD の入口が登録に渡す）、

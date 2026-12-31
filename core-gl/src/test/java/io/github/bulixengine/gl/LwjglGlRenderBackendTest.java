@@ -1,14 +1,14 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.core.paint.model.TextureRef;
+import io.github.bulixengine.core.l4_paint.model.TextureRef;
 
-import io.github.bulixengine.common.host.TestItems;
-import io.github.bulixengine.common.view.SoftwareRendering;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
+import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.view.SoftwareRendering;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -16,8 +16,8 @@ import java.util.Base64;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
-import io.github.bulixengine.core.text.font.SystemFonts;
-import io.github.bulixengine.core.text.font.OutlineFontFace;
+import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
+import io.github.bulixengine.core.l1_base.text.font.OutlineFontFace;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -59,7 +59,7 @@ class LwjglGlRenderBackendTest {
     }
 
     private static GpuRenderBackend gpu(String body, int w, int h, float dpr) {
-        return gpu(body, w, h, dpr, io.github.bulixengine.core.paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
+        return gpu(body, w, h, dpr, io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
     }
 
     /** 層の深さの上限 {@code depth}（描画器ごとの設定。BX-245A）で描いた GPU 版。 */
@@ -209,7 +209,7 @@ class LwjglGlRenderBackendTest {
         String body = "<div style='width:40px;height:40px;padding:10px;background:#ff0000;opacity:0.5'>"
                 + "<div style='width:30px;height:30px;background:#0000ff'></div></div>";
         try (GpuRenderBackend g = GpuBackends.gl(80, 80)) {
-            io.github.bulixengine.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 80, 80);
+            io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(page(body), 80, 80);
             SoftwareRenderBackend c = new SoftwareRenderBackend(80, 80);
             for (int i = 0; i < 3; i++) {
                 g.render(items.at(T0));
@@ -289,7 +289,7 @@ class LwjglGlRenderBackendTest {
         String body = "<div style='width:40px;height:40px;padding:10px;background:#ff0000;filter:blur(2px);"
                 + "mask-image:linear-gradient(#000000,#000000)'><div style='width:30px;height:30px;background:#0000ff'></div></div>";
         try (GpuRenderBackend g = GpuBackends.gl(90, 90)) {
-            io.github.bulixengine.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 90, 90);
+            io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(page(body), 90, 90);
             SoftwareRenderBackend c = new SoftwareRenderBackend(90, 90);
             for (int i = 0; i < 3; i++) {
                 g.render(items.at(T0));
@@ -588,7 +588,7 @@ class LwjglGlRenderBackendTest {
                 + "<style>@keyframes fade{from{opacity:1}to{opacity:0}}</style>";
         try (GpuRenderBackend g = GpuBackends.gl(60, 60)) {
             SoftwareRenderBackend c = new SoftwareRenderBackend(60, 60);
-            io.github.bulixengine.core.paint.RenderFrame items = TestItems.sceneFrame(page(body), 60, 60);
+            io.github.bulixengine.core.l4_paint.RenderFrame items = TestItems.sceneFrame(page(body), 60, 60);
             int prev = -1;
             for (long t : new long[]{T0, T0 + 500, T0 + 900}) {
                 g.render(items.at(t));
@@ -884,10 +884,10 @@ class LwjglGlRenderBackendTest {
     @Test
     void borderImageNineSliceMatchesCpu() throws Exception {
         requireGl();
-        String url = io.github.bulixengine.core.paint.BorderImageSamples.nineColorPngDataUrl();
+        String url = io.github.bulixengine.core.l4_paint.BorderImageSamples.nineColorPngDataUrl();
         for (float dpr : new float[]{1f, 2f}) {
             for (String slice : new String[]{"4 fill / 1 / 0 stretch", "4 / 1"}) {
-                String body = io.github.bulixengine.core.paint.BorderImageSamples.html(url, slice);
+                String body = io.github.bulixengine.core.l4_paint.BorderImageSamples.html(url, slice);
                 try (GpuRenderBackend g = gpu(body, 60, 60, dpr)) {
                     Diff d = diff(g.pixmap(), cpu(body, 60, 60, dpr).pixmap());
                     assertTrue(d.max() <= 4, "dpr " + dpr + " " + slice + " diff " + d);
@@ -939,15 +939,15 @@ class LwjglGlRenderBackendTest {
             try (GpuRenderBackend g = GpuBackends.gl(40, 40, 1f)) {
                 int tex = makeTexture4x4(); // 描画器の文脈で作る（ホストは共有の文脈で作ったテクスチャを渡す）
                 try {
-                    var renderers = new io.github.bulixengine.common.host.ExtensionRenderers(io.github.bulixengine.core.dom.node.UserErrors.LOG);
-                    var painter = io.github.bulixengine.common.host.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.extension.IntrinsicSize.of(40, 40),
+                    var renderers = new io.github.bulixengine.core.l5_host.host.ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.node.UserErrors.LOG);
+                    var painter = io.github.bulixengine.core.l5_host.host.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.extension.IntrinsicSize.of(40, 40),
                             slot -> io.github.bulixengine.extension.HostDrawing.texture(tex, 4, 4, 0L, bottomUp));
-                    var ctx = new io.github.bulixengine.core.EngineContext();
+                    var ctx = new io.github.bulixengine.core.l5_host.context.EngineContext();
                     ctx.updateHost(h -> h.withVocabulary(h.vocabulary().withElement("x-tex",
-                            io.github.bulixengine.core.dom.element.ElementDefinition.host("x-tex", painter))));
-                    io.github.bulixengine.core.EngineContext.callWith(ctx, () -> {
-                        try (var view = new io.github.bulixengine.common.host.StandaloneHost("<body style='margin:0'><x-tex style='display:block'></x-tex></body>",
-                                40, 40, io.github.bulixengine.core.text.model.FontResolver.FALLBACK)) {
+                            io.github.bulixengine.core.l2_document.dom.element.ElementDefinition.host("x-tex", painter))));
+                    io.github.bulixengine.core.l5_host.context.EngineContext.callWith(ctx, () -> {
+                        try (var view = new io.github.bulixengine.core.l5_host.host.StandaloneHost("<body style='margin:0'><x-tex style='display:block'></x-tex></body>",
+                                40, 40, io.github.bulixengine.core.l1_base.text.model.FontResolver.FALLBACK)) {
                             view.frame(T0, g, true);
                             Pixmap p = g.pixmap();
                             for (int j = 0; j < 4; j++) {

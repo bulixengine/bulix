@@ -29,12 +29,12 @@ class LayoutPaintGuardTest {
 
     @Test
     void fragmentLayoutDoesNotReadPaintOnlyGroups() throws IOException {
-        List<String> bad = checkPaintGroupReads(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/layout/fragment"));
+        List<String> bad = checkPaintGroupReads(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l3_layout/fragment"));
         assertEquals(List.of(), bad, "新経路のレイアウトが描画だけの群を読んでいる（BX-176）");
     }
 
     /**
-     * 描画（{@code core/paint}）とレイアウト（{@code core/layout}）は生きた DOM の木を読まない（決定 F・BX-320）。描画が読む DOM の値は箱の木が
+     * 描画（{@code core/l4_paint}）とレイアウト（{@code core/l3_layout}）は生きた DOM の木を読まない（決定 F・BX-320）。描画が読む DOM の値は箱の木が
      * {@code BoxNode.values}（{@code DomValues}）に写し、要素の意味（文書の根・ルート要素・{@code fieldset}・{@code legend}・{@code br}・{@code wbr}）は
      * {@code BoxNode.role}、置換要素の属性は {@code BoxNode.replaced()} から読む（DOM を読むと、箱が {@code ==} のまま DOM だけが変わったときに
      * キャッシュが古い値を返す）。BX-330 ①: 以前は属性・文字の getter の名前と {@code .node.} の綴りだけを見て、局所の名前・別の補助
@@ -94,20 +94,20 @@ class LayoutPaintGuardTest {
             "\\bBaselines\\b|\\b(alignBaseline|leadingAbove|centralBaseline|baselineOf|itemBaseline)\\b|InlineFlow\\.runBaseline");
 
     /**
-     * ベースラインの規則は {@code Baselines} の 1 か所（BX-308 ④・決定 DA）: 描画（{@code core/paint}）とはみ出しの計算
+     * ベースラインの規則は {@code Baselines} の 1 か所（BX-308 ④・決定 DA）: 描画（{@code core/l4_paint}）とはみ出しの計算
      * （{@code ScrollableOverflow}）はレイアウトが行の片に記録した文字の並びの位置を読むだけで、式を写さない。レイアウトの中でも式の名前を
      * 持つメソッドを {@code Baselines} の外に定義しない（以前は 6 か所に写しがあり、中央のベースラインを直すと写しの一部を直し忘れた）。
      */
     @Test
     void baselineFormulasLiveInOnePlace() throws IOException {
         Path main = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core");
-        List<String> bad = new ArrayList<>(checkCodeLines(main.resolve("paint"), BASELINE_FORMULA));
-        bad.addAll(checkCodeLines(main.resolve("layout/fragment/ScrollableOverflow.java"), BASELINE_FORMULA));
+        List<String> bad = new ArrayList<>(checkCodeLines(main.resolve("l4_paint"), BASELINE_FORMULA));
+        bad.addAll(checkCodeLines(main.resolve("l3_layout/fragment/ScrollableOverflow.java"), BASELINE_FORMULA));
         // はみ出しの計算は書体を引いて文字の並びを測り直さない（字の下も行の片の記録 descent を読む）
-        bad.addAll(checkCodeLines(main.resolve("layout/fragment/ScrollableOverflow.java"), Pattern.compile("\\.face\\(")));
+        bad.addAll(checkCodeLines(main.resolve("l3_layout/fragment/ScrollableOverflow.java"), Pattern.compile("\\.face\\(")));
         Pattern definition = Pattern.compile("\\bstatic\\s+\\w+\\s+(alignBaseline|runBaseline|leadingAbove|centralBaseline|baselineOf|itemBaseline|baselineY|synthesize)\\s*\\(");
         for (String hit : checkCodeLines(main, definition)) {
-            if (!hit.replace('\\', '/').startsWith("layout/fragment/Baselines.java:")) bad.add(hit);
+            if (!hit.replace('\\', '/').startsWith("l3_layout/fragment/Baselines.java:")) bad.add(hit);
         }
         assertEquals(List.of(), bad, "ベースラインの式が Baselines の外にある（描画とはみ出しは行の片の記録を読む。BX-308 ④）");
     }
@@ -136,7 +136,7 @@ class LayoutPaintGuardTest {
     }
 
     /**
-     * 描画とレイアウトは文字列を受け取る {@code core.css}・{@code core.media} の補助を通して CSS の値を読み直さない（BX-330 ①: 綴りで見る
+     * 描画とレイアウトは文字列を受け取る {@code core.l2_document.css}・{@code core.l1_base.media} の補助を通して CSS の値を読み直さない（BX-330 ①: 綴りで見る
      * {@code css-parse} は {@code ImageSources}・{@code TransformOrigin} の中を数えなかった。§1.5 ⑦⑧）。
      */
     @Test
@@ -175,8 +175,8 @@ class LayoutPaintGuardTest {
         String session = "class K { int viewportW; void begin(int viewportW) { this.viewportW = viewportW; }\n"
                 + " float key(ConstraintSpace s) { return s.availableInline + s.percentBlock; /* s.viewportW */ } }";
         String frame = "class L { boolean same(Frame a, Frame b) { return a.vw == b.vw && a.width() == b.width(); } }";
-        RatchetSupport.withTempSources(Map.of("core/box/J.java", compiler, "core/layout/fragment/K.java", session, "core/layout/fragment/L.java", frame,
-                "core/box/StyleSource.java", compiler), dir -> assertEquals(Map.of("core/box/J.java", 4, "core/layout/fragment/K.java", 1, "core/layout/fragment/L.java", 2),
+        RatchetSupport.withTempSources(Map.of("core/l2_document/box/J.java", compiler, "core/l3_layout/fragment/K.java", session, "core/l3_layout/fragment/L.java", frame,
+                "core/l2_document/box/StyleSource.java", compiler), dir -> assertEquals(Map.of("core/l2_document/box/J.java", 4, "core/l3_layout/fragment/K.java", 1, "core/l3_layout/fragment/L.java", 2),
                 BoundaryGuards.measure(BoundaryGuards.Guard.VIEW_SIZE, dir)));
     }
 
@@ -231,10 +231,10 @@ class LayoutPaintGuardTest {
                 + " return v.length() > 3 ? n * 4f / 3f : n * 96 / 72; }\n int g(int i, float x) { return i * 16 + Math.round(x * 16f) / 16f; } }";
         String words = "class I { float f(String v) { if (v.equals(\"larger\")) return 1; return switch (v) { case \"thin\" -> 1; case \"bold\", \"bolder\" -> 3; default -> 0; }; }\n"
                 + " Object m = Map.of(\"xx-small\", 9f); String g() { return \"thick\"; } }";
-        RatchetSupport.withTempSources(Map.of("core/raster/H.java", byHand, "core/text/I.java", words, "core/css/FontValues.java", words), dir -> {
-            assertEquals(Map.of("core/raster/H.java", 5), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
+        RatchetSupport.withTempSources(Map.of("core/l1_base/raster/H.java", byHand, "core/l1_base/text/I.java", words, "core/l2_document/css/FontValues.java", words), dir -> {
+            assertEquals(Map.of("core/l1_base/raster/H.java", 5), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
                     "照合の形と係数の手書きを数え、配列の添字・1/16 への丸めは数えない");
-            assertEquals(Map.of("core/text/I.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.VALUE_WORDS, dir), "語の照合と表を数え、出力の綴りは数えない");
+            assertEquals(Map.of("core/l1_base/text/I.java", 4), BoundaryGuards.measure(BoundaryGuards.Guard.VALUE_WORDS, dir), "語の照合と表を数え、出力の綴りは数えない");
         });
     }
 
@@ -253,23 +253,23 @@ class LayoutPaintGuardTest {
                 + " return a + (lh - (face.ascent(1) + face.descent(1))) * 0.5f; }\n float z(float ascent, float descent) { return ascent - descent; } }";
         String exit = "class G { float[] f(int wm) { return WritingModeConverter.rect(wm, 0, 0, 1, 1, 2, 2); }\n"
                 + " float g(int wm) { return WritingModeConverter.logicalX(wm, 0, 0, 0, 0, 0, 0); } }";
-        RatchetSupport.withTempSources(Map.of("core/layout/fragment/A.java", physical, "core/layout/fragment/G.java", exit, "core/layout/fragment/LogicalBox.java", physical,
-                "core/box/B.java", overflow, "core/layout/fragment/C.java", prior, "core/paint/D.java", parse, "core/media/E.java", units,
-                "core/paint/F.java", baseline, "core/kernel/style/CssUnits.java", units), dir -> {
-            assertEquals(Map.of("core/layout/fragment/A.java", 3), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_STYLE, dir),
+        RatchetSupport.withTempSources(Map.of("core/l3_layout/fragment/A.java", physical, "core/l3_layout/fragment/G.java", exit, "core/l3_layout/fragment/LogicalBox.java", physical,
+                "core/l2_document/box/B.java", overflow, "core/l3_layout/fragment/C.java", prior, "core/l4_paint/D.java", parse, "core/l1_base/media/E.java", units,
+                "core/l4_paint/F.java", baseline, "core/l1_base/kernel/style/CssUnits.java", units), dir -> {
+            assertEquals(Map.of("core/l3_layout/fragment/A.java", 3), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_STYLE, dir),
                     "box の物理の欄・局所の名前・物理の事実を数え、断片の位置・メソッド・注釈・LogicalBox は数えない");
-            assertEquals(Map.of("core/box/B.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.OVERFLOW_BYPASS, dir));
-            assertEquals(Map.of("core/layout/fragment/C.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PRIOR_WITHOUT_PSEUDO, dir));
-            assertEquals(Map.of("core/paint/D.java", 1), BoundaryGuards.measureSources(BoundaryGuards.Guard.CSS_STRING_PARSE, dir), "本文では語の equals だけを数える（残りは型の参照）");
+            assertEquals(Map.of("core/l2_document/box/B.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.OVERFLOW_BYPASS, dir));
+            assertEquals(Map.of("core/l3_layout/fragment/C.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PRIOR_WITHOUT_PSEUDO, dir));
+            assertEquals(Map.of("core/l4_paint/D.java", 1), BoundaryGuards.measureSources(BoundaryGuards.Guard.CSS_STRING_PARSE, dir), "本文では語の equals だけを数える（残りは型の参照）");
             assertEquals(Map.of(), BoundaryGuards.measure(BoundaryGuards.Guard.DECLARATION_RETOKENIZE, dir), "宣言の経路の外は数えない");
-            assertEquals(Map.of("core/media/E.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
+            assertEquals(Map.of("core/l1_base/media/E.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.UNIT_TABLE, dir),
                     "単位の照合を数え、出力の綴り・注釈・CssUnits は数えない");
-            assertEquals(Map.of("core/paint/F.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.BASELINE_SHAPE, dir),
+            assertEquals(Map.of("core/l4_paint/F.java", 2), BoundaryGuards.measure(BoundaryGuards.Guard.BASELINE_SHAPE, dir),
                     "書体の ascent と descent を同じ行で半分にする式を数える（受けた局所の名前に依らない。半分にしない式は数えない）");
-            assertEquals(Map.of("core/layout/fragment/G.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_OUT, dir),
+            assertEquals(Map.of("core/l3_layout/fragment/G.java", 1), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_OUT, dir),
                     "物理への写しを数え、論理への写しは数えない");
-            assertEquals(List.of("core/paint/D.java: 4 件（上限 0）— 新しい読み手を足さない"),
-                    BoundaryGuards.check(BoundaryGuards.Guard.CSS_STRING_PARSE, Map.of("core/paint/D.java", 4), Map.of()));
+            assertEquals(List.of("core/l4_paint/D.java: 4 件（上限 0）— 新しい読み手を足さない"),
+                    BoundaryGuards.check(BoundaryGuards.Guard.CSS_STRING_PARSE, Map.of("core/l4_paint/D.java", 4), Map.of()));
         });
     }
 }

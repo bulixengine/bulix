@@ -2,8 +2,9 @@ package io.github.bulixengine.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.paint.PaintServices;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.context.EngineContext;
+import io.github.bulixengine.core.l4_paint.PaintServices;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class EngineContextPaintServicesTest {
     private static final FontResolver RED = FontResolver.FALLBACK;
-    private static final FontResolver BLUE = io.github.bulixengine.core.text.font.SystemFonts.system();
+    private static final FontResolver BLUE = io.github.bulixengine.core.l1_base.text.font.SystemFonts.system();
 
     private static EngineContext ctx(FontResolver fonts, int pw, int ph) {
         EngineContext c = new EngineContext();
@@ -86,10 +87,10 @@ class EngineContextPaintServicesTest {
     /** 番人: static の差し込み口（setter・volatile 欄）と、文脈の画像の取得元（BX-366 で消した SVG・固有サイズ）が PaintServices に戻らない。 */
     @Test
     void paintServicesStaysStateless() throws Exception {
-        String src = Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/paint/PaintServices.java"));
+        String src = Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/l4_paint/PaintServices.java"));
         assertFalse(src.contains("public static void set"), "static setter が戻った");
         assertEquals(1, src.split("static volatile", -1).length - 1, "static volatile は文脈の引き口 1 つだけ");
         assertFalse(src.contains("svgSource()") || src.contains("intrinsicSizeResolver()"), "文脈の画像の取得元が戻った（ビューの画像の読み方へ）");
-        assertFalse(Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/paint/software/ImageSizes.java")).contains("installDefault"));
+        assertFalse(Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/l4_paint/software/ImageSizes.java")).contains("installDefault"));
     }
 }

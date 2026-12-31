@@ -24,7 +24,7 @@ of the JDK documentation tool under legal/.
 1. Brotli static dictionary
 ==========================================================================
 
-Artifact: bulix-core (io/github/bulixengine/core/text/font/sfnt/brotli-dictionary.bin)
+Artifact: bulix-core (io/github/bulixengine/core/l1_base/text/font/sfnt/brotli-dictionary.bin)
 Source:   https://github.com/google/brotli (c/common/dictionary.bin), RFC 7932 Appendix A
 License:  MIT
 
@@ -52,7 +52,7 @@ THE SOFTWARE.
 2. Unicode Character Database
 ==========================================================================
 
-Artifact: bulix-core (io/github/bulixengine/core/text/line-break.txt, derived from
+Artifact: bulix-core (io/github/bulixengine/core/l1_base/text/line-break.txt, derived from
           LineBreak-15.0.0.txt; the line breaker also encodes facts from
           EastAsianWidth.txt)
 Source:   https://www.unicode.org/Public/15.0.0/ucd/
@@ -102,7 +102,7 @@ authorization of the copyright holder.
 3. HTML named character references
 ==========================================================================
 
-Artifact: bulix-core (io/github/bulixengine/core/dom/entities.txt)
+Artifact: bulix-core (io/github/bulixengine/core/l2_document/dom/entities.txt)
 Source:   https://html.spec.whatwg.org/entities.json
 License:  BSD 3-Clause (for portions incorporated into source code)
 

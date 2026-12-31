@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.raster.GifAnimationTest;
+import io.github.bulixengine.core.l1_base.raster.GifAnimationTest;
 import io.github.bulixengine.extension.SurfaceImage;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ElementHandle;

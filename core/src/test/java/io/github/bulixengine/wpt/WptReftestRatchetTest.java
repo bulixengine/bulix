@@ -1,15 +1,15 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.document.DocumentLoader;
-import io.github.bulixengine.common.host.TestItems;
-import io.github.bulixengine.core.css.TransformList;
-import io.github.bulixengine.common.view.TestBoxes;
+import io.github.bulixengine.core.l5_host.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l2_document.css.TransformList;
+import io.github.bulixengine.core.l5_host.view.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -42,7 +42,7 @@ class WptReftestRatchetTest {
      * レイアウトの書体。描画はシステム書体の字形で描くので、測定もシステム書体でないと、文字列の区切り方が違うテストと参照
      * （{@code un<span></span>bro} と {@code unbro}）で字の位置が食い違う（{@link FontResolver#FALLBACK} は概算の幅しか返さない）。
      */
-    static final FontResolver FONTS = io.github.bulixengine.core.text.font.SystemFonts.system();
+    static final FontResolver FONTS = io.github.bulixengine.core.l1_base.text.font.SystemFonts.system();
     static final long T0 = 10_000L;
     private static final Pattern FUZZY = Pattern.compile("<meta[^>]+name=[\"']?fuzzy[\"']?[^>]*content=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
     private static final Pattern MAXDIFF = Pattern.compile("maxDifference=(\\d+)(?:-(\\d+))?");
@@ -66,12 +66,12 @@ class WptReftestRatchetTest {
      * {@link #render(String)} の書体と画像を渡す形（WPT の木から資源を読む {@link WptTierRun}）。画像の画素数の解決など文脈の値は
      * 呼び手が入れる。{@code images} が null なら背景の画像などを描かない。
      */
-    static Pixmap render(String html, FontResolver fonts, io.github.bulixengine.core.paint.resource.ImageProvider images) {
+    static Pixmap render(String html, FontResolver fonts, io.github.bulixengine.core.l4_paint.resource.ImageProvider images) {
         return drawn(html, fonts, images).pixmap();
     }
 
-    /** {@link #render(String, FontResolver, io.github.bulixengine.core.paint.resource.ImageProvider)} の絵と箱の木。 */
-    static Drawn drawn(String html, FontResolver fonts, io.github.bulixengine.core.paint.resource.ImageProvider images) {
+    /** {@link #render(String, FontResolver, io.github.bulixengine.core.l4_paint.resource.ImageProvider)} の絵と箱の木。 */
+    static Drawn drawn(String html, FontResolver fonts, io.github.bulixengine.core.l4_paint.resource.ImageProvider images) {
         Drawn onWhite = draw(html, fonts, images, 0xFFFFFFFF);
         Pixmap p = onWhite.pixmap();
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (p.get(x, y) != 0xFFFFFFFF) return onWhite;
@@ -86,15 +86,15 @@ class WptReftestRatchetTest {
      * （WPT の {@code selectors/not-links}。M3g の完了ゲートで直した）。白い地しか無い絵だけ透明な地で描き直し、何も描いていなければ
      * 透明な絵を返す（{@link #compare} は透明な絵を「何も描けていない」と見る。白い地に白を描いた文書は描いたものとして数える）。
      */
-    private static Drawn draw(String html, FontResolver fonts, io.github.bulixengine.core.paint.resource.ImageProvider images, int base) {
-        io.github.bulixengine.common.document.Document doc = DocumentLoader.parseDocument(html, "", W, H);
-        io.github.bulixengine.core.dom.InteractionState state = new io.github.bulixengine.core.dom.InteractionState();
-        if (doc.root instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) hd.setInteractionState(state);
+    private static Drawn draw(String html, FontResolver fonts, io.github.bulixengine.core.l4_paint.resource.ImageProvider images, int base) {
+        io.github.bulixengine.core.l5_host.document.Document doc = DocumentLoader.parseDocument(html, "", W, H);
+        io.github.bulixengine.core.l2_document.dom.InteractionState state = new io.github.bulixengine.core.l2_document.dom.InteractionState();
+        if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.node.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts).clearColor(base); // 字の形も同じ書体から引く
         if (images != null) b.images(images);
         // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（M9-3B）
-        io.github.bulixengine.common.view.FrameRender.Frame frame = io.github.bulixengine.common.view.FrameRender.document(doc, W, H, Map.of(),
-                new io.github.bulixengine.common.view.ScrollState(), fonts, state, images == null ? null : io.github.bulixengine.core.box.ViewImages.of(images::intrinsicSize, images::svg,
+        io.github.bulixengine.core.l5_host.view.FrameRender.Frame frame = io.github.bulixengine.core.l5_host.view.FrameRender.document(doc, W, H, Map.of(),
+                new io.github.bulixengine.core.l5_host.view.ScrollState(), fonts, state, images == null ? null : io.github.bulixengine.core.l2_document.box.ViewImages.of(images::intrinsicSize, images::svg,
                         src -> { var img = images.load(src, 0, 0); return img == null ? null : img.pixmap(); }),
                 false); // ブラウザの WPT の撮り方（スクロールバーを隠す）と同じく、ビューポートのスクロールバーは描かない（M8-23）
         b.render(frame.renderFrameAt(T0));
@@ -231,7 +231,7 @@ class WptReftestRatchetTest {
 
     private static TestBoxes.Box firstUnpainted(TestBoxes.Box b, Pixmap p, int depth) {
         var st = b.style() == null ? null : b.style().typed();
-        if (st == null || st.visual.opacity < 1f || st.inherited.visibility != io.github.bulixengine.core.css.model.Visibility.VISIBLE
+        if (st == null || st.visual.opacity < 1f || st.inherited.visibility != io.github.bulixengine.core.l2_document.css.model.Visibility.VISIBLE
                 || !TransformList.isNone(st.visual.transform) || !TransformList.isNone(st.visual.translate)
                 || !TransformList.isNone(st.visual.rotate) || !TransformList.isNone(st.visual.scale)) {
             return null; // 隠す・動かす・透かす部分木の画素は箱の矩形から読めない
@@ -244,8 +244,8 @@ class WptReftestRatchetTest {
         }
         // 中身は切り抜かれる（overflow・paint containment）か動く。ビューポート（根の箱。M8-23 からスクロールの箱）は撮るときにスクロールせず、
         // 箱の矩形を画面の縁で切って読むので下りる
-        if (depth > 0 && (b.isScrollContainer() || st.facts.overflowX != io.github.bulixengine.core.css.model.Overflow.VISIBLE
-                || st.facts.overflowY != io.github.bulixengine.core.css.model.Overflow.VISIBLE)) {
+        if (depth > 0 && (b.isScrollContainer() || st.facts.overflowX != io.github.bulixengine.core.l2_document.css.model.Overflow.VISIBLE
+                || st.facts.overflowY != io.github.bulixengine.core.l2_document.css.model.Overflow.VISIBLE)) {
             return null;
         }
         for (TestBoxes.Box c : b.paintChildren()) {

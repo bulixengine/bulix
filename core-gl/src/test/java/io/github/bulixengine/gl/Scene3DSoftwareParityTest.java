@@ -1,13 +1,13 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.paint.gpu.Scene3DSamples;
+import io.github.bulixengine.core.l4_paint.software.SoftwareScene3DRasterizer;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l4_paint.gpu.Scene3DSamples;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

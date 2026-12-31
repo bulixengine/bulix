@@ -7,9 +7,9 @@ import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.Window;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.bench.BenchScenario.Input;
-import io.github.bulixengine.common.view.LogicLoop;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view.LogicLoop;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 /**
  * 場面の入力を本エンジンへ当てる側（計画書 BX-331・BX-353）。時間の試行（{@link CoreTrial}）と表示の照合（{@link CoreCheck}）が同じ規則で使い、

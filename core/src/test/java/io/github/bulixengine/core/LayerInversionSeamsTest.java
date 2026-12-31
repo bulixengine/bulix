@@ -1,13 +1,14 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.css.ColorParser;
-import io.github.bulixengine.core.dom.BindingHooks;
-import io.github.bulixengine.core.paint.ItemFonts;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
-import io.github.bulixengine.core.raster.ColorSyntax;
-import io.github.bulixengine.core.text.model.FontStyle;
+import io.github.bulixengine.core.l5_host.context.EngineContext;
+import io.github.bulixengine.core.l2_document.css.ColorParser;
+import io.github.bulixengine.core.l2_document.dom.BindingHooks;
+import io.github.bulixengine.core.l4_paint.ItemFonts;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l4_paint.model.ElementType;
+import io.github.bulixengine.core.l1_base.raster.canvas.CanvasRenderingContext2D;
+import io.github.bulixengine.core.l1_base.raster.ColorSyntax;
+import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -57,7 +58,7 @@ class LayerInversionSeamsTest {
     @Test
     void displayItemFontStyleReadsTypedTextProps() {
         TestItem el = TestItem.builder("id", ElementType.TEXT).base("n").bounds(0, 0, 10, 10).text("t")
-                .textProps(io.github.bulixengine.core.paint.model.TextProps.font(700, true, 1.5f, "kern=0,liga=0", 100f))
+                .textProps(io.github.bulixengine.core.l4_paint.model.TextProps.font(700, true, 1.5f, "kern=0,liga=0", 100f))
                 .anim(null).fit(null).build();
         FontStyle f = ItemFonts.fontStyleFor(el, 12f);
         assertEquals(700, f.weight());

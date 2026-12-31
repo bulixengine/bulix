@@ -2,15 +2,15 @@ package io.github.bulixengine.core.event;
 
 import io.github.bulixengine.web.AbortController;
 import io.github.bulixengine.web.CustomEvent;
-import io.github.bulixengine.core.dom.node.CoreEvent;
-import io.github.bulixengine.core.dom.node.DomAbortController;
+import io.github.bulixengine.core.l2_document.dom.node.CoreEvent;
+import io.github.bulixengine.core.l2_document.dom.node.DomAbortController;
 
 import io.github.bulixengine.web.AbortSignal;
 import io.github.bulixengine.web.AddEventListenerOptions;
 import io.github.bulixengine.web.Event;
 import io.github.bulixengine.web.EventListener;
 import io.github.bulixengine.web.EventListenerOptions;
-import io.github.bulixengine.core.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,16 +20,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
-import io.github.bulixengine.common.document.Document;
-import io.github.bulixengine.core.paint.*;
-import io.github.bulixengine.core.text.*;
-import io.github.bulixengine.core.text.model.*;
-import io.github.bulixengine.common.view.ScrollState;
-import io.github.bulixengine.core.layout.model.Viewport;
-import io.github.bulixengine.core.layout.model.LayoutMetrics;
-import io.github.bulixengine.core.css.model.Overflow;
-import io.github.bulixengine.core.css.model.TextAlign;
-import io.github.bulixengine.core.css.model.BorderStyle;
+import io.github.bulixengine.core.l5_host.document.Document;
+import io.github.bulixengine.core.l4_paint.*;
+import io.github.bulixengine.core.l1_base.text.*;
+import io.github.bulixengine.core.l1_base.text.model.*;
+import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l3_layout.model.Viewport;
+import io.github.bulixengine.core.l3_layout.model.LayoutMetrics;
+import io.github.bulixengine.core.l2_document.css.model.Overflow;
+import io.github.bulixengine.core.l2_document.css.model.TextAlign;
+import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 
 public class EventTargetDomStandardTest {
 

@@ -1,11 +1,11 @@
 package io.github.bulixengine.desktop.wayland;
 
 import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.host.WindowApp;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.WindowApp;
 import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.common.host.WindowedView;
-import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.l5_host.host.WindowedView;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
 import io.github.bulixengine.desktop.wayland.WaylandGrabs.Grab;
 import org.junit.jupiter.api.Test;
 

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.core.layout.fragment.ChunkKeys;
-import io.github.bulixengine.core.layout.fragment.PackedFlags;
+import io.github.bulixengine.core.l3_layout.fragment.ChunkKeys;
+import io.github.bulixengine.core.l3_layout.fragment.PackedFlags;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
@@ -37,7 +37,7 @@ class KeyInputsTest {
     void everyKeyInputHasAReason() throws IOException {
         Map<String, Row> table = table();
         Map<String, Class<?>> types = new LinkedHashMap<>();
-        for (String root : List.of("io/github/bulixengine/core", "io/github/bulixengine/common")) {
+        for (String root : List.of("io/github/bulixengine/core")) {
             for (Class<?> t : ClassRefs.types(root)) types.put(t.getName().substring(BASE.length()).replace('$', '.'), t);
         }
         List<String> wrong = new ArrayList<>();

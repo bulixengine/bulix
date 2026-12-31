@@ -1,6 +1,6 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.common.host.SharedImagesOnGpuContract;
+import io.github.bulixengine.core.l5_host.host.SharedImagesOnGpuContract;
 import io.github.bulixengine.platform.GpuApi;
 
 /** エンジンの GL のビュー（文脈はビューごとに別で、物を分け合う）が画像のテクスチャを分け合う。 */

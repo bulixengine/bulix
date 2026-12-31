@@ -119,7 +119,7 @@ _SRC_CACHE = {}
 
 
 def sources(*packages):
-    """main の下のパッケージ（'core/css' など）の .java の本文。"""
+    """main の下のパッケージ（'core/l2_document/css' など）の .java の本文。"""
     key = packages
     if key not in _SRC_CACHE:
         out = {}
@@ -141,7 +141,7 @@ def files_matching(pattern, *packages, exclude=None):
     return sorted(p for p, t in sources(*packages).items() if rx.search(t) and not (exclude and re.search(exclude, p)))
 
 
-GENERATED = r'core/css/(BoxGeomStyle|FlexGridStyle|InheritedPaintStyle|InheritedStyle|RareStyle|StyleDiff|StyleProperties|TableStyle|VisualStyle)\.java$'
+GENERATED = r'core/l2_document/css/(BoxGeomStyle|FlexGridStyle|InheritedPaintStyle|InheritedStyle|RareStyle|StyleDiff|StyleProperties|TableStyle|VisualStyle)\.java$'
 
 
 def case_literals(path):
@@ -154,17 +154,17 @@ def case_literals(path):
 
 
 def at_rules():
-    return case_literals('core/css/CssParser.java')
+    return case_literals('core/l2_document/css/CssParser.java')
 
 
 def units():
     # 単位の唯一の表（CssUnits.Unit の列挙。BX-325 ①）。定数名を小文字にしたものが単位の名前
     out = set()
-    t = sources('core').get('core/kernel/style/CssUnits.java', '')
+    t = sources('core').get('core/l1_base/kernel/style/CssUnits.java', '')
     m = re.search(r'public enum Unit \{(.*?);', t, re.S)
     if m:
         out.update(u.lower() for u in re.findall(r'\b([A-Z][A-Z0-9]*)\(', m.group(1)) if u not in ('Category', 'Basis', 'Axis', 'FontMetric'))
-    for p in ('core/css/UnitText.java', 'core/css/LengthResolver.java'):
+    for p in ('core/l2_document/css/UnitText.java', 'core/l2_document/css/LengthResolver.java'):
         out |= case_literals(p)
     # 角度・時間・解像度・周波数・fr は値の種類ごとの読み手が持つ
     for p, t in sources('core').items():

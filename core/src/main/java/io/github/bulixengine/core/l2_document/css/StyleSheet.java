@@ -1,0 +1,491 @@
+package io.github.bulixengine.core.l2_document.css;
+
+import io.github.bulixengine.core.l2_document.css.model.*;
+
+import io.github.bulixengine.core.l2_document.css.StyleResolver.PseudoType;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 文書のシート（解析した CSS を並びの順に重ねたもの。{@link SheetAssembly} が組む）と、それを構成する型（ルール・詳細度・カスケードのオリジン・
+ * レイヤー）。
+ */
+public class StyleSheet {
+
+    /** カスケード順に並んだ規則の不変の集合（BX-285）。規則が変わるときは集合ごと差し替える。 */
+    private RuleSet rules = RuleSet.EMPTY;
+    /** 名前 → {@code @keyframes}。同じ名前は後のものが勝つ。 */
+    public final Map<String, Keyframes> keyframes = new LinkedHashMap<>();
+    /** 名前 → 作者の {@code @counter-style}。同じ名前は後のものが勝つ。 */
+    public final Map<String, CounterStyle> counterStyles = new LinkedHashMap<>();
+    /** {@code @property} で登録したカスタムプロパティ（名前は {@code --x}）。シートごとに持つ（文書の登録簿）。 */
+    public final Map<String, CustomPropertyRegistration> registeredProperties = new LinkedHashMap<>();
+    /** 名前 → {@code @position-try} 規則。同じ名前は後のものが勝つ。 */
+    public final Map<String, PositionTryRule> positionTryRules = new LinkedHashMap<>();
+    /** 組んだときの環境で条件が真の {@code @font-face} の規則（重ねた順の字句。登録は組むときに済む）。 */
+    private List<String> fontFaces = List.of();
+    public final LayerTree layers = new LayerTree();
+
+    final DeclarationMemo declarationMemo = new DeclarationMemo(); // 宣言の解析の記憶（style 属性が引く。§2.3 の L1。BX-240B）
+    private CssParser.MediaEnvironment mediaEnvironment = CssParser.MediaEnvironment.of(0, 0);
+
+    /** カスケード順に並んだ規則の不変の集合。シートの規則が変わると別の集合になる（読み手は {@code ==} で比べる）。 */
+    public RuleSet rules() {
+        return rules;
+    }
+
+    /** 規則を引くための索引（規則の集合の派生）。 */
+    public RuleIndex index() {
+        return rules.index();
+    }
+
+    /**
+     * :hover / :active / :focus* を含む規則だけ。要素ごとの照合（{@code StyleStateAutomaton}）はシートの全規則ではなくこの部分集合だけを見る。
+     */
+    public StyleRule[] interactiveRules() {
+        return rules.interactiveRules();
+    }
+
+    /** {@code :has()} を使う規則があるか。あれば、子孫・後続の兄弟の変化で祖先も再スタイルする。 */
+    public boolean usesHasSelectors() {
+        return rules.usesHasSelectors();
+    }
+
+    /** 兄弟の並び・位置〔+ ~ :nth-* :empty〕を読む規則があるか。あれば要素自身の鍵だけでは算出スタイルを使い回せない。 */
+    public boolean usesPositionalSelectors() {
+        return rules.usesPositionalSelectors();
+    }
+
+    /** {@code @starting-style} の中の規則があるか。あれば、前のスタイルの無い要素の遷移の始まりを解き直す（BX-318B）。 */
+    public boolean usesStartingStyle() {
+        return rules.usesStartingStyle();
+    }
+
+    /**
+     * 組み終える（{@link SheetAssembly#build}）: 重ねた順の規則 {@code placed}（{@link StyleRule#placed}）に層の順位を配り、カスケードの順（安定な
+     * 並べ替えなので、詳細度が同じ規則は重ねた順のまま後が勝つ）に並べ、環境 {@code env} で掛かる規則を決める。
+     */
+    void assembled(List<StyleRule> placed, List<String> activeFontFaces, CssParser.MediaEnvironment env) {
+        for (StyleRule rule : placed) rule.setLayerRank(layers.rankOf(rule.layer));
+        placed.sort(StyleRule::compareSpecificity);
+        rules = RuleSet.of(placed);
+        fontFaces = List.copyOf(activeFontFaces);
+        updateMediaEnvironment(env);
+    }
+
+    /**
+     * 読み直す前のシート {@code before} から見て、組んだ断片が古くなるか（BX-370）: {@code @font-face} は、箱のスタイルに載らずにレイアウトが読む。
+     */
+    public boolean changesLayoutInputs(StyleSheet before) {
+        return !fontFaces.equals(before.fontFaces);
+    }
+
+    /** 読み直す前のシート {@code before} と中身の同じ {@code @keyframes} は、前の実体を使う（補間と描画は実体で比べる。BX-370）。 */
+    public void keepKeyframes(StyleSheet before) {
+        keyframes.replaceAll((name, now) -> now.equals(before.keyframes.get(name)) ? before.keyframes.get(name) : now);
+    }
+
+    /** 規則から作った無効化セット（規則の集合の派生）。class・id・属性・状態の変化が、変化した要素から見てどの範囲のスタイルを変え得るかを引ける。 */
+    public InvalidationSets invalidationSets() {
+        return rules.invalidationSets();
+    }
+
+    /** 規則の {@code @media} の条件を評価している環境（ビューポートの大きさと好み）。 */
+    public CssParser.MediaEnvironment mediaEnvironment() {
+        return mediaEnvironment;
+    }
+
+    /**
+     * メディア環境（ビューポートの大きさなど）を差し替え、{@code @media} の条件を評価し直す。
+     * CSS は読み直さない。どれかの規則の有効・無効が変わったら true（呼び出し側は再スタイルする）。
+     * 環境が同じなら何もせず false。
+     */
+    public boolean updateMediaEnvironment(CssParser.MediaEnvironment next) {
+        mediaEnvironment = next;
+        boolean changed = false;
+        for (int i = 0, rn = rules.size(); i < rn; i++) {
+            StyleRule rule = rules.get(i);
+            List<Condition<CssParser.MediaEnvironment>> mq = rule.mediaQueries;
+            boolean active = true;
+            for (int j = 0, qn = mq.size(); j < qn; j++) {
+                if (!mq.get(j).holds(next)) {
+                    active = false;
+                    break;
+                }
+            }
+            if (active != rule.mediaActive) {
+                rule.mediaActive = active;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** 現在のメディア環境で掛かる規則の数。 */
+    public int activeRuleCount() {
+        int count = 0;
+        for (StyleRule rule : rules) {
+            if (rule.mediaActive) count++;
+        }
+        return count;
+    }
+
+    public record ContainerQuery(String name, Condition<ContainerBox> condition, boolean styleOnly) {
+
+        public static ContainerQuery of(String name, String condition) {
+            return new ContainerQuery(name, AtRuleProcessor.containerQuery(condition), onlyStyleFeatures(condition));
+        }
+
+        /** 条件が {@code style()} の問い合わせだけでできているか（寸法の特性を含まない）。 */
+        private static boolean onlyStyleFeatures(String condition) {
+            boolean sawStyle = false;
+            for (CssSyntax.ComponentValue v : CssSyntax.parseComponentValues(condition)) {
+                if (v instanceof CssSyntax.Function f) {
+                    if (!f.is("style")) return false;
+                    sawStyle = true;
+                } else if (v instanceof CssSyntax.Block) {
+                    return false;
+                }
+            }
+            return sawStyle;
+        }
+    }
+
+    /**
+     * 1 本のセレクタと、その宣言ブロック。
+     * セレクタのパースと照合は {@link SelectorParser} / {@link SelectorMatcher} が受け持ち、
+     * このクラスはルールとしての組み合わせ（宣言・詳細度・疑似クラス状態・レイヤー・条件）を保持する。
+     */
+    public static class StyleRule {
+
+        private Selector parsed;
+
+        /** セレクタの正準の直列化（CSSOM の {@code selectorText}。擬似要素も含む）。 */
+        public String selector;
+        public Specificity specificity;
+
+        /** 照合が依存する {@link ElementState} のビット（{@code :hover} などを含む規則は 0 でない）。 */
+        public int stateMask;
+        public boolean isBefore;
+        public boolean isAfter;
+        /** 規則が掛かる疑似要素。要素自身に掛かる規則は null。 */
+        public PseudoType pseudoElement;
+
+        /** 宣言（宣言順。不変）。規則を作るときに決まり、書き換えない（BX-285。以前は書き換えを数える版を持つ表だった）。 */
+        public final Map<String, String> properties;
+
+        private volatile CompiledDeclarations compiled;
+
+        /** 宣言の前処理済みの表（{@link CompiledDeclarations}）。解析した規則は読むときに作ってある。ホストが作った規則は最初の参照で 1 度だけ作る。 */
+        CompiledDeclarations compiled() {
+            CompiledDeclarations c = compiled;
+            if (c == null) compiled = c = CompiledDeclarations.of(properties);
+            return c;
+        }
+
+        /**
+         * {@code @scope} の中の規則なら、根のセレクタ（いちばん内側の {@code @scope} の。{@code :where(<根>)}）。カスケードは詳細度の後・
+         * 出現順の前に、主語から最も近い根までの世代の数（近い方が勝つ）で比べる（CSS Cascade 6 §6.6。BX-318B）。スコープの外の規則は null。
+         */
+        Selector scopeRoot;
+        /**
+         * {@code @starting-style} の中の規則か（CSS Transitions 2 §3.2。BX-318B）。普段の照合は外し、前のスタイルの無い要素（初めて箱を作る・
+         * {@code display: none} から現れた）の遷移の始まりのスタイルを解くときだけ掛ける（{@code StyleSource}）。
+         */
+        boolean startingStyle;
+
+        /** {@code @starting-style} の中の規則か（{@link #startingStyle}）。 */
+        public boolean isStartingStyle() {
+            return startingStyle;
+        }
+
+        /** 規則を書いた CSS の名前と、文書の CSS の並びの番号（{@link #from}。文書に置いた作者の規則でなければ負の数）。 */
+        private String sheetName;
+        private int sheetIndex = -1;
+
+        /** 規則がどの CSS の物か（文書のシートに置いた作者の規則だけ。UA・利用者の層の規則と、CSS 1 枚を解析しただけの規則は null。BX-409）。 */
+        public SheetRef from() {
+            return sheetIndex < 0 ? null : new SheetRef(sheetName, sheetIndex);
+        }
+
+        /** 規則が属する {@code @layer} の名前の道筋。層の無い規則は空。 */
+        public List<String> layer = List.of();
+        /** 外側から順に並んだ {@code @container} の条件。全部が満たされたときだけ規則が掛かる。 */
+        public List<ContainerQuery> containerQueries = List.of();
+        /** 外側から順に並んだ {@code @media} の条件。ビューポートに対して全部が真のときだけ規則が掛かる。 */
+        public List<Condition<CssParser.MediaEnvironment>> mediaQueries = List.of();
+        /** 現在のメディア環境で {@link #mediaQueries} が全部真か。{@link StyleSheet#updateMediaEnvironment} が更新する。 */
+        public boolean mediaActive = true;
+
+        /** 宣言の無い規則（作者のオリジン）。 */
+        public StyleRule(String selector) {
+            this(SelectorParser.parse(selector, CascadeOrigin.AUTHOR, false), Map.of());
+        }
+
+        /** 作者のオリジンの規則と宣言（宣言順を保って写す）。 */
+        public StyleRule(String selector, Map<String, String> declarations) {
+            this(SelectorParser.parse(selector, CascadeOrigin.AUTHOR, false), declarations);
+        }
+
+        public StyleRule(String selector, CascadeOrigin origin, boolean important) {
+            this(SelectorParser.parse(selector, origin, important), Map.of());
+        }
+
+        public StyleRule(Selector parsed, Map<String, String> declarations) {
+            this(declarations.isEmpty() ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(declarations)), parsed);
+        }
+
+        /** 解析した規則: 確かめて前処理した宣言（{@code declarations} は変えられない表、{@code compiled} はその前処理）を写さずに持つ。 */
+        StyleRule(Selector parsed, Map<String, String> declarations, CompiledDeclarations compiled) {
+            this(declarations, parsed);
+            this.compiled = compiled;
+        }
+
+        /** 宣言の表を写さずに持つ（{@link #placed}。{@code declarations} は変えられない表）。 */
+        private StyleRule(Map<String, String> declarations, Selector parsed) {
+            this.properties = declarations;
+            this.parsed = parsed;
+            this.selector = parsed.text();
+            this.specificity = parsed.specificity();
+            this.stateMask = parsed.stateMask();
+            this.isBefore = parsed.isBefore();
+            this.isAfter = parsed.isAfter();
+            this.pseudoElement = parsed.pseudoElement();
+        }
+
+        public Selector parsedSelector() {
+            return parsed;
+        }
+
+        /**
+         * 解析した規則を文書のシートに置く写し。セレクタ・宣言・宣言の前処理（どれも不変）は共有し、文書で決まる物（層の道筋・外側の条件・
+         * どの CSS の物か・メディアの有効・詳細度に入るレイヤー順位）は写しに持つ。
+         */
+        StyleRule placed(List<String> layer, List<Condition<CssParser.MediaEnvironment>> mediaQueries, String sheetName, int sheetIndex) {
+            StyleRule c = new StyleRule(properties, parsed);
+            c.compiled = compiled();
+            c.layer = layer;
+            c.containerQueries = containerQueries;
+            c.mediaQueries = mediaQueries;
+            c.scopeRoot = scopeRoot;
+            c.startingStyle = startingStyle;
+            c.sheetName = sheetName;
+            c.sheetIndex = sheetIndex;
+            return c;
+        }
+
+        private void setLayerRank(int rank) {
+            if (specificity.layer() != rank) specificity = specificity.withLayer(rank);
+        }
+
+        public boolean matches(HtmlNode node) {
+            return SelectorMatcher.matches(parsed, node);
+        }
+
+        public boolean matches(HtmlNode node, StateLookup stateLookup) {
+            return SelectorMatcher.matches(parsed, node, stateLookup);
+        }
+
+        /** カスケード順（弱い順）の比較子。 */
+        public static int compareSpecificity(StyleRule a, StyleRule b) {
+            return a.specificity.compareTo(b.specificity);
+        }
+    }
+
+    /**
+     * CSS のカスケードの優先順位（重要度・オリジン・レイヤー・詳細度）。
+     *
+     * 以前は「セレクタ文字列の文字数カウント」と {@code += 10000} のマジック定数だったため、
+     * 桁溢れ（クラスが 10 個あると ID 1 個を超える）と {@code ::before} が class より強くなる
+     * 逆転が起きていた。ここでは (origin, important, layer, id, class, type) のタプルで比較する。
+     *
+     * 比較の強さは CSS Cascade 5 §6.1 の順に important → origin → layer → id → class → type。
+     * 通常の宣言ではオリジンもレイヤーも後ろの方が強く、層に入っていない宣言が最も強い。
+     * {@code !important} ではどちらも反転する（UA が最強、層は先に宣言したものが強く、層に入っていない宣言が最弱）。
+     *
+     * @param layer レイヤーの順位。{@link LayerTree#UNLAYERED}（最大値）は層に入っていない宣言
+     */
+    public record Specificity(CascadeOrigin origin, boolean important, int layer, int id, int clazz, int type)
+            implements Comparable<Specificity> {
+
+        /** 層に入っていない宣言の詳細度。 */
+        public Specificity(CascadeOrigin origin, boolean important, int id, int clazz, int type) {
+            this(origin, important, LayerTree.UNLAYERED, id, clazz, type);
+        }
+
+        /** セレクタ文字列から詳細度を計算する（オリジンは作者スタイル）。 */
+        public static Specificity calculate(String selector) {
+            return calculate(selector, CascadeOrigin.AUTHOR);
+        }
+
+        /** セレクタ文字列から詳細度を計算する。 */
+        public static Specificity calculate(String selector, CascadeOrigin origin) {
+            return SelectorParser.parse(selector, origin, false).specificity();
+        }
+
+        public Specificity withOrigin(CascadeOrigin newOrigin) {
+            return new Specificity(newOrigin, important, layer, id, clazz, type);
+        }
+
+        public Specificity withImportant(boolean newImportant) {
+            return new Specificity(origin, newImportant, layer, id, clazz, type);
+        }
+
+        public Specificity withLayer(int newLayer) {
+            return new Specificity(origin, important, newLayer, id, clazz, type);
+        }
+
+        @Override
+        public int compareTo(Specificity other) {
+            if (this.important != other.important) return this.important ? 1 : -1;
+            if (this.origin != other.origin) {
+                // !important 同士ではオリジンの順が反転し、UA の !important が最強になる。
+                // style 属性は作者の層に数えるので、作者の !important の中で最強になる。
+                if (this.important && this.origin.tier() != other.origin.tier()) {
+                    return Integer.compare(other.origin.tier(), this.origin.tier());
+                }
+                return Integer.compare(this.origin.rank(), other.origin.rank());
+            }
+            if (this.layer != other.layer) {
+                return this.important ? Integer.compare(other.layer, this.layer) : Integer.compare(this.layer, other.layer);
+            }
+            if (this.id != other.id) return Integer.compare(this.id, other.id);
+            if (this.clazz != other.clazz) return Integer.compare(this.clazz, other.clazz);
+            return Integer.compare(this.type, other.type);
+        }
+    }
+
+    /**
+     * カスケードのオリジン。
+     * 以前は {@code specificity += 10000} というマジック定数で表現されていたものを型にしたもの。
+     * 宣言順が同じなら、オリジンの強い側が勝つ。
+     */
+    public enum CascadeOrigin {
+        /** UA スタイルシート（ライブラリ組み込みの既定値）。最弱。 */
+        USER_AGENT(0, 0),
+        /** ユーザースタイルシート（利用者が持ち込む上書き）。UA より強く、作者より弱い。 */
+        USER(1, 1),
+        /** 作者スタイルシート（HTML の {@code <style>} やテーマ）。 */
+        AUTHOR(2, 2),
+        /** 要素の {@code style="..."} 属性。作者のスタイルの中で最強。 */
+        INLINE(3, 2);
+
+        private final int rank;
+        private final int tier;
+
+        CascadeOrigin(int rank, int tier) {
+            this.rank = rank;
+            this.tier = tier;
+        }
+
+        /** 通常の宣言の強さの順。 */
+        public int rank() {
+            return rank;
+        }
+
+        /** {@code !important} の反転で数える段（UA / ユーザー / 作者。style 属性は作者と同じ段）。 */
+        public int tier() {
+            return tier;
+        }
+    }
+
+    /**
+     * {@code @layer} の木。層の順は「最初に名前が現れた順」で決まり（入れ子は親の中で）、
+     * 親の層に直接書かれた規則はその子の層より後ろ（強い側）に来る。
+     * 順位は後順の通し番号で、層に入っていない規則だけが {@link #UNLAYERED}（最大値）を持つ。
+     */
+    public static final class LayerTree {
+
+        /** 層に入っていない規則の順位。 */
+        public static final int UNLAYERED = Integer.MAX_VALUE;
+
+        private static final class Node {
+            final Map<String, Node> children = new LinkedHashMap<>();
+        }
+
+        private final Node root = new Node();
+        private int anonymousCount;
+        /** 道筋 → 後順の通し番号。層が増えたら作り直す。 */
+        private Map<List<String>, Integer> ranks;
+
+        /** 層の名前の道筋を登録する（途中の層も登録される）。既にあれば順は変わらない。 */
+        public void declare(List<String> path) {
+            Node node = root;
+            for (String name : path) {
+                Node child = node.children.get(name);
+                if (child == null) {
+                    child = new Node();
+                    node.children.put(name, child);
+                    ranks = null;
+                }
+                node = child;
+            }
+        }
+
+        /** 名前の無い層に付ける名前の始まり（CSS に書けない字）。続きは通し番号。 */
+        private static final char ANONYMOUS = '\u0000';
+
+        /** 名前を持たない層の道筋用の、この木で重ならない名前を作る。 */
+        public String newAnonymousName() {
+            return ANONYMOUS + Integer.toString(anonymousCount++);
+        }
+
+        /** {@code other} の名前の無い層のための番号を、この木に取っておく。返り値は {@link #shiftAnonymous} でずらす数。 */
+        int reserveAnonymous(LayerTree other) {
+            int from = anonymousCount;
+            anonymousCount += other.anonymousCount;
+            return from;
+        }
+
+        /** 名前の無い層の名前なら、番号を {@code by} ずらした名前（ほかの名前はそのまま）。 */
+        static String shiftAnonymous(String name, int by) {
+            return by == 0 || name.isEmpty() || name.charAt(0) != ANONYMOUS ? name : ANONYMOUS + Integer.toString(Integer.parseInt(name.substring(1)) + by);
+        }
+
+        /** 登録した道筋（登録した順。親の中での順）。 */
+        List<List<String>> paths() {
+            if (root.children.isEmpty()) return List.of();
+            List<List<String>> out = new ArrayList<>();
+            addPaths(root, List.of(), out);
+            return out;
+        }
+
+        private static void addPaths(Node node, List<String> path, List<List<String>> out) {
+            for (Map.Entry<String, Node> e : node.children.entrySet()) {
+                List<String> child = new ArrayList<>(path);
+                child.add(e.getKey());
+                out.add(List.copyOf(child));
+                addPaths(e.getValue(), child, out);
+            }
+        }
+
+        public boolean isEmpty() {
+            return root.children.isEmpty();
+        }
+
+        /** 道筋の順位。空の道筋（層に入っていない）は {@link #UNLAYERED}。登録されていない道筋は最強の層の次。 */
+        public int rankOf(List<String> path) {
+            if (path.isEmpty()) return UNLAYERED;
+            if (ranks == null) {
+                ranks = new LinkedHashMap<>();
+                number(root, List.of(), ranks);
+            }
+            Integer rank = ranks.get(path);
+            return rank != null ? rank : ranks.size();
+        }
+
+        /** 後順で番号を振る。子の層を先に、その親の層を後に数えるので、親に直接書いた規則が子の層より強くなる。 */
+        private static void number(Node node, List<String> path, Map<List<String>, Integer> out) {
+            for (Map.Entry<String, Node> child : node.children.entrySet()) {
+                List<String> childPath = new ArrayList<>(path);
+                childPath.add(child.getKey());
+                number(child.getValue(), childPath, out);
+                out.put(List.copyOf(childPath), out.size());
+            }
+        }
+    }
+}

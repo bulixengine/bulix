@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.scene3d;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.scene3d.SceneService;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.scene3d.SceneService;
 import io.github.bulixengine.demo.DemoLaunch;
 import io.github.bulixengine.extension.scene3d.AnimationMixer;
 import io.github.bulixengine.extension.scene3d.BufferGeometry;

@@ -29,7 +29,7 @@ It packs drawing commands into immutable arrays, rejects selectors early with Bl
   - CSS `@keyframes` and `transition` animations.
   - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, Clipboard, and IME Composition) for Java callers. There is no JavaScript engine.
 - **Architectural Rigor**:
-  - 7-layer unidirectional architecture (L1–L7) mechanically enforced by `LayerDependencyRatchetTest` (0 upward dependencies).
+  - 5-layer unidirectional architecture (`l1_base` → `l5_host`) mechanically enforced by `LayerDependencyRatchetTest` (0 upward dependencies).
   - The public API is defined by the packages exported from `io.github.bulixengine.core`. Start with `io.github.bulixengine.host.BulixEngine`.
 
 ### Performance notes

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.dom.node.HtmlElement;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.HtmlText;
-import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -2,7 +2,7 @@ package io.github.bulixengine.vulkan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.paint.RealDocumentScript;
+import io.github.bulixengine.core.l4_paint.RealDocumentScript;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * :core の公開 API（{@code api/} と BX-359 で決めた面のパッケージ、宣言の表から生成する型付き API）が実装（core・common ほか）に
+ * :core の公開 API（{@code api/} と BX-359 で決めた面のパッケージ、宣言の表から生成する型付き API）が実装（core ほか）に
  * 依存しないことを守る番人（ソースの字句。署名の型は {@link PublicApiLeakTest} が反射で、本体の参照はクラスファイルで見る）。
  * 以前は MOD の {@code ApiBoundaryTest} が MOD と :core の api を 1 つにして見ていた（BX-339 で :core の側をここへ移した。MOD の api は
  * MOD の {@code ApiBoundaryTest} が見る）。下流は api だけを見てビルドするので、ここが漏れると内部の変更が全て破壊的変更になる。

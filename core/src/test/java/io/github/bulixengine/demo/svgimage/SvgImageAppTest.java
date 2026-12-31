@@ -7,10 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;

@@ -2,9 +2,9 @@ package io.github.bulixengine.gl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.GpuBindings;

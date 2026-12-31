@@ -1,9 +1,11 @@
 package io.github.bulixengine.core;
 
-import io.github.bulixengine.common.view.FrameRender;
+import io.github.bulixengine.core.l5_host.context.HostServices;
+import io.github.bulixengine.core.l5_host.context.EngineContext;
+import io.github.bulixengine.core.l5_host.view.FrameRender;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.dom.BindingHooks;
+import io.github.bulixengine.core.l2_document.dom.BindingHooks;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -128,7 +130,7 @@ class EngineContextTest {
     @Test
     void staticHooksAreGoneFromThePipeline() throws Exception {
         Path main = Path.of("core/src/main/java/io/github/bulixengine");
-        String frame = Files.readString(main.resolve("common/view/FrameRender.java")) + Files.readString(main.resolve("common/view/V3Frame.java"));
+        String frame = Files.readString(main.resolve("core/l5_host/view/FrameRender.java")) + Files.readString(main.resolve("core/l5_host/view/V3Frame.java"));
         assertFalse(frame.contains("public static IntrinsicSizeResolver intrinsicSizeResolver"));
         assertFalse(frame.contains("static volatile"), "1 回のフレームとビューのフレームはプロセス共有の状態を持たない");
     }

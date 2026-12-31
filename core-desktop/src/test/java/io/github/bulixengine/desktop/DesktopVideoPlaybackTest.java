@@ -2,16 +2,16 @@ package io.github.bulixengine.desktop;
 
 import io.github.bulixengine.platform.media.AudioOutput;
 import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.common.host.VideoDecoderBridge;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.media.MediaPlayback;
-import io.github.bulixengine.core.media.os.MediaSamples;
-import io.github.bulixengine.core.media.os.OsDecoderContract;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l5_host.host.VideoDecoderBridge;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l1_base.media.MediaPlayback;
+import io.github.bulixengine.core.l1_base.media.os.MediaSamples;
+import io.github.bulixengine.core.l1_base.media.os.OsDecoderContract;
 import io.github.bulixengine.host.NetworkPolicy;
-import io.github.bulixengine.core.net.SafeHttpClient;
-import io.github.bulixengine.core.paint.model.ElementType;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
+import io.github.bulixengine.core.l1_base.net.SafeHttpClient;
+import io.github.bulixengine.core.l4_paint.model.ElementType;
+import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -190,6 +190,6 @@ class DesktopVideoPlaybackTest {
 
     private static TestItem video(String src, MediaPlayback playback) {
         return TestItem.builder("v", ElementType.VIDEO).bounds(0, 0, 160, 90).text(src)
-                .content(io.github.bulixengine.core.paint.model.VideoContent.of(false, false, playback)).anim(null).fit(null).build();
+                .content(io.github.bulixengine.core.l4_paint.model.VideoContent.of(false, false, playback)).anim(null).fit(null).build();
     }
 }

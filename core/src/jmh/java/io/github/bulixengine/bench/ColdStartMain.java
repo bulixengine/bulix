@@ -1,14 +1,14 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 /** 新しい JVM で文書を開き、解析・初回フレーム・最初の数フレームの時間を測る（コールド JVM）。1 JVM につき 1 行出力。 */
 public class ColdStartMain {
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) { }
-        @Override public io.github.bulixengine.core.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
+        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
+        @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }
 
@@ -52,7 +52,7 @@ public class ColdStartMain {
         // =scan: 目録を消してから開く（初回起動・書体を足した直後と同じ全走査）。無指定は書体を使わない（FontResolver.FALLBACK）
         String fonts = System.getProperty("cold.fonts", "fallback");
         if (fonts.equals("scan")) {
-            java.nio.file.Path catalog = io.github.bulixengine.core.text.font.FontCatalog.defaultLocation();
+            java.nio.file.Path catalog = io.github.bulixengine.core.l1_base.text.font.FontCatalog.defaultLocation();
             try {
                 if (catalog != null) java.nio.file.Files.deleteIfExists(catalog);
             } catch (java.io.IOException e) {
@@ -63,7 +63,7 @@ public class ColdStartMain {
         String html = Workloads.html(doc);
         long t1 = System.nanoTime();
         FontResolver resolver = fonts.equals("fallback") ? FontResolver.FALLBACK
-                : io.github.bulixengine.core.text.font.SystemFonts.system();
+                : io.github.bulixengine.core.l1_base.text.font.SystemFonts.system();
         StandaloneHost v = new StandaloneHost(html, Workloads.VIEWPORT_W, Workloads.VIEWPORT_H, resolver);
         long t2 = System.nanoTime();
         NullBackend b = new NullBackend();

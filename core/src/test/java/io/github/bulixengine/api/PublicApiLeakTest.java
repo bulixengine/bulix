@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.ClassRefs;
 import io.github.bulixengine.core.EngineNameRatchetTest;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.media.demux.MediaFormatException;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l1_base.media.demux.MediaFormatException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  *   <li><b>署名</b>（反射）: 公開・protected の型の上位の型・型の引数の境界と、メンバーの戻り値・引数・総称の引数・throws・欄の型が、
  *       JDK か公開のパッケージ（{@link PublicFaces#PACKAGES}）の型だけを名指す。第三者のライブラリの型も出さない。</li>
  *   <li><b>クラスファイル</b>: 公開のパッケージのクラス（生成物を含む）の定数プール（型の参照・記述子・総称の署名・文字列）が
- *       {@code core}・{@code common}・{@code internal} と MOD を名指さない。例外は起動用の橋（{@code internal} の 2 型）を本体で使う
+ *       {@code core}・{@code internal} と MOD を名指さない。例外は起動用の橋（{@code internal} の 2 型）を本体で使う
  *       呼ぶ側と型の組 {@link #BRIDGE_REFERENCES} だけ。モジュールパスでは明示のモジュール（BX-367D）が export しないパッケージを
  *       コンパイルで拒み、クラスパスの利用者はこの検査が守る。</li>
  * </ol>
@@ -185,7 +185,7 @@ class PublicApiLeakTest {
     }
 
     static final class ReflectiveLeak {
-        static String name() { return "io.github.bulixengine.core.kernel.Clock"; }
+        static String name() { return "io.github.bulixengine.core.l1_base.kernel.Clock"; }
     }
 
     static final class BodyClean {

@@ -106,7 +106,7 @@ class VkHostDeviceTest {
     void viewsOfOneHostDrawTheSamePicturesAsAlone() {
         VkContext c = openHost();
         try {
-            io.github.bulixengine.common.host.SharedPlaceCheck.check(() -> {
+            io.github.bulixengine.core.l5_host.host.SharedPlaceCheck.check(() -> {
                 Object place = new Object();
                 return HostGpu.vulkan(c.instanceHandle(), c.physicalDeviceHandle(), c.deviceHandle(), c.queueFamily(), c.queueHandle(), work -> {
                     synchronized (place) {

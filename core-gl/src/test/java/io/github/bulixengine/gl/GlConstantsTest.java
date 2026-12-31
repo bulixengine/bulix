@@ -2,7 +2,7 @@ package io.github.bulixengine.gl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
+import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.platform.gpu.BlendOp;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuBuffer;

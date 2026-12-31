@@ -1,14 +1,14 @@
 package io.github.bulixengine.bench;
 
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.common.view.LogicLoop;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.diag.PipelineStage;
-import io.github.bulixengine.core.diag.StageProfiler;
-import io.github.bulixengine.core.kernel.gpu.RecordingGpuDevice;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.view.LogicLoop;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.diag.PipelineStage;
+import io.github.bulixengine.core.l1_base.diag.StageProfiler;
+import io.github.bulixengine.core.l1_base.kernel.gpu.RecordingGpuDevice;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;

@@ -1,13 +1,13 @@
 package io.github.bulixengine.vulkan;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
 
-import static io.github.bulixengine.core.paint.gpu.RetainedLayerScenes.*;
+import static io.github.bulixengine.core.l4_paint.gpu.RetainedLayerScenes.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.paint.gpu.PartialRepaintCheck;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l4_paint.gpu.PartialRepaintCheck;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

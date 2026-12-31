@@ -143,9 +143,9 @@ network/  →  core/, api/（ペイロードの登録で server のハンドラ�
 
 **`core/` は純 Java のリーフである。** `net.minecraft` / `net.neoforged` /
 `com.mojang` / 上位パッケージを import してはならない（完全修飾名での参照も禁止）。
-`api/dom` と `api/event` は `core/dom` が実装する Web IDL の形のインターフェースなので、ここに Minecraft の型を入れない。
+`api/dom` と `api/event` は `core/l2_document/dom` が実装する Web IDL の形のインターフェースなので、ここに Minecraft の型を入れない。
 これは `ModuleDependencyGuardTest`（`:core`）が CI で強制する。逃げ道を作るのではなく、
-依存を反転させるか、値型を `core/layout` などの純 Java パッケージに置いて境界で変換する。
+依存を反転させるか、値型を `core/l3_layout` などの純 Java パッケージに置いて境界で変換する。
 
 公開面は `:core` のモジュール `io.github.bulixengine.core` が export するパッケージ（`web`・`ui`・`ui.css`・`host`・`extension`・
 `extension.scene3d`・`platform`・`platform.gpu`・`platform.media`・`platform.window`・`inspect`・`testing`）だけである
@@ -171,7 +171,7 @@ M1〜M8 の上限値は `StructurePlanRatchetTest` が持ち、増えたら CI �
    破棄は `SessionContext.close()` の 1 箇所に集める。
 3. **ノードを指すのはノードの参照で。** 文字列 ID は描画とネットワークの境界でだけ使い、
    境界でノードに解決する。文字列 ID をキーにした新しい状態を作らない。
-4. **`{{…}}` と `data-*` のバインディングを解釈するのは `core/dom/Bindings` だけ**（M4）。
+4. **`{{…}}` と `data-*` のバインディングを解釈するのは `core/l2_document/dom/Bindings` だけ**（M4）。
 5. **CSS の値は `CssSyntax` のコンポーネント値として読む。**
    文字列を自前で分割する関数を新しく書かない（M8）。
 6. **同じ処理の 2 つめの入口を作らない。** 既存の入口が使いにくいなら、入口のほうを直す
@@ -224,7 +224,7 @@ CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・l
 ## テスト
 
 ```
-core/src/test/java/.../             :core モジュールのテスト（core/・common/・WPT の移植。Minecraft を使わない）
+core/src/test/java/.../             :core モジュールのテスト（core/・WPT の移植。Minecraft を使わない）
 core/src/testFixtures/java/.../     :core 系のテストが共有する補助（GoldenFiles・TestBoxes・WptHarness ほか。公開物には載せない。MOD は借りない）
 core/src/test/resources/golden/     :core の期待出力（フレーム・実文書・スタイル・パーサ・描く項目）
 core/src/test/resources/fidelity/   ブラウザ実測の期待値と既知差分の台帳
@@ -323,7 +323,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 - **テキストの測定の出所は 1 つ。** 文字幅・ascent・descent・行間は
   `FontFace`（`font-family` の引き当ては `FontResolver`。ゲーム内は `WebFontManager.McFontResolver` が
   システムの書体 `SystemFonts` と Minecraft の書体を振り分ける）、
-  空白の畳み方は `core/text` の `WhiteSpaceProcessing`、折り返しと行の組み立ては `core/layout/fragment` の `InlineFlow` だけが決める。
+  空白の畳み方は `core/l1_base/text` の `WhiteSpaceProcessing`、折り返しと行の組み立ては `core/l3_layout/fragment` の `InlineFlow` だけが決める。
   測定の記憶は書体の実例が持つ `TextMemo` だけにし、static の表や `ThreadLocal` に持たない。
   行送りは `LayoutMetrics.lineHeightPx`、`line-height` の解析はそこだけ。
   **描画側（コアの `TextRaster`・MOD の `MinecraftHostTextures`）でテキストを測り直さないこと。**

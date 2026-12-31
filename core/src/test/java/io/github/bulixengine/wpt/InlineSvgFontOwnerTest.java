@@ -1,12 +1,12 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.common.document.DocumentLoader;
-import io.github.bulixengine.common.view.FrameRender;
-import io.github.bulixengine.core.EngineContext;
-import io.github.bulixengine.core.dom.InteractionState;
-import io.github.bulixengine.common.view.ScrollState;
-import io.github.bulixengine.core.raster.RasterImageStore;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l5_host.document.DocumentLoader;
+import io.github.bulixengine.core.l5_host.view.FrameRender;
+import io.github.bulixengine.core.l5_host.context.EngineContext;
+import io.github.bulixengine.core.l2_document.dom.InteractionState;
+import io.github.bulixengine.core.l5_host.view.ScrollState;
+import io.github.bulixengine.core.l1_base.raster.RasterImageStore;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.wpt.WptReftestRatchetTest.Verdict;
 import org.junit.jupiter.api.Test;
 

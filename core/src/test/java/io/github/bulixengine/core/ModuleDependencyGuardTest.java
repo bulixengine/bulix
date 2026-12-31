@@ -52,15 +52,26 @@ class ModuleDependencyGuardTest {
                 }
             }
         }
-        Path coreLayerRoot = corePkgRoot.resolve("core");
-        Pattern outwardApi = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?io\\.github\\.bulixengine\\.(?:common\\.|api\\.(?!(?:dom|event)\\.))");
-        for (Path f : RatchetSupport.javaFiles(coreLayerRoot)) {
+        List<Path> lower = new ArrayList<>(); // L5（ホストとビュー）より下の層
+        try (var s = Files.list(corePkgRoot.resolve("core"))) {
+            s.filter(d -> Files.isDirectory(d) && !d.endsWith("l5_host")).forEach(d -> lower.addAll(filesIn(d)));
+        }
+        Pattern outwardApi = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?io\\.github\\.bulixengine\\.(?:core\\.l5_host\\.|api\\.(?!(?:dom|event)\\.))");
+        for (Path f : lower) {
             String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
             if (outwardApi.matcher(code).find()) {
-                violations.add(RatchetSupport.rel(root, f) + " -> common/api 逆参照");
+                violations.add(RatchetSupport.rel(root, f) + " -> l5_host/api 逆参照");
             }
         }
         return violations;
+    }
+
+    private static List<Path> filesIn(Path dir) {
+        try {
+            return RatchetSupport.javaFiles(dir);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     @Test
@@ -131,7 +142,7 @@ class ModuleDependencyGuardTest {
     }
 
     /**
-     * BX-215: 書体は純 Java（{@code core.text.font.sfnt}）で読み、塗るので、{@code :core} の本体は LWJGL（FreeType を含む）を
+     * BX-215: 書体は純 Java（{@code core.l1_base.text.font.sfnt}）で読み、塗るので、{@code :core} の本体は LWJGL（FreeType を含む）を
      * 参照しない（決定 CC・CF の依存 0）。BX-259 ⑤: Vulkan はローダを FFM で呼ぶので、{@code :core-vulkan} の本体も LWJGL を参照しない。
      * LWJGL は {@code :core-lwjgl} だけが持つ。
      */
@@ -220,8 +231,8 @@ class ModuleDependencyGuardTest {
      * CPU の描画器が図形ごとに GPU の描画器（{@code GpuSink}）へ問い返していた。今は GPU の描画器が自分の {@code SceneRasterizer} を回し、
      * 図形はまず自分の画布（{@code GpuCanvas}）へ、画布が断った図形だけを CPU の画素へ描かせる（一方向）。
      * ① 消した型が戻らない ② GPU の描画器と GL・Vulkan の窓口は {@code GpuSink} を実装しない（自分を渡して呼び返させない）
-     * ③ CPU の描画器は画布を受け取る口（{@code renderOnto}）を持たない ④ CPU の側（{@code core.paint.software}）は GPU の描画器のパッケージを読まない
-     * ⑤ GPU の側（{@code core.paint.gpu}・GL・Vulkan）は CPU の描画器（{@code SoftwareRenderBackend}）を読まない。
+     * ③ CPU の描画器は画布を受け取る口（{@code renderOnto}）を持たない ④ CPU の側（{@code core.l4_paint.software}）は GPU の描画器のパッケージを読まない
+     * ⑤ GPU の側（{@code core.l4_paint.gpu}・GL・Vulkan）は CPU の描画器（{@code SoftwareRenderBackend}）を読まない。
      */
     @Test
     void gpuAndCpuBackendsDoNotCallEachOther() throws Exception {
@@ -229,23 +240,23 @@ class ModuleDependencyGuardTest {
         List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B428_DELETED_TYPES));
 
-        Class<?> sink = Class.forName("io.github.bulixengine.core.paint.port.GpuSink");
+        Class<?> sink = Class.forName("io.github.bulixengine.core.l4_paint.port.GpuSink");
         // 初期化はせず、読むだけにとどめる
-        if (sink.isAssignableFrom(Class.forName("io.github.bulixengine.core.paint.gpu.GpuRenderBackend", false, getClass().getClassLoader()))) {
+        if (sink.isAssignableFrom(Class.forName("io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend", false, getClass().getClassLoader()))) {
             bad.add("GpuRenderBackend が GpuSink を実装している");
         }
         // Vulkan の窓口は Java 25 のモジュールで、この試験（Java 21）からは読めないので、ソースで GpuSink を一切知らないことを見る（BX-259 ⑤）
         bad.addAll(checkCodeLines(repoRoot().resolve("core-vulkan/src/main/java"), Pattern.compile("\\bGpuSink\\b")));
-        Class<?> cpu = Class.forName("io.github.bulixengine.core.paint.software.SoftwareRenderBackend");
+        Class<?> cpu = Class.forName("io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend");
         for (java.lang.reflect.Method m : cpu.getDeclaredMethods()) {
             if (m.getName().equals("renderOnto") || Arrays.stream(m.getParameterTypes()).anyMatch(sink::isAssignableFrom)) {
                 bad.add("SoftwareRenderBackend#" + m.getName() + " が画布を受け取る");
             }
         }
 
-        String paint = "core/src/main/java/io/github/bulixengine/core/paint/";
-        for (var e : ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/paint/software").entrySet()) {
-            for (String c : e.getValue().classes()) if (c.startsWith("io/github/bulixengine/core/paint/gpu/")) bad.add(e.getKey() + ": " + c);
+        String paint = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
+        for (var e : ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/software").entrySet()) {
+            for (String c : e.getValue().classes()) if (c.startsWith("io/github/bulixengine/core/l4_paint/gpu/")) bad.add(e.getKey() + ": " + c);
         }
         Pattern cpuBackend = Pattern.compile("\\bSoftwareRenderBackend\\b|\\brenderOnto\\(");
         for (String dir : List.of(paint + "gpu", "core-gl/src/main/java", "core-vulkan/src/main/java")) {

@@ -2,7 +2,7 @@ package io.github.bulixengine.platform.gpu;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
+import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
@@ -770,7 +770,7 @@ public abstract class GpuDeviceContract {
         GpuDevice d = open();
         try {
             GpuTexture t = d.createTexture(TextureDesc.rgba8(4, 4, true));
-            GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
+            GpuPipeline p = d.createPipeline(new PipelineDesc(io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms.byId("tex"), BlendOp.PREMULTIPLIED));
             GpuFrame f = d.beginFrame();
             GpuPass pass = f.beginPass(t, LoadOp.LOAD, 0, null);
             assertThrows(IllegalArgumentException.class, () -> pass.bind(p, new GpuBindings(new GpuBuffer[0], new GpuTexture[]{t}, ByteBuffer.allocateDirect(8))), "定数が足りない");

@@ -1,9 +1,9 @@
 package io.github.bulixengine.vulkan;
 
-import io.github.bulixengine.core.paint.ImageRenderingSamples;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.paint.RenderBackend;
+import io.github.bulixengine.core.l4_paint.ImageRenderingSamples;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

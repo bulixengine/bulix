@@ -1,6 +1,6 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.EngineContext;
+import io.github.bulixengine.core.l5_host.context.EngineContext;
 import io.github.bulixengine.wpt.WptReftestRatchetTest.Verdict;
 import org.junit.jupiter.api.Test;
 

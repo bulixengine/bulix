@@ -223,7 +223,7 @@ class CandidateInspectorTest {
             j.get("gl").put("io/github/bulixengine/gl/shader.spv", new byte[]{3, 2, 0x23, 7, '\r', '\n', 0, 0});
             j.get("core").put("META-INF/LICENSE", crlf);
             j.get("core").put("META-INF/THIRD_PARTY_LICENSES.txt", utf8("UNICODE LICENSE V3\n"));
-            j.get("core").put("io/github/bulixengine/core/text/line-break.txt", "x\ry\n".getBytes(StandardCharsets.UTF_8));
+            j.get("core").put("io/github/bulixengine/core/l1_base/text/line-break.txt", "x\ry\n".getBytes(StandardCharsets.UTF_8));
         });
         Files.write(CandidateInspector.files(root, "vulkan", V).sources(), zip(Map.of("x.java", crlf, "y.java", "ok\n".getBytes(StandardCharsets.UTF_8))));
         Files.write(CandidateInspector.files(root, "desktop", V).javadoc(), zip(Map.of("index.html", crlf, "logo.png",
@@ -233,7 +233,7 @@ class CandidateInspectorTest {
         List<String> p = problems(root);
         assertEquals(4, p.size(), p.toString());
         assertTrue(p.contains("bulix-gl-" + V + ".pom: 改行に CR がある"), p.toString());
-        assertTrue(p.contains("bulix-core: CR を含むテキストの項目 2 件（META-INF/LICENSE, io/github/bulixengine/core/text/line-break.txt）"), p.toString());
+        assertTrue(p.contains("bulix-core: CR を含むテキストの項目 2 件（META-INF/LICENSE, io/github/bulixengine/core/l1_base/text/line-break.txt）"), p.toString());
         assertTrue(p.contains("bulix-vulkan-" + V + "-sources.jar: CR を含むテキストの項目 1 件（x.java）"), p.toString());
         assertTrue(p.contains("bulix-desktop-" + V + "-javadoc.jar: CR を含むテキストの項目 1 件（index.html）"), p.toString());
     }
@@ -263,8 +263,8 @@ class CandidateInspectorTest {
     @Test
     void bundledThirdPartyDataWithoutItsLicenseIsReported(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> {
-            j.get("core").put("io/github/bulixengine/core/text/font/sfnt/brotli-dictionary.bin", new byte[]{1, 0});
-            j.get("core").put("io/github/bulixengine/core/text/line-break.txt", utf8("80 CM\n"));
+            j.get("core").put("io/github/bulixengine/core/l1_base/text/font/sfnt/brotli-dictionary.bin", new byte[]{1, 0});
+            j.get("core").put("io/github/bulixengine/core/l1_base/text/line-break.txt", utf8("80 CM\n"));
             j.get("core").put("META-INF/THIRD_PARTY_LICENSES.txt", utf8("Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.\n"));
             j.get("desktop").remove("META-INF/THIRD_PARTY_LICENSES.txt");
         });

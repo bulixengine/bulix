@@ -27,7 +27,7 @@ tasks.named('test', Test) {
     maxHeapSize = '3g'
     testLogging { showStandardStreams = true }
     // リポジトリ直下から読む・書くファイル（申告しないと、ゴールデンだけを直したときに素通りする）
-    ['core/src/test/resources/golden', 'core/baseline/gpu', 'core/src/testFixtures/resources', 'core/src/main/java/io/github/bulixengine/core/paint/gpu']
+    ['core/src/test/resources/golden', 'core/baseline/gpu', 'core/src/testFixtures/resources', 'core/src/main/java/io/github/bulixengine/core/l4_paint/gpu']
             .collect { rootProject.file(it) }.findAll { it.exists() }
             .each { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repo-' + rootProject.relativePath(it).replace('\\', '/')) }
     // ゴールデン・GPU の基準画像の書き直しと照合の厳しさ（:core の test と同じ鍵）

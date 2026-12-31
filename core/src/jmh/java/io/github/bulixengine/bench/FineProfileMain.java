@@ -1,21 +1,21 @@
 package io.github.bulixengine.bench;
-import io.github.bulixengine.common.view.InvalidationLevel;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l5_host.view.InvalidationLevel;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.common.host.TestItems;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.view.EngineView;
+import io.github.bulixengine.core.l5_host.host.TestItems;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view.EngineView;
 import io.github.bulixengine.core.PaintSampleCategories;
-import io.github.bulixengine.core.diag.StageProfiler;
-import io.github.bulixengine.core.dom.node.HtmlElement;
-import io.github.bulixengine.core.dom.node.HtmlNode;
-import io.github.bulixengine.core.dom.node.HtmlText;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l1_base.diag.StageProfiler;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
+import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 
 import java.util.Arrays;
 import java.util.List;
@@ -47,7 +47,7 @@ public final class FineProfileMain {
      * 文字の測定と描画をアウトライン書体の経路に通す。指定が無ければ従来どおり {@link FontResolver#FALLBACK}（文字幅の表だけの簡易書体）。
      */
     private static final String FONT = System.getProperty("profile.font");
-    private static final FontResolver FONTS = FONT == null ? FontResolver.FALLBACK : io.github.bulixengine.core.text.font.SystemFonts.system();
+    private static final FontResolver FONTS = FONT == null ? FontResolver.FALLBACK : io.github.bulixengine.core.l1_base.text.font.SystemFonts.system();
 
     /**
      * {@code -Dprofile.size=<幅>x<高さ>[@<倍率>]}（例 {@code 1152x768@2}。MOD のディスプレイブロックの面）: ビューの CSS の大きさと描画器の倍率。
@@ -60,7 +60,7 @@ public final class FineProfileMain {
 
     /** 描かないバックエンド（パイプラインのコストだけを見る）。 */
     private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) { }
+        @Override public void render(io.github.bulixengine.core.l4_paint.PreparedFrame frame) { }
         @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
         @Override public float devicePixelRatio() { return 1f; }
     }
@@ -77,7 +77,7 @@ public final class FineProfileMain {
      * {@code -Dprofile.disable=DisplayListBuilder.STACKING_PATCH_ENABLED,PaintOrder.STICKY_IN_SCROLL_NODE}: テストだけが切り替える
      * static な近道の印（起動時のスイッチを持たないもの）を false にしてから走らせる。回帰ゲート（{@link CostGateMain}）が、
      * 近道を 1 つ切ると実文書の行が赤になることを確かめるために使う（エンジン側に起動時のスイッチを足さない。近道のスイッチ数のラチェット）。
-     * クラス名は {@code io.github.bulixengine.core.} からの相対（{@code paint.DisplayListBuilder}）か、単純名なら {@code core.paint} の下。
+     * クラス名は {@code io.github.bulixengine.core.} からの相対（{@code paint.DisplayListBuilder}）か、単純名なら {@code core.l4_paint} の下。
      */
     static void applyDisabledFlags(String spec) {
         if (spec == null || spec.isBlank()) return;
@@ -87,7 +87,7 @@ public final class FineProfileMain {
             if (dot <= 0) throw new IllegalArgumentException("profile.disable の書式は Class.FIELD: " + e);
             String cls = e.substring(0, dot), field = e.substring(dot + 1);
             String fqn = cls.startsWith("com.") ? cls : cls.contains(".") ? "io.github.bulixengine.core." + cls
-                    : "io.github.bulixengine.core.paint." + cls;
+                    : "io.github.bulixengine.core.l4_paint." + cls;
             try {
                 java.lang.reflect.Field f = Class.forName(fqn).getDeclaredField(field);
                 f.setAccessible(true);
@@ -113,7 +113,7 @@ public final class FineProfileMain {
             html = Workloads.withFont(html, FONT);
             System.out.println("FONT " + FONT + " face=" + FONTS.resolve(FONT).getClass().getSimpleName());
         }
-        System.out.println("THREADS workers=" + io.github.bulixengine.core.layout.LayoutTaskPool.workerCount());
+        System.out.println("THREADS workers=" + io.github.bulixengine.core.l3_layout.LayoutTaskPool.workerCount());
         if (scenario.equals("cold")) {
             cold(html);
             return;
@@ -122,15 +122,15 @@ public final class FineProfileMain {
 
         try (RenderBackend raw = switch (backendName) {
             case "cpu" -> { var b = new SoftwareRenderBackend(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
-            case "gl" -> { var b = io.github.bulixengine.core.paint.gpu.GpuBackends.gl(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
+            case "gl" -> { var b = io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(VW, VH, DPR); yield FONT == null ? b : b.fonts(FONTS); }
             default -> new NullBackend();
         }) {
             // 描画バックエンド呼び出し（CPU 側の描画・GL 送出・索引走査を含む）を PAINT 段として計るため包む。種別判定は raw で行う
-            RenderBackend backend = new io.github.bulixengine.core.paint.ProfilingRenderBackend(raw, StageProfiler.OFF);
+            RenderBackend backend = new io.github.bulixengine.core.l4_paint.ProfilingRenderBackend(raw, StageProfiler.OFF);
             // -Dprofile.gpuTime=true: GL のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。BX-294）
             if (Boolean.getBoolean("profile.gpuTime")) {
                 boolean on = switch (raw) {
-                    case io.github.bulixengine.core.paint.gpu.GpuRenderBackend g -> g.surface().enableGpuTiming();
+                    case io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend g -> g.surface().enableGpuTiming();
                     default -> false;
                 };
                 System.out.println("GPUTIME " + (on ? "on" : "unsupported"));
@@ -176,16 +176,16 @@ public final class FineProfileMain {
             long allocTotal = 0;
             int rendered = 0;
 
-            io.github.bulixengine.core.paint.gpu.GpuRenderBackend gpuBackend = switch (raw) {
-                case io.github.bulixengine.core.paint.gpu.GpuRenderBackend g0 -> g0;
+            io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend gpuBackend = switch (raw) {
+                case io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend g0 -> g0;
                 default -> null;
             };
             long flushes0 = 0, draws0 = 0;
             for (int i = -warmup; i < frames; i++) {
                 if (i == 0) {
                     if (gpuBackend != null) { // BX-124/BX-077: 計測区間（ウォームアップ後）の GPU 被覆率
-                        io.github.bulixengine.core.paint.port.GpuCoverage.reset();
-                        io.github.bulixengine.core.paint.port.GpuCoverage.enable(true);
+                        io.github.bulixengine.core.l4_paint.port.GpuCoverage.reset();
+                        io.github.bulixengine.core.l4_paint.port.GpuCoverage.enable(true);
                         flushes0 = gpuBackend.cpuOverlayFlushCount();
                         draws0 = gpuBackend.drawCallCount();
                     }
@@ -216,13 +216,13 @@ public final class FineProfileMain {
             }
             PROFILER.enable(false);
             if (gpuBackend != null) {
-                io.github.bulixengine.core.paint.port.GpuCoverage.enable(false);
+                io.github.bulixengine.core.l4_paint.port.GpuCoverage.enable(false);
                 // GPU 被覆率 = 受理 ÷ 全図形。CPU 層へ落ちた図形は種別ヒストグラムで多い順に出す
                 System.out.printf("GPUCOVERAGE %.4f accepted=%d declined=%d declinedByKind: %s%n",
-                        io.github.bulixengine.core.paint.port.GpuCoverage.coverage(),
-                        io.github.bulixengine.core.paint.port.GpuCoverage.totalAccepted(),
-                        io.github.bulixengine.core.paint.port.GpuCoverage.totalDeclined(),
-                        io.github.bulixengine.core.paint.port.GpuCoverage.declinedHistogram());
+                        io.github.bulixengine.core.l4_paint.port.GpuCoverage.coverage(),
+                        io.github.bulixengine.core.l4_paint.port.GpuCoverage.totalAccepted(),
+                        io.github.bulixengine.core.l4_paint.port.GpuCoverage.totalDeclined(),
+                        io.github.bulixengine.core.l4_paint.port.GpuCoverage.declinedHistogram());
                 System.out.printf("GPUFRAME backend=%s per-frame drawCalls=%.2f cpuOverlayFlushes=%.2f%n",
                         backendName, (gpuBackend.drawCallCount() - draws0) / (double) frames,
                         (gpuBackend.cpuOverlayFlushCount() - flushes0) / (double) frames);
@@ -272,7 +272,7 @@ public final class FineProfileMain {
             double stageTotal = 0;
             for (StageProfiler.StageStats st : PROFILER.snapshot()) {
                 // GPU 段は数フレーム遅れて届くタイマークエリで CPU フレーム時間と重複するため合算しない
-                if (st.stage() != io.github.bulixengine.core.diag.PipelineStage.GPU) stageTotal += st.totalMs();
+                if (st.stage() != io.github.bulixengine.core.l1_base.diag.PipelineStage.GPU) stageTotal += st.totalMs();
             }
             double meanMs = sum / frames;
             double accounted = stageTotal / frames;
@@ -382,7 +382,7 @@ public final class FineProfileMain {
         HtmlText textTarget, buttonText;
         HtmlNode styleTarget, bodyTarget, parent, anchor, added;
         double[] scrollPoint = {50, 50};
-        io.github.bulixengine.core.dom.node.HtmlNode[] hoverNodes = {null, null};
+        io.github.bulixengine.core.l2_document.dom.node.HtmlNode[] hoverNodes = {null, null};
 
         static Target find(StandaloneHost v, String doc) {
             Target t = new Target();
@@ -397,7 +397,7 @@ public final class FineProfileMain {
                 HtmlNode button = firstOf(v.root(), "button");
                 if (button == null) { // ボタンの無い文書（実文書の被覆率の測定用）: body の最初の子の要素で代える
                     HtmlNode bd = firstOf(v.root(), "body");
-                    for (HtmlNode c : bd.children()) if (c.nodeType == io.github.bulixengine.core.dom.node.NodeType.ELEMENT) { button = c; break; }
+                    for (HtmlNode c : bd.children()) if (c.nodeType == io.github.bulixengine.core.l2_document.dom.node.NodeType.ELEMENT) { button = c; break; }
                     if (button == null) button = bd;
                 }
                 t.styleTarget = button;
@@ -409,15 +409,15 @@ public final class FineProfileMain {
             }
             t.bodyTarget = firstOf(v.root(), "body");
             if (list) {
-                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{v.root().getNodeById("item-100"), v.root().getNodeById("item-101")};
+                t.hoverNodes = new io.github.bulixengine.core.l2_document.dom.node.HtmlNode[]{v.root().getNodeById("item-100"), v.root().getNodeById("item-101")};
             } else {
                 HtmlNode b2 = secondOf(v.root(), "button");
-                t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{t.styleTarget, (b2 != null ? b2 : t.styleTarget)};
+                t.hoverNodes = new io.github.bulixengine.core.l2_document.dom.node.HtmlNode[]{t.styleTarget, (b2 != null ? b2 : t.styleTarget)};
                 if (b2 == null && doc.endsWith(".html")) {
                     // 実文書で button が 2 つ無いとき: class に btn を持つ要素を 2 つ使う（Chrome との比較は {@code BenchScenarios} の場面で行う）
                     java.util.List<HtmlNode> btns = new java.util.ArrayList<>();
                     collectBtnClass(v.root(), btns);
-                    if (btns.size() >= 2) t.hoverNodes = new io.github.bulixengine.core.dom.node.HtmlNode[]{btns.get(0), btns.get(1)};
+                    if (btns.size() >= 2) t.hoverNodes = new io.github.bulixengine.core.l2_document.dom.node.HtmlNode[]{btns.get(0), btns.get(1)};
                 }
             }
             return t;

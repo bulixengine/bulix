@@ -72,7 +72,7 @@ class PackageCycleRatchetTest {
             files.add(f.getFileName().toString());
             refs.addAll(packageRefs(Files.readString(f)).getValue());
         }
-        assertEquals(new TreeSet<>(BRIDGE_FILES), files, "橋のパッケージ " + BRIDGE + " には起動用の口だけを置く（実装は common・core へ）");
+        assertEquals(new TreeSet<>(BRIDGE_FILES), files, "橋のパッケージ " + BRIDGE + " には起動用の口だけを置く（実装は core へ）");
         assertTrue(BRIDGE_SEES.containsAll(refs), "橋は公開の面だけを名指す（実装のパッケージを見ない）: " + refs);
         Map<String, Set<String>> full = PackageGraph.graph(root());
         assertTrue(cycles(full).stream().allMatch(c -> c.contains(BRIDGE)), "橋の辺を除かなければ循環は橋を通るものだけ: " + cycles(full));
@@ -117,8 +117,8 @@ class PackageCycleRatchetTest {
         assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 
-    /** {@code common} の下のソース 1 つ（入れ子の型はまとめる）を節にした、型の依存のグラフ（呼び出し・生成・欄と引数の型）。 */
-    static Map<String, Set<String>> commonTypes(Map<String, ClassRefs.Refs> scanned) {
+    /** {@code core/l5_host} の下のソース 1 つ（入れ子の型はまとめる）を節にした、型の依存のグラフ（呼び出し・生成・欄と引数の型）。 */
+    static Map<String, Set<String>> hostTypes(Map<String, ClassRefs.Refs> scanned) {
         String prefix = "io/github/bulixengine/";
         Pattern descriptor = Pattern.compile("L(" + prefix + "[\\w/$]+);");
         Map<String, Set<String>> g = new TreeMap<>();
@@ -128,7 +128,7 @@ class PackageCycleRatchetTest {
             for (String s : e.getValue().strings()) for (Matcher m = descriptor.matcher(s); m.find(); ) named.add(m.group(1));
             Set<String> to = new TreeSet<>();
             for (String c : named) {
-                if (!c.startsWith(prefix + "common/")) continue;
+                if (!c.startsWith(prefix + "core/l5_host/")) continue;
                 String type = c.substring(prefix.length()).replaceAll("\\$.*", "");
                 if (!type.equals(self)) to.add(type);
             }
@@ -144,33 +144,33 @@ class PackageCycleRatchetTest {
      */
     @Test
     void hostAndViewTypesHaveNoCycles() throws IOException {
-        Map<String, Set<String>> g = commonTypes(ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/common"));
+        Map<String, Set<String>> g = hostTypes(ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l5_host"));
         assertTrue(g.size() > 80 && g.values().stream().mapToInt(Set::size).sum() > 200, "型と依存を読めていない: " + g.size());
-        assertEquals(List.of(), cycles(g), "common の型が互いを参照し合っている（狭い口か関数で切る）");
+        assertEquals(List.of(), cycles(g), "l5_host の型が互いを参照し合っている（狭い口か関数で切る）");
     }
 
-    /** {@code common} の下の層。並びは参照してよい向き（後ろのものは前のものだけを見る）。 */
-    static final List<String> COMMON_LAYERS = List.of("document", "view", "scene3d", "input", "accessibility", "host");
+    /** {@code core/l5_host} の下のフォルダー。並びは参照してよい向き（後ろのものは前のものだけを見る）。 */
+    static final List<String> HOST_ORDER = List.of("context", "document", "view", "scene3d", "input", "accessibility", "host");
 
-    /** 文書の読み込み → ビュー → 3D の場面の API → 入力 → 読み上げの木 → ホストの順に、上の層だけが下の層を知る。{@code common} の直下には型を置かない。 */
+    /** ホストから受け取る文脈 → 文書の読み込み → ビュー → 3D の場面の API → 入力 → 読み上げの木 → ホストの順に、上の層だけが下の層を知る。{@code l5_host} の直下には型を置かない。 */
     @Test
-    void commonLayersLookOnlyDown() throws IOException {
+    void hostFoldersLookOnlyDown() throws IOException {
         List<String> bad = new ArrayList<>();
         Set<String> seen = new TreeSet<>();
-        for (var e : commonTypes(ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/common")).entrySet()) {
-            int from = COMMON_LAYERS.indexOf(layer(e.getKey()));
+        for (var e : hostTypes(ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l5_host")).entrySet()) {
+            int from = HOST_ORDER.indexOf(layer(e.getKey()));
             if (from < 0) bad.add("層に属さない型: " + e.getKey());
             seen.add(layer(e.getKey()));
-            for (String to : e.getValue()) if (COMMON_LAYERS.indexOf(layer(to)) > from) bad.add(e.getKey() + " → " + to);
+            for (String to : e.getValue()) if (HOST_ORDER.indexOf(layer(to)) > from) bad.add(e.getKey() + " → " + to);
         }
-        assertEquals(new TreeSet<>(COMMON_LAYERS), seen);
-        assertEquals(List.of(), bad, "common の下の層が上の層を参照した");
+        assertEquals(new TreeSet<>(HOST_ORDER), seen);
+        assertEquals(List.of(), bad, "l5_host の下の置き場が上の置き場を参照した");
     }
 
-    /** {@code common/view/EngineView} の {@code view}。 */
+    /** {@code core/l5_host/view/EngineView} の {@code view}。 */
     private static String layer(String type) {
         String[] parts = type.split("/");
-        return parts.length == 3 ? parts[1] : "";
+        return parts.length == 4 ? parts[2] : "";
     }
 
     // ---- 検査器自身の検証 ----
@@ -178,9 +178,9 @@ class PackageCycleRatchetTest {
     /** 上の番人は、欄の型だけの参照でも循環を見つける。 */
     @Test
     void typeCyclesAreFoundThroughFieldTypes() {
-        var a = new ClassRefs.Refs(Set.of(), Set.of("io/github/bulixengine/common/B$Part"), Set.of());
-        var b = new ClassRefs.Refs(Set.of(), Set.of(), Set.of("Ljava/util/List;", "(ILio/github/bulixengine/common/A;)V"));
-        assertEquals(List.of(new TreeSet<>(Set.of("common/A", "common/B"))), cycles(commonTypes(Map.of("common/A.java", a, "common/B.java", b))));
+        var a = new ClassRefs.Refs(Set.of(), Set.of("io/github/bulixengine/core/l5_host/B$Part"), Set.of());
+        var b = new ClassRefs.Refs(Set.of(), Set.of(), Set.of("Ljava/util/List;", "(ILio/github/bulixengine/core/l5_host/A;)V"));
+        assertEquals(List.of(new TreeSet<>(Set.of("core/l5_host/A", "core/l5_host/B"))), cycles(hostTypes(Map.of("core/l5_host/A.java", a, "core/l5_host/B.java", b))));
     }
 
     @Test
@@ -197,15 +197,15 @@ class PackageCycleRatchetTest {
 
     @Test
     void parsesImportsWildcardsAndFullyQualifiedNames() {
-        String src = "package io.github.bulixengine.core.css;\n"
-                + "import io.github.bulixengine.core.dom.node.HtmlNode;\n"
+        String src = "package io.github.bulixengine.core.l2_document.css;\n"
+                + "import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;\n"
                 + "import io.github.bulixengine.core.event.*;\n"
-                + "import static io.github.bulixengine.core.kernel.Clock.now;\n"
+                + "import static io.github.bulixengine.core.l1_base.kernel.Clock.now;\n"
                 + "import java.util.List;\n"
-                + "// import io.github.bulixengine.core.paint.tree.PaintView;\n"
-                + "class A { Object o = io.github.bulixengine.core.paint.model.PaintItem.class; }";
+                + "// import io.github.bulixengine.core.l4_paint.tree.PaintView;\n"
+                + "class A { Object o = io.github.bulixengine.core.l4_paint.model.PaintItem.class; }";
         var e = packageRefs(src);
-        assertEquals("core.css", e.getKey());
-        assertEquals(new TreeSet<>(Set.of("core.dom.node", "core.event", "core.kernel", "core.paint.model")), e.getValue());
+        assertEquals("core.l2_document.css", e.getKey());
+        assertEquals(new TreeSet<>(Set.of("core.l2_document.dom.node", "core.event", "core.l1_base.kernel", "core.l4_paint.model")), e.getValue());
     }
 }

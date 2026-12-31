@@ -32,14 +32,14 @@ class StructurePlanRatchetTest {
 
     /** M2: フォーカス状態の持ち場（InteractionState だけ）。 */
     private static final int M2_MAX_FOCUS_STATE_OWNERS = 1;
-    /** M4: テンプレート・バインディングを解釈する所（core/dom の 1 か所）。 */
+    /** M4: テンプレート・バインディングを解釈する所（core/l2_document/dom の 1 か所）。 */
     private static final int M4_MAX_BINDING_INTERPRETERS = 1;
     /**
-     * 解釈の 1 か所（core/dom の状態の値の束縛）を成すファイル: 字句を読み解く {@code TextTemplate}・{@code BindingCondition}・{@code BindingPlan}、束縛の属性と
+     * 解釈の 1 か所（core/l2_document/dom の状態の値の束縛）を成すファイル: 字句を読み解く {@code TextTemplate}・{@code BindingCondition}・{@code BindingPlan}、束縛の属性と
      * 雛形を節に覚える {@code NodeBinding}、値を写す {@code ReactiveDomBinder}（BX-382）。
      */
-    private static final Set<String> CORE_BINDING_UNIT = Set.of("core/dom/BindingPlan.java", "core/dom/TextTemplate.java",
-            "core/dom/BindingCondition.java", "core/dom/ReactiveDomBinder.java", "core/dom/node/NodeBinding.java");
+    private static final Set<String> CORE_BINDING_UNIT = Set.of("core/l2_document/dom/BindingPlan.java", "core/l2_document/dom/TextTemplate.java",
+            "core/l2_document/dom/BindingCondition.java", "core/l2_document/dom/ReactiveDomBinder.java", "core/l2_document/dom/node/NodeBinding.java");
     /** M5: 箱の木 → 断片木の段を作る所（V3Frame だけ）。 */
     private static final int M5_MAX_PIPELINE_BUILDERS = 1;
     /** M7: 2 つ以上のパッケージから参照される入れ子型（公開の面は公開面のまとまりとして除外）。 */
@@ -71,19 +71,19 @@ class StructurePlanRatchetTest {
     private static final Pattern SPLIT_METHOD = Pattern.compile(
             "\\bstatic\\s+(?:final\\s+)?[\\w.$<>\\[\\],? ]+?\\s+(split\\w*)\\s*\\(\\s*(?:final\\s+)?String\\b");
     /** M5 の組み立ての印: 箱の木 → 断片木の段を作る所（BX-188 で経路を 1 本にしてからは {@code V3Frame} だけ）。 */
-    private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:io\\.github\\.bulixengine\\.core\\.layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
+    private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:io\\.github\\.bulixengine\\.core\\.l3_layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
     /** 入力をイベントに合成する印（{@code UiInput} だけが使う）。 */
     static final List<String> INPUT_SYNTHESIS_MARKERS =
-            List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.dom.node.StandardDefaultActions");
+            List.of("CoreEvent.pointer", "CoreEvent.mouse", "CoreEvent.click", "core.l2_document.dom.node.StandardDefaultActions");
 
     @Test
     void domAttributesAreNotWrittenDirectly() throws IOException {
-        // 節の欄は core.dom.node の外から見えない（BX-221 ①）。知らせを出さない書き込みは構築の口 NodeBuild だけ（BX-164B で節のメソッドから出した）
+        // 節の欄は core.l2_document.dom.node の外から見えない（BX-221 ①）。知らせを出さない書き込みは構築の口 NodeBuild だけ（BX-164B で節のメソッドから出した）
         Pattern write = Pattern.compile("\\bNodeBuild\\.(?:putAttribute|deleteAttribute)\\(");
         List<String> found = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
             String rel = rel(path);
-            if (rel.startsWith("core/dom/node/") || rel.startsWith("core/dom/parser/")) continue;
+            if (rel.startsWith("core/l2_document/dom/node/") || rel.startsWith("core/l2_document/dom/parser/")) continue;
             String[] lines = read(path).split("\n", -1);
             for (int i = 0; i < lines.length; i++) if (write.matcher(lines[i]).find()) found.add(rel + ":" + (i + 1));
         }
@@ -97,7 +97,7 @@ class StructurePlanRatchetTest {
         List<String> found = new ArrayList<>();
         for (String name : List.of("SceneTraversal", "WalkSupport", "ItemComposer", "scene/SceneEmitter", "scene/SceneLayerProps", "scene/SceneInlineBuilder",
                 "PaintSupport", "BoxAnimation", "BoxDecorationPainter", "ControlPainter", "ItemProps", "BoxItemPainter", "TextRunPainter")) {
-            Path f = MAIN.resolve("core/paint/" + name + ".java");
+            Path f = MAIN.resolve("core/l4_paint/" + name + ".java");
             assertTrue(Files.isRegularFile(f), "番人が見ているファイルが無い（一覧を直す）: " + f);
             Matcher m = Pattern.compile("Pattern\\.compile\\(").matcher(read(f));
             while (m.find()) found.add(name);
@@ -117,15 +117,15 @@ class StructurePlanRatchetTest {
     @Test
     void bindingInterpretersDoNotGrow() throws IOException {
         List<String> interpreters = new ArrayList<>();
-        for (Path path : javaFiles(MAIN.resolve("core/dom"))) {
+        for (Path path : javaFiles(MAIN.resolve("core/l2_document/dom"))) {
             String rel = rel(path);
             if (isBindingInterpreter(read(path))) {
-                String unit = CORE_BINDING_UNIT.contains(rel) ? "core/dom の状態の値の束縛" : rel;
+                String unit = CORE_BINDING_UNIT.contains(rel) ? "core/l2_document/dom の状態の値の束縛" : rel;
                 if (!interpreters.contains(unit)) interpreters.add(unit);
             }
         }
         assertAtMost("M4 テンプレート・バインディングの解釈", M4_MAX_BINDING_INTERPRETERS, interpreters,
-                "解釈は core/dom の 1 クラスに寄せてください（STRUCTURE_PLAN S6）。");
+                "解釈は core/l2_document/dom の 1 クラスに寄せてください（STRUCTURE_PLAN S6）。");
     }
 
     /** テンプレート・i18n・仮想リストの印か、バインディングの属性を 2 種類以上読むか（MOD の {@code ArchitectureTest} と同じ判定）。 */
@@ -151,7 +151,7 @@ class StructurePlanRatchetTest {
 
     @Test
     void inputSynthesisIsCentralized() throws IOException {
-        Path input = MAIN.resolve("common/input/UiInput.java");
+        Path input = MAIN.resolve("core/l5_host/input/UiInput.java");
         assertTrue(Files.isRegularFile(input), "入力経路の本体がありません: " + input);
         String inputContent = read(input);
         for (String marker : INPUT_SYNTHESIS_MARKERS) {
@@ -161,11 +161,11 @@ class StructurePlanRatchetTest {
     }
 
     /**
-     * 部品（コンポーネント）単位のパッケージ名: {@code core.paint.model} / {@code core.paint.gpu} は {@code core.paint} の内側として 1 つに数える
+     * 部品（コンポーネント）単位のパッケージ名: {@code core.l4_paint.model} / {@code core.l4_paint.gpu} は {@code core.l4_paint} の内側として 1 つに数える
      * （S5: 型の置き場を層の内側のサブパッケージへ分けても、部品の外へ漏れていない入れ子型は漏れとみなさない）。
      */
     private static String componentOf(String pkg) {
-        Matcher m = Pattern.compile("^(io\\.github\\.bulixengine\\.(?:core\\.[a-z0-9]+|common))(?:\\..*)?$").matcher(pkg);
+        Matcher m = Pattern.compile("^(io\\.github\\.bulixengine\\.core\\.(?:l3_layout|l4_paint|l5_host|l[12]_[a-z]+\\.[a-z0-9]+))(?:\\..*)?$").matcher(pkg);
         return m.matches() ? m.group(1) : pkg;
     }
 
@@ -218,13 +218,13 @@ class StructurePlanRatchetTest {
         for (Path path : javaFiles(MAIN)) {
             String rel = rel(path);
             String content = read(path);
-            if (rel.equals("core/css/CssParser.java")) {
+            if (rel.equals("core/l2_document/css/CssParser.java")) {
                 // CssTokenizer は互換のための薄い窓口。中の split* は数えず、窓口自体を 1 つと数える。
                 if (content.contains("class CssTokenizer")) helpers.add(rel + "#CssTokenizer");
                 continue;
             }
-            boolean cssScope = rel.startsWith("core/css/") || rel.equals("core/layout/BoxTreeBuilder.java")
-                    || rel.equals("core/layout/GridLayoutEngine.java") || rel.equals("core/paint/BoxDecorations.java");
+            boolean cssScope = rel.startsWith("core/l2_document/css/") || rel.equals("core/l3_layout/BoxTreeBuilder.java")
+                    || rel.equals("core/l3_layout/GridLayoutEngine.java") || rel.equals("core/l4_paint/BoxDecorations.java");
             if (!cssScope) continue;
             Matcher matcher = SPLIT_METHOD.matcher(content);
             while (matcher.find()) helpers.add(rel + "#" + matcher.group(1));
@@ -264,7 +264,7 @@ class StructurePlanRatchetTest {
         return Files.readString(path, StandardCharsets.UTF_8);
     }
 
-    /** 本体の木からの相対パス（{@code core/...}・{@code common/...}）。 */
+    /** 本体の木からの相対パス（{@code core/...}）。 */
     private static String rel(Path path) {
         return RatchetSupport.rel(MAIN, path);
     }

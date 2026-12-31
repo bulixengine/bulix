@@ -1,7 +1,7 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.core.paint.gpu.GpuPipelines;
-import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuPipelines;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRenderBackend;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
@@ -10,17 +10,17 @@ import io.github.bulixengine.platform.gpu.TextureDesc;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.kernel.gpu.GpuSceneSync;
-import io.github.bulixengine.core.kernel.gpu.GpuRecords;
-import io.github.bulixengine.core.kernel.gpu.SimdTileSoftwareRenderer;
+import io.github.bulixengine.core.l1_base.kernel.gpu.GpuSceneSync;
+import io.github.bulixengine.core.l1_base.kernel.gpu.GpuRecords;
+import io.github.bulixengine.core.l1_base.kernel.gpu.SimdTileSoftwareRenderer;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 import io.github.bulixengine.platform.gpu.GpuPass;
 import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.core.paint.gpu.GpuRecordStore;
-import io.github.bulixengine.core.paint.gpu.RectRenderer;
-import io.github.bulixengine.common.view.TestItem;
-import io.github.bulixengine.core.paint.model.ElementType;
+import io.github.bulixengine.core.l4_paint.gpu.GpuRecordStore;
+import io.github.bulixengine.core.l4_paint.gpu.RectRenderer;
+import io.github.bulixengine.core.l5_host.view.TestItem;
+import io.github.bulixengine.core.l4_paint.model.ElementType;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;

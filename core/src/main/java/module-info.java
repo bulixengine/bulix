@@ -1,6 +1,6 @@
 /**
  * Bulix のエンジン本体（{@code bulix-core}）。公開の面のパッケージ（{@code web}・{@code ui}・{@code host}・{@code extension}・
- * {@code platform}・{@code inspect}・{@code testing}）だけを export し、実装（{@code core}・{@code common}）と起動用の橋
+ * {@code platform}・{@code inspect}・{@code testing}）だけを export し、実装（{@code core}）と起動用の橋
  * （{@code internal}）は出さない（計画書 §2.5 の BX-367D）。
  *
  * <p>サービスは全てここで {@code uses} する。エンジンの中の口（DOM・Canvas・色・画像・字形・起動）の実装は本体が {@code provides} し、
@@ -32,7 +32,7 @@ module io.github.bulixengine.core {
 
     // 起動用の橋（公開の型から実装へ）
     uses io.github.bulixengine.internal.EnginePlatform;
-    provides io.github.bulixengine.internal.EnginePlatform with io.github.bulixengine.common.host.BuiltInEnginePlatform;
+    provides io.github.bulixengine.internal.EnginePlatform with io.github.bulixengine.core.l5_host.host.BuiltInEnginePlatform;
 
     // 装置（公式の装置のモジュールか利用者が出す）
     uses io.github.bulixengine.platform.gpu.GpuBackendProvider;
@@ -40,14 +40,14 @@ module io.github.bulixengine.core {
     uses io.github.bulixengine.platform.media.VideoDecoder;
 
     // エンジンの中の層をまたぐ口（低い層の型が高い層の実装を引く）
-    uses io.github.bulixengine.core.dom.node.CanvasBacking.Factory;
-    uses io.github.bulixengine.core.dom.node.NodeServices;
-    uses io.github.bulixengine.core.raster.ColorSyntax;
-    uses io.github.bulixengine.core.raster.ImageDecoder;
-    uses io.github.bulixengine.core.text.font.ColrV1Renderer;
-    provides io.github.bulixengine.core.dom.node.CanvasBacking.Factory with io.github.bulixengine.core.box.CanvasContexts;
-    provides io.github.bulixengine.core.dom.node.NodeServices with io.github.bulixengine.core.dom.DomNodeServices;
-    provides io.github.bulixengine.core.raster.ColorSyntax with io.github.bulixengine.core.css.CssColorSyntax;
-    provides io.github.bulixengine.core.raster.ImageDecoder with io.github.bulixengine.core.raster.awt.AwtImageDecoder;
-    provides io.github.bulixengine.core.text.font.ColrV1Renderer with io.github.bulixengine.core.raster.canvas.ColrV1Painter;
+    uses io.github.bulixengine.core.l2_document.dom.node.CanvasBacking.Factory;
+    uses io.github.bulixengine.core.l2_document.dom.node.NodeServices;
+    uses io.github.bulixengine.core.l1_base.raster.ColorSyntax;
+    uses io.github.bulixengine.core.l1_base.raster.ImageDecoder;
+    uses io.github.bulixengine.core.l1_base.text.font.ColrV1Renderer;
+    provides io.github.bulixengine.core.l2_document.dom.node.CanvasBacking.Factory with io.github.bulixengine.core.l2_document.box.CanvasContexts;
+    provides io.github.bulixengine.core.l2_document.dom.node.NodeServices with io.github.bulixengine.core.l2_document.dom.DomNodeServices;
+    provides io.github.bulixengine.core.l1_base.raster.ColorSyntax with io.github.bulixengine.core.l2_document.css.CssColorSyntax;
+    provides io.github.bulixengine.core.l1_base.raster.ImageDecoder with io.github.bulixengine.core.l1_base.raster.awt.AwtImageDecoder;
+    provides io.github.bulixengine.core.l1_base.text.font.ColrV1Renderer with io.github.bulixengine.core.l1_base.raster.canvas.ColrV1Painter;
 }

@@ -8,7 +8,7 @@ import io.github.bulixengine.host.ViewFont;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import io.github.bulixengine.core.text.font.SystemFonts;
+import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;

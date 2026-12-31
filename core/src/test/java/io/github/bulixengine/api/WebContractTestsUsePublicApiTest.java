@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * BX-361B の完了条件「DOM の動作の契約は公開 API だけで実行する」の番人。契約の試験のクラスファイル（入れ子・ラムダを含む）の定数プールが
- * 名指すエンジンの型は、全て公開の面（{@link PublicFaces#PACKAGES}）にあること。内部の型（{@code core}・{@code common}）を直に使った結果を
+ * 名指すエンジンの型は、全て公開の面（{@link PublicFaces#PACKAGES}）にあること。内部の型（{@code core}）を直に使った結果を
  * 公開の動作の証拠にしない（内部の型を使う {@code WptDomBehaviorTest} は JUnit への移植で、ここに入れない）。
  */
 class WebContractTestsUsePublicApiTest {
@@ -72,12 +72,12 @@ class WebContractTestsUsePublicApiTest {
         return out;
     }
 
-    /** 番人そのもの: 内部の型を名指す試験（WptDomBehaviorTest は {@code core.dom.node.HtmlNode} を使う）を見分ける。 */
+    /** 番人そのもの: 内部の型を名指す試験（WptDomBehaviorTest は {@code core.l2_document.dom.node.HtmlNode} を使う）を見分ける。 */
     @Test
     void theGuardSeesInternalTypes() throws Exception {
         List<Path> files = PublicApiMigrationTest.testClassesBySimpleName().get("WptDomBehaviorTest");
         List<String> found = new ArrayList<>();
         for (Path f : files) found.addAll(internalNames(f));
-        assertTrue(found.stream().anyMatch(t -> t.startsWith("io.github.bulixengine.core.dom.node.")), found.toString());
+        assertTrue(found.stream().anyMatch(t -> t.startsWith("io.github.bulixengine.core.l2_document.dom.node.")), found.toString());
     }
 }

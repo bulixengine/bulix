@@ -46,8 +46,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KeyEqualsFieldsTest {
     private static final String CORE = "io/github/bulixengine/core";
     /** コンストラクタが長さを確かめる配列の欄（ほかは 1 つ）。 */
-    private static final Map<String, Integer> LENGTHS = Map.of("css.model.AnimationSpec.TransformTrack#pcts", 4, "css.model.AnimationSpec.TransformTrack#values", 4,
-            "css.model.AnimationSpec.TransformTrack#easings", 4, "paint.model.ShaderGradient#positions", 2, "paint.model.ShaderGradient#colors", 2);
+    private static final Map<String, Integer> LENGTHS = Map.of("l2_document.css.model.AnimationSpec.TransformTrack#pcts", 4, "l2_document.css.model.AnimationSpec.TransformTrack#values", 4,
+            "l2_document.css.model.AnimationSpec.TransformTrack#easings", 4, "l4_paint.model.ShaderGradient#positions", 2, "l4_paint.model.ShaderGradient#colors", 2);
 
     private final List<Class<?>> all;
     private final Path root = ClassRefs.mainClasses();
@@ -97,16 +97,16 @@ class KeyEqualsFieldsTest {
 
     /** 小数を整数の語へ詰める所。ここだけがビットを読む。 */
     private static final Map<String, String> PACKERS = new TreeMap<>(Map.ofEntries(
-            Map.entry("core/css/StyleReader.java", "行の高さの詰めた語"),
-            Map.entry("core/kernel/gpu/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）"),
-            Map.entry("core/kernel/style/PackedCssValue.java", "CSS の値の詰めた語"),
-            Map.entry("core/layout/fragment/Baselines.java", "ベースラインと種類を詰めた語"),
-            Map.entry("core/paint/scene/DrawOps.java", "描画の命令の列"),
-            Map.entry("core/paint/scene/DrawOpsBuilder.java", "描画の命令の列"),
-            Map.entry("core/paint/scene/MetaWords.java", "描画の命令の付帯情報の列"),
-            Map.entry("core/paint/gpu/LentFrame.java", "溜めた命令の数（同じビットで読み戻す）"),
-            Map.entry("core/scene3d/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き"),
-            Map.entry("core/text/font/ColorGlyphs.java", "字の大きさを詰めた鍵")));
+            Map.entry("core/l2_document/css/StyleReader.java", "行の高さの詰めた語"),
+            Map.entry("core/l1_base/kernel/gpu/PersistentVramBuffer.java", "GPU へ写す語（写した語と同じなら書かない）"),
+            Map.entry("core/l1_base/kernel/style/PackedCssValue.java", "CSS の値の詰めた語"),
+            Map.entry("core/l3_layout/fragment/Baselines.java", "ベースラインと種類を詰めた語"),
+            Map.entry("core/l4_paint/scene/DrawOps.java", "描画の命令の列"),
+            Map.entry("core/l4_paint/scene/DrawOpsBuilder.java", "描画の命令の列"),
+            Map.entry("core/l4_paint/scene/MetaWords.java", "描画の命令の付帯情報の列"),
+            Map.entry("core/l4_paint/gpu/LentFrame.java", "溜めた命令の数（同じビットで読み戻す）"),
+            Map.entry("core/l1_base/scene3d/InstancedBatcher.java", "並べ替えの鍵に詰めた奥行き"),
+            Map.entry("core/l1_base/text/font/ColorGlyphs.java", "字の大きさを詰めた鍵")));
 
     /**
      * 小数の鍵の比べ方は {@code Float.compare(a, b) == 0}（record の自動の {@code equals} と同じ）1 つだけで、ビットの比較を混ぜない（ハッシュは
@@ -259,6 +259,9 @@ class KeyEqualsFieldsTest {
         if (c == String.class || c == Object.class || c == CharSequence.class) return "s" + seed;
         if (c == WeakReference.class) return new WeakReference<>(value(args[0], seed, depth)); // 指す物は made が持つ
         if (c == BitSet.class) return BitSet.valueOf(new long[]{seed});
+        if (c == io.github.bulixengine.extension.SurfaceImage.class) { // 画素の数を大きさにそろえる
+            return io.github.bulixengine.extension.SurfaceImage.of(seed + 1, 1, new int[seed + 1]);
+        }
         if (c.isEnum()) return c.getEnumConstants()[seed % c.getEnumConstants().length];
         if (c.isArray()) {
             Object a = Array.newInstance(c.getComponentType(), 1);

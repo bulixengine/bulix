@@ -1,13 +1,13 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.css.CssParser;
-import io.github.bulixengine.core.paint.resource.ImageProvider;
-import io.github.bulixengine.core.raster.Pixmap;
-import io.github.bulixengine.core.text.font.FontFaceRules;
-import io.github.bulixengine.core.text.font.FontSources;
-import io.github.bulixengine.core.text.font.SystemFonts;
-import io.github.bulixengine.core.text.font.WebFonts;
-import io.github.bulixengine.core.text.model.FontResolver;
+import io.github.bulixengine.core.l2_document.css.CssParser;
+import io.github.bulixengine.core.l4_paint.resource.ImageProvider;
+import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;
+import io.github.bulixengine.core.l1_base.text.font.FontSources;
+import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
+import io.github.bulixengine.core.l1_base.text.font.WebFonts;
+import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import io.github.bulixengine.wpt.WptReftestRatchetTest.Verdict;
 
 import java.io.BufferedReader;
@@ -308,11 +308,11 @@ public final class WptTierRun {
         Resources(Path root) {
             // 文書の既定の言語は英語（WPT の走らせ手と同じ環境。M6f-3H で要素の言語が書体の候補と locl へ届くようになり、日本語の Windows では
             // lang の無い文書だけが日本語の字形になって lang="en" の参照と食い違った）
-            this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system().withLocale(Locale.ENGLISH)), io.github.bulixengine.core.EngineContext.current(), true);
-            io.github.bulixengine.core.EngineContext.current().updateHost(h -> h.withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null)));
+            this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system().withLocale(Locale.ENGLISH)), io.github.bulixengine.core.l5_host.context.EngineContext.current(), true);
+            io.github.bulixengine.core.l5_host.context.EngineContext.current().updateHost(h -> h.withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null)));
         }
 
-        private Resources(Path root, FontResolver fonts, io.github.bulixengine.core.EngineContext ctx, boolean webFonts) {
+        private Resources(Path root, FontResolver fonts, io.github.bulixengine.core.l5_host.context.EngineContext ctx, boolean webFonts) {
             this.root = root.toAbsolutePath().normalize();
             this.fonts = fonts;
             this.webFonts = webFonts;
@@ -329,7 +329,7 @@ public final class WptTierRun {
          * OS に依らない資源（M8-3）: 書体は木の {@code fonts/Ahem.ttf} と {@code fonts/CSSTest/csstest-basic-regular.ttf}（総称ファミリと
          * 既定の書体の名前を全てこれに当てる）だけ。{@code ctx} の差し込み口だけを書き換える（呼び手はその文脈の中で描く）。
          */
-        static Resources fixed(Path root, io.github.bulixengine.core.EngineContext ctx) {
+        static Resources fixed(Path root, io.github.bulixengine.core.l5_host.context.EngineContext ctx) {
             Path r = root.toAbsolutePath().normalize();
             Set<String> names = new java.util.HashSet<>(Set.of("csstest basic", "times new roman", "times", "arial", "helvetica", "consolas",
                     "courier new", "segoe ui", "segoe ui symbol", "comic sans ms", "impact", "cambria math", "noto sans", "noto sans jp",
@@ -366,7 +366,7 @@ public final class WptTierRun {
         public Image load(String src, int boxW, int boxH) { return tree.load(local(src), boxW, boxH); }
 
         @Override
-        public Image load(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
+        public Image load(io.github.bulixengine.core.l4_paint.model.PaintItem item, int boxW, int boxH) {
             return WptTreeDocument.pathOfOtherOrigin(item.text()) != null ? load(item.text(), boxW, boxH) : tree.load(item, boxW, boxH);
         }
 
@@ -374,7 +374,7 @@ public final class WptTierRun {
         public int[] intrinsicSize(String src) { return tree.intrinsicSize(local(src)); }
 
         @Override
-        public io.github.bulixengine.core.raster.svg.SvgImage svg(String src) { return tree.svg(local(src)); }
+        public io.github.bulixengine.core.l2_document.svg.SvgImage svg(String src) { return tree.svg(local(src)); }
     }
 
     static Verdict judge(Resources res, String kind, String test) throws IOException {

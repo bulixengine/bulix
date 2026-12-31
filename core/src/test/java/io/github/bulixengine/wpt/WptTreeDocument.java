@@ -1,6 +1,6 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.core.dom.parser.HtmlParser;
+import io.github.bulixengine.core.l2_document.dom.parser.HtmlParser;
 
 import java.io.IOException;
 import java.net.URI;

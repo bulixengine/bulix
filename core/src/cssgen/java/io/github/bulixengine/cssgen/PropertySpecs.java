@@ -633,7 +633,7 @@ final class PropertySpecs {
     }
 
     /**
-     * キーワードだけを値に取るロングハンド。値の型はエンジンの列挙（{@code core.css.model} からの名前）で、初期値はその定数名。
+     * キーワードだけを値に取るロングハンド。値の型はエンジンの列挙（{@code core.l2_document.css.model} からの名前）で、初期値はその定数名。
      * 公開 API の列挙は、エンジンの列挙の定数から作る。
      */
     // 線の種類（CSS Backgrounds 3 §3.2 の <line-style>。outline-style は hidden を受けず auto を受ける〈CSS UI 4 §4.2〉）

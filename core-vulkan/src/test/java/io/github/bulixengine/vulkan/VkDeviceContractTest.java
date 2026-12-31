@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.platform.gpu.BufferDesc;
 import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms;
+import io.github.bulixengine.core.l1_base.kernel.gpu.shader.ShaderPrograms;
 import io.github.bulixengine.platform.gpu.GpuBindings;
 import io.github.bulixengine.platform.gpu.GpuPipeline;
 import io.github.bulixengine.platform.gpu.PipelineDesc;

@@ -4,9 +4,9 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.DOMException;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.core.css.CssParser;
-import io.github.bulixengine.core.css.PropertyRegistry;
-import io.github.bulixengine.core.css.StyleSheet;
+import io.github.bulixengine.core.l2_document.css.CssParser;
+import io.github.bulixengine.core.l2_document.css.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.StyleSheet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

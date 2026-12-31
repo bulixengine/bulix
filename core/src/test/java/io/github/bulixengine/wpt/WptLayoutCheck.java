@@ -79,7 +79,7 @@ final class WptLayoutCheck {
         String raw = Files.readString(res.root.resolve(rel), StandardCharsets.UTF_8);
         List<String> selectors = selectors(raw);
         if (selectors == null) return Verdict.UNJUDGED;
-        io.github.bulixengine.core.text.font.WebFonts.shared().clear();
+        io.github.bulixengine.core.l1_base.text.font.WebFonts.shared().clear();
         View.Builder b = BulixEngine.html(WptTreeDocument.load(res.root, rel)).size(WptReftestRatchetTest.W, WptReftestRatchetTest.H)
                 .manualTime().localImages(res.root).resources(name -> WptTreeDocument.sheet(res.root, name));
         java.nio.file.Path ahem = res.root.resolve("fonts/Ahem.ttf");

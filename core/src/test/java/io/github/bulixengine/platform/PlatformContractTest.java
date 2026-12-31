@@ -2,7 +2,7 @@ package io.github.bulixengine.platform;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.common.input.Keys;
+import io.github.bulixengine.core.l5_host.input.Keys;
 import io.github.bulixengine.platform.gpu.CullMode;
 import io.github.bulixengine.platform.gpu.FilterMode;
 import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;

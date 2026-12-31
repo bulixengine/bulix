@@ -27,13 +27,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class WptTierListTest {
     /** {@link WptTierRun.Resources} は子の JVM の文脈を書き換える道具なので、ここでは試した後に元へ戻す。 */
-    private final io.github.bulixengine.core.HostServices saved = io.github.bulixengine.core.EngineContext.current().host();
+    private final io.github.bulixengine.core.l5_host.context.HostServices saved = io.github.bulixengine.core.l5_host.context.EngineContext.current().host();
 
     @org.junit.jupiter.api.AfterEach
     void restoreTheContext() {
-        io.github.bulixengine.core.EngineContext.current().updateHost(h -> saved);
-        io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontFaceRules(null));
-        io.github.bulixengine.core.text.font.WebFonts.shared().clear();
+        io.github.bulixengine.core.l5_host.context.EngineContext.current().updateHost(h -> saved);
+        io.github.bulixengine.core.l5_host.context.EngineContext.global().updateHost(h -> h.withFontFaceRules(null));
+        io.github.bulixengine.core.l1_base.text.font.WebFonts.shared().clear();
     }
 
     @Test
@@ -260,10 +260,10 @@ class WptTierListTest {
                 + "<div style=\"font:20px/1 Ahem;color:black\">X</div>");
         Files.writeString(root.resolve("serif.html"), "<!DOCTYPE html><style>body{margin:0}</style>"
                 + "<div style=\"font:20px/1 serif;color:black\">X</div>");
-        io.github.bulixengine.core.raster.Pixmap p = new WptTierRun.Resources(root).render("t.html");
+        io.github.bulixengine.core.l1_base.raster.Pixmap p = new WptTierRun.Resources(root).render("t.html");
         assertEquals(400, ink(p), "Ahem の X は 20×20 の正方形を塗る");
-        io.github.bulixengine.core.EngineContext ctx = new io.github.bulixengine.core.EngineContext();
-        io.github.bulixengine.core.EngineContext.callWith(ctx, () -> {
+        io.github.bulixengine.core.l5_host.context.EngineContext ctx = new io.github.bulixengine.core.l5_host.context.EngineContext();
+        io.github.bulixengine.core.l5_host.context.EngineContext.callWith(ctx, () -> {
             WptTierRun.Resources fixed = WptTierRun.Resources.fixed(root, ctx);
             assertEquals(400, ink(fixed.render("t.html")), "固定の資源でも Ahem");
             int serif = ink(fixed.render("serif.html"));
@@ -272,7 +272,7 @@ class WptTierListTest {
         });
     }
 
-    private static int ink(io.github.bulixengine.core.raster.Pixmap p) {
+    private static int ink(io.github.bulixengine.core.l1_base.raster.Pixmap p) {
         int ink = 0;
         // 文書は白い地に描く（WptReftestRatchetTest#render）ので、白でない画素を数える
         for (int y = 0; y < 40; y++) for (int x = 0; x < 40; x++) if (WptReftestRatchetTest.overWhite(p.get(x, y)) != 0xFFFFFFFF) ink++;

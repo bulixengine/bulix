@@ -1,13 +1,13 @@
 package io.github.bulixengine.demo.catalog;
-import io.github.bulixengine.core.paint.gpu.GpuBackends;
+import io.github.bulixengine.core.l4_paint.gpu.GpuBackends;
 
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.core.diag.PipelineStage;
-import io.github.bulixengine.core.diag.StageProfiler;
-import io.github.bulixengine.core.kernel.Clock;
-import io.github.bulixengine.core.paint.ProfilingRenderBackend;
-import io.github.bulixengine.core.paint.RenderBackend;
-import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l1_base.diag.PipelineStage;
+import io.github.bulixengine.core.l1_base.diag.StageProfiler;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
+import io.github.bulixengine.core.l4_paint.ProfilingRenderBackend;
+import io.github.bulixengine.core.l4_paint.RenderBackend;
+import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -83,7 +83,7 @@ public final class CatalogProfileMain {
         CatalogApp.wire(view);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);
-        try (RenderBackend raw = gl ? io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H, 1f) : new SoftwareRenderBackend(W, H, 1f);
+        try (RenderBackend raw = gl ? io.github.bulixengine.core.l4_paint.gpu.GpuBackends.gl(W, H, 1f) : new SoftwareRenderBackend(W, H, 1f);
              RenderBackend backend = new ProfilingRenderBackend(raw, StageProfiler.OFF)) {
             view.frame(clock.millis(), backend, true);
             if (!Boolean.getBoolean("catalog.nopointer")) view.mouseMove(700, 300); // カードの格子の上（ヘッダー・横の欄の外）

@@ -8,7 +8,7 @@
 
 # ---- L3 レイアウト
 
-core.layout.fragment.ConstraintSpace = 15 | 断片（箱 == と合わせて）と、塊
+core.l3_layout.fragment.ConstraintSpace = 15 | 断片（箱 == と合わせて）と、塊
 #availableWidth | 包含ブロックの幅。親が決める
 #fixedWidth | 親が決めた枠の幅（flex・grid・表のセル・位置指定）
 #fixedHeight | 親が決めた枠の高さ
@@ -25,27 +25,27 @@ core.layout.fragment.ConstraintSpace = 15 | 断片（箱 == と合わせて）�
 #exclusions | 外の float の除外領域
 #extras | 付加の入力の束（下の Extras）
 
-core.layout.fragment.ConstraintSpace.Extras = 4 | 特定の整形だけが渡す入力
+core.l3_layout.fragment.ConstraintSpace.Extras = 4 | 特定の整形だけが渡す入力
 #borders | 重ねる表の、隣のセルと決めた枠線
 #subgrid | 親のグリッドの線の名前と寸法
 #fragmentainer | 外側の段組の器の残り
 #breakToken | 切り出した断片の印。全体の断片と一致させない
 
-core.layout.fragment.BreakToken = 2 | 切り出した断片の印
+core.l3_layout.fragment.BreakToken = 2 | 切り出した断片の印
 #resumed | 前の断片から続くか（上の辺を描かない）
 #continues | 次の断片へ続くか（下の辺を描かない）
 
-core.layout.fragment.Fragmentainer = 3 | 入れ子の段組へ渡す器
+core.l3_layout.fragment.Fragmentainer = 3 | 入れ子の段組へ渡す器
 #first | 今の器の残り
 #next | 次からの器の高さ
 #atStart | 箱が器の先頭にあるか（入らない中身を送らずに置く）
 
-core.layout.fragment.MinMaxContext = 3 | 内在サイズ（箱 == と合わせて）
+core.l3_layout.fragment.MinMaxContext = 3 | 内在サイズ（箱 == と合わせて）
 #availableBlockSize | 包含ブロックの確定した高さ。% の高さを持つ箱と直交する根だけに残す
 #blockSize | 親が決めた高さ。直交する根だけに残す
 #writingMode | 測る軸。箱の文脈の符号から決まらない根と、流れの外の箱だけに残す
 
-core.layout.fragment.FlowEntry = 16 | ブロックの流れの塊に入る状態（箱の塊 == と制約と合わせて）
+core.l3_layout.fragment.FlowEntry = 16 | ブロックの流れの塊に入る状態（箱の塊 == と制約と合わせて）
 #STARTED | 前の塊までに流れの箱が始まったか
 #CLEARED | 続く余白が float を越えて止まった箱のものか
 #COLLAPSE_TOP | 親が先頭の余白を子と相殺するか
@@ -63,25 +63,25 @@ core.layout.fragment.FlowEntry = 16 | ブロックの流れの塊に入る状態
 #breaks | float を送る器の切れ目。float を置く塊だけ
 #span | 塊にまとめた子の範囲。箱の塊 1 つの全部なら無い
 
-core.layout.fragment.FlowEntry.Passed = 4 | 塊の前に終わった float
+core.l3_layout.fragment.FlowEntry.Passed = 4 | 塊の前に終わった float
 #limit | 比べた値の上限。これより深い所の違いは答えを変えない
 #left | 左の float の下端
 #right | 右の float の下端
 #depth | 親の中の塊の深さ
 
-core.layout.fragment.FlowSpans.Span = 5 | 塊にまとめた子の範囲
+core.l3_layout.fragment.FlowSpans.Span = 5 | 塊にまとめた子の範囲
 #chunks | 触れた箱の塊
 #from | 塊ごとの始まり
 #to | 塊ごとの終わり
 #outer | display: contents の外側の塊
 #skip | 流れに入らない子（描画される legend）
 
-core.layout.fragment.Floats.Breaks = 3 | 器の切れ目
+core.l3_layout.fragment.Floats.Breaks = 3 | 器の切れ目
 #first | 今の器の残り
 #next | 次からの器の高さ
 #start | 器の始まり
 
-core.layout.fragment.FlexRun.Context = 6 | flex の塊の要約（箱の塊 == と合わせて）
+core.l3_layout.fragment.FlexRun.Context = 6 | flex の塊の要約（箱の塊 == と合わせて）
 #cw | 容器の内容の幅
 #ch | 容器の内容の高さ
 #row | 主軸。容器のスタイルから決まるが、要約はスタイルの全体を比べない（描く値や間隔の変化で外さないため）
@@ -89,7 +89,7 @@ core.layout.fragment.FlexRun.Context = 6 | flex の塊の要約（箱の塊 == �
 #alignItems | 揃えの既定（stretch の項目は交差軸の大きさを受け取る）。同上
 #legend | fieldset の legend。別の塊の子が変わっても替わる
 
-core.layout.fragment.FlexSegment.Frame = 8 | flex の区画の、容器で決まる値
+core.l3_layout.fragment.FlexSegment.Frame = 8 | flex の区画の、容器で決まる値
 #reverse | 主軸の向き
 #wrapReverse | 行を積む向き
 #rtl | 行の始まりの側
@@ -99,7 +99,7 @@ core.layout.fragment.FlexSegment.Frame = 8 | flex の区画の、容器で決ま
 #justify | 余りの配り方
 #justifyOverflow | 余りが負のときの配り方
 
-core.layout.fragment.FlexSegment.Place = 7 | flex の区画の、全体を解いて決まる値
+core.l3_layout.fragment.FlexSegment.Place = 7 | flex の区画の、全体を解いて決まる値
 #innerCross | 内容の交差軸の大きさ（column の wrap-reverse の基準）
 #lineCross | 1 行の容器の行の交差軸の大きさ
 #lineBase | 1 行の容器の行のベースライン
@@ -108,7 +108,7 @@ core.layout.fragment.FlexSegment.Place = 7 | flex の区画の、全体を解い
 #stretch | 行へ足す余り
 #between | 行の間の余り
 
-core.layout.fragment.FlexSegment.Input = 10 | flex の区画
+core.l3_layout.fragment.FlexSegment.Input = 10 | flex の区画
 #first | 触れた最初の要約（==）
 #rest | 2 つ目からの要約（==）
 #from | 最初の要約の中の始まり
@@ -129,14 +129,14 @@ core.layout.fragment.FlexSegment.Input = 10 | flex の区画
 -baseAligned | 結果
 -baseFirst | 結果
 
-core.layout.fragment.GridRun.Context = 5 | grid の塊の要約（箱の塊 == と合わせて）
+core.l3_layout.fragment.GridRun.Context = 5 | grid の塊の要約（箱の塊 == と合わせて）
 #colNames | 列の線の名前
 #rowNames | 行の線の名前
 #explicitC | 明示の列の数。領域の名前の無い末尾の列は、線の名前からは決まらない
 #explicitR | 明示の行の数。同上
 #legend | fieldset の legend。別の塊の子が変わっても替わる
 
-core.layout.fragment.GridPlaced.Key = 6 | grid の塊の自動配置（要約 == と合わせて）
+core.l3_layout.fragment.GridPlaced.Key = 6 | grid の塊の自動配置（要約 == と合わせて）
 #lane | 塊の始めのカーソルの行
 #pos | 塊の始めのカーソルの位置
 #carry | 前の塊からはみ出した項目の占有
@@ -144,18 +144,18 @@ core.layout.fragment.GridPlaced.Key = 6 | grid の塊の自動配置（要約 ==
 #fixed | 伸ばさない軸のトラックの数
 #columnFlow | 並べる向き
 
-core.layout.fragment.GridCols.Key = 3 | grid の塊の列の寄与（配置 == と合わせて）
+core.l3_layout.fragment.GridCols.Key = 3 | grid の塊の列の寄与（配置 == と合わせて）
 #ctx | 項目の寄与の文脈（容器の高さ）
 #rows | 行の定義。領域の高さの見積もり
 #rowGap | align-content で配った後の行の間隔。スタイルからは決まらない
 
-core.layout.fragment.GridBand.Frame = 4 | grid の帯の、容器で決まる値
+core.l3_layout.fragment.GridBand.Frame = 4 | grid の帯の、容器で決まる値
 #colSizes | 解いた列の寸法
 #cw | 容器の内容の幅
 #ch | 容器の内容の高さ
 #style | 容器のスタイル（==）。揃え・間隔・向きはここから引く
 
-core.layout.fragment.GridBand.Input = 8 | grid の行の帯
+core.l3_layout.fragment.GridBand.Input = 8 | grid の行の帯
 #first | 触れた最初の列の寄与（==。配置と要約を持つ）
 #rest | 2 つ目からの列の寄与（==）
 #from | 最初の要約の中の始まり
@@ -170,29 +170,29 @@ core.layout.fragment.GridBand.Input = 8 | grid の行の帯
 -baseFirst | 結果
 -baseLast | 結果
 
-core.layout.fragment.TableBorderBand.Key = 4 | 枠線を重ねる表の、帯の辺（箱の塊 ==・rowspan を切るかと合わせて。BX-355）
+core.l3_layout.fragment.TableBorderBand.Key = 4 | 枠線を重ねる表の、帯の辺（箱の塊 ==・rowspan を切るかと合わせて。BX-355）
 #frame | 表の全体で 1 つの値（下の Frame）
 #group | 帯の行グループの枠線。塊の行からは引けない
 #above | 上の帯の最後の行。帯の上の端の辺を競う
 #below | 下の帯の最初の行。帯の下の端の辺を競う
 
-core.layout.fragment.TableBorderBand.Neighbor = 3 | 隣の帯の端の行
+core.l3_layout.fragment.TableBorderBand.Neighbor = 3 | 隣の帯の端の行
 #row | 端の行と、そのセル（下の Row）
 #group | 隣の行グループの枠線
 #other | 違う行グループか。2 つのグループは同じスタイルの実体を共有しうるので、group からは決まらない
 
-core.layout.fragment.TableBorderBand.Row = 2 | 帯の端の 1 行
+core.l3_layout.fragment.TableBorderBand.Row = 2 | 帯の端の 1 行
 #row | 行の枠線
 #cells | 列ごとに、行を覆うセルの枠線
 
-core.layout.fragment.TableBorderBand.Frame = 5 | 表の全体で 1 つの値（of(…, prior) だけが比べる）
+core.l3_layout.fragment.TableBorderBand.Frame = 5 | 表の全体で 1 つの値（of(…, prior) だけが比べる）
 #table | 表の枠線と direction
 #columns | 列ごとの列の枠線。列の数もこの長さ
 #columnGroups | 列ごとの列グループの枠線
 #groupAt | 列グループの境。隣の 2 つは同じスタイルの実体を共有しうる
 #wm | 組む軸。物理の枠線を論理の辺へ写す
 
-core.layout.fragment.TableBand.Input = 10 | 表の行の帯（箱の塊 == と合わせて）
+core.l3_layout.fragment.TableBand.Input = 10 | 表の行の帯（箱の塊 == と合わせて）
 #colX | 列の線の位置
 #hs | 列の間隔
 #vs | 行の間隔
@@ -206,36 +206,36 @@ core.layout.fragment.TableBand.Input = 10 | 表の行の帯（箱の塊 == と�
 
 # ---- L2 スタイル
 
-core.box.StyleSource.SharedStyleKey = 4 | 1 回の組み立ての間の算出スタイルの共有
+core.l2_document.box.StyleSource.SharedStyleKey = 4 | 1 回の組み立ての間の算出スタイルの共有
 #parent | 親のスタイル（==）
 #matched | 照合の結果
 #container | 寸法の問い合わせの相手（==）
 #language | 要素の言語。親と違い得る
 
-core.css.ComputedStyle.FirstLineChildKey = 2 | ::first-line の中の子のスタイル（子のスタイルごと）
+core.l2_document.css.ComputedStyle.FirstLineChildKey = 2 | ::first-line の中の子のスタイル（子のスタイルごと）
 #owner | 行を持つ箱のスタイル（どの値を継いだかを見分ける）
 #firstLine | ::first-line のスタイル
 
-core.css.RuleChanges.Key = 1 | 前後のシートの同じ規則
+core.l2_document.css.RuleChanges.Key = 1 | 前後のシートの同じ規則
 #rule | 規則の中身
 
 # ---- L4 描画と画像
 
-core.paint.BoxAnimation.AnimKey = 4 | animation の定義の、箱の寸法で解いた値（スタイルごと）
+core.l4_paint.BoxAnimation.AnimKey = 4 | animation の定義の、箱の寸法で解いた値（スタイルごと）
 #keyframes | @keyframes の表（==）
 #w | 変形の % の基準の幅
 #h | 変形の % の基準の高さ
 #bg | 背景色。キャンバスに譲った要素だけがスタイルと違う
 
-core.paint.BoxDecorations.LayerKey = 2 | 背景とマスクの層の列（スタイルごと）
+core.l4_paint.BoxDecorations.LayerKey = 2 | 背景とマスクの層の列（スタイルごと）
 #mask | 背景かマスクか
 #dppx | 画像の候補を選ぶ解像度
 
-core.paint.scene.Layerization.Shape = 2 | 保つ層の画素の置き場
+core.l4_paint.scene.Layerization.Shape = 2 | 保つ層の画素の置き場
 #keys | 保つ層の節
 #scales | 層を描く倍率
 
-core.paint.resource.SharedImage.FileKey = 6 | 復号した画像（ファイルの中身）
+core.l4_paint.resource.SharedImage.FileKey = 6 | 復号した画像（ファイルの中身）
 #a | SHA-256 の 1 語目
 #b | 2 語目
 #c | 3 語目
@@ -243,34 +243,34 @@ core.paint.resource.SharedImage.FileKey = 6 | 復号した画像（ファイル�
 #length | 長さ。要約値だけに頼らないための実際の値
 #decoder | 復号器（==）
 
-core.paint.resource.SharedImage.PixelsKey = 2 | 復号した画像（ホストの画素）
+core.l4_paint.resource.SharedImage.PixelsKey = 2 | 復号した画像（ホストの画素）
 #argb | 画素の配列の弱い参照（配列の ==）。写し終えた配列は読まない。回収された配列の参照は自分とだけ等しいので、同じ番地の別の配列とは当たらない
 #width | 幅。高さは配列の長さから決まる
 
-core.paint.gpu.GpuImages.Key = 2 | 書き換えない画像のテクスチャ
+core.l4_paint.gpu.GpuImages.Key = 2 | 書き換えない画像のテクスチャ
 #group | 物を分け合う装置の組
 #content | 画像の中身（==）
 
-core.paint.gpu.GpuPrograms.Key = 2 | 組み立てたシェーダー
+core.l4_paint.gpu.GpuPrograms.Key = 2 | 組み立てたシェーダー
 #group | 物を分け合う装置の組
 #shader | シェーダー（原文と、バッファ・画像の数）。頂点の並びはこれで決まる
 
-core.paint.gpu.SceneImages.PanelKey = 2 | 3D の板の絵
+core.l4_paint.gpu.SceneImages.PanelKey = 2 | 3D の板の絵
 #viewport | 3D の窓
 #number | 板の節の番号
 
 # ---- L1 基盤
 
-core.css.ParsedSheet.Key = 3 | 解析した CSS 1 枚
+core.l2_document.css.ParsedSheet.Key = 3 | 解析した CSS 1 枚
 #origin | UA・利用者・作者の層の別。規則の詳細度に入る
 #name | CSS の名前。中の相対の名前を、ここから数えた名前にして持つ
 #text | CSS の字句
 
-core.css.DeclarationMemo.Key = 2 | 読んだ宣言の値
+core.l2_document.css.DeclarationMemo.Key = 2 | 読んだ宣言の値
 #id | プロパティの添字と、置き換えた後の値かの別
 #text | 値の字句
 
-core.text.font.OtShaper.Request = 5 | 掛ける lookup の並び（書体の面ごと）
+core.l1_base.text.font.OtShaper.Request = 5 | 掛ける lookup の並び（書体の面ごと）
 #script | 文字体系
 #lang | 言語
 #subTags | GSUB の札
@@ -278,12 +278,12 @@ core.text.font.OtShaper.Request = 5 | 掛ける lookup の並び（書体の面�
 #posVals | GPOS の札の値
 -hash | 控え
 
-core.text.font.ColorGlyphs.ForegroundKey = 3 | 前景色を使うカラー字形（書体の面ごと）
+core.l1_base.text.font.ColorGlyphs.ForegroundKey = 3 | 前景色を使うカラー字形（書体の面ごと）
 #glyphId | 字形
 #sizeBits | 大きさ
 #foregroundArgb | 前景色
 
-core.paint.software.GlyphCache.Key = 7 | 字形のビットマップ
+core.l4_paint.software.GlyphCache.Key = 7 | 字形のビットマップ
 #face | 書体の面
 #codePoint | 文字か字形の番号
 #pixelSize | 大きさ

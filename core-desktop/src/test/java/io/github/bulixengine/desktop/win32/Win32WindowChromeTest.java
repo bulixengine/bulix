@@ -3,14 +3,14 @@ package io.github.bulixengine.desktop.win32;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.common.host.StandaloneHost;
-import io.github.bulixengine.common.host.WindowApp;
+import io.github.bulixengine.core.l5_host.host.StandaloneHost;
+import io.github.bulixengine.core.l5_host.host.WindowApp;
 import io.github.bulixengine.platform.window.WindowEvents;
 import io.github.bulixengine.platform.window.PlatformWindow;
 import io.github.bulixengine.platform.window.WindowSpec;
 import io.github.bulixengine.platform.window.WindowState;
-import io.github.bulixengine.common.host.WindowedView;
-import io.github.bulixengine.core.kernel.Clock;
+import io.github.bulixengine.core.l5_host.host.WindowedView;
+import io.github.bulixengine.core.l1_base.kernel.Clock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
