@@ -57,6 +57,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>欄は反射でたどる。鍵の型に欄を足して比べ忘れると、替えても使い回されるので落ちる。鍵に入らない欄（要約・出力）は {@link #OUTPUTS} に載せる。</p>
  */
 class ChunkKeyFieldsTest {
+    /** レイアウトの根のパッケージ（葉も含む。{@code model} はスクロール量など、鍵の外の型）。 */
+    private static final String LAYOUT = "io.github.bulixengine.core.l3_layout";
+
     /** 鍵の型の中の、鍵に入らない欄（塊を組んだ結果。次のフレームが組み直さずに読む）。 */
     private static final Map<Class<?>, Set<String>> OUTPUTS = Map.of(
             FlexSegment.Input.class, Set.of("lines", "autos", "count", "natural", "above", "below", "used", "baseAligned", "baseFirst"),
@@ -177,7 +180,7 @@ class ChunkKeyFieldsTest {
     /** 確かめる型: 塊の鍵の全て（{@link ChunkInput} を実装した型は自動で入る）と、たどって出会った、その中の値の型。 */
     private Set<Class<?>> keyTypes() throws Exception {
         Set<Class<?>> out = new LinkedHashSet<>(met);
-        for (Class<?> t : ClassRefs.types("io/github/bulixengine/core/l3_layout/fragment")) {
+        for (Class<?> t : ClassRefs.types("io/github/bulixengine/core/l3_layout")) {
             if (ChunkInput.class.isAssignableFrom(t) && !Modifier.isAbstract(t.getModifiers())) out.add(t);
         }
         out.add(TableBand.Input.class);
@@ -257,7 +260,8 @@ class ChunkKeyFieldsTest {
 
     /** 中の欄を 1 つずつ替える型（鍵と、鍵の中の値の型）。それ以外は 1 つの値として替える。 */
     private static boolean inside(Class<?> t) {
-        return t.getPackage() == ChunkKeyFieldsTest.class.getPackage() && !t.isEnum() && !t.isArray() && t != LayoutFragment.class && t != FloatSpace.class
+        String p = t.getPackageName();
+        return p.startsWith(LAYOUT) && !p.equals(LAYOUT + ".model") && !t.isEnum() && !t.isArray() && t != LayoutFragment.class && t != FloatSpace.class
                 && t != GridTracks.Def.class && t != Edges.class;
     }
 

@@ -25,12 +25,17 @@ class PaintPipelineDirectionRatchetTest {
     private static final String SOFTWARE = "core.l4_paint.software";
     private static final Set<String> SHARED = Set.of("core.l4_paint.model", "core.l4_paint.port", "core.l4_paint.resource", "core.l4_paint.emit");
 
+    /** {@code pkg} が {@code roots} のどれかか、その下の葉か（葉へ分けたフォルダーも同じ側に数える。BX-419B）。 */
+    private static boolean under(String pkg, Set<String> roots) {
+        return roots.stream().anyMatch(r -> pkg.equals(r) || pkg.startsWith(r + "."));
+    }
+
     private static Set<String> violations(Set<String> from, Set<String> forbidden) throws IOException {
         Map<String, Set<String>> g = PackageCycleRatchetTest.graph();
         Set<String> bad = new TreeSet<>();
         for (var e : g.entrySet()) {
-            if (!from.contains(e.getKey())) continue;
-            for (String ref : e.getValue()) if (forbidden.contains(ref)) bad.add(e.getKey() + " -> " + ref);
+            if (!under(e.getKey(), from)) continue;
+            for (String ref : e.getValue()) if (under(ref, forbidden)) bad.add(e.getKey() + " -> " + ref);
         }
         return bad;
     }
@@ -69,7 +74,7 @@ class PaintPipelineDirectionRatchetTest {
     @Test
     void thePackagesExistAndAreScanned() throws IOException {
         Map<String, Set<String>> g = PackageCycleRatchetTest.graph();
-        for (String p : Set.of(GPU, SOFTWARE, "core.l4_paint.port", "core.l4_paint.resource", "core.l4_paint.emit")) {
+        for (String p : Set.of(GPU, GPU + ".resource", SOFTWARE, SOFTWARE + ".raster", "core.l4_paint.port", "core.l4_paint.resource", "core.l4_paint.emit")) {
             assertTrue(g.containsKey(p), p + " がグラフに無い（パッケージ名が変わったらこのテストも直す。空振りの合格を防ぐ）");
         }
     }

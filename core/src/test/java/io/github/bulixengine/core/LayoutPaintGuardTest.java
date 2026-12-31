@@ -29,7 +29,7 @@ class LayoutPaintGuardTest {
 
     @Test
     void fragmentLayoutDoesNotReadPaintOnlyGroups() throws IOException {
-        List<String> bad = checkPaintGroupReads(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l3_layout/fragment"));
+        List<String> bad = checkPaintGroupReads(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l3_layout"));
         assertEquals(List.of(), bad, "新経路のレイアウトが描画だけの群を読んでいる（BX-176）");
     }
 

@@ -31,10 +31,10 @@ class ModulePurityRatchetTest {
         for (var e : g.entrySet()) {
             if (!e.getKey().equals("core.l2_document.dom") && !e.getKey().startsWith("core.l2_document.dom.")) continue;
             for (String ref : e.getValue()) {
-                if (ref.startsWith("core.l1_base.scene3d") || ref.startsWith("core.l1_base.raster")) bad.add(e.getKey() + " -> " + ref);
+                if (ref.startsWith("core.l1_base.scene3d") || ref.startsWith("core.l1_base.raster") || ref.startsWith("core.l2_document.svg")) bad.add(e.getKey() + " -> " + ref);
             }
         }
-        assertEquals(Set.of(), bad, "core.l2_document.dom が 3D・ラスタへ依存している（アダプタは common などの上の層へ置く）");
+        assertEquals(Set.of(), bad, "core.l2_document.dom が 3D・ラスタ・SVG の描画へ依存している（アダプタは common などの上の層へ置く）");
     }
 
     /** 1 ファイルの、使われていないワイルドカード import（パッケージ名）。同じパッケージの import と、型が 1 つも出てこない import。 */
