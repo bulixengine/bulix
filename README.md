@@ -32,7 +32,6 @@ Both are [demos](core/demo/README.md) in this repository, rendered here on the C
 
 - [What Is Bulix?](#what-is-bulix)
 - [Why Not a Browser Wrapper or Hand-Coded Widgets?](#why-not-a-browser-wrapper-or-hand-coded-widgets)
-- [How It Is Developed](#how-it-is-developed)
 - [Modular Architecture](#modular-architecture)
 - [Core Engine Capabilities](#core-engine-capabilities)
 - [Optional Minecraft Integration (NeoForge Mod)](#optional-minecraft-integration-neoforge-mod)
@@ -44,6 +43,7 @@ Both are [demos](core/demo/README.md) in this repository, rendered here on the C
 - [Building from Source & Project Layout](#building-from-source--project-layout)
 - [Documentation Map](#documentation-map)
 - [Contributing & License](#contributing--license)
+- [How It Is Developed](#how-it-is-developed)
 
 ---
 
@@ -72,22 +72,6 @@ Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz ov
   - **Incremental updates:** `:hover`, text edits, child insertions/removals, and scrolling reuse the unchanged layout fragments and scene layers instead of rebuilding the whole page.
 - **Three interchangeable backends with pixel parity.** Run headlessly on CPU (no GPU or window server required in CI/servers), draw via OpenGL 3.2+ Core (`:core-gl`), or draw via Vulkan 1.1 (`:core-vulkan`). Both GPU backends share the same single-source SDF shader pipeline and fall back seamlessly to CPU rasterization for rare shapes.
 - **Host GPU & custom element interop.** Draw inside the host's own OpenGL context or Vulkan queue, or on a device built on the host's own renderer (`HostGpu`): no second context, no context switch, one owner of the GPU per view. Register custom elements, element behaviors and host services with explicit per-view extensions (`extension.Extension`).
-
----
-
-## How It Is Developed
-
-Bulix is developed by one person, who sets the goals, decides the architecture and chooses what is accepted. AI coding tools (mainly Claude Code) help with writing code and with testing design decisions, for example by comparing alternatives or looking for cases that break an idea.
-
-Changes are judged by checks that do not depend on who or what wrote the code:
-
-- **Browser behavior:** Web Platform Tests that both Chrome and Firefox pass.
-- **Incremental updates:** the updated page is compared with the same page built from scratch (`FrameOracle`).
-- **Renderers:** CPU and GPU output is compared pixel by pixel, within a fixed tolerance.
-- **Speed and memory:** fixed limits, and alternating A/B runs for any claim that something became faster.
-- **Fixed bugs:** a [catalog](core/src/test/resources/regression-catalog.txt) names the tests that keep each one from returning.
-
-The [change records](docs/plan/stages/README.md) (Japanese) explain why changes were made, which alternatives were rejected and what was traded away.
 
 ---
 
@@ -418,3 +402,19 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for code conventions, test suites, and ho
 **License:** `Apache-2.0` (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
 
 The artifacts bundle no third-party program code or native libraries. Data files and generated bindings that derive from third-party material (Brotli, Unicode, WHATWG, Khronos, Wayland) are listed with their licenses in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+---
+
+## How It Is Developed
+
+Bulix is developed by one person, who sets the goals, decides the architecture and chooses what is accepted. AI coding tools (mainly Claude Code) help with writing code and with testing design decisions, for example by comparing alternatives or looking for cases that break an idea.
+
+Changes are judged by checks that do not depend on who or what wrote the code:
+
+- **Browser behavior:** Web Platform Tests that both Chrome and Firefox pass.
+- **Incremental updates:** the updated page is compared with the same page built from scratch (`FrameOracle`).
+- **Renderers:** CPU and GPU output is compared pixel by pixel, within a fixed tolerance.
+- **Speed and memory:** fixed limits, and alternating A/B runs for any claim that something became faster.
+- **Fixed bugs:** a [catalog](core/src/test/resources/regression-catalog.txt) names the tests that keep each one from returning.
+
+The [change records](docs/plan/stages/README.md) (Japanese) explain why changes were made, which alternatives were rejected and what was traded away.
