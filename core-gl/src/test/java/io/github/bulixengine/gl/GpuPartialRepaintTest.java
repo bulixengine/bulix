@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3e-7（計画書 §1.14 決定 BQ）の番人: GPU の描画器が範囲の鋏で描いた画素（前のフレームの画素を残す）と、同じフレームを新しい GPU の描画器で
+ * BX-275（計画書 §1.14 決定 BQ）の番人: GPU の描画器が範囲の鋏で描いた画素（前のフレームの画素を残す）と、同じフレームを新しい GPU の描画器で
  * 全面に描いた画素が、時刻を進めるフレームごとに全画素で一致すること。文書はゲーム内の板で重かった {@code animation_test.html}（変形・不透明度・色の
- * キーフレームとトランジション）と、入れ子の補間・不透明度の層・ぼかしの層の中で動く部品。M3e-8: 範囲が離れた塊の鋏になる場面
+ * キーフレームとトランジション）と、入れ子の補間・不透明度の層・ぼかしの層の中で動く部品。BX-276: 範囲が離れた塊の鋏になる場面
  * （{@link ScatteredMotion}）を GL で（Vulkan は {@code :core-vulkan}）。範囲で描いたこと自体は {@code GpuPartialRepaintRecordingTest}。
  */
 class GpuPartialRepaintTest {
@@ -55,7 +55,7 @@ class GpuPartialRepaintTest {
         check(html, 400, 300, 1f, 16, 23);
     }
 
-    /** M3e-8: 範囲が離れた塊の鋏になる場面（{@link ScatteredMotion}）。Vulkan は {@code :core-vulkan} の {@code VkPartialRepaintTest}。 */
+    /** BX-276: 範囲が離れた塊の鋏になる場面（{@link ScatteredMotion}）。Vulkan は {@code :core-vulkan} の {@code VkPartialRepaintTest}。 */
     @Test
     void scatteredMotionAcrossScissorRectsMatchesAFullRepaint() {
         requireGl();
@@ -63,7 +63,7 @@ class GpuPartialRepaintTest {
     }
 
     /**
-     * M9-1: 部品が 2 つの不透明度のグループ（角丸の背景と中の箱）の角に、動く部品がかかる。描き直す範囲が中の箱を飛ばしても、グループを層にするかは
+     * BX-322: 部品が 2 つの不透明度のグループ（角丸の背景と中の箱）の角に、動く部品がかかる。描き直す範囲が中の箱を飛ばしても、グループを層にするかは
      * シーンの値で決まり、全面の描画と同じ形で描く（以前は範囲で見えた部品の数で決め、部分の描き直しだけが不透明度を項目へ掛け、角の画素が 1 違った）。
      */
     @Test
@@ -82,7 +82,7 @@ class GpuPartialRepaintTest {
     }
 
     /**
-     * M9-2 ①: 包含ブロックとの間の重ねの文脈（不透明度が動く・{@code overflow: hidden}）の子に置いた絶対配置の箱は、重ねの文脈の枠の外でも
+     * BX-313 ①: 包含ブロックとの間の重ねの文脈（不透明度が動く・{@code overflow: hidden}）の子に置いた絶対配置の箱は、重ねの文脈の枠の外でも
      * 部分の描き直しが全面の描画と同じ（重ねの文脈は子孫を枠で切らない。{@code SceneLayer#clipsDescendants}）。間のスクロールコンテナの中の箱も同じ。
      */
     @Test

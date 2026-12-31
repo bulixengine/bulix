@@ -8,14 +8,14 @@ import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 
 /**
  * スクロールへの追従の物理の値（シーンの層 {@link SceneLayer#follow} が持つ。CSS Anchor Positioning 1 §3.3・§6.5。計画書 §3.2 の G8）。
- * レイアウトの論理の出力 {@link AnchorScrollInput} を描画の出口（{@link SceneEmitter}）が物理の枠へ写したもの（M8-8 ⑤）。描画の側が今のスクロール量
+ * レイアウトの論理の出力 {@link AnchorScrollInput} を描画の出口（{@link SceneEmitter}）が物理の枠へ写したもの（BX-330 ⑤）。描画の側が今のスクロール量
  * からこの箱をずらし（default scroll shift）、はみ出したらビューが覚えたスクロール量を取り直す（アンカーの再計算点）。
  *
  * <ul>
  *   <li>{@code x} / {@code y}: その物理の軸でずらすか。</li>
  *   <li>{@code marginBox} / {@code cb}: 選んだ候補の余白の箱と包含ブロック {左, 上, 右, 下}（包含ブロックの border-box 基準の物理の枠）。ずらした
  *       余白の箱が包含ブロックからはみ出せば、候補を選び直す（{@code retries} のときだけ。候補の判定と同じ規則）。</li>
- *   <li>{@code base}: 包含ブロックとの間の重ねの文脈の層の子に置いた流れの外の箱の位置の基準（M9-2C。{@link OofBase}）。間の層がスクロール・
+ *   <li>{@code base}: 包含ブロックとの間の重ねの文脈の層の子に置いた流れの外の箱の位置の基準（BX-313C。{@link OofBase}）。間の層がスクロール・
  *       sticky で動くときだけ持ち、層を置く式が置いた層の子の原点から位置を求める。アンカーの再計算点にはしない（{@link #anchored} が偽の値は
  *       アンカーの分を持たない）。</li>
  * </ul>

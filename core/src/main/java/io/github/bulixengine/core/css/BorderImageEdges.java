@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * {@code border-image-slice}・{@code border-image-width}・{@code border-image-outset} の算出値（4 辺の数・%・長さ・{@code auto} と、slice の
- * {@code fill}。CSS Backgrounds 3 §6.3・§6.4・§6.6）を、1〜4 値の展開まで 1 回だけ読んだ値（M9-3B ②）。数の意味（画像の画素・枠の太さの倍数）と
+ * {@code fill}。CSS Backgrounds 3 §6.3・§6.4・§6.6）を、1〜4 値の展開まで 1 回だけ読んだ値（BX-323B ②）。数の意味（画像の画素・枠の太さの倍数）と
  * % の基準は描く側が決める（{@link Edge#resolve}）。
  *
  * <p>何が壊れていたか: 以前は描画が算出値を描くたびに空白で区切り、語の末尾の文字（{@code px}・{@code em}・{@code rem}）で長さを読み直した。

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
- * 段組の列をまたぐ float を子に持つ箱を、列の器を受けて組み直す（M8-7 ⑨。CSS Fragmentation 3 §4.4・CSS 2.2 §9.5.1）。上から組む歩き手
+ * 段組の列をまたぐ float を子に持つ箱を、列の器を受けて組み直す（BX-309 ⑨。CSS Fragmentation 3 §4.4・CSS 2.2 §9.5.1）。上から組む歩き手
  * （{@link Fragmenter}）は、子の流れに列の下端をまたぐ float を持つブロックに当たると、今の列の残りと列の高さを断片化の器（{@link Fragmentainer}）に
  * して箱を組み直させる。箱は器をまたぐ分けない float を次の器の上端へ送り（{@link Floats.Breaks}）、横の行と後ろの中身は送った位置の float を
  * 避けて組み直される（今の列の残りは float の無い幅で、次の列の行は float の横で）。行の再開の入力（{@code InlineBreakToken}）は作らない:

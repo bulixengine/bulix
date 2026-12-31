@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.dom.node;
 
 /**
- * 文書のポインタの捕捉（W3C Pointer Lock 2.0。機能拡張の P6c）: 捕捉した要素を 1 つだけ持つ。捕捉している間、ポインタの移動は位置を変えずに
+ * 文書のポインタの捕捉（W3C Pointer Lock 2.0。BX-213J）: 捕捉した要素を 1 つだけ持つ。捕捉している間、ポインタの移動は位置を変えずに
  * 相対の量（{@code movementX}・{@code movementY}）として、ボタンとホイールと一緒にこの要素へ届く。カーソルを隠して窓に閉じ込めるのはホストで、
  * 入力の振り分け（{@code InputRouter}）と一緒に {@link #element} を読む。捕捉した要素が文書から外れたら、その場で放す（{@link #removed}。戻しても、別の文書へ
- * 移しても、捕捉は続かない。M6a-11）。知らせ（{@code pointerlockchange}）は今の仕事の後に送る。
+ * 移しても、捕捉は続かない。BX-386）。知らせ（{@code pointerlockchange}）は今の仕事の後に送る。
  */
 public final class PointerLock {
     private final HtmlDocument document;

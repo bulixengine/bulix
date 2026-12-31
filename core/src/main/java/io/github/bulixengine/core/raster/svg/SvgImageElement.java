@@ -10,7 +10,7 @@ import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 import java.util.function.Function;
 
 /**
- * SVG の {@code <image>} 要素（SVG 2 §12.4。M9-3B ②。{@link SvgRenderer} の委譲）: {@code href}（無ければ {@code xlink:href}）の文書の外の画像を
+ * SVG の {@code <image>} 要素（SVG 2 §12.4。BX-323B ②。{@link SvgRenderer} の委譲）: {@code href}（無ければ {@code xlink:href}）の文書の外の画像を
  * {@code x}・{@code y}・{@code width}・{@code height} のビューポートに {@code preserveAspectRatio} で写し、ビューポートで切る（UA の
  * {@code image { overflow: hidden }}）。
  *

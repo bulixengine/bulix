@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * P6c: 3D の板の中のフォームを、ページに置いた同じフォームと同じように操作できること。正面の板（正投影・100 px = 長さ 1・場面の中央）は、ページの
+ * BX-213J: 3D の板の中のフォームを、ページに置いた同じフォームと同じように操作できること。正面の板（正投影・100 px = 長さ 1・場面の中央）は、ページの
  * {@code (100, 50)} に置いた同じ HTML と 1 画素も違わない所に写るので、同じ操作の結果（値・選択・キャレットの位置・絵）を 2 つで比べる。
  */
 class ScenePanelInputTest {
@@ -219,7 +219,7 @@ class ScenePanelInputTest {
         }, v -> v.host.ui().scrollState().getScrollY(v.node("o")));
     }
 
-    /** 論理の側を進めずに描画だけを進めても、板の中のスクロールと欄のキャレットは、同じ時刻を組み直した絵と同じ（M9-6 ①）。 */
+    /** 論理の側を進めずに描画だけを進めても、板の中のスクロールと欄のキャレットは、同じ時刻を組み直した絵と同じ（BX-371 ①）。 */
     @Test
     void theScrollInThePanelGoesOnWhileTheLogicIsStill() {
         try (View a = panel(); View b = panel()) {

@@ -11,14 +11,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * 機能拡張の P7c: WPT の {@code css/<仕様>/parsing/*.html} から、引数がどれも文字列の字面の
+ * BX-214C: WPT の {@code css/<仕様>/parsing/*.html} から、引数がどれも文字列の字面の
  * {@code test_valid_value}・{@code test_invalid_value}・{@code test_computed_value} の呼び出しと、セレクタの
- * {@code test_valid_selector}・{@code test_invalid_selector}・{@code test_valid_forgiving_selector}（M7-4a）の呼び出しを表に抜き出す（JS なし）。
+ * {@code test_valid_selector}・{@code test_invalid_selector}・{@code test_valid_forgiving_selector}（BX-312A）の呼び出しを表に抜き出す（JS なし）。
  *
  * <p>実行（リポジトリ直下から）:</p>
  * <pre>
  *   git init &lt;wpt&gt; &amp;&amp; git -C &lt;wpt&gt; remote add origin https://github.com/web-platform-tests/wpt.git
- *   git -C &lt;wpt&gt; fetch --depth 1 --filter=blob:none origin 76f161bdd16e4272010661f29d3e6bb97113e304   # tiers/denominator.tsv と同じ版（M6g ①）
+ *   git -C &lt;wpt&gt; fetch --depth 1 --filter=blob:none origin 76f161bdd16e4272010661f29d3e6bb97113e304   # tiers/denominator.tsv と同じ版（BX-263 ①）
  *   git -C &lt;wpt&gt; sparse-checkout set --no-cone '/css/*&#47;parsing/' &amp;&amp; git -C &lt;wpt&gt; checkout FETCH_HEAD
  *   java scripts/ExtractWptParsing.java &lt;wpt&gt; core/src/test/resources/wpt/parsing
  * </pre>
@@ -32,14 +32,14 @@ import java.util.stream.Stream;
  *   <li>{@code fixtures.tsv}: {@code computed} を持つファイルの、スクリプトを除いた文書（{@code ファイル \t HTML}）</li>
  * </ul>
  * 文字列のタブ・改行・逆斜線は {@code \t}・{@code \n}・{@code \\} に書く。段は {@code core/src/test/resources/wpt/tiers/tiers.txt}
- * （M6g ①）で、どちらにも無い仕様（印刷・アニメーションほか）と表の「-」の行（grid-lanes ほか）・サーバの置換を要る {@code .sub.html} は採らない。
+ * （BX-263 ①）で、どちらにも無い仕様（印刷・アニメーションほか）と表の「-」の行（grid-lanes ほか）・サーバの置換を要る {@code .sub.html} は採らない。
  * 引数に変数・式・オプションの object がある呼び出しは採らない（数は標準出力に出す）。
  * WPT のライセンスは BSD 3-Clause（https://github.com/web-platform-tests/wpt/blob/master/LICENSE.md）。
  */
 public final class ExtractWptParsing {
     private ExtractWptParsing() {}
 
-    /** 段の表（M6g ①。{@code SelectWptTiers}・{@code WptTierRun} と同じ 1 つ）。 */
+    /** 段の表（BX-263 ①。{@code SelectWptTiers}・{@code WptTierRun} と同じ 1 つ）。 */
     static final Path TIERS = Path.of("core/src/test/resources/wpt/tiers/tiers.txt");
 
     private static final Pattern SCRIPT = Pattern.compile("(?is)<script\\b[^>]*>(.*?)</script\\s*>");

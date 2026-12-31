@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@code <video>} の再生は文書ごと・要素ごとに独立する（M6f-7H-2）。同じ URL の要素どうし（同じビュー・別のビュー）で、一時停止・位置の移動・
+ * {@code <video>} の再生は文書ごと・要素ごとに独立する（BX-367B）。同じ URL の要素どうし（同じビュー・別のビュー）で、一時停止・位置の移動・
  * 消音・削除が他方の映像・位置・音を変えない。同じ URL の文書への交換・{@code src} の変更は古い再生を 1 度だけ終え、遅れて開いた古い流れを
  * 使わない。最後に閉じた後は流れも出口も呼ばれない。以前は再生・操作・保持の鍵が {@code src} の文字列で、同じ URL の要素が 1 本の再生を
  * 分け合い（一時停止が両方に効き、復号器は 1 度しか開かなかった）、同じ URL の文書へ替えても古い再生が続いた。
@@ -174,7 +174,7 @@ class VideoElementPlaybackTest {
         }).build();
     }
 
-    /** 音の出口の作り手は、その動画の要素のハンドルを受け取る（要素ごとに鳴らす所や音量を変えられる。M6f-10）。 */
+    /** 音の出口の作り手は、その動画の要素のハンドルを受け取る（要素ごとに鳴らす所や音量を変えられる。BX-374）。 */
     @Test
     void theAudioFactoryReceivesTheElement() {
         List<io.github.bulixengine.host.ElementHandle> seen = new CopyOnWriteArrayList<>();
@@ -490,7 +490,7 @@ class VideoElementPlaybackTest {
     /**
      * エンジンが定めない形の {@code src}（ホストの資源の名前。例 {@code mymod:media/clip.mp4}）は、そのままホストの復号の口へ渡す。以前は
      * {@code http(s)} とローカルの線引きの中のファイルだけを渡し、名前は口へ届く前に捨てていたので、MOD の同梱の動画が全て黒いままだった
-     * （7H-7D の V-1〜V-4。MOD の口は名前を開けるが、頁から一度も呼ばれなかった）。
+     * （BX-368 の実機の操作の V-1〜V-4。MOD の口は名前を開けるが、頁から一度も呼ばれなかった）。
      */
     @Test
     void aHostNamedSourceReachesTheHostDecoder() {

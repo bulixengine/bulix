@@ -155,7 +155,7 @@ class CandidateInspectorTest {
     }
 
     /**
-     * 7H-7C: 記述子の版は MOD の {@code EngineVersions.check()} が照合する唯一の手がかり（7H-7B）。版の無い記述子（rc.3 までの形）、
+     * BX-368 の候補の確定: 記述子の版は MOD の {@code EngineVersions.check()} が照合する唯一の手がかり（BX-368A）。版の無い記述子（rc.3 までの形）、
      * 候補と違う版、名前の違うモジュールをそれぞれ名指しで落とす。
      */
     @Test
@@ -200,7 +200,7 @@ class CandidateInspectorTest {
         assertTrue(p.contains("bulix-gl-" + V + ".module: 版 " + V + " が無い"), p.toString());
     }
 
-    /** 7L: jdeps でクラスの参照を読む（パッケージの名前だけの JAR の項目が無くても、参照があれば落ちる）。 */
+    /** BX-365G: jdeps でクラスの参照を読む（パッケージの名前だけの JAR の項目が無くても、参照があれば落ちる）。 */
     @Test
     void jdepsFindsAReferenceToFastutil(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> j.get("core").put("io/github/bulixengine/core/Uses.class",
@@ -212,7 +212,7 @@ class CandidateInspectorTest {
     }
 
     /**
-     * 7H-8: テキストの項目の改行は LF だけ（作業木の改行や javadoc を動かした OS に依らず、同じコミットからどの OS でも同じバイト列に
+     * BX-367G: テキストの項目の改行は LF だけ（作業木の改行や javadoc を動かした OS に依らず、同じコミットからどの OS でも同じバイト列に
      * なる）。本体・sources・javadoc の CR を名指しで落とし、{@code MANIFEST.MF}（JAR の仕様の CRLF）と画像などのバイナリは見ない。
      */
     @Test
@@ -238,7 +238,7 @@ class CandidateInspectorTest {
         assertTrue(p.contains("bulix-desktop-" + V + "-javadoc.jar: CR を含むテキストの項目 1 件（index.html）"), p.toString());
     }
 
-    /** 7H-8: Windows の JDK 21 の javadoc は legal/ に java.base の告知を指す 1 行だけを写す（JAR の中では指す先が無い）。 */
+    /** BX-367G: Windows の JDK 21 の javadoc は legal/ に java.base の告知を指す 1 行だけを写す（JAR の中では指す先が無い）。 */
     @Test
     void aLegalNoticeThatOnlyPointsIntoTheJdkIsReported(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> { });
@@ -247,7 +247,7 @@ class CandidateInspectorTest {
         assertOneProblem(problems(root), "bulix-gl-" + V + "-javadoc.jar: 告知が本文でなく JDK の中を指す legal/LICENSE");
     }
 
-    /** M6a: rc.10 までの NOTICE は MOD の名前と MOD だけが使う部品（yt-dlp・JNA ほか）を書いていた。 */
+    /** BX-251: rc.10 までの NOTICE は MOD の名前と MOD だけが使う部品（yt-dlp・JNA ほか）を書いていた。 */
     @Test
     void aNoticeThatDescribesTheModIsReported(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> {
@@ -259,7 +259,7 @@ class CandidateInspectorTest {
                 "bulix-gl: META-INF/NOTICE にエンジンに無いものがある（yt-dlp）"), p);
     }
 
-    /** M6a: 同梱する第三者のデータと生成物は、許諾の本文と一緒に配る（rc.10 までは許諾の一覧が無かった）。 */
+    /** BX-251: 同梱する第三者のデータと生成物は、許諾の本文と一緒に配る（rc.10 までは許諾の一覧が無かった）。 */
     @Test
     void bundledThirdPartyDataWithoutItsLicenseIsReported(@TempDir Path tmp) throws IOException {
         Path root = repo(tmp, j -> {
@@ -281,7 +281,7 @@ class CandidateInspectorTest {
         });
         String m = CandidateInspector.manifest(root, V, "abc1234");
         assertTrue(m.contains("# commit abc1234"), m);
-        // 再現の手がかり: javac が記述子に書いた java.base の版（JDK の版。違う JDK で組むと記述子が違う。M6f-7H-8）
+        // 再現の手がかり: javac が記述子に書いた java.base の版（JDK の版。違う JDK で組むと記述子が違う。BX-367G）
         assertTrue(m.contains("# 記述子の java.base の版\tcore 21.0.12\tgl 21.0.12\tlwjgl 21.0.12\tvulkan 25.0.5\tdesktop (なし)"), m);
         assertEquals(25, m.lines().filter(l -> !l.startsWith("#")).count(), m);
         String jarHash = CandidateInspector.sha256(CandidateInspector.files(root, "core", V).jar());

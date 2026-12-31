@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.model.Tiling;
 import io.github.bulixengine.core.raster.Matrix2D;
 
 /**
- * 画像を箱に貼る命令（M9-2K P2）。以前は形の塗りの命令（{@link PixelOps.PaintOp}）へ画素ごとのシェーダーを渡し、全ての画素で逆変換・
+ * 画像を箱に貼る命令（BX-313K の重さ「中」の不具合）。以前は形の塗りの命令（{@link PixelOps.PaintOp}）へ画素ごとのシェーダーを渡し、全ての画素で逆変換・
  * 箱の距離・標本の位置の床と端の切り詰めを解き直し、色ごとに浮動小数で混ぜて丸め、タイルにも分けなかった（CPU の 1 画素 29〜51 ns。単色の
  * 60〜100 倍）。
  *
@@ -21,7 +21,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
  *       1 度だけ求める（{@link #seal}）。</li>
  *   <li>角の丸みと縁の半画素から十分に内側（{@link Ring#coreBox}）は箱の被覆率が 1 で、距離を解かない。</li>
  * </ul>
- * <p><b>敷き詰め</b>（{@link #tiling}。背景・マスクの層と枠画像の辺。M9-3B ②）は、局所の位置を最初のタイルへ畳んでから標本を取る（{@link TileFold}。
+ * <p><b>敷き詰め</b>（{@link #tiling}。背景・マスクの層と枠画像の辺。BX-323B ②）は、局所の位置を最初のタイルへ畳んでから標本を取る（{@link TileFold}。
  * シェーダーの op 7 と同じ式）。継ぎ目・隙間の境から半画素の内は両側の標本（隙間は透明）を被覆率で混ぜる。軸平行なら畳み方も列と行ごとに 1 度だけ
  * 求める。</p>
  * <p>画素は互いに独立で、元の画像は読むだけなので帯ごとに並列に描く。</p>
@@ -40,7 +40,7 @@ final class ImageOp extends Op {
     /** 縮小のときの 1 方向の標本の数（1 なら双一次 1 回）と、標本の間隔（画像の画素）。 */
     int taps;
     float stepX, stepY;
-    /** 混ぜずに最も近い画素を取るか（{@code image-rendering}。{@link #taps} は 1 で、{@link #offX}・{@link #offY} は {@link #nearestShift}。M6f-13）。 */
+    /** 混ぜずに最も近い画素を取るか（{@code image-rendering}。{@link #taps} は 1 で、{@link #offX}・{@link #offY} は {@link #nearestShift}。BX-397）。 */
     boolean nearest;
     /** 箱（局所。角の丸み {@link #rx}・{@link #ry}）と、被覆率の縁の幅を決める拡大率。 */
     float ex0, ey0, ex1, ey1, scale;
@@ -140,7 +140,7 @@ final class ImageOp extends Op {
 
     /**
      * 置き場の端の外で、まだ描く幅（画像の画素。16.16）: 画面の半画素（端が画素の途中にあるときだけ、その画素を描く）。縮めた画像では画像の半画素。
-     * 以前は拡げた画像でも画像の半画素で、範囲の外へ 1 画素広く描く GPU では {@code object-fit: contain} の絵がはみ出した（M6f-13）。
+     * 以前は拡げた画像でも画像の半画素で、範囲の外へ 1 画素広く描く GPU では {@code object-fit: contain} の絵がはみ出した（BX-397）。
      */
     private static long rim(float step) {
         return fixed(Math.min(0.5, 0.498 * step));
@@ -173,7 +173,7 @@ final class ImageOp extends Op {
 
     /**
      * 行の始めの標本の位置と歩み（小数 32 桁）。16.16 の歩みを足し重ねると、丸めが画素の数だけ積もる: 1 × 1 の画像を 784px に拡げると右端が 3px 縮み、
-     * 大きく拡げた画像の画素の境もずれた（M6f-13）。
+     * 大きく拡げた画像の画素の境もずれた（BX-397）。
      */
     private static long fine(double v) {
         return Math.round(v * ONE * ONE);

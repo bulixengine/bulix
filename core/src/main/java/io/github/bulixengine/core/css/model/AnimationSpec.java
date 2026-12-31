@@ -79,7 +79,7 @@ public record AnimationSpec(
         if (easing == null) easing = EasingFunction.EASE;
         if (frames == null || frames.isEmpty()) {
             frames = List.of();
-        } else { // 進行度の順に並べて持つ（曲線が引くたびに並べ直さない。M3d-6）
+        } else { // 進行度の順に並べて持つ（曲線が引くたびに並べ直さない。BX-282）
             boolean sorted = true;
             for (int i = 1; i < frames.size() && sorted; i++) sorted = frames.get(i - 1).pct() <= frames.get(i).pct();
             if (sorted) {
@@ -122,7 +122,7 @@ public record AnimationSpec(
     }
 
     /**
-     * 1 つのキーフレームの不透明度と色（変形は {@link #transforms}。M9-4 ⑤）。区間はチャネルごとで、宣言した段（{@code definedChannels}）だけが
+     * 1 つのキーフレームの不透明度と色（変形は {@link #transforms}。BX-329 ⑤）。区間はチャネルごとで、宣言した段（{@code definedChannels}）だけが
      * 端になる（CSS Animations 1 §4.2）。どのチャネルも 0% と 100% に宣言した段を持つ（無ければ作る側が要素の値の段を足す）。
      *
      * @param pct             進行度（0〜100）
@@ -130,20 +130,20 @@ public record AnimationSpec(
      * @param color           文字色（ARGB）
      * @param bgColor         背景色（ARGB）
      * @param definedChannels このキーフレームで宣言されたチャネルのビットマスク（宣言していないチャネルの値は意味を持たない）
-     * @param easing          この段から同じチャネルの次の段までの緩急（null は要素の緩急。M9-3B）
+     * @param easing          この段から同じチャネルの次の段までの緩急（null は要素の緩急。BX-323B）
      */
     public record Keyframe(float pct, float op, int color, int bgColor, int definedChannels, EasingFunction easing) {
     }
 
     /**
      * 変形の 4 つのプロパティ（{@code translate}・{@code rotate}・{@code scale}・{@code transform}。合成の順）の、プロパティごとのキーフレームの
-     * 列（M9-4 ⑤）。値は箱の大きさ・要素の字の大きさ・ビューポートで解いた関数の列（描画の {@code TransformMix} の解いた列。px とラジアン）で、
+     * 列（BX-329 ⑤）。値は箱の大きさ・要素の字の大きさ・ビューポートで解いた関数の列（描画の {@code TransformMix} の解いた列。px とラジアン）で、
      * 描画の側が関数ごとに補間する。プロパティごとに、宣言したキーフレームだけが並び（0% と 100% の宣言が無ければ要素自身の値）、どれも宣言
      * しないプロパティは要素自身の値 1 つ。
      *
      * @param pcts   プロパティごとの進行度（0〜100。昇順）
      * @param values プロパティごと・キーフレームごとの解いた関数の列
-     * @param easings プロパティごと・キーフレームごとの、次の段までの緩急（null は要素の緩急。M9-3B）
+     * @param easings プロパティごと・キーフレームごとの、次の段までの緩急（null は要素の緩急。BX-323B）
      */
     public record TransformTrack(float[][] pcts, double[][][] values, EasingFunction[][] easings) {
         public TransformTrack {

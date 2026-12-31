@@ -1,4 +1,4 @@
-// Chrome 側の 1 回の試行（計画書 M6g-0。run-matrix.sh の pair 段が呼ぶ）。本エンジン側（CoreTrial）と同じ形の記録を 1 行で出す。
+// Chrome 側の 1 回の試行（計画書 BX-331。run-matrix.sh の pair 段が呼ぶ）。本エンジン側（CoreTrial）と同じ形の記録を 1 行で出す。
 //   node chrome-trial.js <export-dir> <場面> <反復> <先手 0|1>   → "TRIAL {...}"
 // 場面の定義と文書の本文は Java（CompareRunMain export）が書いた <export-dir>/scenarios.json と *.html だけを読む（規則をここで持たない）。
 //
@@ -148,7 +148,7 @@ function analyzeSteady(events, result) {
   const sl = main.filter(e => e.name === 'LocalFrameView::RunStyleAndLayoutLifecyclePhases');
   rep.segments.styleLayout = segment('wall:style+layout', bmfs.map(b => us2ms(sl.filter(x => x.ts >= b.ts && x.ts < b.ts + b.dur).reduce((a, x) => a + x.dur, 0))));
   rep.segments.draw = segment('wall:draw', events.filter(e => e.pid === gpid && e.ph === 'X' && e.name === 'Display::DrawAndSwap' && inWin(e.ts)).map(e => us2ms(e.dur)));
-  // 仕事の量（M8-14）: BeginMainFrame ごとの、解き直した要素（UpdateLayoutTree の elementCount）と組み直しが要った LayoutObject（Layout の dirtyObjects）の和の中央値
+  // 仕事の量（BX-349）: BeginMainFrame ごとの、解き直した要素（UpdateLayoutTree の elementCount）と組み直しが要った LayoutObject（Layout の dirtyObjects）の和の中央値
   const perFrame = (name, read) => {
     const evs = main.filter(e => e.name === name);
     return median(bmfs.map(b => evs.filter(x => x.ts >= b.ts && x.ts < b.ts + b.dur).reduce((a, x) => a + (read(x.args || {}) || 0), 0)));

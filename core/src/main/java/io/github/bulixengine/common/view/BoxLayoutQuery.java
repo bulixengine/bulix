@@ -22,7 +22,7 @@ import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * CSSOM View の問い（{@link LayoutQuery}）に答える。答える面は {@link Frame}（{@link EngineView#queryFrame}。M8-21・決定 DP）: 論理のスレッドの
+ * CSSOM View の問い（{@link LayoutQuery}）に答える。答える面は {@link Frame}（{@link EngineView#queryFrame}。BX-352・決定 DP）: 論理のスレッドの
  * 上の問いには、ビューが未反映の変更（DOM・スタイル・対話状態）をフレームと同じ経路で組んでから今のシーンと木を渡し、ほかのスレッドの問いには
  * 確定したフレームのシーンと木を渡す。要素の位置は全層の索引を作らず、根から問いの要素への道を節の番号の範囲で絞って引く（{@link SceneQuery#locate}。
  * 費用は道の深さ × 道の上のチャンクの数で、文書の大きさに比例しない）。シーンも索引も持たない（問いごとに面を読む）。
@@ -31,7 +31,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     /**
      * 問いに答える面: シーンと、そのスクロール量・ビューポート・今の変形（補間の途中の姿勢と利用者の平行移動。当たり判定と同じ値）の木と、
-     * メディアクエリを評価するシート（無ければ null）と、3D のワールドの写し（板の中の要素の画面の位置を答える。P6c）。
+     * メディアクエリを評価するシート（無ければ null）と、3D のワールドの写し（板の中の要素の画面の位置を答える。BX-213J）。
      */
     public record Frame(DisplayScene scene, PropertyTrees trees, @Nullable StyleSheet sheet, Scene3DSnapshots worlds) { }
 
@@ -57,7 +57,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     /** その箱が {@code scroll-behavior: smooth} で、減速して進める先があるか（CSSOM View §13）。 */
     private boolean smoothFor(Frame f, HtmlNode node) {
         if (smooth == null) return false;
-        // ビューポートはルート要素の scroll-behavior（CSSOM View §13。M8-23）
+        // ビューポートはルート要素の scroll-behavior（CSSOM View §13。BX-356）
         SceneLocation box = locatedOf(f, node instanceof io.github.bulixengine.core.dom.node.HtmlDocument d
                 && d.getDocumentElement() instanceof HtmlNode root ? root : node);
         return box != null && box.style() != null && box.style().visual.scrollBehavior == io.github.bulixengine.core.css.model.PropertyKeywords.ScrollBehavior.SMOOTH;
@@ -65,7 +65,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     /**
      * 要素 {@code node} とその祖先（文書の根まで）の並び。シーンの問い（{@link SceneQuery#locate}）は組んでいないチャンクに要素がありうるかを
-     * この並びと箱の木で決める（DOM を辿るのはホストの側。描画の型は DOM を読まない。M8-8 ②）。
+     * この並びと箱の木で決める（DOM を辿るのはホストの側。描画の型は DOM を読まない。BX-330 ②）。
      */
     public static HtmlNode[] pathOf(HtmlNode node) {
         int depth = 0;
@@ -86,7 +86,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         return SceneQuery.locate(scene, trees, pathOf(node), numberOf(node));
     }
 
-    /** {@code node} の層の全部（段組の列ごとに切り出した断片。{@code Inspector} の断片。M6f-4C）。 */
+    /** {@code node} の層の全部（段組の列ごとに切り出した断片。{@code Inspector} の断片。BX-362C）。 */
     public static java.util.List<SceneLocation> locateAll(DisplayScene scene, PropertyTrees trees, HtmlNode node) {
         if (scene == null || node == null) return java.util.List.of();
         return SceneQuery.locateAll(scene, trees, pathOf(node), numberOf(node));
@@ -149,7 +149,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         SceneLocation box = locatedOf(frame, node);
         if (box == null || box.displayNone()) return null;
         float fx0 = box.x(), fy0 = box.y(), fx1 = box.x() + box.w(), fy1 = box.y() + box.h();
-        if (box.layer().columnSlice()) { // 段組の列ごとに切り出した断片: 全部の断片の矩形を合わせる（M3c）
+        if (box.layer().columnSlice()) { // 段組の列ごとに切り出した断片: 全部の断片の矩形を合わせる（BX-185）
             for (SceneLocation f : SceneQuery.locateAll(frame.scene(), frame.trees(), pathOf(node), numberOf(node))) {
                 fx0 = Math.min(fx0, f.x());
                 fy0 = Math.min(fy0, f.y());
@@ -175,7 +175,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
 
     /**
      * 節の曲線（遷移・キーフレーム）を変形の木の時刻で引いた値（境界の矩形と同じ曲線・同じ時刻）。自分の曲線が文字色を動かしていなければ、色を
-     * 継いだ祖先の動いている文字色を継ぐ（描画の文字と同じ規則。文字色の遷移を宣言した祖先より先へは届かない。M9-4 ②）。
+     * 継いだ祖先の動いている文字色を継ぐ（描画の文字と同じ規則。文字色の遷移を宣言した祖先より先へは届かない。BX-329 ②）。
      */
     @Nullable
     @Override
@@ -276,7 +276,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
         boolean moved = false;
         for (HtmlNode a = node; ; ) {
             transform(f, a, xs, ys);
-            a = a.is(ElementRole.SCENE_PANEL) ? leavePanel(f, a, xs, ys) : scroller(f, a); // 板から外は、板を映す窓の中の、板を写した矩形で続ける（P6c）
+            a = a.is(ElementRole.SCENE_PANEL) ? leavePanel(f, a, xs, ys) : scroller(f, a); // 板から外は、板を映す窓の中の、板を写した矩形で続ける（BX-213J）
             if (a == null) break;
             BoxMetrics m = metrics(f, a);
             if (m == null || !m.scrolls()) continue;
@@ -368,7 +368,7 @@ public final class BoxLayoutQuery implements LayoutQuery {
     static boolean transform(Frame f, HtmlNode a, double[] xs, double[] ys) {
         SceneLocation at = locate(f.scene(), f.trees(), a);
         float[] pose = new float[TransformTree.POSE];
-        if (at == null || !f.trees().transform.local(at.layer(), pose)) return false; // 今の姿勢は変形の木の 1 つの口（当たり判定と同じ。M3d-4）
+        if (at == null || !f.trees().transform.local(at.layer(), pose)) return false; // 今の姿勢は変形の木の 1 つの口（当たり判定と同じ。BX-280）
         TransformTree.forward(xs, ys, at.x(), at.y(), at.layer().w, at.layer().h, pose);
         return true;
     }

@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  */
 public final class AttributeMap extends AbstractMap<String, String> {
 
-    /** 属性の持ち主（A8 で {@code HtmlNode} の内部クラスから分けた。以前の暗黙の外側参照と同じ 1 欄）。 */
+    /** 属性の持ち主（BX-102 で {@code HtmlNode} の内部クラスから分けた。以前の暗黙の外側参照と同じ 1 欄）。 */
     private final HtmlNode owner;
 
     AttributeMap(HtmlNode owner) {

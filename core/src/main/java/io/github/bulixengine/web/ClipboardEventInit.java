@@ -3,7 +3,7 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-/** {@link Window#newClipboardEvent} の設定（Clipboard API and events §7 {@code dictionary ClipboardEventInit}。M6f-12）。 */
+/** {@link Window#newClipboardEvent} の設定（Clipboard API and events §7 {@code dictionary ClipboardEventInit}。BX-376）。 */
 @ApiStatus.AvailableSince("2.0")
 public final class ClipboardEventInit extends EventInit {
 

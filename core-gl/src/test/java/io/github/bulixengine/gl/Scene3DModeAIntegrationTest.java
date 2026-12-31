@@ -158,7 +158,7 @@ class Scene3DModeAIntegrationTest {
             // 窓の番号（nodeId）から写しを引いて描く
             assertTrue(sw.frame(100L, true));
             assertNotNull(swPixels.get());
-            assertNotNull(es.view().ui().renderFrame(null, null, 0L).scene().scene3d().get(world.id()), "フレームの値が窓の写しを持つ（M4-5b）");
+            assertNotNull(es.view().ui().renderFrame(null, null, 0L).scene().scene3d().get(world.id()), "フレームの値が窓の写しを持つ（BX-248B）");
         }
 
         // GPU_OFFSCREEN 側で >4 段クリップによる readback Pixmap フォールバックでもクラッシュせず上下正しく描かれること

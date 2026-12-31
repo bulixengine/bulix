@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media.os;
 import io.github.bulixengine.platform.media.NativeCall;
 
 /**
- * 復号器が使う OS の関数の番地を集める（M6a-14）。1 つでも無ければ {@link #missing} がその名前になり、復号器は何も開かずに「この OS では
+ * 復号器が使う OS の関数の番地を集める（BX-389）。1 つでも無ければ {@link #missing} がその名前になり、復号器は何も開かずに「この OS では
  * 解けない」と答える（0 番地を呼ばない）。ネイティブのメモリの確保も、失敗を 1 か所で投げる（0 番地へ書かない）。
  */
 final class NativeFunctions {

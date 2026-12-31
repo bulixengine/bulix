@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-9 ③: グリッドの配置と明示的なグリッドの大きさ（{@link GridPlacement}・{@link GridTracks}。CSS Grid 2 §7.2.3.2・§7.5・§7.6・§8.3〜§8.5）。
+ * BX-310 ③: グリッドの配置と明示的なグリッドの大きさ（{@link GridPlacement}・{@link GridTracks}。CSS Grid 2 §7.2.3.2・§7.5・§7.6・§8.3〜§8.5）。
  * 文字を含まない固定の大きさの箱だけで組む。直す前のコードでは全て落ちる。
  */
 class GridPlacementTest {
@@ -125,7 +125,7 @@ class GridPlacementTest {
     }
 
     /**
-     * M8-11: dense は項目ごとに最初の空きへ戻る（§8.5）。3 列で 2 列幅の a・b の後の 1 列の c は a の右の穴（1 行目の 3 列目）へ、d は
+     * BX-333: dense は項目ごとに最初の空きへ戻る（§8.5）。3 列で 2 列幅の a・b の後の 1 列の c は a の右の穴（1 行目の 3 列目）へ、d は
      * b の右へ入る。dense でなければカーソルは戻らず、c は b の右、d は 3 行目の先頭。
      */
     @Test

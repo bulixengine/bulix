@@ -8,7 +8,7 @@ import io.github.bulixengine.platform.window.CursorShape;
 import java.util.Locale;
 
 /**
- * 当たった箱のポインタの形（{@link CursorShape}。M6c ②）を CSS の {@code cursor} と箱の種類から決める（M6f-7A で装置の契約の
+ * 当たった箱のポインタの形（{@link CursorShape}。BX-259 ②）を CSS の {@code cursor} と箱の種類から決める（BX-365A で装置の契約の
  * 列挙から分けた。{@link StandaloneHost#cursorAt} が使う）。
  */
 final class Cursors {

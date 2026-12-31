@@ -15,12 +15,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Chrome との交互の比較の本エンジン側の入口（計画書 M6g-0。{@code run-matrix.sh pair} が呼ぶ）。
+ * Chrome との交互の比較の本エンジン側の入口（計画書 BX-331。{@code run-matrix.sh pair} が呼ぶ）。
  *
  * <pre>
  * CompareRunMain export &lt;dir&gt;                       場面の定義と文書の本文を Chrome 側へ写す（scenarios.json と *.html）
  * CompareRunMain core &lt;場面&gt; &lt;反復&gt; &lt;先手 0|1&gt;    本エンジンで 1 回試行し、TRIAL で始まる 1 行の JSON を出す
- * CompareRunMain check &lt;場面&gt; [&lt;png の先&gt;]          表示の照合を 1 回走らせ、CHECK で始まる 1 行の JSON を出す（M6g-1。時間は測らない）
+ * CompareRunMain check &lt;場面&gt; [&lt;png の先&gt;]          表示の照合を 1 回走らせ、CHECK で始まる 1 行の JSON を出す（BX-353。時間は測らない）
  * CompareRunMain summary &lt;pair.jsonl&gt; [&lt;out.md&gt;]   組にして比べ、Markdown にする（TRIAL と CHECK の行を読む）
  * CompareRunMain list                               場面の名前を 1 行ずつ
  * CompareRunMain audit [&lt;out.md&gt;]                   計画書 §4.2・§4.5 の監査の負荷（本エンジンだけ。{@link AuditLoads}）を計画書の大きさで回す
@@ -38,7 +38,7 @@ public final class CompareRunMain {
 
     public static void main(String[] args) throws IOException {
         io.github.bulixengine.core.MeasureEntry.applyWorkerThreads();
-        // PAIR_CPU=all: GL の場面に CPU 描画の写しを足す（低性能 PC で CPU・GPU の両方を測る。M6g-1）
+        // PAIR_CPU=all: GL の場面に CPU 描画の写しを足す（低性能 PC で CPU・GPU の両方を測る。BX-353）
         List<BenchScenario> catalog = BenchScenarios.catalog("all".equals(System.getenv("PAIR_CPU")));
         switch (args.length > 0 ? args[0] : "") {
             case "export" -> BenchScenarios.exportJson(Path.of(args[1]), catalog);

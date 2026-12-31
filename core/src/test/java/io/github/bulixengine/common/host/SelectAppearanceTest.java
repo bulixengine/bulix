@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
  * のまま角が四角い（UA の html.css の select は角を丸めない。作者の値が UA と同じ白い背景でも、書いたことで決まる）。作者の角丸はどの場合も効く。
  *
  * <p>何が壊れていたか: 以前は UA のスタイルシートが select の角を常に丸め、{@code menulist-button} が {@code auto} と同じ絵だった（WPT の
- * {@code css-ui/appearance-menulist-button-002}。M3g の完了ゲートで直した）。</p>
+ * {@code css-ui/appearance-menulist-button-002}。BX-293 の完了ゲートで直した）。</p>
  */
 class SelectAppearanceTest {
     private static final int BORDER = 0xFF767676;

@@ -12,7 +12,7 @@ import io.github.bulixengine.web.Element;
 import org.junit.jupiter.api.Test;
 
 /**
- * 軸ごとに違う {@code overflow}（M8-16 ㉓。WPT css-overflow の text-overflow-030）: 利用者がスクロールできるのは {@code scroll}・{@code auto} の軸だけで、
+ * 軸ごとに違う {@code overflow}（BX-345 ㉓。WPT css-overflow の text-overflow-030）: 利用者がスクロールできるのは {@code scroll}・{@code auto} の軸だけで、
  * {@code hidden} の軸にはスクロールバーを描かず、ホイール・キー・バーの押下でも動かさない（スクリプトからは動く）。以前は箱に 1 つの印しか無く、
  * {@code overflow-x: hidden; overflow-y: auto} の箱に横のバーが出て、横にも動いた。
  */

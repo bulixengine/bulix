@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Wayland の呼び出しの表（M6j ①）: {@code WlProtocol} は {@code scripts/GenWaylandProtocols.java} がプロトコルの XML と使う interface の
+ * Wayland の呼び出しの表（BX-258 ①）: {@code WlProtocol} は {@code scripts/GenWaylandProtocols.java} がプロトコルの XML と使う interface の
  * 一覧から作った生成物のままで、手で直していないこと（生成し直して比べる）。署名は {@code wayland-scanner} が C で吐く表と同じ形で、
  * 引数の interface は表の中にあるものだけを指す。ネイティブは使わない（どの OS でも回る）。
  */

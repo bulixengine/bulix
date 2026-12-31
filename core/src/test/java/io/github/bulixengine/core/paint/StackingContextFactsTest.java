@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-4 ④: 重ねの文脈を作るかは {@link StyleFacts#createsStackingContext} の 1 か所で決める。再現: 描画に 2 つの写し（{@code PaintFacts} と
+ * BX-325 ④: 重ねの文脈を作るかは {@link StyleFacts#createsStackingContext} の 1 か所で決める。再現: 描画に 2 つの写し（{@code PaintFacts} と
  * {@code SceneLayerProps}）があり、どちらも個別の変形（{@code translate}・{@code rotate}・{@code scale}）・{@code perspective}・layout と
  * paint の containment・{@code content-visibility} を落としていた（負の {@code z-index} の子が親の背景の下へ潜った）。
  * containment は表の内部の箱（セルを除く）には効かない。{@code overflow} の軸の組の読み替えもスタイルの事実へ寄せた。

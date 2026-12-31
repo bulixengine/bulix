@@ -17,7 +17,7 @@ import java.util.Base64;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M6a-6（計画書 §1.8 の P1）: 面の DPR は 1 つの口（{@link StandaloneHost#resize(int, int, float)}）でビューまで届き、描画器とビューで別々に持たない。
+ * BX-351（計画書 §1.8 の 重さ「高」の不具合）: 面の DPR は 1 つの口（{@link StandaloneHost#resize(int, int, float)}）でビューまで届き、描画器とビューで別々に持たない。
  * 公開 API の面・窓（モニターの移動を含む）で、{@code @media (resolution)} と画像の候補（{@code srcset}）が実際の DPR に従う（MOD は
  * {@code WebViewportDprTest}）。以前は {@code BulixEngine…devicePixelRatio(2)} の面で描画器だけが 2 を知り、ビューは 1 のままで
  * {@code @media (min-resolution: 1.5dppx)} が掛からなかった（窓も同じ）。

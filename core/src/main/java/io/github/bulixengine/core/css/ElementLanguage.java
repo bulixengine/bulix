@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * 要素の言語（{@code lang} と {@code xml:lang}）の唯一の決定元（M6f-3H）。
+ * 要素の言語（{@code lang} と {@code xml:lang}）の唯一の決定元（BX-361H）。
  *
  * <p>{@code lang} を優先し、無ければ {@code xml:lang} を見る。空文字（{@code ""}）は「不明」の明示として非 null の空文字を返し、
  * 祖先の言語を打ち消す。どちらも持たない要素は null（親から継承、根まで無ければホストの地域設定）。CSS プロパティにはしない（決定 CH）。</p>

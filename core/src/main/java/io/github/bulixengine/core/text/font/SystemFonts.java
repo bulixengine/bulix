@@ -41,7 +41,7 @@ public final class SystemFonts implements FontResolver {
     public record Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
                        int weight, boolean italic, int widthClass, MemoryFont data, UnicodeRange unicodeRange, String features) {
 
-        /** {@code @font-face} の {@code font-feature-settings} の無い面（{@code features} は {@code FontFeatures} の鍵。M8-6 ③）。 */
+        /** {@code @font-face} の {@code font-feature-settings} の無い面（{@code features} は {@code FontFeatures} の鍵。BX-308 ③）。 */
         public Face(Path path, long faceIndex, Set<String> familyNames, String displayName,
                     int weight, boolean italic, int widthClass, MemoryFont data, UnicodeRange unicodeRange) {
             this(path, faceIndex, familyNames, displayName, weight, italic, widthClass, data, unicodeRange, null);
@@ -112,16 +112,16 @@ public final class SystemFonts implements FontResolver {
 
     private final Map<String, List<Face>> byFamily;
     private final FontLocales.ScriptLang scriptLang;
-    /** 成形の既定の言語の札（言語環境から。{@code FontFeatures#languageTagOf}。M8-6 ③）。無ければ null。 */
+    /** 成形の既定の言語の札（言語環境から。{@code FontFeatures#languageTagOf}。BX-308 ③）。無ければ null。 */
     private final String otLanguage;
     /**
-     * {@code @font-face} の登録簿（M6a-0。ビューが持つ。既定はプロセスで共有する {@link WebFonts#shared()}）。
+     * {@code @font-face} の登録簿（BX-337。ビューが持つ。既定はプロセスで共有する {@link WebFonts#shared()}）。
      * 目録の面（{@code byFamily}）は不変で、登録簿を替えた目録どうしで共有する。解決の結果（{@code cache}）は目録ごと。
      */
     private final WebFonts web;
     private final Map<String, FontFace> cache = new ConcurrentHashMap<>();
     /**
-     * 言語つきの解決の答え（要素の言語 → {@code font-family} → 書体。M6f-3H）。描くたびに文字の項目ごとに引かれるので、当たりは言語の札を
+     * 言語つきの解決の答え（要素の言語 → {@code font-family} → 書体。BX-361H）。描くたびに文字の項目ごとに引かれるので、当たりは言語の札を
      * 解かず確保もしない。外れのときだけ札を解いて {@link #cache} の書体を引く（同じ言語区分の言語は同じ書体を分け合う）。
      */
     private final Map<String, Map<String, FontFace>> byLanguage = new ConcurrentHashMap<>();
@@ -144,7 +144,7 @@ public final class SystemFonts implements FontResolver {
 
     /**
      * 成形の既定の言語の札（OpenType の LangSys。{@code font-language-override} の無い並び。Chrome が内容の言語を既定にするのと同じく、
-     * 書体の割り当ての言語環境から。M8-6 ③）。対応の無い言語は null（文字体系の既定の LangSys）。
+     * 書体の割り当ての言語環境から。BX-308 ③）。対応の無い言語は null（文字体系の既定の LangSys）。
      */
     String otLanguage() {
         return otLanguage;
@@ -179,7 +179,7 @@ public final class SystemFonts implements FontResolver {
 
     /**
      * 同じ面の目録で、{@code @font-face} の登録簿だけを {@code registry} にしたもの（この目録は変えない）。面の目録は共有し、
-     * 解決の結果は新しい目録が自分で持つ（M6a-0。ビューごとの登録簿）。
+     * 解決の結果は新しい目録が自分で持つ（BX-337。ビューごとの登録簿）。
      */
     public SystemFonts withWebFonts(WebFonts registry) {
         return registry == web ? this : new SystemFonts(byFamily, locale, registry);

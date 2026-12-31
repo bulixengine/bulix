@@ -10,7 +10,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** P6g: 色を計算するときの値と光の表を Vulkan で描く（{@link SceneColorCheck}）。 */
+/** BX-213N: 色を計算するときの値と光の表を Vulkan で描く（{@link SceneColorCheck}）。 */
 class VkSceneColorTest {
     private static <T> T with(boolean vulkan, Function<Target, T> check) {
         GpuRenderBackend b;

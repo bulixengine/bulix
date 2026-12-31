@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 止まったポインタの下をスクロールで中身が動いたら、次のフレームで {@code :hover} を当て直す（M6g-1。Chrome もスクロールの後の次のフレームの
+ * 止まったポインタの下をスクロールで中身が動いたら、次のフレームで {@code :hover} を当て直す（BX-353。Chrome もスクロールの後の次のフレームの
  * 初めに当て直す）。Chrome との表示の照合で見つけた: ホイールで回した後も、ポインタの下から外れた行が {@code :hover} のまま赤く、ポインタの
  * 下に来た行は当たらなかった。
  */

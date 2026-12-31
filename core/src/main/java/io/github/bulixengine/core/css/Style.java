@@ -3,12 +3,12 @@ package io.github.bulixengine.core.css;
 import java.util.Map;
 
 /**
- * 算出スタイル（Phase M1）。7 つの型付き不変群と任意のカスタムプロパティ表の束。
+ * 算出スタイル（段 BX-160）。7 つの型付き不変群と任意のカスタムプロパティ表の束。
  *
  * <ul>
  *   <li>{@link #inherited}: 継承する、レイアウトに効くプロパティ。子の継承プロパティが親と同じ値なら、子は親のインスタンスを
  *       そのまま参照する（{@code child.inherited == parent.inherited}）。</li>
- *   <li>{@link #inheritedPaint}: 継承する、描画だけのプロパティ（{@code color} など。M2c）。共有の規則は {@link #inherited} と同じ。</li>
+ *   <li>{@link #inheritedPaint}: 継承する、描画だけのプロパティ（{@code color} など。BX-176）。共有の規則は {@link #inherited} と同じ。</li>
  *   <li>それ以外の群は、宣言が無ければ静的な {@code DEFAULT} を共有する。</li>
  *   <li>{@link #custom}: 登録外の宣言（{@code --*} など）がある要素だけ非 null。</li>
  * </ul>
@@ -16,7 +16,7 @@ import java.util.Map;
  * <p>どの群も不変で、{@code ==} と値等価（{@code equals}）の両方で照合できる。レイアウト・描画は文字列を読まず、
  * この型の final フィールドだけを引く。</p>
  *
- * <p><b>レイアウトに効く群と描画だけの群</b>（M2c。計画書 §3.4.2-3）: {@link #inheritedPaint} と {@link #visual} は描画だけの群で、
+ * <p><b>レイアウトに効く群と描画だけの群</b>（BX-176。計画書 §3.4.2-3）: {@link #inheritedPaint} と {@link #visual} は描画だけの群で、
  * 新経路のレイアウト（{@code core/layout/fragment}）は読まない（{@code LayoutPaintGuardTest}）。残りがレイアウトに効く群で、
  * {@link #sameLayout} が照合する。</p>
  */
@@ -36,17 +36,17 @@ public final class Style {
     public final CustomProperties custom;
     /** 導出値（構築時に 1 回だけ作る不変の値）。 */
     public final StyleFacts facts;
-    /** 継承し直しの手がかり（M5-10。要素のカスケードから作った値だけが持つ。値の一部ではなく、{@link #equals} は見ない）。 */
+    /** 継承し直しの手がかり（BX-243。要素のカスケードから作った値だけが持つ。値の一部ではなく、{@link #equals} は見ない）。 */
     final InheritanceRecipe recipe;
     /**
      * {@code transition} の組の列（{@link TransitionStarts#of} が初めて読むときに 1 度だけ作る不変の値。記憶の鍵は {@code Style ==}。
-     * 不変の列を書くだけなので、競争して 2 度作っても同じ値。値の一部ではなく、{@link #equals} は見ない。M9-4 ①）。
+     * 不変の列を書くだけなので、競争して 2 度作っても同じ値。値の一部ではなく、{@link #equals} は見ない。BX-329 ①）。
      */
     java.util.List<TransitionTiming> transitions;
     /**
      * この要素がビューポートへ伝えた {@code overflow-x}・{@code overflow-y}（CSS Overflow 3 §3.3。ルート要素か、ルート要素が両軸 visible の
      * ときの body。伝えていなければ null）。値は {@link #facts} の値をビューポートの値へ読み替えたもの（visible は auto、clip は hidden）。
-     * 伝えた要素の使用値は visible で、{@link #facts} は切り抜かずスクロールコンテナにもならない。算出値（{@link #box}）はそのまま（M8-23）。
+     * 伝えた要素の使用値は visible で、{@link #facts} は切り抜かずスクロールコンテナにもならない。算出値（{@link #box}）はそのまま（BX-356）。
      */
     public final io.github.bulixengine.core.css.model.Overflow viewportX, viewportY;
 
@@ -77,7 +77,7 @@ public final class Style {
     }
 
     /**
-     * {@code base} と描画だけの継承群 {@code paint} だけが違う値（M3d-2）。導出値 {@link StyleFacts} は {@link #inheritedPaint} を読まない
+     * {@code base} と描画だけの継承群 {@code paint} だけが違う値（BX-278）。導出値 {@link StyleFacts} は {@link #inheritedPaint} を読まない
      * ので、{@code base} のものを共有する（作り直さない）。
      */
     private Style(Style base, InheritedPaintStyle paint, InheritanceRecipe recipe) {
@@ -94,7 +94,7 @@ public final class Style {
         this.facts = base.facts;
     }
 
-    /** {@code base} と値が同じで、{@code overflow} をビューポートへ伝えた要素の値（{@link #viewportX}。M8-23）。 */
+    /** {@code base} と値が同じで、{@code overflow} をビューポートへ伝えた要素の値（{@link #viewportX}。BX-356）。 */
     private Style(Style base) {
         this.recipe = base.recipe;
         this.viewportX = toViewport(base.facts.overflowX);
@@ -131,7 +131,7 @@ public final class Style {
 
     /**
      * ビューポート（文書の根の箱）の値: 伝えられた {@code overflow-x}・{@code overflow-y}（visible は auto、clip は hidden に読み替え済み）だけを持ち、
-     * 継承する群は {@link #DEFAULT} と共有する（ルート要素の継承の参照比較を崩さない。M8-23）。
+     * 継承する群は {@link #DEFAULT} と共有する（ルート要素の継承の参照比較を崩さない。BX-356）。
      */
     public static Style viewport(io.github.bulixengine.core.css.model.Overflow x, io.github.bulixengine.core.css.model.Overflow y) {
         Style m = ofMap(Map.of("overflow-x", x.name().toLowerCase(java.util.Locale.ROOT), "overflow-y", y.name().toLowerCase(java.util.Locale.ROOT)));
@@ -160,7 +160,7 @@ public final class Style {
      * 型付き入力（{@link StyleTable} やマップ経由の宣言）から {@link Style} を直接構築する。{@code groupMask} で宣言の有る群（bit 0..6）
      * だけを構築し、未宣言の群は {@code DEFAULT} / 親を無確保で共有する。
      *
-     * <p>{@code parent} が null でなければ、{@code src} は要素が宣言した値だけを持つ（カスケードの結果。M5-8a）: 継承する 2 群は、
+     * <p>{@code parent} が null でなければ、{@code src} は要素が宣言した値だけを持つ（カスケードの結果。BX-240A）: 継承する 2 群は、
      * 宣言の無い値を親の群の型付きの値から写す（親の値を文字列に直して子が解き直す経路は無い）。{@code parent} が null なら
      * {@code src} が全ての値を持ち、宣言の無い値は初期値。</p>
      *
@@ -244,19 +244,19 @@ public final class Style {
     }
 
     /**
-     * 親の継承する値だけが変わったときの算出スタイル（M5-10。計画書 §1.10 決定 AH）: 継承しない 5 群と {@code --*} は前回（この値）のまま、
+     * 親の継承する値だけが変わったときの算出スタイル（BX-243。計画書 §1.10 決定 AH）: 継承しない 5 群と {@code --*} は前回（この値）のまま、
      * 継承する 2 群を、要素が宣言した継承値（{@link #recipe}）と新しい親 {@code parent} の群から作り直す。宣言が変わった種類
      * {@code change} に依る・手がかりが無い・ルートの書体の大きさが前回と違うなら null（全部を解き直す）。
      * 群が前回と同じ値なら前回の参照（全部同じならこの値そのもの）を返すので、子孫の作り直しは参照の比較で打ち切られる。
      *
-     * <p>親の群のうち変わらなかった群（{@code change} に印が無い）は作り直さない（M3d-2。Blink の independent inheritance と同じ形）:
+     * <p>親の群のうち変わらなかった群（{@code change} に印が無い）は作り直さない（BX-278。Blink の independent inheritance と同じ形）:
      * 群は宣言した値（{@link #recipe}。前回と同じ）と親の同じ群だけから作るので、親の群が前回と同値なら結果も前回と同値。レイアウトに
      * 効く群（書体）は {@link InheritanceRecipe#FONT}、描画だけの群（色）は {@link InheritanceRecipe#COLOR} の印で分かる。描画だけの群が
      * 変わったときは導出値 {@link StyleFacts} を共有する。</p>
      *
      * <p>ルートの行の高さ {@code rootLineHeightPx} が前回と違うときは、{@code rlh} を書いた要素（ほかの相対の長さと同じ {@link InheritanceRecipe#FONT}
-     * の印）が全部を解き直し、書いていない要素は新しい値を子孫へ継ぐだけ（M9-9B）。{@code ownLanguage} は要素自身の言語（{@link ElementLanguage#own}。
-     * 無ければ null。M6f-3H）。</p>
+     * の印）が全部を解き直し、書いていない要素は新しい値を子孫へ継ぐだけ（BX-399B）。{@code ownLanguage} は要素自身の言語（{@link ElementLanguage#own}。
+     * 無ければ null。BX-361H）。</p>
      */
     public Style reinherit(Style parent, ParentChange change, float rootFontSizePx, float rootLineHeightPx, String ownLanguage) {
         InheritanceRecipe r = recipe;
@@ -295,7 +295,7 @@ public final class Style {
     }
 
     /** テキストの節用: 親の継承群と {@code --*} をそのまま共有し、他の 5 群は {@code DEFAULT} を指す。 */
-    /** 問い合わせコンテナの種類（{@code container-type}。M2b-5 の新経路の入力側が読む）。 */
+    /** 問い合わせコンテナの種類（{@code container-type}。BX-179 の新経路の入力側が読む）。 */
     public io.github.bulixengine.core.css.model.ContainerType containerType() {
         var t = rare.containerType;
         return t == io.github.bulixengine.core.css.model.CssKeywords.ContainerType.SIZE ? io.github.bulixengine.core.css.model.ContainerType.SIZE
@@ -309,7 +309,7 @@ public final class Style {
     }
 
     /**
-     * {@link #forTextChild(Style)} の、同じ節の前回の値 {@code prev} を使う版（M3d-2）。文字の節の値は親の継承群と {@code --*} だけで
+     * {@link #forTextChild(Style)} の、同じ節の前回の値 {@code prev} を使う版（BX-278）。文字の節の値は親の継承群と {@code --*} だけで
      * 決まるので、それらが前回と同じ参照なら {@code prev} そのもの、描画だけの継承群だけが違えば導出値を {@code prev} と共有する。
      */
     public static Style forTextChild(Style parent, Style prev) {
@@ -332,12 +332,12 @@ public final class Style {
     }
 
     /**
-     * 値が同じ群を {@code prev} のインスタンスへ寄せた {@link Style}（Engine v3 M2a の {@code BoxTreeCompiler} が使う）。
+     * 値が同じ群を {@code prev} のインスタンスへ寄せた {@link Style}（Engine v3 BX-170 の {@code BoxTreeCompiler} が使う）。
      * 全体が同値なら {@code prev} そのもの。解き直した要素の継承群が前回と同値なら、子は前回と同じ継承群の参照を受け取り、
      * 子孫の作り直しが参照比較（{@code ==}）で打ち切られる。
      *
      * <p>算出値が同じでも、宣言が違えば解き直しの手がかり（{@link #recipe} と {@link StyleFacts#usesViewportUnits}）が違うので、手がかりは自分の
-     * ものを持つ: 幅 400 での {@code 50vw} は {@code 200px} と同じ値だが、大きさが変われば解き直す（M9-9A）。</p>
+     * ものを持つ: 幅 400 での {@code 50vw} は {@code 200px} と同じ値だが、大きさが変われば解き直す（BX-399A）。</p>
      */
     public Style shareEqualGroups(Style prev) {
         if (prev == null || prev == this) return this;
@@ -356,7 +356,7 @@ public final class Style {
     }
 
     /**
-     * レイアウトに効く群（{@link #inheritedPaint}・{@link #visual} 以外の全て）が同じか（M2c。参照の比較を先に見る）。新経路の入力側が「描画だけの変化か」を判定する（前回のレイアウトの入力の箱をそのまま使う）。
+     * レイアウトに効く群（{@link #inheritedPaint}・{@link #visual} 以外の全て）が同じか（BX-176。参照の比較を先に見る）。新経路の入力側が「描画だけの変化か」を判定する（前回のレイアウトの入力の箱をそのまま使う）。
      */
     public boolean sameLayout(Style o) {
         if (this == o) return true;
@@ -388,7 +388,7 @@ public final class Style {
     }
 
     /**
-     * 整数の値（{@code <integer>} を持つ群の {@code long} の欄。M9-2A）が無い印: {@code auto}・解けない値。int の範囲の外なので、有効な整数を
+     * 整数の値（{@code <integer>} を持つ群の {@code long} の欄。BX-313A）が無い印: {@code auto}・解けない値。int の範囲の外なので、有効な整数を
      * 予約しない（以前は {@code float} の NaN で、隣の整数が同じ値になった）。
      */
     public static final long NO_INTEGER = Long.MIN_VALUE;
@@ -445,7 +445,7 @@ public final class Style {
     }
 
     /**
-     * {@code accent-color}（部品の強調色）が {@code auto}（UA の既定。宣言が無いときも）でないか。色は {@link #accentColor}（M9-3B ②: 以前は
+     * {@code accent-color}（部品の強調色）が {@code auto}（UA の既定。宣言が無いときも）でないか。色は {@link #accentColor}（BX-323B ②: 以前は
      * 描画が算出値の文字列を読み直した）。
      */
     public boolean hasAccentColor() {
@@ -467,7 +467,7 @@ public final class Style {
         return visual.isCurrentColor(VisualStyle.CS_columnRuleColor) ? fallbackTextColor : visual.columnRuleColor;
     }
 
-    /** 背景色（{@code background-color: currentcolor} は要素の {@code color}。M7-6）。 */
+    /** 背景色（{@code background-color: currentcolor} は要素の {@code color}。BX-328）。 */
     public int backgroundColor() {
         return visual.isCurrentColor(VisualStyle.CS_backgroundColor) ? inheritedPaint.color : visual.backgroundColor;
     }

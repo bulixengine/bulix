@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.css.model.PropertyKeywords;
 
 /**
- * 次に足す原子の直前の区切りへ載せる印の保留（{@link Fragmenter} の部品。M8-7 ⑧）: {@code break-before}・{@code break-after} の強制と回避、辺の原子と
+ * 次に足す原子の直前の区切りへ載せる印の保留（{@link Fragmenter} の部品。BX-309 ⑧）: {@code break-before}・{@code break-after} の強制と回避、辺の原子と
  * 隣の原子の間（区切れない）、{@code break-inside: avoid} の箱の中（箱の最初の原子の後ろの区切りを避ける）。
  */
 final class PendingBreaks {

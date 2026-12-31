@@ -4,7 +4,7 @@ import io.github.bulixengine.core.paint.emit.SoftShapes;
 import io.github.bulixengine.core.paint.model.BlendMode;
 
 /**
- * {@code mix-blend-mode} の画素の合成（Compositing and Blending 1 §10。M3g-4 ①。計画書 §1.20 決定 CO）。{@code src}・{@code dst} は事前乗算の
+ * {@code mix-blend-mode} の画素の合成（Compositing and Blending 1 §10。BX-302 ①。計画書 §1.20 決定 CO）。{@code src}・{@code dst} は事前乗算の
  * ARGB で、結果も事前乗算。画素ごとに配列を作らない（以前は 1 画素に {@code float[]} を 4 つ作り、層の混合が 1 フレームに数十 MB を確保した）。
  *
  * <p>式は仕様の {@code co = cs·αs·(1 − αb) + cb·αb·(1 − αs) + αs·αb·B(cb, cs)} を 0〜255 の整数で 255² 倍して解く:
@@ -63,7 +63,7 @@ final class PixelBlend {
 
     /**
      * {@code screen}: 一般の式 {@code sr(255 − αb) + dr(255 − αs) + (sr·αb + dr·αs − sr·dr)} を約めた {@code 255(sr + dr) − sr·dr}（同じ値。
-     * 分岐を引かない。保つ層の重ねで画面の多くを覆う層が使う。M3g-8）。
+     * 分岐を引かない。保つ層の重ねで画面の多くを覆う層が使う。BX-303）。
      */
     private static int screen(int src, int dst) {
         int ab = dst >>> 24;

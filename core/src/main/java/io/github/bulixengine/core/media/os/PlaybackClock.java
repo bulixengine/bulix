@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media.os;
 import io.github.bulixengine.core.kernel.Clock;
 
 /**
- * 1 本の動画の再生の時刻（µs。計画書 §3.8 M6i ③⑤）。注入された {@link Clock} の進みに速さを掛けて進め、一時停止の間は止める。
+ * 1 本の動画の再生の時刻（µs。計画書 §3.8 BX-216 ③⑤）。注入された {@link Clock} の進みに速さを掛けて進め、一時停止の間は止める。
  * 始まる前・位置の移動の後は、最初のフレームが揃って {@link #start} されるまで錨の時刻のまま。呼び手（{@link DemuxFeed}）のロックの中で使う。
  */
 final class PlaybackClock {

@@ -10,19 +10,19 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 段組の容器の中身を、列の並び（行）ごとに上から組む（CSS Multicol 1・CSS Fragmentation 3。M3c・M8-7 ⑧）。列は 1 本ずつ、前の列が返した再開の入力
+ * 段組の容器の中身を、列の並び（行）ごとに上から組む（CSS Multicol 1・CSS Fragmentation 3。BX-185・BX-309 ⑧）。列は 1 本ずつ、前の列が返した再開の入力
  * （{@link BreakTokens}）から {@link Fragmenter} が組む。
  *
  * <ul>
  *   <li>列の並びはスパナー（{@code column-span: all}）で区切る。スパナーは内容ボックスの幅で組み直して全幅に置き、その余白は列の中身とも祖先とも
- *       相殺せず、隣り合うスパナーの余白どうしだけを相殺する（M8-7 ④）。</li>
+ *       相殺せず、隣り合うスパナーの余白どうしだけを相殺する（BX-309 ④）。</li>
  *   <li>{@code column-fill: balance}（既定）は、列の並びの中身の高さを列の数で割った高さから始め、列の数に収まるまで、列を高くすれば区切りが変わる
  *       最小の高さ（{@code minSpaceShortage}）だけ上げる（LayoutNG と同じ。高さで切る原子だけが残れば二分探索）。高さが確定していて
  *       {@code column-fill: auto} ならその高さまで順に埋める。列の数を超えた分は右へはみ出す列になる。</li>
- *   <li>断片化の器（{@link Fragmentainer}。外側の段組の列の中の入れ子の段組。M8-7 ①）を受けると、行の高さは器の残りまでに限る。残りの中身が列の
+ *   <li>断片化の器（{@link Fragmentainer}。外側の段組の列の中の入れ子の段組。BX-309 ①）を受けると、行の高さは器の残りまでに限る。残りの中身が列の
  *       数に器の残りで収まる行が最後の行で、そこだけを釣り合わせる。収まらなければ列の数だけを器の残りの高さで順に埋め、次の器から続ける。器の
  *       先頭でない行では、器より高くて収まらない分けない中身を、その列から後ろごと次の器へ送る（WPT multicol-nested-013）。分けられるスパナーは
- *       器の切れ目で分ける（M8-7 ⑤）。器の切れ目の位置（{@link #breaks}）を出力に持ち、外側の歩き手が行ごとの断片に分ける（{@link NestedRows}）。</li>
+ *       器の切れ目で分ける（BX-309 ⑤）。器の切れ目の位置（{@link #breaks}）を出力に持ち、外側の歩き手が行ごとの断片に分ける（{@link NestedRows}）。</li>
  *   <li>{@code column-rule} は、どちらも中身のある列の間の中央に矩形を置く。</li>
  * </ul>
  */
@@ -52,7 +52,7 @@ final class ColumnFlow {
     private int nb, rowCount;
     /**
      * 器を受けて組んだとき、器の高さをどれだけ伸ばせば行の区切りのどれかが変わるか（各行の列の区切りの {@code minSpaceShortage} の最小。
-     * 高さで切る原子・器で分けるスパナーが区切りを決めるなら NaN）。外側の段組の釣り合わせが二分探索せずに上げる幅（M8-7 ⑧）。
+     * 高さで切る原子・器で分けるスパナーが区切りを決めるなら NaN）。外側の段組の釣り合わせが二分探索せずに上げる幅（BX-309 ⑧）。
      */
     private float rowShortage = Float.POSITIVE_INFINITY;
     /** 最後に測った入力と、その中身の下端・分けない最も高い原子（{@link #measure}。同じ入力を測り直さない）。 */
@@ -102,7 +102,7 @@ final class ColumnFlow {
         ConstraintSpace space = s.space(c.width(), Float.NaN, Float.NaN, Float.NaN, flags);
         LayoutFragment root = LayoutFragment.of(null, space, c.width(), contentH).flow(flow).lines(lines).noBaselines().build();
         ColumnFlow cf = new ColumnFlow(st, c, root, fr, limitH, insetL, insetT, s);
-        // 列をまたぐ流れの外の子孫は器の並びで分ける（M8-7 ⑥）。断片化の器を受けた入れ子の段組の中は分けない
+        // 列をまたぐ流れの外の子孫は器の並びで分ける（BX-309 ⑥）。断片化の器を受けた入れ子の段組の中は分けない
         if (fr == null && flow != null) cf.oofs = new OofSplit(c, cf.rtl, !Float.isNaN(limitH) || inColumns, s);
         cf.run(contentH, cw, pct, flags, prior);
         LineFragment[] ls = lines == null ? null : cf.lines.toArray(new LineFragment[0]);
@@ -126,7 +126,7 @@ final class ColumnFlow {
     private void run(float contentH, float cw, float pct, int flags, LayoutFragment prior) {
         BreakTokens token = null;
         float start = 0, placed = 0;
-        // スパナーの余白（M8-7 ④）: 列の中身の余白とは相殺せず、隣り合うスパナーの余白どうしだけを相殺する（正の最大と負の最小の組。前のスパナーの
+        // スパナーの余白（BX-309 ④）: 列の中身の余白とは相殺せず、隣り合うスパナーの余白どうしだけを相殺する（正の最大と負の最小の組。前のスパナーの
         // 下の余白は、次に列の並びがあればその前に、隣のスパナーならその上の余白と相殺して足す。WPT multicol-span-all-margin-*）
         float sp = 0, sn = 0;
         PriorChildren spans = null; // 前回の容器の断片から全幅に組んだスパナーを引く（最初のスパナーで作る。切り出した断片は照合で外れる）
@@ -480,7 +480,7 @@ final class ColumnFlow {
 
     /**
      * スパナー {@code full}（全幅に組んだ断片。上下の余白は持たない）を、置いた中身の下から {@code gap} の位置に、横 {@code x} に置き、最初の断片の
-     * 上端を返す。断片化の器を受けていれば、器の残りに収まらないスパナーは器の切れ目で分ける（M8-7 ⑤。WPT spanner-fragmentation-*）。箱が器の
+     * 上端を返す。断片化の器を受けていれば、器の残りに収まらないスパナーは器の切れ目で分ける（BX-309 ⑤。WPT spanner-fragmentation-*）。箱が器の
      * 下端まで届けば次の器へ続け、箱が終わった後ろの器へはみ出す中身は、その器を開くときに置く。器の先頭でなく、最初の断片の分けない中身が器の
      * 残りに収まらなければ、丸ごと次の器へ送る。器の切れ目の余白は捨てる（負の余白は器の中に残す。WPT spanner-fragmentation-007）。
      */

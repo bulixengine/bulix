@@ -122,7 +122,7 @@ public final class SelectorMatcher {
 
     /**
      * {@link #matchesChain} の本体。子孫・間接兄弟の結合子は候補を近い方から試し、左の残りが「これより上の祖先（前の兄弟）では当たらない」と答えたら
-     * 戻る（M7-9）: 上の候補の祖先は今の候補の祖先に全て含まれるので、残りを試し直しても当たらない。段ごとに祖先を 1 度だけ上るので、費用は深さと結合子の
+     * 戻る（BX-370）: 上の候補の祖先は今の候補の祖先に全て含まれるので、残りを試し直しても当たらない。段ごとに祖先を 1 度だけ上るので、費用は深さと結合子の
      * 数の和。以前は全ての組み合わせを試し、5 段の子孫結合子が深さ 40 で 8.9 ms かかった。
      */
     private static int walk(Selector selector, int index, HtmlNode node, BiPredicate<SelectorToken, HtmlNode> compoundTest, Anchor anchor) {
@@ -216,7 +216,7 @@ public final class SelectorMatcher {
         if (node == null) return false;
         int conditions = token.conditions;
         if ((conditions & Condition.NEVER_MATCHES) != 0) return false;
-        // :root は文書要素（ルートの子の html）だけ。W7 までは文書に html が無いことがあったので、
+        // :root は文書要素（ルートの子の html）だけ。BX-012 までは文書に html が無いことがあったので、
         // パーサの合成ノードにも一致させていた（html を書いた文書では :root の宣言が 2 つの箱に掛かっていた）
         if ((conditions & Condition.ROOT.bit) != 0 && !isDocumentElement(node)) return false;
         if ((conditions & Condition.SCOPE.bit) != 0) {
@@ -280,7 +280,7 @@ public final class SelectorMatcher {
     }
 
     /**
-     * 相対セレクタ 1 つが {@code anchor} から見て一致するか（M7-7）。候補は相対セレクタの形で決め、一致した所で打ち切る:
+     * 相対セレクタ 1 つが {@code anchor} から見て一致するか（BX-334）。候補は相対セレクタの形で決め、一致した所で打ち切る:
      * <ul>
      *   <li>{@code +} だけの連なり（{@code + X}・{@code + A + X}）: 主語は持ち主の（複合セレクタの数）個後ろの要素だけ。文字の節は飛ばす。</li>
      *   <li>単純な {@code ~ X}: 後続の兄弟のどれか。組み立ての作業域があれば、同じ親・同じ相対セレクタにつき後ろから 1 度だけ調べる
@@ -445,7 +445,7 @@ public final class SelectorMatcher {
             default -> false;
         };
         if (editableControl) return io.github.bulixengine.core.dom.node.TextControls.isMutable(node);
-        // contenteditable は編集ホストとその子孫（false の島は除く。M6f-3E）
+        // contenteditable は編集ホストとその子孫（false の島は除く。BX-361E）
         return io.github.bulixengine.core.dom.node.EditableDom.isContentEditable(node);
     }
 
@@ -558,7 +558,7 @@ public final class SelectorMatcher {
      */
     private static int siblingIndex(HtmlNode node, Nth nth, StateLookup lookup) {
         if (node.parent() == null) return 1;
-        // 型・of S で絞らない数え方は、子の並びが保つ位置から O(1)（M5-11。以前は照合のたびに兄弟を全部数え、1 万個の子の解き直しが 2 乗だった）
+        // 型・of S で絞らない数え方は、子の並びが保つ位置から O(1)（BX-265。以前は照合のたびに兄弟を全部数え、1 万個の子の解き直しが 2 乗だった）
         int at = nth.ofType() || nth.hasFilter() ? -1 : node.siblingElementPosition(nth.fromEnd());
         if (at >= 0) return at + 1;
         int count = 0, found = -1;

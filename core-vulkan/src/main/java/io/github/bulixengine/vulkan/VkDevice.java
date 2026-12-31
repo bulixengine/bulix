@@ -27,7 +27,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * {@link GpuDevice} の Vulkan 1.1 実装（G3。計画書 §3.8 M6c ⑤ で LWJGL から FFM へ移し、役割で分けた: 資源は {@link VkTexture}・
+ * {@link GpuDevice} の Vulkan 1.1 実装（BX-077。計画書 §3.8 BX-259 ⑤ で LWJGL から FFM へ移し、役割で分けた: 資源は {@link VkTexture}・
  * {@link VkBuffer}・{@link VkMappedBuffer}、記録は {@link VkFrame}・{@link VkPass}・{@link VkCommands}、パイプラインは {@link VkPipelines}）。
  *
  * <ul>
@@ -450,7 +450,7 @@ public final class VkDevice implements GpuDevice {
         else retired.add(new Retired(inFrame ? submitSeq + 1 : submitSeq, release)); // 記録中のフレームも使うので、その提出の完了まで待つ
     }
 
-    /** GPU がもう終えた提出を、待たずに数える（このビューが次に描くのを待たずに壊せる。ほかのビューが閉じた作業用の層など。M9-12）。 */
+    /** GPU がもう終えた提出を、待たずに数える（このビューが次に描くのを待たずに壊せる。ほかのビューが閉じた作業用の層など。BX-403）。 */
     private void poll() {
         for (int seg = 0; seg < ringSize; seg++) if (fenceSubmitted[seg] && commands.done(fences[seg])) awaitSegment(seg);
     }

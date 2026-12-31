@@ -1,4 +1,4 @@
-# UnitBasisSweepTest の今ある違い（M9-9A 手順 1）。形式: 検査|文脈|項目|基準 # 理由（* はどれでも）。直ったら消す（増やさない）。
+# UnitBasisSweepTest の今ある違い（BX-399A 手順 1）。形式: 検査|文脈|項目|基準 # 理由（* はどれでも）。直ったら消す（増やさない）。
 # 検査: blind = 値の違いが絵に出ず調べられない / missing = 見本の表に無いプロパティ / unit = px の頁と違う / change = 基準の変化に付いていかない
 
 blind|placeholder|all|px # ::placeholder の算出値は描画に届いていない（ControlPainter の制約）。届いたら、この文脈も調べる

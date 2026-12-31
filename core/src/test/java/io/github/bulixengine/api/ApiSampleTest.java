@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * A9・M6f-5A: 公開の面だけをコンパイル依存にした外部の利用者のサンプル（{@code core/src/apiSample}）。ソースが内部のパッケージを参照しないこと・
+ * BX-103・BX-363A: 公開の面だけをコンパイル依存にした外部の利用者のサンプル（{@code core/src/apiSample}）。ソースが内部のパッケージを参照しないこと・
  * そのまま SOFTWARE で描けること・拡張は明示して入れたビューにだけ効くことを固定する。
  */
 class ApiSampleTest {
@@ -34,7 +34,7 @@ class ApiSampleTest {
                     String t = line.trim();
                     if (t.startsWith("import ")) {
                         String name = t.substring("import ".length()).replace("static ", "");
-                        boolean ok = name.startsWith("java.") || PublicFaces.isPublic(name); // 公開の面（api と M6f-2 からの host・web ほか）
+                        boolean ok = name.startsWith("java.") || PublicFaces.isPublic(name); // 公開の面（api と BX-360 からの host・web ほか）
                         if (!ok) offenders.add(p.getFileName() + ": " + t);
                     }
                     if (!t.startsWith("*") && !t.startsWith("//") && !t.startsWith("import ")

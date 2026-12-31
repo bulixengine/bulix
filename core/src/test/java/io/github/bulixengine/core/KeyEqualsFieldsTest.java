@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@code equals} を手で書いた型（制約・内在サイズの文脈・スタイルの群など、記憶の鍵と、鍵の中の値）が、全ての欄を比べること（M9-9D）。欄を足して比べ忘れると、
+ * {@code equals} を手で書いた型（制約・内在サイズの文脈・スタイルの群など、記憶の鍵と、鍵の中の値）が、全ての欄を比べること（BX-399D）。欄を足して比べ忘れると、
  * 違う値が同じ鍵になって古い結果が残る。
  *
  * <p>型はクラスファイルから、欄は反射で集めるので、型か欄を足せば自動で対象になる（record の自動の {@code equals} は全ての欄を比べるので見ない）。

@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * 公開の型の宣言に付けた {@code @ApiStatus} の印をソースから読む（M6f-7H-3）。JetBrains の注釈は保持がクラスファイルまでで、実行時の
+ * 公開の型の宣言に付けた {@code @ApiStatus} の印をソースから読む（BX-367C）。JetBrains の注釈は保持がクラスファイルまでで、実行時の
  * リフレクションでは見えないので、番人（{@link ApiSignatureTest}・{@link ApiImplementersTest}）はソースの宣言の前の注釈を読む。
  *
  * <p>コメントと文字列を空にしてから、{@code class}・{@code interface}・{@code record}・{@code enum} の宣言と直前の注釈・修飾子の並びを

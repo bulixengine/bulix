@@ -25,7 +25,7 @@ final class ArchitectureSources {
             "core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
             "core-lwjgl/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
 
-    /** FFM（{@code java.lang.foreign}）で OS・ドライバを呼ぶ Java 25 のモジュールのうち、上の走査に入るもの（M6c ⑤: Vulkan のローダ）。 */
+    /** FFM（{@code java.lang.foreign}）で OS・ドライバを呼ぶ Java 25 のモジュールのうち、上の走査に入るもの（BX-259 ⑤: Vulkan のローダ）。 */
     static final Set<String> FFM_MAIN_ROOTS = Set.of("core-vulkan/src/main/java");
 
     static Path repoRoot() {
@@ -47,7 +47,7 @@ final class ArchitectureSources {
     /** 全モジュールの本体とテスト・ベンチ・見本のソースの根。 */
     static List<String> allSourceRoots() {
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        // GL の描画器の試験は :core-gl に置く（M6f-7H-4）
+        // GL の描画器の試験は :core-gl に置く（BX-367D）
         roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "core-gl/src/test/java"));
         return roots;
     }

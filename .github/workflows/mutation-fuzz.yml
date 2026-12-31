@@ -1,9 +1,9 @@
 name: mutation-fuzz
 
-# 差分ファズ（ENGINE_REARCHITECTURE_PLAN T3 ③）。日付で決まる新しい種で、増分の表示リストが全面の再レイアウトと毎手一致するかを調べる。
+# 差分ファズ（ENGINE_REARCHITECTURE_PLAN BX-134 ③）。日付で決まる新しい種で、増分の表示リストが全面の再レイアウトと毎手一致するかを調べる。
 # ずれた種は注釈（::error）と成果物 mutation-fuzz の new-seeds.txt に出る → core/src/test/resources/mutation-seeds.txt へ足して直す
 # （以後は MutationSeedRegressionTest が毎回の CI で固定の種として回す）。
-# 見つける役なので赤になりうる。full-tests（A1 の「7 日連続の緑」の対象）とは別のワークフローにしてある。
+# 見つける役なので赤になりうる。full-tests（BX-094 の「7 日連続の緑」の対象）とは別のワークフローにしてある。
 # 走らせてよいリポジトリと実行者の条件は build.yml の説明と CiWorkflowGuardTest を見る
 permissions:
   contents: read

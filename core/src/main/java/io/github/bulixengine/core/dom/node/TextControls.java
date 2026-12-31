@@ -6,7 +6,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 /**
- * 文字の欄の選択の口（HTML §4.10.20 APIs for the text control selections。M6f-10）。選択は要素が持つ {@link TextControlSelection} 1 つで、変わると
+ * 文字の欄の選択の口（HTML §4.10.20 APIs for the text control selections。BX-374）。選択は要素が持つ {@link TextControlSelection} 1 つで、変わると
  * 文書へ描き直しを頼み（{@link HtmlDocument#takeSelectionChange}）、今の仕事が終わった所（マイクロタスク）で欄へ {@code select}（範囲を選んだ
  * とき）と {@code selectionchange} を送る（続けて変えても 1 回）。
  */
@@ -51,7 +51,7 @@ public final class TextControls {
         return field.getAttributeOr("value", "");
     }
 
-    // ---- 見えている文字（M8-16 ⑳） ----
+    // ---- 見えている文字（BX-345 ⑳） ----
 
     /** 変換中の未確定の文字 {@code text} と、値の中の入る所 {@code place}。 */
     record Preedit(TextMark place, String text) { }

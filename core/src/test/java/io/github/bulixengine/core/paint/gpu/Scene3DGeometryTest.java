@@ -17,7 +17,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
 
-/** P6b: 形の GPU への送り込みは、変わった形の大きさに比例する。 */
+/** BX-213I: 形の GPU への送り込みは、変わった形の大きさに比例する。 */
 class Scene3DGeometryTest {
     private long sent;
     private int created, closed;

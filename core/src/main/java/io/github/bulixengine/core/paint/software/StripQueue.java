@@ -9,7 +9,7 @@ import java.util.function.Consumer;
  * 画素を書く命令 {@link Op} を溜め、横幅いっぱいの帯（{@link #ROWS} 行）ごとに（並列に）命令の順で実行する。
  *
  * <p>以前は 64×64 のタイルごとだった。行を横に切ると、行ごとに 1 度で済む支度（区間を解く・敷き詰めを畳む・勾配の範囲を切る）を切れ端の数だけ
- * 繰り返し、1 スレッドで通しに描くより 2 割多く計算していた。帯は先着で取る。初めに割り振ると、1 本が遅れたときに全員が待つ（M9-11）。</p>
+ * 繰り返し、1 スレッドで通しに描くより 2 割多く計算していた。帯は先着で取る。初めに割り振ると、1 本が遅れたときに全員が待つ（BX-401）。</p>
  *
  * <p>描画先を読む・切り替える処理、フレームの終わりの前には必ず {@link #flush} を呼ぶこと。呼び出しは 1 スレッド（実行だけが内部で並列）。</p>
  */
@@ -19,7 +19,7 @@ final class StripQueue {
 
     private final ArrayList<Op> pending = new ArrayList<>();
     private final Scratch scratch = new Scratch();
-    /** 並列に描くときの、並列の数（{@link Rows#lanes}）ごとの作業表（帯ごとに作らない。M3g-4 ④）。 */
+    /** 並列に描くときの、並列の数（{@link Rows#lanes}）ごとの作業表（帯ごとに作らない。BX-302 ④）。 */
     private Scratch[] laneScratch = new Scratch[0];
     /** 帯ごとの命令の表（使い回す）。 */
     private int[] start = new int[0], fill = new int[0], list = new int[0];
@@ -74,7 +74,7 @@ final class StripQueue {
     }
 
     /**
-     * 溜めた命令を実行して空にする。並列は {@link Rows#lanes} 本まで（M3g-4 ④。24 コアでワーカーを全て起こすと、待ちの空回りが CPU の時間の
+     * 溜めた命令を実行して空にする。並列は {@link Rows#lanes} 本まで（BX-302 ④。24 コアでワーカーを全て起こすと、待ちの空回りが CPU の時間の
      * 半分になった）。並列の数ごとに作業表を持つ。
      */
     void flush() {

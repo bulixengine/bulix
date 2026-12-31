@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * G4: 実装モジュール（core-gl / core-lwjgl）が ServiceLoader で見つかり、公開 API から使える。Vulkan（core-vulkan）は Java 25 の
+ * BX-128: 実装モジュール（core-gl / core-lwjgl）が ServiceLoader で見つかり、公開 API から使える。Vulkan（core-vulkan）は Java 25 の
  * モジュールなので、:core（Java 21）の試験のクラスパスには載らない（発見と公開 API の Vulkan の画像・GL が無いときの AUTO は
- * {@code :core-vulkan} の {@code VkBackendProviderTest}。M6c ⑤）。
+ * {@code :core-vulkan} の {@code VkBackendProviderTest}。BX-259 ⑤）。
  */
 class GpuModulesTest {
 

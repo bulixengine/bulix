@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-/** 公開の温めの口 {@link BulixEngine#prewarm()}（R6 → M6f-12）: 完了し、何度呼んでも 1 回で、画面の結果を変えず、並走しても壊れない。 */
+/** 公開の温めの口 {@link BulixEngine#prewarm()}（BX-070 → BX-376）: 完了し、何度呼んでも 1 回で、画面の結果を変えず、並走しても壊れない。 */
 class EnginePrewarmTest {
 
     private static final String DOC = "<html><head><style>body{margin:8px} .a{display:flex;gap:4px} .a div{padding:4px;background:#def}"

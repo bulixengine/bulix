@@ -5,7 +5,7 @@ import io.github.bulixengine.core.css.model.ContainerBox;
 import java.util.Map;
 
 /**
- * カスケードの結果から算出スタイルを確定する段（M5-8a で {@code StyleResolver} から分けた）。順序は CSS と同じで、{@code var()} の置換 →
+ * カスケードの結果から算出スタイルを確定する段（BX-240A で {@code StyleResolver} から分けた）。順序は CSS と同じで、{@code var()} の置換 →
  * ショートハンドの展開 → 算出値（CSS 全域キーワード・{@code font-size}・{@code em} / {@code rem}・{@code currentcolor}）→ 型付きの群。
  *
  * <p>表は要素が宣言した値（と親から共有した {@code --*}）だけを持つ。宣言の無い継承する値は、群を組むときに親の型付きの群から写す
@@ -29,7 +29,7 @@ final class StyleFinalizer {
                 null);
     }
 
-    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（M8-6 ②。null なら {@link GlyphUnits} の既定）。 */
+    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（BX-308 ②。null なら {@link GlyphUnits} の既定）。 */
     static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
                                 Style parentStyle, float parentFontSize, float rootFontSize, float rootLineHeight,
                                 int viewportW, int viewportH, ContainerBox container,
@@ -39,7 +39,7 @@ final class StyleFinalizer {
     }
 
     /**
-     * {@code ownLanguage} は要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示。M6f-3H）、{@code root} はルート要素か
+     * {@code ownLanguage} は要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示。BX-361H）、{@code root} はルート要素か
      * （{@link ValueComputer.Context#root}）。
      */
     static ComputedStyle finish(StyleTable style, StyleTable rawStyle, StyleSheet sheet, Map<String, String> env,
@@ -47,7 +47,7 @@ final class StyleFinalizer {
                                 int viewportW, int viewportH, ContainerBox container,
                                 io.github.bulixengine.core.text.model.FontResolver glyphFonts, String ownLanguage, boolean root) {
         Style p = parentStyle != null ? parentStyle : Style.DEFAULT;
-        int deps = 0; // 継承し直しの印（M5-10）は置き換え・算出の前の宣言から
+        int deps = 0; // 継承し直しの印（BX-243）は置き換え・算出の前の宣言から
         boolean variables = style.extras != null && !style.extrasFromParent; // 自分の --* の宣言か、var() のある値を持つ
         SpecifiedValue[] declared = style.values;
         for (int id = 0; id < declared.length; id++) {
@@ -58,7 +58,7 @@ final class StyleFinalizer {
         LogicalDecls logical = style.logical;
         if (logical != null) {
             deps |= InheritanceRecipe.WRITING; // 写す先は親の writing-mode・direction で決まる
-            for (int i = 0, n = logical.count(); i < n; i++) { // 値の印は物理の宣言と同じ規則（em・var()・inherit ほか。M8-15）
+            for (int i = 0, n = logical.count(); i < n; i++) { // 値の印は物理の宣言と同じ規則（em・var()・inherit ほか。BX-344）
                 SpecifiedValue v = logical.value(i);
                 if (logical.key(i) >= 0 && v != null) deps |= InheritanceRecipe.depsOf(declared.length + logical.key(i), v);
                 variables |= v != null && v.hasVar;
@@ -71,7 +71,7 @@ final class StyleFinalizer {
         ElementVariables vars = variables ? new ElementVariables(rawStyle, sheet, env, ctx) : null;
         if (vars != null) substituteVariables(style, vars);
         Shorthands.expandPending(style, sheet != null ? sheet.declarationMemo : null);
-        LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（M7-3a）
+        LogicalProperties.resolve(style, parentStyle); // 向きが決まった後に、論理の宣言を宣言の順のまま物理へ写す（BX-318A）
         boolean viewport = vars != null && vars.viewport() || style.anyValueDependsOnViewport(); // 解く前に見る（font-size などの vw は px に解かれて値から消える）
         ValueComputer.compute(style, ctx);
         int named = NamedRules.attach(style, sheet, env, ctx);

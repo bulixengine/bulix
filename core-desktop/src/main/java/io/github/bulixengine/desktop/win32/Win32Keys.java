@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import java.util.function.IntFunction;
 
 /**
- * Windows の仮想キーと、エンジンのキーコード（{@link Keys}。GLFW と同じ値）の写し（計画書 §3.8 M6c ②）。英字・数字・空白は同じ値で、
+ * Windows の仮想キーと、エンジンのキーコード（{@link Keys}。GLFW と同じ値）の写し（計画書 §3.8 BX-259 ②）。英字・数字・空白は同じ値で、
  * 特殊キーと記号のキーを写す。写せないキーは {@code -1}（窓は送らない）。
  */
 final class Win32Keys {

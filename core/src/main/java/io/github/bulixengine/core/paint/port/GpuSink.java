@@ -15,7 +15,7 @@ import io.github.bulixengine.core.text.font.GlyphBitmap;
 /**
  * 図形を GPU の命令にする画布の口。走査と図形への分解（{@link io.github.bulixengine.core.paint.software.SceneRasterizer}）が図形ごとに
  * まずここへ渡し、受け取れなければ（{@code false}）その図形だけを CPU の画素へ描く。描く順は呼び出しの順で保たれる。
- * GPU の描画器が持つ画布（{@code GpuCanvas}）が実装する。描画器そのものは実装しない（M3b-4.28。描画器が自分を渡して呼び返させない）。
+ * GPU の描画器が持つ画布（{@code GpuCanvas}）が実装する。描画器そのものは実装しない（BX-207。描画器が自分を渡して呼び返させない）。
  *
  * <p>座標は項目の局所の空間（{@code pose} でデバイス画素へ写る）。角の順は左上・右上・右下・左下。
  */
@@ -38,7 +38,7 @@ public interface GpuSink extends GpuLayerSink {
 
     /**
      * 角丸矩形をシェーダーのグラデーション（{@link ShaderGradient}。多段の 1 命令）で塗る。グラデーションの座標は {@code (dx, dy)} ずらして読む
-     * （{@link ShaderGradient#shifted}。描く項目の基準のずれ。M3b-4.30f）。
+     * （{@link ShaderGradient#shifted}。描く項目の基準のずれ。BX-209F）。
      */
     default boolean fillGradient(Matrix2D pose, float x0, float y0, float x1, float y1, float[] rx, float[] ry,
                                  ShaderGradient gradient, float dx, float dy, GpuClip[] clips, float opacity) {
@@ -84,7 +84,7 @@ public interface GpuSink extends GpuLayerSink {
     /**
      * 縮小で複数点標本が要る版。各画素の中を {@code taps x taps} 点（間隔は画像の画素で {@code stepX/stepY}）で標本化して平均する。
      * {@code tiling} が敷き詰めなら、画素の位置を最初のタイル（{@code (px0,py0)} に置いた画像）へ畳み、継ぎ目・隙間の境から半画素の内は両側を
-     * 被覆率で混ぜる（CPU の {@code ImageOp} と同じ式。M9-3B ②）。
+     * 被覆率で混ぜる（CPU の {@code ImageOp} と同じ式。BX-323B ②）。
      */
     default boolean drawImage(Matrix2D pose, Pixmap image, float bx0, float by0, float bx1, float by1,
                               float px0, float py0, float sx, float sy,
@@ -103,7 +103,7 @@ public interface GpuSink extends GpuLayerSink {
     }
 
     /**
-     * ホストの文脈が置いた同期 {@code fence}（GL は {@code GLsync}）を、以後に出す命令に待たせる（CPU は止めない。外部テクスチャを貼る前。M6f-7B）。
+     * ホストの文脈が置いた同期 {@code fence}（GL は {@code GLsync}）を、以後に出す命令に待たせる（CPU は止めない。外部テクスチャを貼る前。BX-365B）。
      * 対応しない受け口は何もしない。
      */
     default void waitForHost(long fence) {

@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** MutationObserver が Document 単位に閉じ、static 状態を持たないことの検証（生成は文書の Window の {@code newMutationObserver}。M6f-3A）。 */
+/** MutationObserver が Document 単位に閉じ、static 状態を持たないことの検証（生成は文書の Window の {@code newMutationObserver}。BX-361A）。 */
 public class MutationObserverScopeTest {
 
     private static MutationObserverInit attrs() {
@@ -54,7 +54,7 @@ public class MutationObserverScopeTest {
         assertTrue(obs.takeRecords().isEmpty());
     }
 
-    /** 外した部分木の中の変化は、次の知らせまで届く（DOM §4.2.3 remove の transient registered observer。M6a-11）。 */
+    /** 外した部分木の中の変化は、次の知らせまで届く（DOM §4.2.3 remove の transient registered observer。BX-386）。 */
     @Test
     public void changesInARemovedSubtreeAreHeardUntilTheNextNotification() {
         HtmlDocument doc = new HtmlDocument();

@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * ツリー構築（{@link TreeBuilder}・{@link ActiveFormatting}・{@link TableModes}）に、書式要素の誤った入れ子・表の中の
  * 置き場違い・template・外来要素を混ぜた乱数のタグの並びを読ませ、どの入力でも木の形の不変条件が保たれること。
  *
- * <p>M5-2 で {@code HtmlParser}（1,214 行）を 1 回の解析の状態・書式要素の一覧・表の挿入モード・文字の整え方に分けた。
+ * <p>BX-199 で {@code HtmlParser}（1,214 行）を 1 回の解析の状態・書式要素の一覧・表の挿入モード・文字の整え方に分けた。
  * 分ける前後で同じ入力が同じ木になることは、環境変数 {@code PARSER_FUZZ_DUMP=<file>} で木を書き出して分ける前のコミットと
  * 突き合わせて確かめた（ここに旧版との一致の番人は置かない。計画書 §5 運用ルール 6）。</p>
  */

@@ -1,4 +1,4 @@
-// Element.scrollIntoView の引数ごとの、着いた後のスクロールの位置を、実機の Chrome で測って表へ書く（M6f-12。ScrollIntoViewChromeParityTest が読む）。
+// Element.scrollIntoView の引数ごとの、着いた後のスクロールの位置を、実機の Chrome で測って表へ書く（BX-376。ScrollIntoViewChromeParityTest が読む）。
 //   node scripts/scroll-into-view.mjs [chrome の場所] [表]   … 表の既定は core/src/test/resources/activation/chrome-scroll-into-view.txt
 //
 // 頁の形は表の「page 名前 HTML」の行に書く（道具と試験が同じ行を読む）。形を足すときは、PAGES に足してから走らせる。
@@ -63,7 +63,7 @@ await chromePages(chrome, 1, async tab => {
     for (const [x, y] of STARTS) for (const how of args(name)) rows.push(`${name} ${x},${y} (${how}) => ${await tab.js(`go(${x}, ${y}, ${JSON.stringify(how)})`)}`);
   }
   const version = (await tab.js('navigator.userAgent')).match(/Chrome\/(\d+)/)[1];
-  writeFileSync(table, `# Element.scrollIntoView(引数) の後のスクロールの位置の、Chrome ${version} の結果（M6f-12。400×300 の窓）。生成物（node scripts/scroll-into-view.mjs）。\n`
+  writeFileSync(table, `# Element.scrollIntoView(引数) の後のスクロールの位置の、Chrome ${version} の結果（BX-376。400×300 の窓）。生成物（node scripts/scroll-into-view.mjs）。\n`
     + '# 行: 形 始めの位置 (block,inline か true・false か引数なし) => 箱ごとの scrollLeft,scrollTop（view は文書）。page の行は形の HTML\n' + rows.join('\n') + '\n');
   console.log(rows.length + ' 行');
 });

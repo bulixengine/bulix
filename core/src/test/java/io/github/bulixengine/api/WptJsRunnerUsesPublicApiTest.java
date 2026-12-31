@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * M6f-3C（GraalJS で WPT を原文のまま実行する。{@code :core:wptJsSmoke}）の番人。実行器（単独のビルド {@code scripts/wpt-js}）は利用者と同じ公開の面
+ * BX-361C（GraalJS で WPT を原文のまま実行する。{@code :core:wptJsSmoke}）の番人。実行器（単独のビルド {@code scripts/wpt-js}）は利用者と同じ公開の面
  * だけで書き、内部の型（{@code core}・{@code common}）・試験の補助（{@code test}・{@code testFixtures}）を使わない。JS には任意の Java の
  * クラス・ファイルを見せない。固定した一覧は夜間の検査と同じ WPT の版を指し、試験の原文は写しの木にあり、{@code testharnessreport.js} は
  * 木に置かない（実行環境の差し替え）。
@@ -50,7 +50,7 @@ class WptJsRunnerUsesPublicApiTest {
     }
 
     /**
-     * 実行器のビルドは単独で、エンジンを公開物から版で引く（M6f-7H-6）: エンジンのビルドに含まれず、エンジンのソース・出力・試験の補助・
+     * 実行器のビルドは単独で、エンジンを公開物から版で引く（BX-367F）: エンジンのビルドに含まれず、エンジンのソース・出力・試験の補助・
      * project 依存・includeBuild を参照しない。エンジンの依存は bulix-core の版の指定だけで、POM と JAR だけで解決する。
      */
     @Test

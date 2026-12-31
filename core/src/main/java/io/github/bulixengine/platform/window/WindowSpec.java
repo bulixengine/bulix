@@ -3,11 +3,11 @@ package io.github.bulixengine.platform.window;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 開く窓の求め（計画書 §3.8 M6c ①③）。{@code width}・{@code height} は CSS px（窓の実装が倍率を掛けた画素で開く）。
+ * 開く窓の求め（計画書 §3.8 BX-259 ①③）。{@code width}・{@code height} は CSS px（窓の実装が倍率を掛けた画素で開く）。
  * {@code clearColor} は描画先の地の色（ARGB。エンジンの描画器が塗る）、
  * {@code render} は描き方の選び（{@link Render}）、{@code decorated} は OS の枠と題の棒を付けるか（偽なら窓の全面が頁で、題の棒は頁が
- * {@code app-region: drag} で描く。大きさを変えられる窓は縁で大きさを変えられる。M6c ②。枠なしを描けない窓の系は枠を付ける）。
- * 不変の値で、{@link #of} から始めて {@code spec.visible(false)} のように 1 つずつ替える（項目は後の版で増えるので record にしない。M6f-10）。
+ * {@code app-region: drag} で描く。大きさを変えられる窓は縁で大きさを変えられる。BX-259 ②。枠なしを描けない窓の系は枠を付ける）。
+ * 不変の値で、{@link #of} から始めて {@code spec.visible(false)} のように 1 つずつ替える（項目は後の版で増えるので record にしない。BX-374）。
  */
 @ApiStatus.AvailableSince("2.0")
 public final class WindowSpec {
@@ -19,7 +19,7 @@ public final class WindowSpec {
         SOFTWARE,
         /** GPU（OpenGL 3.2）で描く（描画先を作れなければ開かない）。 */
         GPU,
-        /** Vulkan 1.1 で描く（Win32 の窓と {@code :core-vulkan}。描画先を作れなければ開かない。計画書 §3.8 M6c ⑤）。 */
+        /** Vulkan 1.1 で描く（Win32 の窓と {@code :core-vulkan}。描画先を作れなければ開かない。計画書 §3.8 BX-259 ⑤）。 */
         VULKAN
     }
 

@@ -12,7 +12,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * ホストの音の出口の作り手（公開の {@code View.Builder#audio}）に、動画の要素のハンドルを渡す（M6f-10）。描画の側で、動画を初めて描いた拍に
+ * ホストの音の出口の作り手（公開の {@code View.Builder#audio}）に、動画の要素のハンドルを渡す（BX-374）。描画の側で、動画を初めて描いた拍に
  * ハンドルを作る。
  *
  * @param handles  ハンドルの持ち主の印

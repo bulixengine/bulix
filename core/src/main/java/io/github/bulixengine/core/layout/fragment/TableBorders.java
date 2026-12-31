@@ -12,8 +12,8 @@ import java.util.Map;
 
 /**
  * 枠線を重ねる表（{@code border-collapse: collapse}。CSS 2.2 §17.6.2）。格子の辺ごとに、辺に接するセル・行・行グループ・列・列グループ・表の
- * 枠線から 1 本を選び（§17.6.2.1）、セルと表はその辺に沿った幅の最大の半分を使う枠線として持つ（M8-9 ④）。辺は行の帯ごとに選び
- * （{@link TableBorderBand}）、鍵が同じ帯は前のフレームの物を使い回す（M9-5）。整形（{@link TableFlow}）と描く形（{@link TableBorderPaint}）が
+ * 枠線から 1 本を選び（§17.6.2.1）、セルと表はその辺に沿った幅の最大の半分を使う枠線として持つ（BX-310 ④）。辺は行の帯ごとに選び
+ * （{@link TableBorderBand}）、鍵が同じ帯は前のフレームの物を使い回す（BX-355）。整形（{@link TableFlow}）と描く形（{@link TableBorderPaint}）が
  * 同じ帯を使う。
  *
  * <p>選び方: {@code hidden} が 1 つでもあれば辺は無い。{@code none} は最も弱い。太い方が勝ち、同じ太さなら線種の順

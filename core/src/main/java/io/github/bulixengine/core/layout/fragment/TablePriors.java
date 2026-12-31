@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 表の整形（{@link TableFlow}）が前回の表の断片から引くもの（Engine v3 M2b-4・M8-22）: 行の帯の断片（箱の塊を鍵にした {@link FlowChunk}）と、
+ * 表の整形（{@link TableFlow}）が前回の表の断片から引くもの（Engine v3 BX-183・BX-354）: 行の帯の断片（箱の塊を鍵にした {@link FlowChunk}）と、
  * 整形し直す帯のセル・キャプションの候補。1 回の整形の間だけの作業域。
  *
  * <p>帯は断片の順（行グループ〈文書の順〉の帯、表の直下の行の帯）に並べ、塊で引く表は帯の数だけ作る。セルの候補は整形し直す帯の分だけ

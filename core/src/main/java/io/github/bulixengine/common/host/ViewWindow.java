@@ -13,7 +13,7 @@ import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 
 /**
- * 公開の {@link View} を窓に出す（{@code View.Builder#openWindow(Consumer)} の実体。M6f-7W）。エンジンに窓用のビュー
+ * 公開の {@link View} を窓に出す（{@code View.Builder#openWindow(Consumer)} の実体。BX-365I）。エンジンに窓用のビュー
  * （{@link EngineSurface} の {@code windowed}。自分の描画器を持たない）を 1 つ作り、その中身を窓（{@link WindowedView}。窓はビューを閉じない）に
  * 出して、窓を閉じるまで回す。内部のビューを二重に作らない: 入力と描画は窓がビューの中身へ直に渡し、ビューの文脈（書体・画像・作業スレッドの池）の
  * 中で回す。
@@ -60,7 +60,7 @@ final class ViewWindow {
             while (!app.windows().isEmpty() && !ready.isCompletedExceptionally()) {
                 boolean drew = app.step();
                 surface.windowResized(window.cssWidth(), window.cssHeight());
-                if (!app.windows().isEmpty()) surface.windowFrame(clock.now(), drew); // 窓が 1 回描こうとした（M6f-7H-6）
+                if (!app.windows().isEmpty()) surface.windowFrame(clock.now(), drew); // 窓が 1 回描こうとした（BX-367F）
                 if (!drew && !app.windows().isEmpty() && !ready.isCompletedExceptionally()) app.system().waitEvents(app.idleWaitMs());
             }
         }
@@ -88,7 +88,7 @@ final class ViewWindow {
         } catch (CompletionException e) {
             return e.getCause() != null ? e.getCause() : e;
         } catch (CancellationException e) {
-            return null; // ビューを閉じて取り消した仕事（初期化が投げた取り消しは post が CompletionException で包む。M6f-7H-1）
+            return null; // ビューを閉じて取り消した仕事（初期化が投げた取り消しは post が CompletionException で包む。BX-367A）
         }
     }
 }

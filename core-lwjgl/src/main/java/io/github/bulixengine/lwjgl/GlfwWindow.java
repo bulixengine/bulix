@@ -25,12 +25,12 @@ import org.lwjgl.glfw.GLFWDropCallback;
 import java.util.function.IntFunction;
 
 /**
- * GLFW の窓 1 つ（計画書 §3.8 M6c ①・M6d）: GL の面の窓（{@link LwjglGl}。M6f-7A で描画器はエンジンが面の上に組む形にした）を開き、GLFW のコールバックを窓の口の
+ * GLFW の窓 1 つ（計画書 §3.8 BX-259 ①・BX-260）: GL の面の窓（{@link LwjglGl}。BX-365A で描画器はエンジンが面の上に組む形にした）を開き、GLFW のコールバックを窓の口の
  * {@link WindowEvents} へ写す（座標は窓の描画先の画素。GLFW の画面の座標を画素の面の大きさで割り戻す）。倍率は GLFW の
  * content scale（macOS の Retina は画素の面が倍率で拡がり、Windows・Linux は窓を倍率で拡げて開く）。描画先は GPU（GL）。頁の求め
  * （{@link #perform}）は GLFW の窓の関数で行い、最大化・最小化・前面かは GLFW のコールバックで知らせる（最大化のボタンを OS へ示す口は
  * GLFW に無いので、スナップの配置は出ない）。
- * <p>制限（M6f-3G）: GLFW は {@code glfwSetDropCallback}（ドロップ時のファイルパス通知）だけを提供するため、
+ * <p>制限（BX-361G）: GLFW は {@code glfwSetDropCallback}（ドロップ時のファイルパス通知）だけを提供するため、
  * ドロップ時に {@code dragenter → dragover → drop}（拒否時は {@code dragleave}）を合成する。
  * ビューから OS へのドラッグ開始（{@link #startDrag}）は持たない（既定で {@code false} を返す）。</p>
  */
@@ -42,7 +42,7 @@ final class GlfwWindow implements PlatformWindow {
     private final GlSurface gl;
     private final long handle;
     private final IntFunction<String> keyNames;
-    /** 窓の描画先。GL の面（{@link #gl}）を包むので、面を作った後に作る（フィールドの初期化子では面がまだ null。M6f-7H-6）。 */
+    /** 窓の描画先。GL の面（{@link #gl}）を包むので、面を作った後に作る（フィールドの初期化子では面がまだ null。BX-367F）。 */
     private final Target target;
     private final GlfwPointer pointer;
     private final float[] sx = new float[1], sy = new float[1];
@@ -59,7 +59,7 @@ final class GlfwWindow implements PlatformWindow {
             throw new UnsupportedOperationException("GLFW の窓は GPU（OpenGL）でだけ描く（CPU で描くのは Win32 の窓）");
         }
         if (spec.render() == WindowSpec.Render.VULKAN) {
-            throw new UnsupportedOperationException("GLFW の窓は Vulkan で描かない（Vulkan で描くのは Win32 の窓。M6c ⑤）");
+            throw new UnsupportedOperationException("GLFW の窓は Vulkan で描かない（Vulkan で描くのは Win32 の窓。BX-259 ⑤）");
         }
         this.system = system;
         this.glfw = system.glfw();
@@ -149,7 +149,7 @@ final class GlfwWindow implements PlatformWindow {
         return GLFW.glfwGetKey(win, left) == GLFW.GLFW_PRESS || GLFW.glfwGetKey(win, right) == GLFW.GLFW_PRESS;
     }
 
-    /** GLFW のドロップ通知から {@code enter → over → drop}（または {@code leave}）を合成する（M6f-3G）。 */
+    /** GLFW のドロップ通知から {@code enter → over → drop}（または {@code leave}）を合成する（BX-361G）。 */
     static DropEffect dispatchDropPaths(WindowEvents events, double x, double y, List<Path> paths) {
         if (paths == null || paths.isEmpty()) return DropEffect.NONE;
         List<DragFile> files = new ArrayList<>(paths.size());
@@ -245,7 +245,7 @@ final class GlfwWindow implements PlatformWindow {
     }
 
     /**
-     * ポインタの形（M6c ②）: GLFW の標準の形へ写す（無い形は矢印。{@code none} は隠す）。GLFW は IME と窓の当たり判定を受けられない
+     * ポインタの形（BX-259 ②）: GLFW の標準の形へ写す（無い形は矢印。{@code none} は隠す）。GLFW は IME と窓の当たり判定を受けられない
      * ので、{@code app-region} と IME の候補の位置はこの窓では効かない（既知の制限）。
      */
     @Override
@@ -266,7 +266,7 @@ final class GlfwWindow implements PlatformWindow {
         GLFW.glfwSetCursor(handle, cursors[i]); // 0 は窓の既定（矢印）
     }
 
-    /** ポインタの捕捉（{@code GLFW_CURSOR_DISABLED}。放すと GLFW がカーソルを元の所へ戻す。P6c）。前面でない窓は捕捉しない。 */
+    /** ポインタの捕捉（{@code GLFW_CURSOR_DISABLED}。放すと GLFW がカーソルを元の所へ戻す。BX-213J）。前面でない窓は捕捉しない。 */
     @Override
     public boolean pointerLock(boolean on) {
         if (mine.isClosed() || on == locked) return locked;

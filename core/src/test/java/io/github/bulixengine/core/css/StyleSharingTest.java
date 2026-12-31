@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** M1: 継承群の参照共有（{@code child.inherited == parent.inherited}）・DEFAULT 共有・値等価・カスタムプロパティ表の共有。 */
+/** BX-160: 継承群の参照共有（{@code child.inherited == parent.inherited}）・DEFAULT 共有・値等価・カスタムプロパティ表の共有。 */
 class StyleSharingTest {
 
     private static ComputedStyle cs(float parentFont, String... kv) {
@@ -31,13 +31,13 @@ class StyleSharingTest {
         Style child = Style.of(cs(16f, "color", "blue"), parent);
         assertNotSame(parent.inheritedPaint, child.inheritedPaint);
         assertNotEquals(parent.inheritedPaint, child.inheritedPaint);
-        assertSame(parent.inherited, child.inherited, "描画だけの継承プロパティの違いはレイアウトの継承群を変えない（M2c）");
+        assertSame(parent.inherited, child.inherited, "描画だけの継承プロパティの違いはレイアウトの継承群を変えない（BX-176）");
         assertEquals(0xFF0000FF, child.inheritedPaint.color);
         // フォントサイズの違いも継承群の違い
         assertNotEquals(Style.of(cs(16f), null).inherited, Style.of(cs(20f), null).inherited);
     }
 
-    /** M2a: 解き直した結果の群が前回と同値なら前回のインスタンスへ寄せる（BoxTreeCompiler の継承の打ち切り）。 */
+    /** BX-170: 解き直した結果の群が前回と同値なら前回のインスタンスへ寄せる（BoxTreeCompiler の継承の打ち切り）。 */
     @Test
     void shareEqualGroupsReusesPreviousInstances() {
         Style prev = Style.of(cs(16f, "color", "red", "font-size", "20px", "padding-top", "3px"), null);
@@ -55,7 +55,7 @@ class StyleSharingTest {
         Style s2 = inherit.shareEqualGroups(prev);
         assertNotSame(prev.inheritedPaint, s2.inheritedPaint);
         assertSame(prev.inherited, s2.inherited);
-        assertTrue(s2.sameLayout(prev), "色だけの違いはレイアウトに効く群が同じ（M2c）");
+        assertTrue(s2.sameLayout(prev), "色だけの違いはレイアウトに効く群が同じ（BX-176）");
         assertFalse(boxOnly.shareEqualGroups(prev).sameLayout(prev));
         assertSame(prev.box, s2.box);
         assertSame(boxOnly, boxOnly.shareEqualGroups(null));

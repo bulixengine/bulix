@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 公開の値の型と装置の契約の端（M6f-10）: 失敗を成功と区別する・渡した値が後から変わらない・端の値を正しく扱う。 */
+/** 公開の値の型と装置の契約の端（BX-374）: 失敗を成功と区別する・渡した値が後から変わらない・端の値を正しく扱う。 */
 class ValueEdgeContractTest {
 
     /** 読めなかったファイルのドロップは空のファイルにならず、読むと {@code NotReadableError} で失敗する。 */

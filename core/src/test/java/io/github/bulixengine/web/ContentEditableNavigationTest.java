@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 複数の行を持つ {@code contenteditable} の移動・選択の文字列・削除を、実機の Chrome のキー入力で取った表
- * （{@code contenteditable/chrome-navigation.txt}。{@code scripts/contenteditable-navigation.mjs} が書く）と、公開 API だけで照合する（M6f-11）。
+ * （{@code contenteditable/chrome-navigation.txt}。{@code scripts/contenteditable-navigation.mjs} が書く）と、公開 API だけで照合する（BX-375）。
  */
 class ContentEditableNavigationTest {
     private static final Path TABLE = Path.of("core/src/test/resources/contenteditable/chrome-navigation.txt");

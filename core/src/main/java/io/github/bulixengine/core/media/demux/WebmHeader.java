@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * WebM（Matroska）の Segment の見出し（Info・Tracks・SeekHead・Cues）を読む（計画書 §3.8 M6i ②）。時刻は TimestampScale（ns）の単位で、
+ * WebM（Matroska）の Segment の見出し（Info・Tracks・SeekHead・Cues）を読む（計画書 §3.8 BX-216 ②）。時刻は TimestampScale（ns）の単位で、
  * トラックの {@link MediaTrack#timescale} は {@code 1e9 / TimestampScale}（既定の 1,000,000 ns なら 1/1000 秒）。
  */
 final class WebmHeader {

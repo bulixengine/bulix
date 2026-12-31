@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * 拡張の明示の登録（計画書 §2.5 の M6f-5A）を公開 API だけで確かめる: 拡張なしの標準の動作、同じエンジンの 2 つのビューの
+ * 拡張の明示の登録（計画書 §2.5 の BX-363A）を公開 API だけで確かめる: 拡張なしの標準の動作、同じエンジンの 2 つのビューの
  * 分離（要素・スタイル・ホストの値）、エンジンの既定とビューでの無効化・追加、重なりの失敗と半端な登録を残さないこと、登録の口の条件。
  * 要素の振る舞いの寿命は {@link ElementBehaviorLifecycleTest}。
  */
@@ -179,7 +179,7 @@ class ExtensionRegistrationTest {
                         "両方の提供元を示す: " + e.getMessage());
                 assertEquals(List.of(), engine.views(), "ビューを作らない（半端な登録を残さない）");
             }
-            // 公式の 3D 拡張の <viewport-3d> も同じ規則で重なる（M6f-5C。標準の要素でなくなったので、拡張なしのビューでは定義できる）
+            // 公式の 3D 拡張の <viewport-3d> も同じ規則で重なる（BX-363C。標準の要素でなくなったので、拡張なしのビューでは定義できる）
             Extension scene = ctx -> ctx.elements().define("viewport-3d").register();
             IllegalStateException clash = assertThrows(IllegalStateException.class,
                     () -> engine.createView().size(20, 20).extension(io.github.bulixengine.host.OfficialExtensions.scene3d()).extension(scene).build());

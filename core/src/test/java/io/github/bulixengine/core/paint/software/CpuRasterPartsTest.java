@@ -174,7 +174,7 @@ class CpuRasterPartsTest {
     }
 
     /**
-     * M3e-3: 形の値から導く行ごとの区間（軸平行の姿勢）は、シェーダーが描く画素と同じ: 色の区間ではシェーダーがその色を、飛ばす区間では 0 を
+     * BX-253: 形の値から導く行ごとの区間（軸平行の姿勢）は、シェーダーが描く画素と同じ: 色の区間ではシェーダーがその色を、飛ばす区間では 0 を
      * 返す。乱数の形（単色・輪・穴だけ・辺ごとの色の枠線・破線）と拡縮で、区間の両端と中の局所の点を全て確かめる。
      */
     @Test
@@ -202,7 +202,7 @@ class CpuRasterPartsTest {
     }
 
     /**
-     * M9-11: 上下の縁の行の「行の中で一定の区間」（{@link Ring#flat}）では、中心の左右それぞれで、シェーダーがどの点でも同じ値を返す
+     * BX-401: 上下の縁の行の「行の中で一定の区間」（{@link Ring#flat}）では、中心の左右それぞれで、シェーダーがどの点でも同じ値を返す
      * （描く側は半分ごとに 1 点だけを評価して埋める）。
      */
     @Test
@@ -231,7 +231,7 @@ class CpuRasterPartsTest {
         assertTrue(spans > 10_000, "spans=" + spans);
     }
 
-    /** M9-11: 同じ番号の行（{@link Ring#band}）は、どの列でもシェーダーが同じ値を返す（描く側は 1 行だけを評価して写す）。 */
+    /** BX-401: 同じ番号の行（{@link Ring#band}）は、どの列でもシェーダーが同じ値を返す（描く側は 1 行だけを評価して写す）。 */
     @Test
     void bandRowsAreTheSameInEveryColumn() {
         Random rnd = new Random(37);
@@ -253,7 +253,7 @@ class CpuRasterPartsTest {
         assertTrue(rows > 10_000, "rows=" + rows);
     }
 
-    /** M9-11: 切り抜きの行の内側（{@link Ring#clipRow}）では被覆率が 1。角丸の角の行でも、角の列だけを除いた幅になる（空ではない）。 */
+    /** BX-401: 切り抜きの行の内側（{@link Ring#clipRow}）では被覆率が 1。角丸の角の行でも、角の列だけを除いた幅になる（空ではない）。 */
     @Test
     void clipRowsLieInsideTheClip() {
         Random rnd = new Random(38);
@@ -274,7 +274,7 @@ class CpuRasterPartsTest {
         assertTrue(corner > 2_000, "角の高さの行 " + corner);
     }
 
-    /** M9-11: 桁違いに大きい箱は距離の丸めが行ごとに違うので、1 行・1 点で済ませない（高さ 2^31 の箱の WPT の頁で 1 段ずれた）。 */
+    /** BX-401: 桁違いに大きい箱は距離の丸めが行ごとに違うので、1 行・1 点で済ませない（高さ 2^31 の箱の WPT の頁で 1 段ずれた）。 */
     @Test
     void hugeBoxesAreEvaluatedPixelByPixel() {
         float[] r = {4, 4, 4, 4};
@@ -285,7 +285,7 @@ class CpuRasterPartsTest {
         assertEquals(0, huge.band(50));
     }
 
-    /** M3e-3: 斜めの姿勢の局所の矩形も、中の全ての点でシェーダーがその色（飛ばす矩形は 0）を返す。 */
+    /** BX-253: 斜めの姿勢の局所の矩形も、中の全ての点でシェーダーがその色（飛ばす矩形は 0）を返す。 */
     @Test
     void ringRectsOnlyPromiseWhatTheShaderPaints() {
         Random rnd = new Random(34);

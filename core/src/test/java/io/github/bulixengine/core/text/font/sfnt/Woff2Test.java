@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-6 ③: WOFF2 を sfnt に戻す。資料（{@code core/src/test/resources/fonts/woff2}）は fontTools で作った小さな TrueType（単純・合成・空・命令
+ * BX-308 ③: WOFF2 を sfnt に戻す。資料（{@code core/src/test/resources/fonts/woff2}）は fontTools で作った小さな TrueType（単純・合成・空・命令
  * つき・重なりの印・三つ組の各大きさの座標・負の xMin）と、それを fontTools で WOFF2 にした 3 つ（glyf/loca の変換・hmtx の変換も・変換なし）。
  * 戻した書体の字形の輪郭・送り幅・左の余白・表の中身を元の TTF と比べる。
  */

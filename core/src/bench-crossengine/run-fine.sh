@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FineProfileMain を doc × シナリオ × バックエンドで REPS 回ずつ回し、fine.log に溜める（R0: 3 回実行で中央値・最小・最大を出す）。
+# FineProfileMain を doc × シナリオ × バックエンドで REPS 回ずつ回し、fine.log に溜める（BX-059: 3 回実行で中央値・最小・最大を出す）。
 # 使い方（リポジトリ直下で）:
 #   REPS=3 core/src/bench-crossengine/run-fine.sh fine.log
 # 対象は MATRIX 環境変数（"doc:scenario,scenario:backend,backend ..." 形式）で上書きできる。

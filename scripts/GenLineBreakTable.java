@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 計画書 M8-16: Unicode の {@code LineBreak.txt}（UAX #14 の行分割クラス）から、{@code core.text.LineBreakClasses} が読む
+ * 計画書 BX-345: Unicode の {@code LineBreak.txt}（UAX #14 の行分割クラス）から、{@code core.text.LineBreakClasses} が読む
  * 区間の表（{@code core/src/main/resources/io/github/bulixengine/core/text/line-break.txt}）を生成する。
  *
  * <p>実行: {@code java scripts/GenLineBreakTable.java scripts/unicode/LineBreak-15.0.0.txt
@@ -18,7 +18,7 @@ import java.util.Map;
  * <p>行分割の実装（{@code LineBreaker}）が使い分けないクラスは、規則が同じに働くクラスへ畳む: 改行（BK・CR・LF・NL）は空白
  * （改行は先に分けてある）、ZWJ と EM は結合文字、AI・BB・CB・HL・SG・XX は英字（曖昧な幅は持たない）、SA（タイ語・ラオ語・クメール語・
  * ビルマ語・ジャワ語ほか）は LB1 のとおり一般カテゴリが Mn・Mc の字を結合文字、残りを SA のまま（辞書による分かち書きを持たない代わりに
- * {@code LineBreaker} が字のまとまりの間で割る。M8-16 ⑰）、
+ * {@code LineBreaker} が字のまとまりの間で割る。BX-345 ⑰）、
  * H2・H3・EB は ID、ハングルの字母 JL・JV・JT は英字（音節の連結 LB26・27 を持たない代わりに字母の間で割らない）。CJ（小書きの仮名・
  * 長音）と IN（リーダー）は {@code line-break} の値で扱いが変わるので畳まない。表に無い符号位置は LineBreak.txt の頭書きの既定
  * （CJK の表意文字の領域と絵文字の領域は ID、通貨記号の領域は PR、他は XX）。ASCII は {@code LineBreaker} の表が持つので 0x80 から書く。</p>

@@ -12,7 +12,7 @@ import io.github.bulixengine.common.host.StandaloneHost;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 /**
- * 場面の入力を本エンジンへ当てる側（計画書 M6g-0・M6g-1）。時間の試行（{@link CoreTrial}）と表示の照合（{@link CoreCheck}）が同じ規則で使い、
+ * 場面の入力を本エンジンへ当てる側（計画書 BX-331・BX-353）。時間の試行（{@link CoreTrial}）と表示の照合（{@link CoreCheck}）が同じ規則で使い、
  * Chrome 側（{@code chrome-trial.js}・{@code chrome-check.js} の {@code apply}）と同じ規則で値を当てる。
  */
 final class TrialDriver {
@@ -42,7 +42,7 @@ final class TrialDriver {
         this.doc = host.document();
     }
 
-    /** 場面の倍率で始めた単体のホスト（論理のスレッドは呼び手。ページから見える {@code devicePixelRatio} が場面の倍率になる。M6g-1）。 */
+    /** 場面の倍率で始めた単体のホスト（論理のスレッドは呼び手。ページから見える {@code devicePixelRatio} が場面の倍率になる。BX-353）。 */
     static StandaloneHost host(BenchScenario s, String html, FontResolver fonts) {
         return new StandaloneHost(html, s.width(), s.height(), s.dpr(), fonts, new LogicLoop(LogicLoop.CALLER));
     }
@@ -171,7 +171,7 @@ final class TrialDriver {
         view(doc, w);
     }
 
-    /** ページから見える寸法と倍率（{@code innerWidth}・{@code innerHeight}・{@code devicePixelRatio}。M6g-1）。 */
+    /** ページから見える寸法と倍率（{@code innerWidth}・{@code innerHeight}・{@code devicePixelRatio}。BX-353）。 */
     static void view(Document doc, TrialRecord.Work w) {
         Window window = doc.getDefaultView();
         w.width = window.getInnerWidth();

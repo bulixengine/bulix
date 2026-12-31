@@ -12,7 +12,7 @@ import org.w3c.dom.NodeList;
 
 /**
  * JUnit の結果 XML（各モジュールの {@code build/test-results/<タスク>/*.xml}）から、失敗したテストを集めて出力する。
- * 依存 0 の方針（機能拡張の計画書 §5 の 9）で、以前の {@code ci-summarize-tests.py} を JDK だけで動く形に書き直した。
+ * 依存 0 の方針（機能の候補 §5 の「依存は配布物に入れない」）で、以前の {@code ci-summarize-tests.py} を JDK だけで動く形に書き直した。
  *
  * <p>CI では GitHub のエラー注釈（{@code ::error}）と、ジョブのサマリー（{@code $GITHUB_STEP_SUMMARY}）へ書く。注釈はログを
  * 取得する権限が無くても API（check-runs/&lt;id&gt;/annotations）から読めるので、失敗の原因を後から調べやすい。ローカル（{@code --plain}）

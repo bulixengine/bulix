@@ -8,7 +8,7 @@ import io.github.bulixengine.core.dom.node.PointerSample;
 
 /**
  * ポインタの下の要素が替わったときの境界の事象（UI Events §4.3.4: out → leave → over → enter）と、同じ要素の上の移動の事象。
- * {@link UiInput} から分けた（M6g-1）。
+ * {@link UiInput} から分けた（BX-353）。
  *
  * <p>どの事象も既定動作を持たないので、受け手（リスナー・{@code on*} 属性・転送の宣言）の無い事象は作らずに飛ばす
  * （{@link HtmlNode#isListenedFor}。スクロールでポインタの下の行が替わるたびに走るので、見えない配送を確保しない）。</p>

@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-3（決定 DC。計画書 §1.4 ①⑦）: 全てのプロパティの契約テスト。文法が受理する値（WPT の {@code css/*}{@code /parsing/} から抜いた
+ * BX-324（決定 DC。計画書 §1.4 ①⑦）: 全てのプロパティの契約テスト。文法が受理する値（WPT の {@code css/*}{@code /parsing/} から抜いた
  * 合格の {@code valid}・{@code computed} の値と、{@code initial}・{@code inherit}・{@code unset}・初期値）を要素の {@code style} に書き、
  * 解析 → 展開 → カスケード → 算出の結果（{@link Style}）が次を守るかを見る:
  * <ul>
@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *       ほかのプロパティに左右される: 枠線の幅は線の種類が {@code none} なら 0。元の宣言と同じ文脈で読む。同じ属性に書き足さないのは、
  *       宣言の末尾の閉じない括弧〈WPT の値にある〉が後ろの宣言を飲み込むから）</li>
  * </ul>
- * 今ある違反は {@code property-contract-exceptions.txt} に「検査|プロパティ」で持つ（M8-4 で 0 にする）。表に無い違反が出たら落ち、
+ * 今ある違反は {@code property-contract-exceptions.txt} に「検査|プロパティ」で持つ（BX-325 で 0 にする）。表に無い違反が出たら落ち、
  * 表の違反が直ったら表から消すよう落ちる。{@code -Dcontract.update=true} で表を今の違反へ書き直す。
  */
 class CssPropertyContractTest {
@@ -92,7 +92,7 @@ class CssPropertyContractTest {
         System.out.println("PROPERTY-CONTRACT 宣言 " + checked + "・書き戻し " + roundTrip.size() + "・違反 " + violations.size());
         if (Boolean.getBoolean("contract.update")) {
             List<String> out = new ArrayList<>(List.of(
-                    "# CssPropertyContractTest の今ある違反（M8-3。形式: 検査|プロパティ）。M8-4 で 0 にする。直ったら消す（増やさない）。",
+                    "# CssPropertyContractTest の今ある違反（BX-324。形式: 検査|プロパティ）。BX-325 で 0 にする。直ったら消す（増やさない）。",
                     "# 書き直し: ./gradlew :core:test --tests \"*CssPropertyContractTest\" -Dcontract.update=true"));
             out.addAll(violations);
             Files.write(EXCEPTIONS, out, StandardCharsets.UTF_8);

@@ -21,7 +21,7 @@ final class DamageRegion {
     /** タイルごとの汚れ（bit = ty * tilesX + tx）。 */
     private long[] tiles = new long[0];
     private int x0, y0, x1, y1;
-    /** 足した範囲をタイルへ広げた塊（{@link #sealBlocks}。M9-2K）・塊に分けたか・塊を描く回の間に退けた外接矩形。 */
+    /** 足した範囲をタイルへ広げた塊（{@link #sealBlocks}。BX-313K）・塊に分けたか・塊を描く回の間に退けた外接矩形。 */
     private final ScissorSet blocks = new ScissorSet();
     private boolean split, bounded;
     private int sx0, sy0, sx1, sy1;
@@ -92,7 +92,7 @@ final class DamageRegion {
 
     /**
      * {@link #seal} の代わりに、範囲を汚れたタイルの塊（{@link ScissorSet}: タイルの境界にそろい、互いに重ならない {@link ScissorSet#MAX} 個まで）に
-     * 分けて描くなら塊のタイルだけを印付けて真を返す（M9-2K。外接矩形はタイルの境界まで広げる）。塊が 1 つか、塊の面積が外接矩形の半分を超える
+     * 分けて描くなら塊のタイルだけを印付けて真を返す（BX-313K。外接矩形はタイルの境界まで広げる）。塊が 1 つか、塊の面積が外接矩形の半分を超える
      * （分けても描く画素がさほど減らず、走査の回が増える）なら {@link #seal} して偽を返す。散った小さな範囲を外接矩形 1 つで描くと、間の止まった
      * 画素まで描き直していた（showcase のホバーの 2 つのボタンで 12 万画素）。
      */
@@ -195,7 +195,7 @@ final class DamageRegion {
     }
 
     /**
-     * 汚れたタイル（行ごとに続くタイルをまとめた {@code {x, y, 幅, 高さ}} の列。M9-2K）を {@code out} へ入るだけ書き、列の長さを返す（
+     * 汚れたタイル（行ごとに続くタイルをまとめた {@code {x, y, 幅, 高さ}} の列。BX-313K）を {@code out} へ入るだけ書き、列の長さを返す（
      * {@code out} より長ければ、その長さの配列で呼び直す）。
      */
     int dirtyTileRects(int[] out) {

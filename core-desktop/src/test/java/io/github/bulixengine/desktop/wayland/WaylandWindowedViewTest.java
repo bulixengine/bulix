@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Wayland の窓を窓の口で通しで確かめる（M6j ①）: 描いたフレームが {@code wl_shm} のバッファで窓に出て、席の出来事がビューの入力になり
+ * Wayland の窓を窓の口で通しで確かめる（BX-258 ①）: 描いたフレームが {@code wl_shm} のバッファで窓に出て、席の出来事がビューの入力になり
  * （クリック・文字・キーの DOM の名前）、頁の Java の口（{@code WindowControls}）の最大化がコンポジタの configure で描画先とビューの大きさに
  * なり、閉じる求めで回しが終わる。コンポジタは CI と ci-linux ではヘッドレスの Weston（{@code scripts/wayland-headless.sh}）。
  */
@@ -48,7 +48,7 @@ class WaylandWindowedViewTest {
     @Test
     void theWaylandSystemIsChosenByNameAndGlfwStaysTheDefaultUntilTheLastStage() {
         assertEquals("wayland", WindowSystem.load("wayland").name());
-        assertNotEquals("wayland", WindowSystem.load(null).name(), "既定の切り替えは自前の枠と GPU の描画先の後（M6j の最後の段）");
+        assertNotEquals("wayland", WindowSystem.load(null).name(), "既定の切り替えは自前の枠と GPU の描画先の後（BX-258 の最後の段）");
     }
 
     @Test

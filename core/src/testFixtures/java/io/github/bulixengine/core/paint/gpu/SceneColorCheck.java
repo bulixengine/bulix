@@ -26,7 +26,7 @@ import java.util.Random;
 import java.util.function.DoubleBinaryOperator;
 
 /**
- * P6g: 色を計算するときの値（{@link Scene#setWorkingColorSpace}）と光の表（{@link Material#setLightMap}）を、公開 API で組んだ場面を描いて確かめる
+ * BX-213N: 色を計算するときの値（{@link Scene#setWorkingColorSpace}）と光の表（{@link Material#setLightMap}）を、公開 API で組んだ場面を描いて確かめる
  * （CPU・GL・Vulkan の試験が同じ場面を使う）。期待する色は、線形の光の量でも表示の値でも、同じ式から求める。
  */
 public final class SceneColorCheck {
@@ -166,7 +166,7 @@ public final class SceneColorCheck {
     }
 
     /**
-     * 64 枚の小さな四角に、別々の向き（軸に沿う 6 つと、全ての方角の 58。長さは 1 でない）の法線を付け、{@code l} の方から照らす（M9-13E: 頂点の法線は、
+     * 64 枚の小さな四角に、別々の向き（軸に沿う 6 つと、全ての方角の 58。長さは 1 でない）の法線を付け、{@code l} の方から照らす（BX-405E: 頂点の法線は、
      * 向きだけを詰めて持つ）。色は、四角の真ん中での照明の式（粗さ 1・金属でない）から求める。
      */
     private static Case facing(Space c, String name, double lx, double ly, double lz) {
@@ -375,7 +375,7 @@ public final class SceneColorCheck {
     }
 
     /**
-     * 照明を受けるいろいろな材質 40 個（透ける物も混ぜる）と、環境光・ブロックの光。直射の光は、呼び手が足す（M9-13D: 直射の光があるかで、描くシェーダーが
+     * 照明を受けるいろいろな材質 40 個（透ける物も混ぜる）と、環境光・ブロックの光。直射の光は、呼び手が足す（BX-405D: 直射の光があるかで、描くシェーダーが
      * 替わる）。
      */
     private static Material[] shaded(Scene s, Viewport3D v) {

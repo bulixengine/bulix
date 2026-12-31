@@ -12,7 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3f-3（計画書 §1.16 の外れ 7）: リストの結び付けは前に写した行（{@code NodeBinding#row}）を持ち越し、
+ * BX-286（計画書 §1.16 の外れ 7）: リストの結び付けは前に写した行（{@code NodeBinding#row}）を持ち越し、
  * 鍵の同じ行の DOM を作り直さない。持ち越して進めた DOM が、最後のリストだけで最初から組んだ DOM と同じであることを確かめる。
  */
 class CarriedListBindingOracleTest {

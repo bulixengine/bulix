@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * フォームの部品の文字のベースラインはレイアウトが断片に記録した 1 つの値で、行に揃える位置・描く文字の位置・編集の重ね描き（キャレット）が
- * 同じ値を読む（M8-8 ⑤・§1.5 ⑩）。以前は描画（{@code TextRaster}・MOD の描き手）と重ね描きが書体の ascent・descent から箱の中央を
+ * 同じ値を読む（BX-330 ⑤・§1.5 ⑩）。以前は描画（{@code TextRaster}・MOD の描き手）と重ね描きが書体の ascent・descent から箱の中央を
  * 求め直し、レイアウトは部品のベースラインを持たず（下の余白の端で揃えた）、行の文字と部品の文字の高さがずれた。
  */
 class ControlTextBaselineTest {
@@ -40,7 +40,7 @@ class ControlTextBaselineTest {
         return new StandaloneHost(HTML, 500, 300, SystemFonts.system());
     }
 
-    /** 部品の欄の項目（描画 ID {@code id}）。欄の文字は矩形の項目で、並べ方 {@code block} を持つ（M9-3C ②）。 */
+    /** 部品の欄の項目（描画 ID {@code id}）。欄の文字は矩形の項目で、並べ方 {@code block} を持つ（BX-323C ②）。 */
     private static TestItem item(List<TestItem> items, String id, TextBlock block) {
         TestItem it = items.stream().filter(i -> i.id().equals(id)).findFirst().orElseThrow(() -> new AssertionError(id + " の項目が無い"));
         assertEquals(ElementType.RECT, it.type(), id);

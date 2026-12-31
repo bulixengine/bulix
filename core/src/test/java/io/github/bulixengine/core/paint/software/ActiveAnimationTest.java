@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 「動いているアニメがあるか」の判定（ビューの補間の状態から。M4-2a で描画器の口からビューへ移した）。 */
+/** 「動いているアニメがあるか」の判定（ビューの補間の状態から。BX-245A で描画器の口からビューへ移した）。 */
 class ActiveAnimationTest {
 
     private static final String STATIC = "<html><body style='margin:0'>"

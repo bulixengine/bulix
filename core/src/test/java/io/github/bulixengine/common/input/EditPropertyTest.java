@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /**
- * でたらめな文書での、でたらめな編集の約束（M6a-9）: どの編集も、平文の上の 1 つの置き換えと同じ結果になり、1 回の取り消しで元の木と選択へ戻る。
+ * でたらめな文書での、でたらめな編集の約束（BX-381）: どの編集も、平文の上の 1 つの置き換えと同じ結果になり、1 回の取り消しで元の木と選択へ戻る。
  *
  * <p>見込みは平文の文字列だけで立てる（{@link Model}）。DOM の分け方・つなぎ方のどこを間違えても、残る文字・物・行・キャレットのどれかが違ってくる。
  * Chrome と同じ結果かは、実測の表（{@link ContentEditableOperationsTest}）が見る。</p>

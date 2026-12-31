@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * 拡張の描き手の画素の GPU の資源（M6f-5C）: 描き手が毎回新しい画像を返しても、大きさが同じ間は要素の画素の器 1 つへ書き直し、GPU は同じ
+ * 拡張の描き手の画素の GPU の資源（BX-363C）: 描き手が毎回新しい画像を返しても、大きさが同じ間は要素の画素の器 1 つへ書き直し、GPU は同じ
  * テクスチャへ上げ直す（更新のたびにテクスチャを作らない）。大きさが変われば器を作り直すが、数は画像のテクスチャの表の上限で抑えられ、
  * 描画器を閉じれば全て返す。GL の無い記録の装置（{@link RecordingGpuDevice}）で数える。
  */
@@ -55,7 +55,7 @@ class ExtensionRenderersGpuTest {
                         view.frame(1000L + 16L * i, backend, true);
                         most = Math.max(most, rec.liveTextures());
                     }
-                    assertTrue(most <= baseline + 125, "120 フレーム描いていない物は放す（M9-7 で枚数の上限を、描いていない時間とバイトの上限へ替えた）: " + most);
+                    assertTrue(most <= baseline + 125, "120 フレーム描いていない物は放す（BX-396 で枚数の上限を、描いていない時間とバイトの上限へ替えた）: " + most);
                     for (int i = 0; i < 125; i++) view.frame(10_000L + 16L * i, backend, true);
                     assertTrue(rec.liveTextures() <= baseline + 1, "変わらなくなれば今の 1 枚だけ: " + rec.liveTextures());
                 } finally {
@@ -68,7 +68,7 @@ class ExtensionRenderersGpuTest {
     }
 
     /**
-     * ホストのテクスチャの同期（M6f-7B）: 描き手がフェンスつきで返したフレームでは、テクスチャを貼る描画の命令より前に GPU の側で待ち、
+     * ホストのテクスチャの同期（BX-365B）: 描き手がフェンスつきで返したフレームでは、テクスチャを貼る描画の命令より前に GPU の側で待ち、
      * 同期を返さないフレームでは待たない（ホストは描き終えたら同期を消してよい）。
      */
     @Test

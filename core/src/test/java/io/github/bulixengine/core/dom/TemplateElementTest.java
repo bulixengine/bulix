@@ -19,9 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * R9: {@code <template>} の中身を不活性な {@link HtmlDocumentFragment} に置く。
+ * BX-024: {@code <template>} の中身を不活性な {@link HtmlDocumentFragment} に置く。
  * 期待値は Edge 156 の {@code template.content} / {@code innerHTML} / {@code outerHTML} / {@code cloneNode}。
- * （M6f-7T で MOD テストから :core へ移設）
+ * （BX-365H で MOD テストから :core へ移設）
  */
 public class TemplateElementTest {
 

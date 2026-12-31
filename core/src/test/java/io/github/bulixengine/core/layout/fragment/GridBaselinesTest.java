@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-9 ③: グリッドの項目の行のベースラインの揃え（{@link GridBaselines}。CSS Grid 2 §8.3・§10.7・§11.5 の 1）。文字を含まない箱だけで
+ * BX-310 ③: グリッドの項目の行のベースラインの揃え（{@link GridBaselines}。CSS Grid 2 §8.3・§10.7・§11.5 の 1）。文字を含まない箱だけで
  * 組み、ベースラインは枠線の箱の下の縁から合成する（CSS Box Alignment 3 §9.1）ので書体に依らない。直す前のコードでは全て落ちる
  * （{@code baseline} を {@code start} と同じに扱い、行の寸法にもずれを入れなかった）。
  */

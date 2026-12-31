@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * GLFW の窓へ戻ったポインタの位置（M6f-7H。rc.11 の実窓の検査で見つけた）。GLFW は前と同じ位置への移動を知らせないので、窓の外へ出た
+ * GLFW の窓へ戻ったポインタの位置（BX-367。rc.11 の実窓の検査で見つけた）。GLFW は前と同じ位置への移動を知らせないので、窓の外へ出た
  * ポインタが同じ位置へ戻ると、受け手は位置を知らないままになり、続くクリックが効かなかった。
  */
 class GlfwPointerTest {

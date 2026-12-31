@@ -4,7 +4,7 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.host.View;
 
-/** G4: {@code :core} だけで動くことの確認。失敗したら例外で終了コードが非 0 になる。 */
+/** BX-128: {@code :core} だけで動くことの確認。失敗したら例外で終了コードが非 0 になる。 */
 public final class CoreOnlySmoke {
     private CoreOnlySmoke() {}
 

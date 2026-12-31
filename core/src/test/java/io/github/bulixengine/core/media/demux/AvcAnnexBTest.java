@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * H.264 の AVCC → Annex B の書き直し（{@link AvcAnnexB}）が、ffmpeg の {@code h264_mp4toannexb} と同じバイト列を出すこと（計画書 §3.8 M6i ②）。
+ * H.264 の AVCC → Annex B の書き直し（{@link AvcAnnexB}）が、ffmpeg の {@code h264_mp4toannexb} と同じバイト列を出すこと（計画書 §3.8 BX-216 ②）。
  * 参照は {@code ffmpeg -i h264_aac.mp4 -map 0:v -c copy -bsf:v h264_mp4toannexb -f framemd5}。
  */
 class AvcAnnexBTest {

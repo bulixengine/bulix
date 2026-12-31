@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 /**
- * 表の行の帯への切り方（Engine v3 M2b-4・M8-22。CSS 2.2 §17.2・§17.5）。整形（{@link TableFlow}）と枠線を重ねる表の描く形
+ * 表の行の帯への切り方（Engine v3 BX-183・BX-354。CSS 2.2 §17.2・§17.5）。整形（{@link TableFlow}）と枠線を重ねる表の描く形
  * （{@link TableBorderPaint}）が同じ帯を見る。
  */
 final class TableStructure {

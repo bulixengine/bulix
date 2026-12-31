@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * 全画素で同じ絵になること。文字・スタイル・ホバー・スクロール（描画上の平行移動）・クリップ・子の増減を混ぜた列と、
  * アニメーション（補間の途中は全面へ戻す）の列を比べる。
  *
- * <p>描き直す範囲はシーンの違いと動的な値から描く前に決める（M3b-4b-4a。{@code SceneDamage}）。範囲の漏れは、全面で描いた画素との
+ * <p>描き直す範囲はシーンの違いと動的な値から描く前に決める（BX-217。{@code SceneDamage}）。範囲の漏れは、全面で描いた画素との
  * 違いとして直接現れる。</p>
  */
 class PartialRepaintPixelTest {
@@ -124,7 +124,7 @@ class PartialRepaintPixelTest {
     }
 
     /**
-     * 差分描画の切り替えは描画器ごと（M3b-4c-0。以前はプロセス共有の {@code Shortcut.SOFT_DAMAGE}）: 同じフレームを交互に描く 2 つの描画器の
+     * 差分描画の切り替えは描画器ごと（BX-201。以前はプロセス共有の {@code Shortcut.SOFT_DAMAGE}）: 同じフレームを交互に描く 2 つの描画器の
      * 片方だけを切っても、もう片方は差分描画のまま。切った側は毎フレーム全面で描き、画素は同じ。
      */
     @Test
@@ -156,7 +156,7 @@ class PartialRepaintPixelTest {
         for (long seed = 1; seed <= 3; seed++) {
             Run expected = run(false, seed, 60);
             Run actual = run(true, seed, 60);
-            assertEquals(0, expected.partial(), "seed " + seed + ": 差分描画を切った描画器（比較の基準）は毎フレーム全面で描く（M3b-4c-0。描画器ごとの切り替え）");
+            assertEquals(0, expected.partial(), "seed " + seed + ": 差分描画を切った描画器（比較の基準）は毎フレーム全面で描く（BX-201。描画器ごとの切り替え）");
             assertEquals(expected.frames().size(), actual.frames().size());
             for (int i = 0; i < expected.frames().size(); i++) {
                 assertArrayEquals(expected.frames().get(i), actual.frames().get(i), "seed " + seed + " フレーム " + i);
@@ -239,7 +239,7 @@ class PartialRepaintPixelTest {
 
     @Test
     void transformTransitionFramesMatchWhileRepaintingOnlyTheMovingRange() {
-        // 変形の遷移: 動く項目（子孫を含む）の前と今の範囲だけを塗り直す（M3e-7。以前は全面）。子（文字つき）・影・クリップ内の子も混ぜる
+        // 変形の遷移: 動く項目（子孫を含む）の前と今の範囲だけを塗り直す（BX-275。以前は全面）。子（文字つき）・影・クリップ内の子も混ぜる
         String html = "<style>body{margin:0;background:#123;font-size:13px}"
                 + "#a{position:absolute;left:30px;top:30px;width:120px;height:80px;background:#345;color:#fff;border-radius:10px;"
                 + "box-shadow:0 3px 8px #0008;transition:transform 300ms linear}"
@@ -258,7 +258,7 @@ class PartialRepaintPixelTest {
 
     @Test
     void opacityTransitionRepaintsOnlyTheFadingRangeAndMatches() {
-        // 不透明度の遷移は層（グループ）を要するが、層の中身は項目の範囲に収まるので、その範囲だけを塗り直す（M3e-7。以前は全面）。絵は同じ
+        // 不透明度の遷移は層（グループ）を要するが、層の中身は項目の範囲に収まるので、その範囲だけを塗り直す（BX-275。以前は全面）。絵は同じ
         String html = "<style>body{margin:0;background:#123;font-size:13px}"
                 + "#a{position:absolute;left:30px;top:30px;width:120px;height:80px;background:#f80;transition:opacity 300ms linear}"
                 + "#a:hover{opacity:.3}"

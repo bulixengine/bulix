@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * grid の塊 1 つの列の寄与（M8-22。CSS Grid §11.5）: 塊の配置（{@link GridPlaced}）の項目の、列の寸法を決める寄与。1 本の列だけにまたがる項目は
+ * grid の塊 1 つの列の寄与（BX-354。CSS Grid §11.5）: 塊の配置（{@link GridPlaced}）の項目の、列の寸法を決める寄与。1 本の列だけにまたがる項目は
  * 列ごとに最大へ畳み（{@link GridItem#GridItem(int, float, float, float, float)}。トラックの寸法の解決はその項目の寄与をトラックごとの最大で
  * しか読まない）、複数の列にまたがる項目と列を共有するサブグリッドは項目のまま持つ。容器の列の寸法は全ての塊の畳んだ値の最大から解く
  * （{@link #fold}。項目の数に比例しない）。不変で、帯の断片の鍵（{@link GridBand.Input}）が持ち、同じ配置・同じ文脈（{@link Key}）なら使い回す。
@@ -19,7 +19,7 @@ final class GridCols implements RunInput.Run {
      * §11.1 の 1）。容器の中で 1 つで、値を比べるのは {@link #of} だけ（塊の寄与とは {@code ==} で比べる）。
      *
      * <p>間隔は {@code align-content} で配った後の値で、容器のスタイルからは決まらないので持つ。全ての行の max が確定した長さかは {@code rows} から
-     * 決まるので持たない（M9-9E）。</p>
+     * 決まるので持たない（BX-399E）。</p>
      */
     record Key(MinMaxContext ctx, GridTracks.Defs rows, float rowGap) {
         /** この値。前回の値 {@code prior}（無ければ null）と同じならそれを使う。 */

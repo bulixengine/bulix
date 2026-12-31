@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /**
  * フォームの部品の型（HTML §4.10）: 名前・無効・所属するフォーム・制約の検証（willValidate・validity・validationMessage・checkValidity・
  * reportValidity・setCustomValidity）と、型ごとの値（input の type・value・checked、select・textarea の value、button の type）、
- * フォームの requestSubmit・reset（M6f-3A で Element から部品の型へ移した）。
+ * フォームの requestSubmit・reset（BX-361A で Element から部品の型へ移した）。
  */
 class FormControlTypesTest {
 

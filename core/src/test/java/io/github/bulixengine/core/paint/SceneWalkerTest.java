@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 走査器（{@link SceneWalker}。M3b-4b-4a で全バックエンドの描画の経路）が、表示項目の列を入力にして、描く項目を順に・正しい姿勢と
+ * 走査器（{@link SceneWalker}。BX-217 で全バックエンドの描画の経路）が、表示項目の列を入力にして、描く項目を順に・正しい姿勢と
  * 層の鎖で渡すこと（旧 {@code PaintSceneDriverTest} を移した）。前のフレームの索引・姿勢は使い回さない。
  */
 public class SceneWalkerTest {
@@ -48,7 +48,7 @@ public class SceneWalkerTest {
         }
     }
 
-    /** 列（期待の値を読む）と同じ文書のシーンのフレーム（描く。M3b-4.30b で列だけのフレームを消した）を、列の実体で引く。 */
+    /** 列（期待の値を読む）と同じ文書のシーンのフレーム（描く。BX-209B で列だけのフレームを消した）を、列の実体で引く。 */
     private static final Map<List<TestItem>, RenderFrame> FRAMES = new java.util.IdentityHashMap<>();
 
     private static List<TestItem> items(String body) {
@@ -107,7 +107,7 @@ public class SceneWalkerTest {
     }
 
     /**
-     * グループを層にするかは、錨の箱の部分木の項目の数（シーンの値）で決める（M9-1。以前は項目を 1 つ待たせて次の項目で決めた）: 外側（部品 2 つ
+     * グループを層にするかは、錨の箱の部分木の項目の数（シーンの値）で決める（BX-322。以前は項目を 1 つ待たせて次の項目で決めた）: 外側（部品 2 つ
      * 以上）は層、内側（部品 1 つ）と列の最後のグループ（部品 1 つ）は項目に掛ける。描く順は列の順のまま。
      */
     @Test
@@ -132,7 +132,7 @@ public class SceneWalkerTest {
     }
 
     /**
-     * M9-1: 描く範囲が部品を飛ばしても、グループを層にするかは変わらない（範囲で見えた部品の数で決めると、部分の描き直しだけが不透明度を項目へ掛け、
+     * BX-322: 描く範囲が部品を飛ばしても、グループを層にするかは変わらない（範囲で見えた部品の数で決めると、部分の描き直しだけが不透明度を項目へ掛け、
      * 全面の描画と画素が違った。GPU は {@code GpuPartialRepaintTest#groupWithItemsOutsideTheRepaintMatchesAFullRepaint}）。
      */
     @Test
@@ -160,8 +160,8 @@ public class SceneWalkerTest {
     }
 
     /**
-     * 補間で変わる項目の描き直す範囲と描く前の判定は、前の走査で描いた項目の記録から求め、描く前に列をたどらない（M3b-4.24a）。色だけの補間は項目の
-     * 範囲を、姿勢の補間は前と今の姿勢の範囲を足す（M3e-7。以前は全面）。1 度も描いていない走査器は動く項目を知らない（最初のフレームはシーンの違いで全面を描く）。
+     * 補間で変わる項目の描き直す範囲と描く前の判定は、前の走査で描いた項目の記録から求め、描く前に列をたどらない（BX-206A）。色だけの補間は項目の
+     * 範囲を、姿勢の補間は前と今の姿勢の範囲を足す（BX-275。以前は全面）。1 度も描いていない走査器は動く項目を知らない（最初のフレームはシーンの違いで全面を描く）。
      */
     @Test
     public void outsideSceneChangesComeFromThePreviousWalk() {
@@ -185,7 +185,7 @@ public class SceneWalkerTest {
             assertTrue(r.covers(25f, 20f), "補間の項目の範囲が入っていない");
             assertTrue(!r.covers(215f, 70f), "動かない項目まで描き直す");
 
-            v.root().getNodeById("a").setAttribute("style", "background:#f00;animation:m 1s linear infinite"); // 何も描かない箱は動いても描き直さない（M9-9C）
+            v.root().getNodeById("a").setAttribute("style", "background:#f00;animation:m 1s linear infinite"); // 何も描かない箱は動いても描き直さない（BX-399C）
             v.frame(1100L, backend, true);
             SceneWalkAccess.damage(v, scene, walker, 1100L, new Recorder());
             SceneDamage.Rects moved = SceneWalkAccess.damage(v, scene, walker, 1150L, new Recorder());
@@ -205,14 +205,14 @@ public class SceneWalkerTest {
         Recorder a = run(w, items, 100_000, 1f);
         long gen = w.generation();
         Recorder b = run(w, items, 100_500, 1f);
-        assertEquals(gen + 1, w.generation(), "項目はたどるたびに組むので、世代は走査のたびに進む（M3b-4.24b）");
+        assertEquals(gen + 1, w.generation(), "項目はたどるたびに組むので、世代は走査のたびに進む（BX-206B）");
         boolean moved = false;
         for (int i = 0; i < a.visits.size(); i++) moved |= a.visits.get(i).pose().e() != b.visits.get(i).pose().e();
         assertTrue(moved, "時刻で姿勢が変わる");
     }
 
     /**
-     * シーンのフレームの項目の親は走査の入れ子が渡す錨で、項目の親の鍵・ID から引き直さない（M3b-4.24b。以前は列の階層）: シーンの背景は
+     * シーンのフレームの項目の親は走査の入れ子が渡す錨で、項目の親の鍵・ID から引き直さない（BX-206B。以前は列の階層）: シーンの背景は
      * 変形する箱の錨の回転を受け、同じ項目を重ね描き（親を持たない）に置くと、親の鍵があっても回転を受けない。
      */
     @Test
@@ -263,7 +263,7 @@ public class SceneWalkerTest {
     }
 
     /**
-     * 高さ 0 の要素は節の錨を出さない。その子は親の鎖でも祖先のフィルターの層に入る（M3b-4b-3a で錨を出さない箱を親の鎖と座標の原点から
+     * 高さ 0 の要素は節の錨を出さない。その子は親の鎖でも祖先のフィルターの層に入る（BX-193 で錨を出さない箱を親の鎖と座標の原点から
      * 素通しにした。{@code ZeroSizeAncestorTest}）。描画の経路と同じ入力（ビューの列・平行移動・シーン）で、子の背景が層の中で描かれること。
      */
     @Test
@@ -285,7 +285,7 @@ public class SceneWalkerTest {
     }
 
     /**
-     * ビューの表示項目の列はスクロール量を焼き込まない（M3b-4b-3a・4b-4a）: 中身を 1 つの節にまとめるスクロールコンテナをスクロールしても、
+     * ビューの表示項目の列はスクロール量を焼き込まない（BX-193・BX-217）: 中身を 1 つの節にまとめるスクロールコンテナをスクロールしても、
      * 列の項目の位置は同じで、走査器が描く中身の項目の姿勢だけがスクロール量だけ動く。焼き込む・平行移動の向きを取り違える変異で落ちる。
      */
     @Test
@@ -311,7 +311,7 @@ public class SceneWalkerTest {
             Recorder scrolled = new Recorder();
             scrolled.walker = walker;
             SceneWalkAccess.walk(v, walker, 1500L, Matrix2D.IDENTITY, scrolled);
-            // 描くフレームは見えるチャンクだけを組む（M3b-4c-2b-2c）ので、スクロールで入ってきた項目は前に無い。両方に描いた項目を ID で対にする
+            // 描くフレームは見えるチャンクだけを組む（BX-227）ので、スクロールで入ってきた項目は前に無い。両方に描いた項目を ID で対にする
             assertTrue(scrolled.visits.size() >= top.visits.size(), "スクロールで描く項目が減った");
             Map<String, Integer> afterById = new HashMap<>();
             for (int i = 0; i < scrolled.visits.size(); i++) afterById.putIfAbsent(scrolled.visits.get(i).id(), i);

@@ -6,7 +6,7 @@ import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontStyle;
 
 /**
- * {@code vertical-align}（Engine v3 M2b-1。CSS 2.2 §10.8.1）。行の中の項目（文字の並び・インライン水準の原子）を、親のベースラインから
+ * {@code vertical-align}（Engine v3 BX-181。CSS 2.2 §10.8.1）。行の中の項目（文字の並び・インライン水準の原子）を、親のベースラインから
  * どれだけ持ち上げるかを決める純粋な関数。旧経路の {@code LineBuilder.resolveVerticalAlignRaise} のアルゴリズムの移植。
  *
  * <ul>

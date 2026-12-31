@@ -9,14 +9,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code clip-path} の算出値（CSS Masking 1・Shapes 1）を 1 回だけ読んだ値（M9-3A）: 基本図形の種類・基準の箱・塗りの規則と、長さを式と基準の
+ * {@code clip-path} の算出値（CSS Masking 1・Shapes 1）を 1 回だけ読んだ値（BX-323A）: 基本図形の種類・基準の箱・塗りの規則と、長さを式と基準の
  * まま持つ引数。描画が基準の箱の寸法で {@link #inset}・{@link #circle}・{@link #ellipse}・{@link #polygon} を解き、{@code ClipShape} にする。
  *
  * <p>対応: {@code inset()}・{@code rect()}・{@code xywh()}（{@code round} の楕円の半径を含む。どれも {@link Shape#INSET}）・{@code circle()}・{@code ellipse()}・{@code polygon()}・{@code path()}・
- * {@code shape()}（CSS Shapes 2。{@link ShapeCommands}。M9-3B ②）。
+ * {@code shape()}（CSS Shapes 2。{@link ShapeCommands}。BX-323B ②）。
  * 基準の箱は {@code border-box}（既定）・{@code margin-box}・{@code padding-box}・{@code content-box}・SVG の {@code fill-box}・{@code stroke-box}・
- * {@code view-box}。箱だけの値は、その箱の辺（{@code border-radius} の角を含む）で切る（{@link Shape#BOX}。M9-3B の 5）。
- * 文書の中の {@code <clipPath>} を指す {@code url(#id)} は {@link #reference} に id を持ち、箱の組み立てが参照先を写す（M9-3B ②。
+ * {@code view-box}。箱だけの値は、その箱の辺（{@code border-radius} の角を含む）で切る（{@link Shape#BOX}。BX-323B の 5）。
+ * 文書の中の {@code <clipPath>} を指す {@code url(#id)} は {@link #reference} に id を持ち、箱の組み立てが参照先を写す（BX-323B ②。
  * {@code SvgReference}）。文書の外の {@code url()} は切らない（{@link #shape} が null）が、
  * {@code none} ではない（重ねの文脈を作る）。古い {@code clip: rect()} も同じ型で読む（{@link #parseClip}）。長さでない引数（{@code banana}・単位の無い 0 以外の数）は図形全体を無効にする。以前は算出値を文字列のまま持ち、
  * 描画が層を組むたびに読み直していた。</p>
@@ -258,7 +258,7 @@ public final class ClipPath {
         d[1] = y0;
         d[2] = x1;
         d[3] = y1;
-        // 半径の % は図形の辺ではなく基準の箱の辺に対して解き、図形の辺に収める（CSS Shapes 1 §3.1。M9-3B の 5）
+        // 半径の % は図形の辺ではなく基準の箱の辺に対して解き、図形の辺に収める（CSS Shapes 1 §3.1。BX-323B の 5）
         if (round != null) System.arraycopy(round.resolve(x1 - x0, y1 - y0, w, h), 0, d, 4, 8);
         return d;
     }

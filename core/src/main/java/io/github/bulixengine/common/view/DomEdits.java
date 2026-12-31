@@ -6,9 +6,9 @@ import io.github.bulixengine.core.dom.node.HtmlElement;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
- * 1 つのビューの DOM の変更を次のフレームの予約へ写す口と、入力が欄の値とホバー / 押下 / フォーカスを書く口（M4-4a で {@code UiView} から
+ * 1 つのビューの DOM の変更を次のフレームの予約へ写す口と、入力が欄の値とホバー / 押下 / フォーカスを書く口（BX-247A で {@code UiView} から
  * 分けた部品。{@link EngineView#edits()}）。どの経路（スクリプト・ホスト・状態の値・入力）から変えても DOM の変更は 1 つの口で届く（知らせずに DOM を
- * 書く口は無い。M6a-10）。
+ * 書く口は無い。BX-382）。
  */
 public final class DomEdits {
     private final ViewNodes view;

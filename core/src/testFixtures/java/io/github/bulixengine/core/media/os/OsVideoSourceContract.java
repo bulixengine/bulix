@@ -21,11 +21,11 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 本番の経路（{@link OsVideoSource}: HTTP の範囲取得 → 分離器 → OS のデコーダ → 同期）を通して、映像の全てのフレームを 1 度ずつ見せ、
- * 渡す音が時刻 0 からの正弦波になることを見る（計画書 §3.8 M6i ③）。{@code loop} で頭へ戻ったとき、復号器を空にして続けられることも見る。
+ * 渡す音が時刻 0 からの正弦波になることを見る（計画書 §3.8 BX-216 ③）。{@code loop} で頭へ戻ったとき、復号器を空にして続けられることも見る。
  * この OS にデコーダが無ければ飛ばす。
  *
  * <p>OS を呼ぶ口 {@link NativeCall} の実装ごとに同じ試験を回す契約（JNA 版は {@code :core} の {@code OsVideoSourceTest}、FFM 版は
- * デスクトップのモジュールの {@code FfmOsVideoSourceTest}。M6i）。
+ * デスクトップのモジュールの {@code FfmOsVideoSourceTest}。BX-216）。
  */
 public abstract class OsVideoSourceContract {
     /** 試す OS を呼ぶ口（試験ごとに新しく作る）。 */
@@ -53,7 +53,7 @@ public abstract class OsVideoSourceContract {
         assumeTrue(played > 0, "この環境に動画のデコーダが無い");
     }
 
-    /** 単体アプリのローカルの動画: {@code file:} の URI をファイルの口で読み、HTTP と同じに全てのフレームと時刻 0 からの音を渡す（M6i）。 */
+    /** 単体アプリのローカルの動画: {@code file:} の URI をファイルの口で読み、HTTP と同じに全てのフレームと時刻 0 からの音を渡す（BX-216）。 */
     @Test
     protected void playsLocalFilesThroughTheOsDecoders() throws Exception {
         int played = 0;

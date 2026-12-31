@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.box.BoxNode;
 
 /**
- * グリッドの項目 1 つの作業域（Engine v3 M2b-3）。1 回の整形の間だけ使う局所の値で、断片には残さない。
+ * グリッドの項目 1 つの作業域（Engine v3 BX-178）。1 回の整形の間だけ使う局所の値で、断片には残さない。
  * 配置（行・列の始点とまたぐ数。0 始まり、未定は -1）と、トラックの寸法を決める寄与（余白を含む）を持つ。
  */
 final class GridItem {
@@ -41,7 +41,7 @@ final class GridItem {
     }
 
     /**
-     * 列 {@code col} の 1 本だけにまたがる項目の寄与を畳んだ値（M8-22。{@link GridCols}）: min-content・max-content の寄与・最小の寄与の明示の値
+     * 列 {@code col} の 1 本だけにまたがる項目の寄与を畳んだ値（BX-354。{@link GridCols}）: min-content・max-content の寄与・最小の寄与の明示の値
      * （NaN は自動の最小）・余白の箱の外の寸法のそれぞれの最大。トラックの寸法の解決は 1 本だけの項目の寄与をトラックごとの最大でしか読まないので、
      * 明示の値の有無で分けた 2 つで全ての項目の代わりになる。箱を持たず、寸法の解決だけが読む。
      */

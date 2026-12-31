@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** WPT の参照比較（A11）で直したレイアウトの不具合の回帰テスト。 */
+/** WPT の参照比較（BX-106）で直したレイアウトの不具合の回帰テスト。 */
 class WptLayoutFixesTest {
     private static final int W = 800, H = 600;
 
@@ -53,7 +53,7 @@ class WptLayoutFixesTest {
 
     /**
      * 文書の先頭の BOM は符号化の印で文字でない（Encoding §6 "decode"。字句解析が除く）。文書の途中の U+FEFF は幅 0 の字（ZWNBSP）として
-     * 中身に残る（M8-16 ⑰。以前は箱の木がどこの U+FEFF も除いていたので、先頭でない BOM の試験も通っていた）。
+     * 中身に残る（BX-345 ⑰。以前は箱の木がどこの U+FEFF も除いていたので、先頭でない BOM の試験も通っていた）。
      */
     @Test
     void leadingByteOrderMarkIsNotText() {

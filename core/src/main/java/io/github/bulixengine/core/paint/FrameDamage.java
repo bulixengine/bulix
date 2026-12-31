@@ -4,18 +4,18 @@ import io.github.bulixengine.core.paint.model.PaintOffsets;
 
 
 /**
- * 1 つの描画先で、前に描いたフレームから描き直す範囲のうちシーンから決まる分（M3b-4b-4b）。シーンの違い（{@link SceneDamage}）に、
+ * 1 つの描画先で、前に描いたフレームから描き直す範囲のうちシーンから決まる分（BX-210）。シーンの違い（{@link SceneDamage}）に、
  * 塗りの色・利用者の平行移動（{@link RenderFrame#offsets} の不変の表の実体）・描かない節（{@link RenderFrame#exclude}）の変化と、描画器が差分描画を
  * 切ったこと（{@link #partialRepaint}）を全面として足す。
  * 補間・外の事情で変わる項目と重ね描きの分は走査器が足す（{@link SceneWalker}）。
  *
  * <p>描画器の準備（{@link RenderBackend#prepare}）が 1 フレームに 1 度だけ {@link #next} で比べる相手を進め、範囲を準備した値
- * （{@link PreparedFrame}）に持たせる（M3b-4c-2a で plan → take を削除）。描画器が 1 つ持つ。スレッドセーフではない。</p>
+ * （{@link PreparedFrame}）に持たせる（BX-205 で plan → take を削除）。描画器が 1 つ持つ。スレッドセーフではない。</p>
  */
 public final class FrameDamage {
     private final SceneDamage scene = new SceneDamage();
     private int prevClear;
-    /** 前のフレームの利用者の平行移動の表（不変の値。実体が違えば全面。M3f-6 で版の数を比べる形から改めた）。 */
+    /** 前のフレームの利用者の平行移動の表（不変の値。実体が違えば全面。BX-273 で版の数を比べる形から改めた）。 */
     private PaintOffsets prevUserOffsets;
     /** 前のフレームの描かない節（{@link RenderFrame#exclude}。違えば全面）。 */
     private ExcludedNodes prevExclude;

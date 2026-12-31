@@ -40,7 +40,7 @@ public final class CoverageProbe {
                 Selector s = SelectorParser.parse(f[1], CascadeOrigin.AUTHOR, false);
                 verdict = s.isValid() ? "valid" : "invalid";
                 if (s.pseudoElement() != null) pseudo = s.pseudoElement().name();
-                // 描かない擬似要素は「何にも一致しない」条件（M7-4a で SelectorToken の欄からビットへ移った）
+                // 描かない擬似要素は「何にも一致しない」条件（BX-312A で SelectorToken の欄からビットへ移った）
                 else if (f[1].contains("::") && s.compounds().stream().anyMatch(t -> t.has(Selector.Condition.NEVER))) pseudo = "UNRENDERED";
             } catch (RuntimeException e) {
                 verdict = "invalid";

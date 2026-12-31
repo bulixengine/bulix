@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** ホストのテクスチャの参照の範囲と有効性（M9-3B ② で文字の形 {@code texture:…} と区切り直しを消した。参照はホストの口が値で返す）。 */
+/** ホストのテクスチャの参照の範囲と有効性（BX-323B ② で文字の形 {@code texture:…} と区切り直しを消した。参照はホストの口が値で返す）。 */
 class TextureRefTest {
 
     @Test

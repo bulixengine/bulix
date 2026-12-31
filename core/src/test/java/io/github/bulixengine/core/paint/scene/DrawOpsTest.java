@@ -20,15 +20,15 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 層の描画の中身を詰めた列（M3b-4c-1b。{@link DrawOps}・{@link DrawOpsBuilder}）。
+ * 層の描画の中身を詰めた列（BX-203。{@link DrawOps}・{@link DrawOpsBuilder}）。
  *
  * <ul>
  *   <li>全ての欄が既定値でも既定でない値でも、詰めてカーソルで読むと同じ値に戻る（無い欄は既定値）。</li>
- *   <li>描画 ID の綴りの語を持たない（M3b-4.30e）: 命令の同一性は鍵だけで、描く項目の ID は組み立てが渡す持ち主の節の鍵と鍵の部品の番号から組む。</li>
+ *   <li>描画 ID の綴りの語を持たない（BX-209E）: 命令の同一性は鍵だけで、描く項目の ID は組み立てが渡す持ち主の節の鍵と鍵の部品の番号から組む。</li>
  *   <li>断片と同じ文字の命令は断片の番号だけを持ち、違う命令（影のずれ・-0）は自分の値を持つ。</li>
  *   <li>錨に後から載せるメタは語を差し込み、後ろの命令を壊さない。</li>
  *   <li>同じ列かは語の列と参照の表の値で答える。</li>
- *   <li>メタと付帯情報は列の末尾の表に語で持ち（M3b-4c-1c。M3b-4.30d から付帯情報もオブジェクトでなく語）、語から写した項目の欄は書いた値と同じ。
+ *   <li>メタと付帯情報は列の末尾の表に語で持ち（BX-204。BX-209D から付帯情報もオブジェクトでなく語）、語から写した項目の欄は書いた値と同じ。
  *       メタ・付帯情報のオブジェクトは参照の表に無く、語の等しいメタは別のメタのオブジェクトからでも 1 つの欄を共有する。</li>
  *   <li>錨に後から載せる層の指定は、ほかのメタ・付帯情報の欄を変えない（無かったメタは既定値のメタになる）。</li>
  *   <li>層の持ち主の節の番号の鍵は部品の番号の 1 語で持つ。違う節・文字列の鍵はそのまま戻る。</li>
@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DrawOpsTest {
     /**
      * 語から写した項目 {@code item} のメタ・付帯情報の欄が、メタ {@code m}（null なら {@link RenderMeta#EMPTY}）と付帯情報 {@code h}（null なら空）の
-     * 欄と同じ値（M3b-4.29。4.30c からメタを値に戻さずに欄で比べ、4.30d から付帯情報は生成器の欄 {@link DrawOpsBuilder.Hints}）。
+     * 欄と同じ値（BX-208。BX-209C からメタを値に戻さずに欄で比べ、BX-209D から付帯情報は生成器の欄 {@link DrawOpsBuilder.Hints}）。
      */
     private static void assertLoadedLike(RenderMeta m, DrawOpsBuilder.Hints h, OpItem item) {
         if (m == null) m = RenderMeta.EMPTY;
@@ -235,7 +235,7 @@ class DrawOpsTest {
         assertTrue(c.hasLine());
         assertEquals(9.5f, c.baseline());
         OpItem item = new OpItem();
-        c.load(item); // 描く項目は語から写す（M3b-4.29）
+        c.load(item); // 描く項目は語から写す（BX-208）
         assertEquals(9.5f, item.baseline());
         assertEquals(13f, item.fontHeight(), "行の値のほかは共有のメタのまま");
         assertFalse(c.next());
@@ -273,7 +273,7 @@ class DrawOpsTest {
         b.setLayer(1, other);
         b.setLayer(1, blur);   // 2 度目は置き換える（語は増えない。断片を指す命令のまま）
 
-        assertEquals(2, b.size(), "錨の記録は描く命令に数えない（M3b-4.30a）");
+        assertEquals(2, b.size(), "錨の記録は描く命令に数えない（BX-209A）");
         assertEquals(3, b.entries());
         for (DrawOps.Cursor c : List.of(new DrawOps.Cursor().reset(b), new DrawOps.Cursor().reset(b.freeze()))) {
             assertTrue(c.nextEntry());

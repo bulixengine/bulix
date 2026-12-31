@@ -4,7 +4,7 @@ import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.raster.svg.SvgReference;
 
 /**
- * 箱の希少な入力（M7-4c）。置換要素・リスト項目・表のセルと列・ポップオーバー・{@code ::first-line}・{@code ::backdrop}・覚えたスクロール量・背景の画像の大きさの
+ * 箱の希少な入力（BX-312C）。置換要素・リスト項目・表のセルと列・ポップオーバー・{@code ::first-line}・{@code ::backdrop}・覚えたスクロール量・背景の画像の大きさの
  * ように、一部の箱だけが持つ欄を 1 つの不変の値に集めたもの。どれも持たない箱（大半の箱）は共有の {@link #NONE} を指すので、箱ごとの欄は
  * この参照 1 つで済む。
  *
@@ -18,16 +18,16 @@ import io.github.bulixengine.core.raster.svg.SvgReference;
  * @param span         表のセルの {@code colspan} / {@code rowspan}・列の {@code span} の属性の写し（{@link TableBoxes#spanOf}。それ以外は 0）
  * @param popover      ポップオーバーの呼び出し元・ポップオーバー自身なら属性の写し（{@link PopoverLink}。それ以外は null）
  * @param firstLine    ブロックコンテナの {@code ::first-line} のスタイル（無ければ null）
- * @param firstLetter  ブロックコンテナの {@code ::first-letter} のスタイル（最初の文字を持つ箱から継承。無ければ null。{@link FirstLetterBoxes}。M8-16）
+ * @param firstLetter  ブロックコンテナの {@code ::first-letter} のスタイル（最初の文字を持つ箱から継承。無ければ null。{@link FirstLetterBoxes}。BX-345）
  * @param backdrop     Top Layer に入れる要素の {@code ::backdrop} のスタイル（描画だけが読む。無ければ null）
- * @param topLayer     Top Layer の表示順の番号（対話状態が振る。入っていなければ 0。大きいほど前面。描画と当たり判定だけが読む。M9-2A）
+ * @param topLayer     Top Layer の表示順の番号（対話状態が振る。入っていなければ 0。大きいほど前面。描画と当たり判定だけが読む。BX-313A）
  * @param anchorScroll 流れの外の箱のアンカーの覚えたスクロール量（{@link RememberedScroll}。無ければ null）
- * @param images       背景・マスクの層が引く画像の固有の画素数の写し（{@link LayerImages}。描画だけが読む。無ければ null。M9-3B）
+ * @param images       背景・マスクの層が引く画像の固有の画素数の写し（{@link LayerImages}。描画だけが読む。無ければ null。BX-323B）
  * @param clip         {@code clip-path: url(#id)} が指す文書の中の {@code <clipPath>} の写し（{@link SvgReference}。シーンだけが読む。参照でない・
- *                     {@code <clipPath>} でなければ null。M9-3B ②）
+ *                     {@code <clipPath>} でなければ null。BX-323B ②）
  * @param lineBasis    書字方向の根（{@link BoxNode#orthogonal}）の行の軸の、初期包含ブロックの寸法。親のブロックの寸法が決まらないとき、レイアウトが
- *                     行の長さに使う（CSS Writing Modes 4 §7.3）。親の制約に現れない値なので、箱の入力として持つ（M9-9B。根でなければ 0）
- * @param reads        生成内容の箱なら、読んだ番号と引用符の深さ（{@link CounterReads}。箱の木の組み立てだけが読む。無ければ null。M8-25）
+ *                     行の長さに使う（CSS Writing Modes 4 §7.3）。親の制約に現れない値なので、箱の入力として持つ（BX-399B。根でなければ 0）
+ * @param reads        生成内容の箱なら、読んだ番号と引用符の深さ（{@link CounterReads}。箱の木の組み立てだけが読む。無ければ null。BX-412）
  */
 public record BoxExtras(ReplacedInput replaced, BoxNode marker, int ordinal, int span, PopoverLink popover, Style firstLine,
                         Style firstLetter, Style backdrop, int topLayer, RememberedScroll anchorScroll, LayerImages images, SvgReference clip,

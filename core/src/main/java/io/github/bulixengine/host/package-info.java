@@ -1,6 +1,6 @@
 /**
  * エンジンとビュー（{@code BulixEngine}・{@code View}）・入力・フレーム・出力・寿命・資源の予算
- * （計画書 §2.5 の M6f-2・M6f-4）。
+ * （計画書 §2.5 の BX-360・BX-362）。
  *
  * <p><b>安定度</b>: 安定。{@code web}・{@code extension}・{@code platform} に依存する。</p>
  *

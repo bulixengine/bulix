@@ -11,12 +11,12 @@ import java.util.Locale;
 
 /**
  * 変形の算出値（{@code transform} と個別の {@code translate}・{@code rotate}・{@code scale}。CSS Transforms 1・2）を、宣言の順の関数の列に
- * 1 回だけ読んだ値（M9-3A）。個別のプロパティも同じ形（{@code translate} は 1 つの平行移動、{@code rotate} は回転、{@code scale} は拡縮）に
+ * 1 回だけ読んだ値（BX-323A）。個別のプロパティも同じ形（{@code translate} は 1 つの平行移動、{@code rotate} は回転、{@code scale} は拡縮）に
  * する。平行移動の長さは式と基準のまま持ち（{@code %} は箱の幅・高さ）、箱の寸法が分かった描画で {@link #x}・{@link #y} が解く。角度はラジアン、
  * 拡縮・行列は数に読んでおく。行列への合成は描画の {@code Transforms}。
  *
  * <p>何が壊れていたか: 以前は算出値を文字列のまま持ち、描画が層を組むたび・補間の姿勢を求めるたびに字句から読み直していた
- * （§1.4 ①・M9-3A の完了条件）。</p>
+ * （§1.4 ①・BX-323A の完了条件）。</p>
  */
 public final class TransformList {
 

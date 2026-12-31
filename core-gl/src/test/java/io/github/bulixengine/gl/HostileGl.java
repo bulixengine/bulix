@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL45C;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * エンジンの描く結果を変えうる GL の状態を全て、既定と違う値にするホスト（M9-8 の試験）。{@link #place} が置き、{@link #read} が今の値を全て読む:
+ * エンジンの描く結果を変えうる GL の状態を全て、既定と違う値にするホスト（BX-398 の試験）。{@link #place} が置き、{@link #read} が今の値を全て読む:
  * エンジンが描く前と後の {@link #read} が同じなら、ホストの状態は元のまま。
  */
 final class HostileGl implements AutoCloseable {

@@ -163,10 +163,10 @@ public class SelectorMatchingTest {
     public void testPseudoElementsAreSplitOffTheSelector() {
         StyleRule before = new StyleRule(".tip::before");
         org.junit.jupiter.api.Assertions.assertTrue(before.isBefore);
-        assertEquals(".tip::before", before.selector, "selectorText は擬似要素も書く（M7-4a）");
+        assertEquals(".tip::before", before.selector, "selectorText は擬似要素も書く（BX-312A）");
     }
 
-    // ---- W10: An+B・構造擬似クラス・無効なセレクタ
+    // ---- BX-415: An+B・構造擬似クラス・無効なセレクタ
 
     @Test
     public void testNthChildWithGeneralAnPlusB() {

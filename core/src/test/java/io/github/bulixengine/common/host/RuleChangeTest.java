@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 規則の変更（M7-9）: シートを替えたフレームは、足された・消えた規則が当たる要素だけを解き直し、絵は最初から作った面と同じになる。以前は規則を 1 つ
+ * 規則の変更（BX-370）: シートを替えたフレームは、足された・消えた規則が当たる要素だけを解き直し、絵は最初から作った面と同じになる。以前は規則を 1 つ
  * 足すだけで文書の全ての要素を解き直し、箱と断片も全て作り直した（2,000 行で 6,005 節・2,004 箱）。
  */
 class RuleChangeTest {
@@ -137,7 +137,7 @@ class RuleChangeTest {
             ".a::first-line", "p::first-letter", ".a:hover", ".b:hover .c", "*", "html", "body", ":root", "p:nth-child(1 of .b)", "p:hover:first-child",
             "@container (min-width:100px) { .b", "@media (min-width:300px) { .c", "@layer x { .a", "@layer y { p", "@scope (.a) { .b", "@starting-style { .a",
             "@supports (color:red) { .c"};
-    /** 容器は幅を持つ（寸法の封じ込めの内在サイズは未実装で、中身の幅に縮む容器は問い合わせの答えで幅が変わる。計画書 M8-20）。 */
+    /** 容器は幅を持つ（寸法の封じ込めの内在サイズは未実装で、中身の幅に縮む容器は問い合わせの答えで幅が変わる。計画書 BX-343）。 */
     private static final String[] DECLARATIONS = {"color:red", "color:blue", "width:50px", "width:20vw", "font-size:20px", "font-size:1.5em", "display:none",
             "display:flex", "display:inline", "margin:3px", "background:currentcolor", "content:'x'", "--v:7px", "height:var(--v,3px)", "position:absolute",
             "position:relative", "opacity:0.5", "container-type:inline-size;width:150px", "text-transform:capitalize", "color:inherit", "border:1px solid", "float:left",

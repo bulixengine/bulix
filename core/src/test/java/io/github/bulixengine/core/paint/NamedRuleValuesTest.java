@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 /**
- * 要素が名指す規則（{@code @keyframes}・{@code @position-try}）の中の値は、名指す要素の値で解く（M9-9B・不具合 40。{@code NamedRules}）: 変数・
+ * 要素が名指す規則（{@code @keyframes}・{@code @position-try}）の中の値は、名指す要素の値で解く（BX-399B・不具合 40。{@code NamedRules}）: 変数・
  * {@code currentcolor}・根の行の高さ。解いた値は要素のスタイル（鍵）に入るので、変わったフレームも最初から作った頁と同じになる。
  */
 class NamedRuleValuesTest {

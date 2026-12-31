@@ -5,7 +5,7 @@ import io.github.bulixengine.core.text.font.*;
 import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontStyle;
 
-/** {@link CanvasRenderingContext2D} の文字（{@code measureText}・{@code fillText}・{@code strokeText}）。本体から分けた（M5-9）。 */
+/** {@link CanvasRenderingContext2D} の文字（{@code measureText}・{@code fillText}・{@code strokeText}）。本体から分けた（BX-242）。 */
 final class CanvasText {
     private final CanvasRenderingContext2D ctx;
     private final CanvasHostText hostTexts;

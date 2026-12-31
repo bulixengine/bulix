@@ -1,4 +1,4 @@
-# 文字のドラッグ＆ドロップと取り消しの操作の並びと、実機の Chrome の結果（M6a-9。scripts/contenteditable-drags.mjs が結果を書く。形と操作の名前も同じ所に書いてある）
+# 文字のドラッグ＆ドロップと取り消しの操作の並びと、実機の Chrome の結果（BX-381。scripts/contenteditable-drags.mjs が結果を書く。形と操作の名前も同じ所に書いてある）
 # ContentEditableDragsTest が照合する。合わせない行とその理由は drag-differences.txt。
 # Browser: Chrome/159.0.8154.113
 page <!DOCTYPE html><style>*{margin:0;border:0;padding:0;font:16px Ahem} body>*{display:block;width:240px;height:24px}</style><body><div id=host contenteditable>abcdef</div><div id=other contenteditable>uvwx</div><input id=line value=abcdef><textarea id=area>ghij</textarea><input id=dst value=987><div id=text>static</div>

@@ -4,10 +4,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 描画器 1 つか、ビューの間で分け合う画像（{@link ResourcePool#openShared}。M9-7）・作業用の層（{@link ResourcePool#openNeeded}。M9-12）の資源の勘定（M9-2J）: 分類ごとの今のバイトを予算（{@link ResourcePool}）へ知らせ、置き場が使ってよい量を聞き、予算が求めたら
+ * 描画器 1 つか、ビューの間で分け合う画像（{@link ResourcePool#openShared}。BX-396）・作業用の層（{@link ResourcePool#openNeeded}。BX-403）の資源の勘定（BX-313J）: 分類ごとの今のバイトを予算（{@link ResourcePool}）へ知らせ、置き場が使ってよい量を聞き、予算が求めたら
  * 返す。書くのは持ち主の描画器（描くスレッド）だけで、読むのは予算の同期の中。
  *
- * <p><b>分類</b>: CPU は画面の画素（{@link #CPU_SCREEN}）と保つ層のタイル・作業用の画素（{@link #CPU_RETAINED}。再生成できる）・復号した画像（{@link #CPU_IMAGES}。M9-7）。GPU は
+ * <p><b>分類</b>: CPU は画面の画素（{@link #CPU_SCREEN}）と保つ層のタイル・作業用の画素（{@link #CPU_RETAINED}。再生成できる）・復号した画像（{@link #CPU_IMAGES}。BX-396）。GPU は
  * 主の描画先（{@link #GPU_TARGET}）・作業用の層（{@link #GPU_WORK}。再生成できる。GPU が使い終えるのを待つ閉じた層は数えない）・保つ層
  * （{@link #GPU_RETAINED}。再生成できる）・字形のアトラス・画像のテクスチャ・CPU の画素を重ねるテクスチャ。</p>
  *
@@ -58,7 +58,7 @@ public final class ResourceAccount {
         return ResourcePool.unlimited().open("view");
     }
 
-    /** 分け合う資源の勘定 {@code shared}（同じ予算）が超えたときも、この勘定の持ち主に返すよう求める（作業用の層。M9-12）。 */
+    /** 分け合う資源の勘定 {@code shared}（同じ予算）が超えたときも、この勘定の持ち主に返すよう求める（作業用の層。BX-403）。 */
     public void alsoReturns(ResourceAccount shared) {
         synchronized (pool) {
             this.shared = shared == this || shared.pool != pool ? null : shared;
@@ -122,7 +122,7 @@ public final class ResourceAccount {
             long trims = pool.trims();
             if (seenTrims != trims) {
                 seenTrims = trims;
-                if (view || reclaimable() > 0) return TRIM; // ビューの描画器は、分け合う画像も手放す（M9-7。自分の勘定には無い）
+                if (view || reclaimable() > 0) return TRIM; // ビューの描画器は、分け合う画像も手放す（BX-396。自分の勘定には無い）
             }
             return pool.over(this) || shared != null && pool.over(shared) ? OVER : NONE;
         }

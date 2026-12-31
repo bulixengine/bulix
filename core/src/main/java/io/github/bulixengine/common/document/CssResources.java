@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * jar に同梱した CSS リソースの読み込み。
  *
  * UA スタイルシートの出所はリソース 1 つで、ここが唯一の読み込み口（Java の文字列に写しを持たない）。
- * 組み込みテーマと開発キットのプレビュー CSS は MOD の資源（M6a-3）。
+ * 組み込みテーマと開発キットのプレビュー CSS は MOD の資源（BX-340）。
  */
 public final class CssResources {
 

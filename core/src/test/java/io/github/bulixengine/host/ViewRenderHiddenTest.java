@@ -11,7 +11,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 描かない要素（{@code View#render} の 3 つ目の引数。M6f-7B）: 要素が自分で塗るものだけを省き、子・兄弟・レイアウト・当たりは変えない。
+ * 描かない要素（{@code View#render} の 3 つ目の引数。BX-365B）: 要素が自分で塗るものだけを省き、子・兄弟・レイアウト・当たりは変えない。
  * 同じ指定なら描き直さず、指定が変われば全面を描き直す。公開 API だけを使う。
  */
 class ViewRenderHiddenTest {

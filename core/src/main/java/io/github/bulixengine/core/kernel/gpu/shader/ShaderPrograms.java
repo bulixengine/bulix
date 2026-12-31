@@ -14,7 +14,7 @@ public final class ShaderPrograms {
 
     /**
      * 画面と同じ位置の画素を、{@code uDev}（四隅 x0, y0, x1, y1。左上原点の画素）の範囲だけ {@code uTex} から写す。事前乗算の画素を 1 対 1 で、
-     * {@code uOpacity} を掛けて重ねる（テクスチャと描画先の行の向きはどの API も同じ。M9-2G）。
+     * {@code uOpacity} を掛けて重ねる（テクスチャと描画先の行の向きはどの API も同じ。BX-313G）。
      */
     public static final ShaderProgram TEX = new ShaderProgram("tex", LayerShaderSources.TEX_VERT, LayerShaderSources.TEX_FRAG,
             List.of(new Uniform("uDev", UniformType.VEC4), new Uniform("uView", UniformType.VEC2),
@@ -22,7 +22,7 @@ public final class ShaderPrograms {
             List.of("uTex"), 1, List.of()); // サンプラーは GLSL と同じ binding 1 から（0 は定数ブロック）
 
     /**
-     * 画像 1 枚を貼るだけ（M9-13F）: 描く範囲の全ての画素で被覆率が 1 になる画像（{@code RectStream#pushCover}）を、{@link #RECTS} の代わりに貼る。
+     * 画像 1 枚を貼るだけ（BX-405F）: 描く範囲の全ての画素で被覆率が 1 になる画像（{@code RectStream#pushCover}）を、{@link #RECTS} の代わりに貼る。
      * {@code uQuad} は描く四角形（局所の左上と大きさ）、{@code uPose} は姿勢（a, d, e, f。回さない）、{@code uPlace} は画像の左上と局所 1 単位あたりの
      * 画素、{@code uShape} は形の矩形（局所の四隅）、{@code uSize} は画像の大きさ。読む位置は {@link #RECTS} と同じ式で求めるので、画像と描く先の大きさが違ってもよい。
      */
@@ -70,7 +70,7 @@ public final class ShaderPrograms {
                     new Uniform("uClipKind", UniformType.INT), new Uniform("uEvenOdd", UniformType.INT),
                     new Uniform("uClipN", UniformType.INT), new Uniform("uHasB", UniformType.INT)),
             // サンプラーは GLSL と同じ binding 1〜3（0 は定数ブロック）。以前は 0 始まりで、Vulkan の記述子セットのレイアウトで定数と
-            // 1 番目のテクスチャが同じ binding 0 になり、backdrop-filter・ぼかしの記述子の更新が不正だった（検証レイヤーと lavapipe が落ちた。T2b）
+            // 1 番目のテクスチャが同じ binding 0 になり、backdrop-filter・ぼかしの記述子の更新が不正だった（検証レイヤーと lavapipe が落ちた。BX-133A）
             List.of("uSrc", "uAux", "uBackdrop"), 1, List.of());
 
     /** 3D の仕上げ（ブルームの取り出し付き縮小・縮小・拡大して足し戻しと、背景・トーンマップ・sRGB 化）。{@code Scene3DShaderSources.POST_FRAGMENT} を参照。 */

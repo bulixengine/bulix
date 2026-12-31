@@ -11,7 +11,7 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/** M3f-8: 画像の頭だけから寸法を読む（画素を復号せずに {@code <img>} の固有の大きさを決める。決定 BZ）。 */
+/** BX-290: 画像の頭だけから寸法を読む（画素を復号せずに {@code <img>} の固有の大きさを決める。決定 BZ）。 */
 class ImageHeaderTest {
 
     static byte[] encode(String format, int w, int h) throws IOException {

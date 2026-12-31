@@ -9,7 +9,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * 外側のマーカーを描く順（M8-16 ⑯）: マーカーは項目の最初の行の頭のインラインの中身なので、後ろに続く中身（ここでは負の margin で左へ伸ばした
+ * 外側のマーカーを描く順（BX-345 ⑯）: マーカーは項目の最初の行の頭のインラインの中身なので、後ろに続く中身（ここでは負の margin で左へ伸ばした
  * inline-block）の下に描く（CSS 2.1 付録 E。WPT css-lists の list-marker-paint-order）。以前はマーカーの層が生成した箱として子の並びの末尾に
  * 置かれ、中身の上に描かれた。
  */

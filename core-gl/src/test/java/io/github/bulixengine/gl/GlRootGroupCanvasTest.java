@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ② を OpenGL で: 主の描画先は透明で消し、根のグループを描いた後に UA の塗りの色を下へ敷く（fx の段 mode 9）。mix-blend-mode は塗りの色と
+ * BX-322 ② を OpenGL で: 主の描画先は透明で消し、根のグループを描いた後に UA の塗りの色を下へ敷く（fx の段 mode 9）。mix-blend-mode は塗りの色と
  * 混ざらず、根へ直に重ねる backdrop-filter の背景には塗りの色が入り、差分の描き直しも初めから描いた絵と同じ（CPU の画素は {@code RootGroupCanvasTest}、Vulkan は {@code VkRootGroupCanvasTest}）。
  */
 class GlRootGroupCanvasTest {

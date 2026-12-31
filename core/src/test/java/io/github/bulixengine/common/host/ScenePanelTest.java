@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6c: 場面の中の HTML の板の絵と当たり判定（正投影・100 px = 長さ 1 なので、正面の板は 1 CSS px が 1 画素）。 */
+/** BX-213J: 場面の中の HTML の板の絵と当たり判定（正投影・100 px = 長さ 1 なので、正面の板は 1 CSS px が 1 画素）。 */
 class ScenePanelTest {
     private static final int W = 400, H = 300;
     private static final String STYLE = "<style>body{margin:0;background:#fff}viewport-3d{display:block;width:400px;height:300px}"

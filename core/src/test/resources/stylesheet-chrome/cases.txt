@@ -1,4 +1,4 @@
-# 頁の CSS を 1 枚ずつ読む規則の組（不具合 74。M7-10）。scripts/stylesheets.mjs が実機の Chrome で測って chrome.txt へ書き、StylesheetsChromeParityTest が
+# 頁の CSS を 1 枚ずつ読む規則の組（不具合 74。BX-409）。scripts/stylesheets.mjs が実機の Chrome で測って chrome.txt へ書き、StylesheetsChromeParityTest が
 # 同じ組をエンジンで動かして比べる。行は「種類 中身」。頁は p/page.html に置く。file の無い名前は 404（.png だけは絵を返す）。
 #   head・body  頁の中身（\n は改行。body の既定は <p id=t>t</p><p id=u>u</p>）
 #   file        名前と CSS

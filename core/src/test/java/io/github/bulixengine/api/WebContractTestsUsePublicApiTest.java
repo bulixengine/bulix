@@ -17,20 +17,20 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * M6f-3B の完了条件「DOM の動作の契約は公開 API だけで実行する」の番人。契約の試験のクラスファイル（入れ子・ラムダを含む）の定数プールが
+ * BX-361B の完了条件「DOM の動作の契約は公開 API だけで実行する」の番人。契約の試験のクラスファイル（入れ子・ラムダを含む）の定数プールが
  * 名指すエンジンの型は、全て公開の面（{@link PublicFaces#PACKAGES}）にあること。内部の型（{@code core}・{@code common}）を直に使った結果を
  * 公開の動作の証拠にしない（内部の型を使う {@code WptDomBehaviorTest} は JUnit への移植で、ここに入れない）。
  */
 class WebContractTestsUsePublicApiTest {
 
-    /** 公開 API だけで DOM の動作を固定する試験（計画書 §2.5 の M6f-3B の表）。 */
+    /** 公開 API だけで DOM の動作を固定する試験（計画書 §2.5 の BX-361B の表）。 */
     static final List<String> CONTRACT_TESTS = List.of(
             "DomTreeContractTest", "EventContractTest", "TaskOrderContractTest", "CssomContractTest", "DomValueContractTest",
-            "ScriptHostContractTest", // M6f-3C: 文書の <script> の口
-            "GlobalAttributesContractTest", "GlobalAttributeBehaviorTest", // M6f-3D: グローバル属性・動的なシート・ツールチップ
-            "DragAndDropContractTest", // M6f-3F: ビュー内のドラッグ＆ドロップ
-            "CanvasContractTest", // M6f-7G-2: 標準の <canvas> と 2D の文脈
-            "VideoAudioContractTest"); // M6f-7G-3: 標準の <video> の再生と音の出口
+            "ScriptHostContractTest", // BX-361C: 文書の <script> の口
+            "GlobalAttributesContractTest", "GlobalAttributeBehaviorTest", // BX-361D: グローバル属性・動的なシート・ツールチップ
+            "DragAndDropContractTest", // BX-361F: ビュー内のドラッグ＆ドロップ
+            "CanvasContractTest", // BX-366B: 標準の <canvas> と 2D の文脈
+            "VideoAudioContractTest"); // BX-366C: 標準の <video> の再生と音の出口
 
     private static final Pattern ENGINE_TYPE = Pattern.compile("io/github/bulixengine/[\\w/$]+");
 

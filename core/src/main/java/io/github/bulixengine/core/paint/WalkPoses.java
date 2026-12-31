@@ -21,15 +21,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 走査器（{@link SceneWalker}）の姿勢（M3b-4.24b。走査器から分けた）: 錨（{@link WalkAnchor}）ごとに 1 度だけ作る姿勢（親の錨から引き継ぐ
+ * 走査器（{@link SceneWalker}）の姿勢（BX-206B。走査器から分けた）: 錨（{@link WalkAnchor}）ごとに 1 度だけ作る姿勢（親の錨から引き継ぐ
  * 変形）・祖先の不透明度・グループの鎖と、項目の姿勢（補間の無い項目は親の錨のものを共有する）。平行移動は錨の姿勢を作るときに足す（スクロールの
  * 移動は走査が錨に書いたもの、利用者の移動は同じ ID の最初の錨へ 1 度だけ）。1 回の走査の間だけ使い、前のフレームの姿勢は使い回さない。
  *
- * <p>錨の今の値（変形・不透明度）は property tree の動いている値（{@link MotionFrame}。論理の側が目標を渡した不変の曲線。M3d-5）をこの走査の時刻で
- * 引き、曲線の無い錨は錨の静的な値を使う。部品（背景・文字）の色も同じ節の曲線から引く（M3d-6。描画の側は補間の表を持たない。値の入れ物は
+ * <p>錨の今の値（変形・不透明度）は property tree の動いている値（{@link MotionFrame}。論理の側が目標を渡した不変の曲線。BX-281）をこの走査の時刻で
+ * 引き、曲線の無い錨は錨の静的な値を使う。部品（背景・文字）の色も同じ節の曲線から引く（BX-282。描画の側は補間の表を持たない。値の入れ物は
  * 走査の間だけ使い回す）。</p>
  *
- * <p><b>保つ層</b>（M3g-2。計画書 §1.20 決定 CJ）: 層割り（{@link Layerization}）の層の錨では、子孫が基準にする姿勢を層の画素の座標
+ * <p><b>保つ層</b>（BX-299。計画書 §1.20 決定 CJ）: 層割り（{@link Layerization}）の層の錨では、子孫が基準にする姿勢を層の画素の座標
  * （錨の局所の座標を層の倍率で写し、部分木の包含矩形を原点に寄せたもの。{@link #base}）にし、祖先の不透明度とグループの鎖を断つ。錨自身の姿勢は
  * 合成の先（根）の座標のまま（描画側が層の画素を重ねる姿勢）。項目のクリップの持ち主は、層の錨を越えて探さない（{@link LayerContext#OUTSIDE}。祖先の切り抜きは
  * 描画側が重ねるときに掛ける）。</p>
@@ -40,7 +40,7 @@ final class WalkPoses {
     /** 保つ層の画素の 1 辺の上限（越えるなら倍率を下げる）。 */
     static final double MAX_PX = 8192;
     /**
-     * 保つ層の窓（M3g-4 ②）の格子（層の画素）: 窓の縁をこの倍数へ外へ広げてそろえるので、層が動いても窓は格子をまたぐまで同じ値で、画素を
+     * 保つ層の窓（BX-301 ②）の格子（層の画素）: 窓の縁をこの倍数へ外へ広げてそろえるので、層が動いても窓は格子をまたぐまで同じ値で、画素を
      * 描き直さない（Chrome の interest rect と同じ働き）。
      */
     static final int WINDOW_GRID = 256;
@@ -78,7 +78,7 @@ final class WalkPoses {
         this.seq = 0;
         offsetOf.clear();
         if (offsets == null || offsets.isEmpty()) return;
-        collectOffsets(offsets); // 不変の表（M3f-6）
+        collectOffsets(offsets); // 不変の表（BX-273）
     }
 
     void end() {
@@ -100,14 +100,14 @@ final class WalkPoses {
     Layerization layers() { return layers; }
 
     /**
-     * 錨 {@code a} が保つ層の錨なら層割りの位置、そうでなければ -1（節の錨と、スクロールの中身の節の錨〈コンテナの鍵の中身の層。M9-2F〉だけ。
+     * 錨 {@code a} が保つ層の錨なら層割りの位置、そうでなければ -1（節の錨と、スクロールの中身の節の錨〈コンテナの鍵の中身の層。BX-313F〉だけ。
      * 錨ごとに 1 度だけ引く）。
      */
     int retainedIndex(WalkAnchor a) {
         if (a == null || layers.isEmpty()) return -1;
         if (a.retained == WalkAnchor.UNKNOWN) {
             int r = -1;
-            if (a.item instanceof OpItem it) { // 鍵の無いスクロールの中身の節はビューポートの中身（M8-23 ④。ScrollLayering#contentKey）
+            if (a.item instanceof OpItem it) { // 鍵の無いスクロールの中身の節はビューポートの中身（BX-356 ④。ScrollLayering#contentKey）
                 if (it.motionKey() != 0 && it.isNodeAnchor()) r = layers.indexOfKey(it.motionKey());
                 else if (it.type() == ElementType.NODE && isScrollContent(it)) r = layers.indexOfKey(ScrollLayering.contentKey(it.motionKey()));
             }
@@ -144,7 +144,7 @@ final class WalkPoses {
 
     /**
      * グループの効果の内側の保つ層 {@code li}（{@link Layerization#nested}）の錨 {@code a} の、今の姿勢で写した層の包含矩形の画面の範囲（CSS px）を
-     * 祖先のフィルターの届く幅だけ広げて {@code out} に入れて返す（M3g-8: 層を写すグループの層は、層の前と今の範囲を描き直す）。
+     * 祖先のフィルターの届く幅だけ広げて {@code out} に入れて返す（BX-303: 層を写すグループの層は、層の前と今の範囲を描き直す）。
      */
     float[] nestedBounds(WalkAnchor a, int li, float[] out) {
         Resolved dev = anchor(a);
@@ -265,11 +265,11 @@ final class WalkPoses {
         SceneLayer l = layers.layer(li);
         boolean rel = el.relativeOrigin();
         double ox = rel ? 0.0 : el.x(), oy = rel ? 0.0 : el.y();
-        float[] cb = layers.bounds(li); // 自分の変形の前の範囲（変形は重ねるときに掛ける。M3g-11）
+        float[] cb = layers.bounds(li); // 自分の変形の前の範囲（変形は重ねるときに掛ける。BX-297）
         double x0 = ox + cb[0], y0 = oy + cb[1], x1 = ox + cb[2], y1 = oy + cb[3];
         Matrix2D b = parent != null ? parent.pose() : frame;
         double k = layers.scale(li) * b.meanScale();
-        k /= Layerization.blurDivisor(l, k); // ぼかした層は縮めて持つ（M3g-5 ③）
+        k /= Layerization.blurDivisor(l, k); // ぼかした層は縮めて持つ（BX-301 ③）
         double side = Math.max(x1 - x0, y1 - y0);
         if (side * k > MAX_PX) k = MAX_PX / side;
         if (!(k > 0.0) || !Double.isFinite(k)) k = 1.0;
@@ -289,7 +289,7 @@ final class WalkPoses {
 
     /**
      * 保つ層の錨 {@code a}（錨の姿勢 {@code d}・子孫の層の画素の姿勢 {@code pose}）の、層の画素からビューポートの座標への写しと窓の矩形を錨に書く
-     * （中身の子をたどる範囲。{@link #viewOf}。M9-2F でスクロールの中身の層、M9-2K で全ての保つ層: 以前はほかの層の中身を根の段の範囲で飛ばし、
+     * （中身の子をたどる範囲。{@link #viewOf}。BX-313F でスクロールの中身の層、BX-313K で全ての保つ層: 以前はほかの層の中身を根の段の範囲で飛ばし、
      * 層の中だけが変わるフレームに層の範囲を描かなかった）。変形の下の子は組む座標が描く位置を表さず、もともとカリングしない（{@code WalkBox}）。
      */
     private void view(WalkAnchor a, Matrix2D d, Matrix2D pose) {
@@ -302,7 +302,7 @@ final class WalkPoses {
     }
 
     /**
-     * スクロールの中身の層の錨 {@code a}（姿勢 {@code device}・親〈コンテナ〉の基準 {@code parent}）の、子孫が基準にする姿勢（M9-2F）: 中身の局所の
+     * スクロールの中身の層の錨 {@code a}（姿勢 {@code device}・親〈コンテナ〉の基準 {@code parent}）の、子孫が基準にする姿勢（BX-313F）: 中身の局所の
      * 座標を親の基準の倍率で写した層の画素（中身の座標。スクロール量に依らない）から窓の左上を引いたもの。窓はコンテナの枠の画面に見える所を
      * 含むタイル（{@link #SCROLL_TILE}）の格子の矩形で、大きさは枠（画面で抑える）よりタイル 1 つ大きい一定の値（スクロールで窓が動いても大きさが
      * 変わらず、描画器は前の画素をタイルの単位でずらして使う）。軸に沿う姿勢では錨の位置の小数の部分を層の画素に持たせ（層を整数のずれで重ねる。
@@ -369,7 +369,7 @@ final class WalkPoses {
 
     /**
      * 保つ層の錨 {@code a} の、層の画素の鋏 {@code scissor}（{@code {x, y, 幅, 高さ}} の列）をビューポートの座標の矩形
-     * （{@code {x0, y0, x1, y1}} の列）へ写す（中身の子をたどる範囲。M9-2K）。写しが無ければ窓の全部（{@link WalkAnchor#view}）。返す配列は錨が
+     * （{@code {x0, y0, x1, y1}} の列）へ写す（中身の子をたどる範囲。BX-313K）。写しが無ければ窓の全部（{@link WalkAnchor#view}）。返す配列は錨が
      * 使い回す（次の呼び出しまで有効。持つ側は写す: {@link WalkBox#cullTo}）。大きさ 0 の鋏は 0 の矩形にする。
      */
     float[] viewOf(WalkAnchor a, int[] scissor) {
@@ -391,7 +391,7 @@ final class WalkPoses {
         return out;
     }
 
-    /** スクロールの中身の層の窓の格子と大きさの単位（層の画素。CPU の置き場のタイルと同じ。M9-2F）。 */
+    /** スクロールの中身の層の窓の格子と大きさの単位（層の画素。CPU の置き場のタイルと同じ。BX-313F）。 */
     static final int SCROLL_TILE = 64;
     /** スクロールの中身の層の位置の端数を丸める細かさ（1 画素の分割数。2 の冪なので丸めた値は double で正確）。 */
     private static final double PHASE = 256.0;
@@ -411,7 +411,7 @@ final class WalkPoses {
     private final io.github.bulixengine.core.css.PoseScratch reachScratch = new io.github.bulixengine.core.css.PoseScratch();
 
     /**
-     * 保つ層の動く範囲（M3g-5 ②。決定 CM。画面の画素 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に書いて返す。見積もれなければ null）:
+     * 保つ層の動く範囲（BX-301 ②。決定 CM。画面の画素 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に書いて返す。見積もれなければ null）:
      * 錨 {@code a} の局所の座標の矩形 {@code [x0, x1) × [y0, y1)}（層の画素の全部）が、補間の全部の時刻の変形（{@link MotionCurve#reach}。曲線が
      * 無ければ静的な変形）で写る範囲を、親の基準の姿勢 {@code base}（動かない。層割りは動く祖先の下の層を保たない）で画面へ写した外接矩形。
      * 回転か傾きがあれば変形の原点の周りの円（半径は最大の拡大率 ×〈1 + 傾きの正接〉× 原点から角までの距離）、無ければ拡大の範囲で写した矩形に、
@@ -467,7 +467,7 @@ final class WalkPoses {
     }
 
     /**
-     * 保つ層の窓（M3g-4 ②。層の画素 {@code [0, fullW) × [0, fullH)} のうち画素にする範囲 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に
+     * 保つ層の窓（BX-301 ②。層の画素 {@code [0, fullW) × [0, fullH)} のうち画素にする範囲 {@code {x0, y0, x1, y1}} を {@code out}〔null なら作る〕に
      * 書いて返す）: 合成の先（画面）を層の画素へ逆に写した外接矩形を、余白 {@link #WINDOW_MARGIN} とフィルターの届く距離 {@code reach} だけ広げ、
      * 格子 {@link #WINDOW_GRID} の倍数へ外へそろえて包含矩形で切ったもの。今の姿勢 {@code device}（局所 → 画面）と画面の大きさだけで決まる値で、
      * 前のフレームの窓を読まない（格子が揃えるので、層が少し動いても同じ窓）。逆に写せない姿勢・画面の大きさが無いときは包含矩形の全部。
@@ -523,7 +523,7 @@ final class WalkPoses {
             if (layer == null && retainedIndex(a) >= 0) layer = a;
         }
         // 錨の無い持ち主（中身の大きさ 0 の箱ほか）の矩形は根の座標: 根の段は描く先の基準（null）、保つ層の中では根の基準を層の画素へ写した姿勢
-        // （M9-2F。以前は層の外の持ち主として落とし、層の中の切り取りが効かなかった）
+        // （BX-313F。以前は層の外の持ち主として落とし、層の中の切り取りが効かなかった）
         return layer != null ? rootIn(layer) : null;
     }
 
@@ -592,7 +592,7 @@ final class WalkPoses {
             groups = new ArrayList<>(parentGroups.size() + 1);
             groups.addAll(parentGroups);
             LayerSpec spec = fx ? el.layer() : null;
-            boolean spreads = spec != null && (!spec.filters().isEmpty() || spec.hasBackdrop()); // 出力が祖先の切り抜きを要る効果（M9-1 ①）
+            boolean spreads = spec != null && (!spec.filters().isEmpty() || spec.hasBackdrop()); // 出力が祖先の切り抜きを要る効果（BX-322 ①）
             groups.add(new Group(a != null ? a.own.motionKey() : 0, a != null ? seqOf(a) : -1, 0, Math.max(0f, anim.opacity()), spec,
                     new double[]{pose.a(), pose.b(), pose.c(), pose.d()}, false, pose, spreads ? el.clipRect() : null, a == null || a.many));
         }

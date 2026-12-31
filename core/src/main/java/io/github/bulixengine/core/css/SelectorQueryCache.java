@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 1 つの文書の {@code querySelector}・{@code querySelectorAll}・{@code matches} が解いたセレクタの記憶（M8-8 ③。Chrome の文書ごとの
+ * 1 つの文書の {@code querySelector}・{@code querySelectorAll}・{@code matches} が解いたセレクタの記憶（BX-330 ③。Chrome の文書ごとの
  * {@code SelectorQueryCache} と同じ置き場）。鍵はセレクタの文字列で、値は文字列だけで決まる解析の結果（計画書 §2.3 の L1）。
  * 文書の対話状態（{@code InteractionState}）が持ち、ビューを閉じれば文書と一緒に消える。鍵は作者のコードが作る文字列なので、
  * {@link #LIMIT} 件を超えたら空にして数え直す。

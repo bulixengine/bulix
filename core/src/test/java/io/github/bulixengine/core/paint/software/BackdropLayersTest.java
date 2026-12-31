@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 /**
- * 背景を読む層（{@code backdrop-filter}）のあるシーン（M3g-9。計画書 §3.5d）。
+ * 背景を読む層（{@code backdrop-filter}）のあるシーン（BX-305。計画書 §3.5d）。
  *
  * <ul>
  *   <li>{@code backdrop-filter} のあるシーンでも動く層を保つ。根へ直に重ねる背景のフィルターは、描く順で前の段と保つ層を重ねた絵を読む

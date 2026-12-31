@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ドラッグ＆ドロップの結果または要求する効果（HTML §6.11。M6f-3G）。
+ * ドラッグ＆ドロップの結果または要求する効果（HTML §6.11。BX-361G）。
  */
 @ApiStatus.AvailableSince("2.0")
 public enum DropEffect {

@@ -4,7 +4,7 @@ import io.github.bulixengine.web.HTMLElement;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * グローバル属性の反映（HTML §3.2.6・§2.6.1。M6f-3D）を {@link HtmlElement} に足す役割の型。規則は {@link GlobalAttributes} にあり、
+ * グローバル属性の反映（HTML §3.2.6・§2.6.1。BX-361D）を {@link HtmlElement} に足す役割の型。規則は {@link GlobalAttributes} にあり、
  * ここは公開の口 {@link HTMLElement} のプロパティから規則への 1 行の委譲だけを持つ（要素の本体のクラスの行数を役割で分ける。計画書 §1.4 決定 L）。
  */
 interface ReflectedAttributes extends HTMLElement {

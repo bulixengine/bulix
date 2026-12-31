@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 
 /**
- * 画像と動画の成否を、読んだスレッドから論理の側の文書へ届ける（M6f-13。何を誰へ送るかは文書の {@link ResourceLoads} が決める）。文書が替わっても
+ * 画像と動画の成否を、読んだスレッドから論理の側の文書へ届ける（BX-397。何を誰へ送るかは文書の {@link ResourceLoads} が決める）。文書が替わっても
  * 使い続け、いつも今の文書の分だけを見る（終わった文書は待つものを手放している）。
  */
 final class LoadNotices {

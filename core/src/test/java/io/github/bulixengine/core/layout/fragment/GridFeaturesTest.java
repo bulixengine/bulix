@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-3 のグリッド（計画書 §3.4.1）: 新経路の {@link GridFlow}（配置 {@link GridPlacement}・トラック {@link GridTracks}）が CSS Grid の
+ * BX-178 のグリッド（計画書 §3.4.1）: 新経路の {@link GridFlow}（配置 {@link GridPlacement}・トラック {@link GridTracks}）が CSS Grid の
  * 規則どおりに置くこと。期待値は仕様から手で求めた数（旧経路との比較は {@link LegacyParityTest#gridMatchesLegacy}）。
  * 文字を含まない固定の大きさの箱だけで組むので、書体に依らない。
  */

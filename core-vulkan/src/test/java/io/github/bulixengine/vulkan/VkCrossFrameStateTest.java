@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 前のフレームから持ち越す状態の表（{@code core/src/test/resources/cross-frame-state.txt}）を Vulkan の型で見る（計画書 §3.8 M6c ⑤）。
+ * 前のフレームから持ち越す状態の表（{@code core/src/test/resources/cross-frame-state.txt}）を Vulkan の型で見る（計画書 §3.8 BX-259 ⑤）。
  * {@code :core} の {@code CrossFrameStateRatchetTest}（Java 21）は Java 25 のこのモジュールの型をリフレクションで読めないので、同じ規則の
  * ①表の欄が型にある・見張る型の欄が全部表にある ②名前が増分・キャッシュの形の型に型の行がある ③名前が持ち越しの形の欄が表にある を
  * ここで見る（規則の正は {@code CrossFrameStateRatchetTest} の {@code INCREMENTAL_TYPE_NAME}・{@code CARRY_FIELD_NAME}）。

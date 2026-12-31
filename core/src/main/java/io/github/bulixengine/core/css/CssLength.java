@@ -8,7 +8,7 @@ import java.util.Locale;
  * 長さ・サイズ指定を 64-bit の {@code long} 1 個で表す値（{@link PackedCssValue} の配置を使う）。オブジェクトも参照も持たない。
  *
  * <ul>
- *   <li>px と {@code %}: 値そのものを持つ。ほかの単位は算出で px になるので、表せない（M9-9A。{@link LengthUnits}）。</li>
+ *   <li>px と {@code %}: 値そのものを持つ。ほかの単位は算出で px になるので、表せない（BX-399A。{@link LengthUnits}）。</li>
  *   <li>キーワード（{@code auto none normal min-content …}）: 種別 {@code K_KEYWORD}、ペイロードが {@code KW_*}。</li>
  *   <li>{@code calc()} 等の式: 種別 {@code K_CALC}、ペイロードが {@link CssExprs} の添字。</li>
  * </ul>
@@ -73,7 +73,7 @@ public final class CssLength {
         int unitLen = e - p;
         int unit;
         if (unitLen == 0) {
-            unit = PackedCssValue.U_PX; // 単位の無い数は 0 だけが長さ（M7-2a）。0 以外は下で読み直して長さにしない
+            unit = PackedCssValue.U_PX; // 単位の無い数は 0 だけが長さ（BX-317A）。0 以外は下で読み直して長さにしない
         } else if (unitLen == 1 && raw.charAt(p) == '%') {
             unit = PackedCssValue.U_PERCENT;
         } else {
@@ -217,7 +217,7 @@ public final class CssLength {
 
     /**
      * 別の群の値 {@code v}（式の表は {@code from}）を、組み立て中の群の式の表 {@code to} へ写す。式でなければ値そのもの
-     * （継承する群が親の値を文字列に直さずに受け取る。M5-8a）。
+     * （継承する群が親の値を文字列に直さずに受け取る。BX-240A）。
      */
     static long copy(long v, CssExprs from, CssExprs.Builder to) {
         return isCalc(v) ? PackedCssValue.calc(to.add(from.get(PackedCssValue.payload(v)))) : v;

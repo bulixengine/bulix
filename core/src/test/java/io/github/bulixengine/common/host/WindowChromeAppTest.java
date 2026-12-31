@@ -18,7 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 見本の自前の枠（{@link WindowChromeApp}。計画書 §3.8 M6c ②）を試験の窓の系で動かす: Web の標準だけの頁に Java で注入した処理で、頁の
+ * 見本の自前の枠（{@link WindowChromeApp}。計画書 §3.8 BX-259 ②）を試験の窓の系で動かす: Web の標準だけの頁に Java で注入した処理で、頁の
  * 閉じる・最小化・最大化のボタンが窓を操作し、窓の状態で最大化のボタンの絵と題の棒の色が替わり、設定のモーダルが開き、最大化のボタンを
  * OS へ示す。
  */

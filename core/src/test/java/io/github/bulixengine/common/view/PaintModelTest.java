@@ -25,12 +25,12 @@ import io.github.bulixengine.core.text.*;
 import io.github.bulixengine.core.text.model.*;
 
 /**
- * 描画モデル（W5）の検証。
+ * 描画モデル（BX-010）の検証。
  *
  * スタッキングコンテキストと z-index の前後は忠実度コーパスの z 列がブラウザと突き合わせている。
  * ここでは矩形と描画順の列に出ない振る舞いを固定する: 付録 E の層（ブロックの背景とインライン内容）、
  * キャンバスへの背景の伝播、枠線の幅の算出値と線種、輪郭線、背景のレイヤー。
- * W8 の分: 角丸の枠線が枠の領域だけを塗ること、overflow のロングハンドと包含ブロックに沿ったクリップ、
+ * BX-413 の分: 角丸の枠線が枠の領域だけを塗ること、overflow のロングハンドと包含ブロックに沿ったクリップ、
  * 入れ子のクリップの角丸、visibility と pointer-events、box-shadow、linear-gradient の角度と停止点。
  */
 public class PaintModelTest {
@@ -169,7 +169,7 @@ public class PaintModelTest {
                 <div id="a" style="width: 35px; height: 10px; background: url(a.png) repeat-x; background-size: 10px 10px;"></div>
                 <div id="b" style="width: 40px; height: 40px; background: url(b.png) no-repeat center / 10px 10px;"></div>
                 """);
-        // 層は 4 枚のタイルを敷き詰めの格子で持つ 1 項目（M9-3B ②。以前はタイルを並べた塊）
+        // 層は 4 枚のタイルを敷き詰めの格子で持つ 1 項目（BX-323B ②。以前はタイルを並べた塊）
         List<TestItem> tiles = parts(r, "a_bgl0");
         assertEquals(1, tiles.size());
         TestBoxes.Box a = find(r.root, "a");
@@ -199,7 +199,7 @@ public class PaintModelTest {
     public void testBackgroundClipPaddingBoxKeepsColorOffTheBorder() {
         Rendered r = render("<div id=\"a\" style=\"width: 20px; height: 20px; border: 5px solid rgba(0, 0, 0, 0.5); background-color: rgb(255, 0, 0); background-clip: padding-box;\"></div>");
         TestBoxes.Box a = find(r.root, "a");
-        assertNull(element(r, "a_bg"), "内側だけに塗る色のほかに、何も塗らない四角を出さない（M9-9C）");
+        assertNull(element(r, "a_bg"), "内側だけに塗る色のほかに、何も塗らない四角を出さない（BX-399C）");
         TestItem color = element(r, "a_bgl1_0");
         assertNotNull(color);
         assertEquals(RED, color.bgColor());
@@ -208,7 +208,7 @@ public class PaintModelTest {
     }
 
     // ==========================================
-    // W8: 角丸の枠線・クリップ・可視性・影・グラデーション
+    // BX-413: 角丸の枠線・クリップ・可視性・影・グラデーション
     // ==========================================
 
     @Test
@@ -455,7 +455,7 @@ public class PaintModelTest {
     public void testMultiStopGradientIsDrawnByOneShaderOp() {
         Rendered r = render("<div id=\"a\" style=\"width: 60px; height: 20px; border-radius: 8px; background-image: linear-gradient(to right, rgb(255, 0, 0), rgb(0, 255, 0), rgb(0, 0, 255));\"></div>");
         List<TestItem> segments = parts(r, "a_bgl0");
-        assertEquals(1, segments.size(), "停止点 3 つも 1 命令（帯に刻まず、区間ごとの矩形も重ねない。M9-3B ②）");
+        assertEquals(1, segments.size(), "停止点 3 つも 1 命令（帯に刻まず、区間ごとの矩形も重ねない。BX-323B ②）");
         for (TestItem s : segments) {
             assertNotNull(s.shaderGradient(), "シェーダーのグラデーション");
             // 角丸の形は塗る範囲（箱）そのものの半径で、祖先のクリップ（ここでは無し）とは別に持つ。
@@ -499,7 +499,7 @@ public class PaintModelTest {
         assertEquals(90f, c.rotate(), 0.001f);
     }
 
-    // ---- W10
+    // ---- BX-415
 
     @Test
     public void testCornerLonghandsReachTheDrawnBox() {
@@ -540,7 +540,7 @@ public class PaintModelTest {
     }
 
     // ==========================================
-    // W11: インラインボックスの断片
+    // BX-416: インラインボックスの断片
     // ==========================================
 
     @Test

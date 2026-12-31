@@ -11,7 +11,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B ②: CSS Shapes 2 の {@code shape()}（{@code clip-path}）。以前は読まずに切らなかった（WPT の clip-path-shape-* は参照の
+ * BX-323B ②: CSS Shapes 2 の {@code shape()}（{@code clip-path}）。以前は読まずに切らなかった（WPT の clip-path-shape-* は参照の
  * {@code url(#clip)} も切らない偶然の一致で合い、参照を直して外れた）。同じ形を SVG のパスデータで書いた {@code path()} と画素で比べる。
  */
 class ShapeCommandsTest {

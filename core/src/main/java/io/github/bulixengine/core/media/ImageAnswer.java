@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 /**
- * 要求した画像の、結果の読み口（M6f-13）。{@code result} は、まだ分からなければ null を返し、どのスレッドから呼んでもよい。
+ * 要求した画像の、結果の読み口（BX-397）。{@code result} は、まだ分からなければ null を返し、どのスレッドから呼んでもよい。
  *
  * @param fromHost ホストの画像の出所が答えた（か、取り寄せている途中の）画像か。ホストの中身が替わったら聞き直す
  */

@@ -98,7 +98,7 @@ final class GpuPixels {
         }
     }
 
-    /** 送る画素 {@code bytes} バイトを書く場所。ホストの場所を借りる装置なら、命令を流すまで残る置き場を直に借りる（M9-8。写さない）。 */
+    /** 送る画素 {@code bytes} バイトを書く場所。ホストの場所を借りる装置なら、命令を流すまで残る置き場を直に借りる（BX-398。写さない）。 */
     ByteBuffer upload(int bytes) {
         ByteBuffer staged = gpu.device instanceof LentDevice lent ? lent.staging(bytes) : null;
         return staged != null ? staged : scratch(bytes);

@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 
 /**
  * 3D の画素一致の試験が描くシーン（GL の試験は {@code :core}、Vulkan の試験は {@code :core-vulkan}〔Java 25〕にあり、同じシーンを
- * ソフトウェアと比べる。計画書 §3.8 M6c ⑤）。
+ * ソフトウェアと比べる。計画書 §3.8 BX-259 ⑤）。
  */
 public final class Scene3DSamples {
     private Scene3DSamples() { }
@@ -109,7 +109,7 @@ public final class Scene3DSamples {
     }
 
     /**
-     * ゲームの地形の形（P6b）: 頂点の色と光・アトラスの絵（補間なし）・切り抜き・半透明・霧（掛けない物も）・トーンマップと倍率・ブロックの光。
+     * ゲームの地形の形（BX-213I）: 頂点の色と光・アトラスの絵（補間なし）・切り抜き・半透明・霧（掛けない物も）・トーンマップと倍率・ブロックの光。
      */
     public static ViewportState terrain() {
         Scene3DWorld w = new Scene3DWorld(1);

@@ -1,2 +1,2 @@
-# SwallowedExceptionRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ⑤）: ソースの相対パス | 本体が空の広い catch の数
+# SwallowedExceptionRatchetTest の表（ENGINE_REARCHITECTURE_PLAN BX-132 ⑤）: ソースの相対パス | 本体が空の広い catch の数
 # 増やさない。直したら下げる（-Dratchet.update=true で現在値へ書き直す）。握りつぶしてよいなら本体に理由のコメントを書く。

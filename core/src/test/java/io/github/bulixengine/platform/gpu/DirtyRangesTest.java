@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Random;
 
 /**
- * GPU バッファの未転送の範囲は {@link DirtyRanges} の 1 か所（M6a-7 C3。GL と Vulkan のバッファが同じ記録・併合・消去を持っていた）。
+ * GPU バッファの未転送の範囲は {@link DirtyRanges} の 1 か所（BX-357 C3。GL と Vulkan のバッファが同じ記録・併合・消去を持っていた）。
  * 印が無ければ毎回全体、長さ 0 の印でも以後は範囲だけ、範囲は全ての面へ併合し、写した面の範囲だけを消す。
  */
 class DirtyRangesTest {

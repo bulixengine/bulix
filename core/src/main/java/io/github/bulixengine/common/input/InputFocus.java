@@ -7,11 +7,11 @@ import io.github.bulixengine.core.dom.node.PointerLock;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
- * 1 つのビューの入力の行き先（M4-3b。計画書 §3.6 の {@code InputController} のフォーカスとポインタの部品）: キーボードのフォーカスの移動
+ * 1 つのビューの入力の行き先（BX-246B。計画書 §3.6 の {@code InputController} のフォーカスとポインタの部品）: キーボードのフォーカスの移動
  * （{@code Tab} 順・十字キーの空間移動・押下した要素から近い祖先。規則は {@link UiFocus}）と、ポインタの捕捉。スタンドアロンのビューと
  * MOD の画面が同じ部品を使う（以前は MOD がフォーカスの読み書きと候補の並べ直しを別に持っていた）。
  *
- * <p><b>ポインタの捕捉</b>（P6c）: 頁が {@code requestPointerLock()} で捕捉した要素（{@link #locked}）へ、移動は相対の量として、ボタンと
+ * <p><b>ポインタの捕捉</b>（BX-213J）: 頁が {@code requestPointerLock()} で捕捉した要素（{@link #locked}）へ、移動は相対の量として、ボタンと
  * ホイールは当てずに届く。文書のホバー・押下は動かない。キーはフォーカスのある要素へ届いたままで、{@code Esc} だけが捕捉を放す。</p>
  */
 public final class InputFocus {
@@ -63,7 +63,7 @@ public final class InputFocus {
     }
 
     // ------------------------------------------------------------------
-    // ポインタの捕捉（P6c）
+    // ポインタの捕捉（BX-213J）
     // ------------------------------------------------------------------
 
     /** ポインタを捕捉した要素（無ければ null）。 */

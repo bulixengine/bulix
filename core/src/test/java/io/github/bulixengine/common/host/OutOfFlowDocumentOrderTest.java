@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-8 ②: 包含ブロックが置いた流れの外の層は、子の並びの文書の順の位置へ入る（z-index: auto の位置指定の箱は文書の順に重なる。CSS 2.2
+ * BX-330 ②: 包含ブロックが置いた流れの外の層は、子の並びの文書の順の位置へ入る（z-index: auto の位置指定の箱は文書の順に重なる。CSS 2.2
  * 付録 E）。順はレイアウトが流れの外の箱を持ち上げた子（{@code PlacedFragment#via}）から決め、DOM の {@code compareDocumentPosition} を
  * 引かない。前の子の中の絶対配置の箱は、後ろの相対配置の兄弟の下に描く（末尾に足すと上に出る）。
  */

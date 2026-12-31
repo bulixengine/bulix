@@ -7,7 +7,7 @@ import java.util.BitSet;
 import java.util.List;
 
 /**
- * 行の持ち主の中の流れの外の箱の静的位置（{@link InlineLineBuilder} の作業域。M8-15）。行の位置（float を避けた左端・揃え・下げた上端）は
+ * 行の持ち主の中の流れの外の箱の静的位置（{@link InlineLineBuilder} の作業域。BX-344）。行の位置（float を避けた左端・揃え・下げた上端）は
  * 行を閉じるまで決まらないので、今の行の直接の流れの外の箱は行の中の位置のまま積み、{@link #place} で行の持ち主の内容ボックスの座標にする
  * （CSS 2.2 §10.3.7・§10.6.4 の仮の箱）。原子の中の箱（{@link InlineSpans#liftAtoms}）も同じ列へ文書の順に入る。
  */
@@ -37,7 +37,7 @@ final class LineOof {
 
     /**
      * 今の行の位置 {@code x} に流れの外の箱 {@code n} を積む（道 {@code path}）。{@code (dx, dy)} は囲むインラインの箱の相対位置のずれ（箱の中身と
-     * 一緒に静的位置もずれる。M8-16 ㉓）、{@code afterContent} はその前に行の中身があるか（元がブロック水準の箱は、中身の後ろなら次の行の頭）。
+     * 一緒に静的位置もずれる。BX-345 ㉓）、{@code afterContent} はその前に行の中身があるか（元がブロック水準の箱は、中身の後ろなら次の行の頭）。
      */
     void add(BoxNode n, float x, float dx, float dy, OofPath path, boolean afterContent) {
         boolean block = !InlineItems.originallyInline(n);
@@ -63,7 +63,7 @@ final class LineOof {
 
     /**
      * 今の行が、中身を置く前に、その行にある float の下へ下がる: 行の頭に直に積んだ箱は、下がる前の中身の無い行（{@link #place} の値はその行のもの）の位置に
-     * 残る。開いているインラインの中の箱と、前から続く float だけを避けて下がる行（{@link LineFloats#here}）の箱は、行と一緒に下がる（Chrome と同じ。M8-24）。
+     * 残る。開いているインラインの中の箱と、前から続く float だけを避けて下がる行（{@link LineFloats#here}）の箱は、行と一緒に下がる（Chrome と同じ。BX-369）。
      */
     void settle(float off, float width, float top, float availW, boolean rtl) {
         int end = lineStart;

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
- * 共通のサイジング核（M8-1。計画書 §3.4）。整形コンテキストの種類（ブロック・flex・グリッド・表・置換要素・直交フロー）に依らない
+ * 共通のサイジング核（BX-320。計画書 §3.4）。整形コンテキストの種類（ブロック・flex・グリッド・表・置換要素・直交フロー）に依らない
  * 箱の大きさの決め方を 1 か所に置く。以前は各エンジンが同じ式を写して持ち、写しごとに少しずつ違っていた（flex・グリッドの容器は
  * {@code aspect-ratio} と rtl の決まりすぎた余白を無視し、表は自分の {@code min/max-width} の挟み方を持った）。
  *
@@ -106,7 +106,7 @@ final class BoxSizing {
         return LayoutUnit.snap(g.clampWidth(box.style, w, cbw, s));
     }
 
-    // ---- 流れの外の箱（CSS 2.2 §10.3.7・§10.6.4。位置指定とアンカー配置が同じ式を通る。M8-5 ④）
+    // ---- 流れの外の箱（CSS 2.2 §10.3.7・§10.6.4。位置指定とアンカー配置が同じ式を通る。BX-326 ④）
 
     /**
      * 流れの外の箱の幅（border-box・丸め済み）: 指定の幅（内在サイズの語を含む。{@code specified} が偽なら見ない: 候補が
@@ -140,7 +140,7 @@ final class BoxSizing {
 
     /**
      * 上下の inset が両方決まり、高さが内在サイズの語でない（auto なら間いっぱいになる）か。{@code auto} も語として詰めてあるので、宣言した
-     * {@code height: auto} を内在サイズの語と取り違えない（以前は宣言のある auto の箱が内容の高さになっていた。M8-15）。置換要素の auto の
+     * {@code height: auto} を内在サイズの語と取り違えない（以前は宣言のある auto の箱が内容の高さになっていた。BX-344）。置換要素の auto の
      * 高さは自然な高さで、間いっぱいにならない（CSS 2.2 §10.6.5）。
      */
     static boolean heightFromInsets(BoxNode box, float t, float b, LayoutSession s) {
@@ -153,7 +153,7 @@ final class BoxSizing {
      * 縮めた包含ブロックから箱を引いた余り（余白を含めない）。両方 auto なら等分（インラインの軸で余りが負なら始まりの側を 0 にし、終わりの側が
      * 負を持つ）、片方だけ auto ならその側が余りから他方を引いた分（負もあり得る）、どちらも auto でなければ指定のまま（終わりの側を捨てる）。
      * インラインの軸で包含ブロックの {@code direction} が rtl（{@code rtl}）なら左右を入れ替える: 余りが負の等分は終わりの側を 0 にし、
-     * どちらも auto でなければ始まりの側（{@code left}）を捨てる（CSS 2.2 §10.3.7。M8-15）。
+     * どちらも auto でなければ始まりの側（{@code left}）を捨てる（CSS 2.2 §10.3.7。BX-344）。
      */
     static float absoluteStartMargin(float free, float start, float end, boolean autoStart, boolean autoEnd, boolean inline, boolean rtl) {
         if (autoStart && autoEnd) return inline && free < 0 ? (rtl ? free : 0) : LayoutUnit.share(free, 2);
@@ -165,7 +165,7 @@ final class BoxSizing {
 
     /**
      * {@code aspect-ratio} が効く箱か: 文字の節と内部の表の箱（行・行グループ・セル・列）は持たない（CSS Sizing 4 §5.1 の Applies to。
-     * M8-5 ④。セルが比で伸び、表の箱が比を無視して、WPT css-sizing/aspect-ratio/table-element-001 が偶然一致していた）。
+     * BX-326 ④。セルが比で伸び、表の箱が比を無視して、WPT css-sizing/aspect-ratio/table-element-001 が偶然一致していた）。
      */
     static boolean ratioApplies(BoxNode node) {
         return switch (node.kind) {

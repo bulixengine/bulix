@@ -11,7 +11,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 別の細かさの追加の出力（{@code View#openOutput}。M6f-7B）と、ホストの書体の差し替えの知らせ（{@code invalidate().fonts()}）。
+ * 別の細かさの追加の出力（{@code View#openOutput}。BX-365B）と、ホストの書体の差し替えの知らせ（{@code invalidate().fonts()}）。
  * 公開 API だけを使う。
  */
 class ViewOutputTest {
@@ -53,7 +53,7 @@ class ViewOutputTest {
         }
     }
 
-    /** ビュー自身で描かず、追加の出力だけで描くビューも休める（M6f-11）。 */
+    /** ビュー自身で描かず、追加の出力だけで描くビューも休める（BX-375）。 */
     @Test
     void drawingOnOneOutputIsEnoughToSleep() {
         try (View v = view()) {

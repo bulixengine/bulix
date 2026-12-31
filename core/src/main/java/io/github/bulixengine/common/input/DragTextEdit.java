@@ -14,12 +14,12 @@ import java.util.List;
 
 /**
  * 編集の対象（入力欄と {@code contenteditable} の編集の根）の文字をドラッグで動かす・写す、受け手が {@code dragover} と {@code drop} を止めなかったときの既定の
- * 動作（M6f-3F・M6a-9）。
+ * 動作（BX-361F・BX-381）。
  *
  * <p>引き始めに選択を取り（{@link TargetEditor.Taken}）、消してよいのは、今の選択が取った物のままのとき。途中で選択や中身が替わっても（文字が同じでも）、消えるのは
  * 運んだ物だけになる。条件は、効果を示すとき（{@link #effect}）と、受け手が済んだ後（{@link #drop}）に、その時の文書へ聞く。</p>
  *
- * <p>移動は履歴の 1 つの操作で、消すのと入れるのの間に頁のコードは動かない（M6a-12）: 両方の {@code beforeinput}（{@code deleteByDrag} と
+ * <p>移動は履歴の 1 つの操作で、消すのと入れるのの間に頁のコードは動かない（BX-387）: 両方の {@code beforeinput}（{@code deleteByDrag} と
  * {@code insertFromDrop}）→ もう 1 度確かめる → 消して入れる → 両方の {@code input}。頁は、運んだ文字がどこにも無い所も、2 つある所も見ない（Chrome は、消して知らせた
  * 後に、入れてよいかを聞く）。</p>
  */

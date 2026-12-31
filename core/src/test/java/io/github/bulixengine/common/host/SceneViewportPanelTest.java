@@ -18,7 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * P6 §4.2: 1 枚の HTML の板を何枚もの窓で映したときの、絵・当たり・文字の入力・IME・位置の問い。窓 a は 400 × 200（1 CSS px が 1 画素）、窓 b は
+ * BX-213 §4.2: 1 枚の HTML の板を何枚もの窓で映したときの、絵・当たり・文字の入力・IME・位置の問い。窓 a は 400 × 200（1 CSS px が 1 画素）、窓 b は
  * 200 × 200（2 CSS px が 1 画素）で、どちらも板の中心を窓の中心に写す。
  */
 class SceneViewportPanelTest {

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.css.model.Position;
 
 /**
- * 子が受ける {@code overflow} の切り抜きの出どころ（M9-2D。描画 {@code SceneTraversal}・当たり判定・ホイールの的の列挙 {@link SceneHitTest} が
+ * 子が受ける {@code overflow} の切り抜きの出どころ（BX-313D。描画 {@code SceneTraversal}・当たり判定・ホイールの的の列挙 {@link SceneHitTest} が
  * 同じ規則で決める）: 流れの中の子は親の子の切り抜き、絶対・固定配置の子は包含ブロックの層の子の切り抜き（CSS 2.2 §11.1.1。包含ブロックが
  * 祖先でない {@code overflow} は掛からない）、Top Layer の子はどの祖先の切り抜きも受けない（CSS Position 4 §3.1。包含ブロックは初期包含ブロック）。
  *

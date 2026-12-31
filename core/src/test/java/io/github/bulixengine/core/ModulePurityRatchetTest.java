@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code :core} 配布物の純度のラチェット（ENGINE_REARCHITECTURE_PLAN S5 ③）: Minecraft 側の {@code client} / {@code server} を持たない・
+ * {@code :core} 配布物の純度のラチェット（ENGINE_REARCHITECTURE_PLAN BX-137 ③）: Minecraft 側の {@code client} / {@code server} を持たない・
  * {@code core.dom} が 3D / ラスタへ依存しない・使われていないワイルドカード {@code import} を残さない。
  */
 class ModulePurityRatchetTest {

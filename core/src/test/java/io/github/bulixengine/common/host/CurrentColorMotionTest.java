@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 文字色が補間で動いている間、{@code currentcolor} を使う値（枠・影・色の関数）も同じ時刻の色で描かれ、同じ時刻の算出値を答える（M9-4 ④）。
+ * 文字色が補間で動いている間、{@code currentcolor} を使う値（枠・影・色の関数）も同じ時刻の色で描かれ、同じ時刻の算出値を答える（BX-329 ④）。
  *
  * <p>直す前: 文字色の補間は描画の側のチャネルだけが持ち、論理の側の算出値の {@code currentcolor} は目標の色で解かれたので、枠・影・
  * {@code color-mix()} は始めから終点の色で描かれた（文字だけが動いた）。</p>

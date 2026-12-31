@@ -40,7 +40,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * 拡張（{@link Extension}）を明示して入れる（計画書 §2.5 の M6f-5A）: 拡張の {@code install} を入れる順に 1 回ずつ呼び、登録を
+ * 拡張（{@link Extension}）を明示して入れる（計画書 §2.5 の BX-363A）: 拡張の {@code install} を入れる順に 1 回ずつ呼び、登録を
  * 内部の語彙（{@link HostVocabulary}: 要素の定義・展開の規則・利用者の層の CSS・要素の振る舞い）とホストの値の表へ写す。登録は全て手元に
  * 溜め、全ての拡張が終わってから 1 つの値にするので、途中で失敗すれば何も残らない。旧 {@code ElementProvider → ApiSpiBridge →
  * HostElementProvider} の {@code ServiceLoader} による自動の登録（クラスパスにあるだけで全ての面に効いた）の後継。
@@ -61,8 +61,8 @@ public final class ExtensionInstaller {
 
     /**
      * 入れた結果: 利用者に渡す読み口 {@code view} と、ビューが開いている間だけ要る物（ホストの語彙に拡張の登録を重ねた語彙・スキームの画像の解決
-     * 〈小文字のスキーム → 口。M6f-5B〉・ホストが描く書体の口・拡張が頼んだ片付け〈{@link ExtensionContext#onClose}。頼んだ逆の順に
-     * 1 度だけ。M6f-10〉）。読み口からほかの物へは届かない（M6a-10）。
+     * 〈小文字のスキーム → 口。BX-363B〉・ホストが描く書体の口・拡張が頼んだ片付け〈{@link ExtensionContext#onClose}。頼んだ逆の順に
+     * 1 度だけ。BX-374〉）。読み口からほかの物へは届かない（BX-382）。
      */
     record Installed(Services view, HostVocabulary vocabulary, Map<String, ImageSource> images,
                      List<Function<String, ? extends HostFont>> fonts, OwnedResources cleanup) {
@@ -82,7 +82,7 @@ public final class ExtensionInstaller {
         }
     }
 
-    /** 入れた拡張とホストの値の読み口。ビューを閉じると中身を手放す（読み口を持ち続けても、拡張とその値は残らない。M6a-10）。 */
+    /** 入れた拡張とホストの値の読み口。ビューを閉じると中身を手放す（読み口を持ち続けても、拡張とその値は残らない。BX-382）。 */
     static final class Services implements ViewExtensions {
         private record Contents(List<Extension> installed, Map<Class<?>, Object> services) {
         }
@@ -122,7 +122,7 @@ public final class ExtensionInstaller {
         try {
             return install(extensions, st);
         } catch (RuntimeException | Error e) {
-            st.cleanup.closeAfter(e); // 先に入れた拡張の資源を残さない（M6f-10）
+            st.cleanup.closeAfter(e); // 先に入れた拡張の資源を残さない（BX-374）
             throw e;
         }
     }
@@ -160,11 +160,11 @@ public final class ExtensionInstaller {
         final Map<Class<?>, String> serviceOrigins = new LinkedHashMap<>();
         final Map<String, ImageSource> images = new LinkedHashMap<>();
         final Map<String, String> imageOrigins = new LinkedHashMap<>();
-        /** 字形をホストが描く書体の口（入れた順。M6f-7F）。 */
+        /** 字形をホストが描く書体の口（入れた順。BX-365F）。 */
         final List<Function<String, ? extends HostFont>> fonts = new ArrayList<>();
         final StringBuilder sheets = new StringBuilder();
         final OwnedResources cleanup = new OwnedResources();
-        /** このビューの描き手の版（M6f-5C）。 */
+        /** このビューの描き手の版（BX-363C）。 */
         final ExtensionRenderers renderers;
 
         Staging(HostVocabulary base, UserErrors errors) {
@@ -187,7 +187,7 @@ public final class ExtensionInstaller {
         }
     }
 
-    /** エンジンの公式の拡張だけが使う登録の口（公開の {@code ElementSpec} で書けない役割の定義。M6f-5C の {@code <viewport-3d>}）。 */
+    /** エンジンの公式の拡張だけが使う登録の口（公開の {@code ElementSpec} で書けない役割の定義。BX-363C の {@code <viewport-3d>}）。 */
     interface BuiltIn {
         void defineBuiltIn(String tag, ElementDefinition definition);
     }
@@ -356,7 +356,7 @@ public final class ExtensionInstaller {
             if (registered) throw new IllegalStateException(ctx.name + ": " + tag + " は register() 済み");
         }
 
-        /** 展開・画像・採寸と描画（M6f-5C）のうち、{@code kind} 以外がもう選ばれていれば断る。 */
+        /** 展開・画像・採寸と描画（BX-363C）のうち、{@code kind} 以外がもう選ばれていれば断る。 */
         private void only(String kind) {
             String other = template != null && !kind.equals("expand") ? "expand" : image != null && !kind.equals("image") ? "image"
                     : (sizer != null || renderer != null) && !kind.equals("scene") ? "intrinsicSize・renderer" : null;

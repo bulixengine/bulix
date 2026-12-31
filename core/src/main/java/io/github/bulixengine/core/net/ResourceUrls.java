@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.net;
 
 /**
- * 資源の URL の種類（取得の経路を選ぶ所の 1 か所。M9-3B ②）。以前は画像・SVG・書体・3D の読み手と箱の組み立てが {@code "http://"}・
+ * 資源の URL の種類（取得の経路を選ぶ所の 1 か所。BX-323B ②）。以前は画像・SVG・書体・3D の読み手と箱の組み立てが {@code "http://"}・
  * {@code "classpath:"} の前置きの照合をそれぞれ写して持ち、大文字の綴り（{@code HTTPS://}）は取得の経路に乗らなかった（URL の scheme は
  * ASCII の大文字・小文字を区別しない。URL Standard §4.4）。
  */
@@ -16,7 +16,7 @@ public final class ResourceUrls {
     }
 
     /**
-     * 文書と別の出所の資源か（M9-3B の 3）。文書はホストが文字列か自分の資源で渡し、URL を持たないので、網から取る資源（{@link #isHttp}）は
+     * 文書と別の出所の資源か（BX-323B の 3）。文書はホストが文字列か自分の資源で渡し、URL を持たないので、網から取る資源（{@link #isHttp}）は
      * どれも別の出所、ホストが渡すもの（基準のディレクトリのファイル・クラスパス・{@code data:}・ホストの scheme）は同じ出所になる。
      * CORS の許可（{@code crossorigin} と応答のヘッダー）は見ない: 取得した資源は全て許可の無いものとして扱う（安全な側）。
      */

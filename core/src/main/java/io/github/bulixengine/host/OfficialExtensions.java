@@ -4,7 +4,7 @@ import io.github.bulixengine.extension.Extension;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * エンジンに付いてくる公式の拡張（M6f-5C）。どれも既定では入らない: ビュー（{@code View.Builder#extension}）かエンジンの既定
+ * エンジンに付いてくる公式の拡張（BX-363C）。どれも既定では入らない: ビュー（{@code View.Builder#extension}）かエンジンの既定
  * （{@code BulixEngine.Builder#extension}）で明示して入れる。
  */
 @ApiStatus.AvailableSince("2.0")

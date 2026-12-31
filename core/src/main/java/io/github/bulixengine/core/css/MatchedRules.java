@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import io.github.bulixengine.core.css.StyleSheet.StyleRule;
 
 /**
- * 照合の結果（M3f-4。計画書 §3.5c・§2.3 の L2）: 要素（か疑似要素）に掛かる規則をカスケード順（弱い順）に並べた列と、style 属性の
+ * 照合の結果（BX-289。計画書 §3.5c・§2.3 の L2）: 要素（か疑似要素）に掛かる規則をカスケード順（弱い順）に並べた列と、style 属性の
  * 宣言の組。カスケード（{@link StyleResolver#cascade}）の入力の全部で、宣言の値は規則と組が持つ不変の前処理（{@link CompiledDeclarations}）
  * なので、同じ親の下で同じ照合の結果なら、宣言の表と算出値は要素に依らない。
  *
@@ -18,7 +18,7 @@ public final class MatchedRules {
     final StyleRule[] rules;
     final int count;
     final CompiledDeclarations inlineNormal, inlineImportant;
-    /** 表現の属性（presentational hints。作者の規則より前に重ねる詳細度 0 の宣言。無ければ null）と、その字句（等しさの鍵）。M8-4 ⑤。 */
+    /** 表現の属性（presentational hints。作者の規則より前に重ねる詳細度 0 の宣言。無ければ null）と、その字句（等しさの鍵）。BX-325 ⑤。 */
     final CompiledDeclarations hints;
     private final String hintsText;
     /** style 属性の字句（無ければ null）。等しさの鍵（節ごとに組の実体は別でも、字句が同じなら宣言の値は同じ）。 */

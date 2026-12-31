@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 実際の更新の経路（{@link StandaloneHost} の無効化 → 差分レイアウト → 表示リスト）を、{@code large-list}（500 行）で測る。
- * M3 ゲートの「リスト 1 行挿入 &lt; 0.05 ms」用。
+ * BX-031 ゲートの「リスト 1 行挿入 &lt; 0.05 ms」用。
  *
  * <pre>./gradlew :core:jmh -Pjmh.args="IncrementalBench -f 1 -wi 3 -i 5 -prof gc"</pre>
  */

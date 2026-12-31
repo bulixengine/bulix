@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 包含ブロックとの間に重ねの文脈（不透明度・{@code clip-path}・{@code isolation} など）がある流れの外の箱は、その重ねの文脈の効果と z-index の
- * 局所性を受け、位置・スクロール・切り抜きは包含ブロックに従う（CSS 2.2 付録 E・CSS Position 3 §3・CSS Masking 1 §5.1。M9-2 ①）。以前はシーンが
+ * 局所性を受け、位置・スクロール・切り抜きは包含ブロックに従う（CSS 2.2 付録 E・CSS Position 3 §3・CSS Masking 1 §5.1。BX-313 ①）。以前はシーンが
  * 流れの外の層を包含ブロックの子に置き、間の重ねの文脈の外で描いた。
  */
 class OofStackingRoutePaintTest {
@@ -201,7 +201,7 @@ class OofStackingRoutePaintTest {
     }
 
     /**
-     * 道は行の中のインラインの箱を通る（M9-2C。以前はインラインで止まり、包含ブロックに置いて不透明度を受けなかった）: 不透明度 .5 の {@code <span>}
+     * 道は行の中のインラインの箱を通る（BX-313C。以前はインラインで止まり、包含ブロックに置いて不透明度を受けなかった）: 不透明度 .5 の {@code <span>}
      * の中の流れの外の箱は半透明に描き、当たり判定の先は箱のまま。
      */
     @Test
@@ -226,7 +226,7 @@ class OofStackingRoutePaintTest {
 
     /**
      * 不透明度 .5 の sticky の箱の中の固定配置の箱（包含ブロックは画面）は、sticky の効果を受け、文書をスクロールして sticky が貼り付いても画面の
-     * 同じ所にいる（位置は根の子の原点から: {@link io.github.bulixengine.core.paint.scene.OofBase}。M9-2C）。描画・当たり判定・矩形とも。
+     * 同じ所にいる（位置は根の子の原点から: {@link io.github.bulixengine.core.paint.scene.OofBase}。BX-313C）。描画・当たり判定・矩形とも。
      */
     @Test
     void aFixedBoxInATranslucentStickyStaysWithTheViewport() {

@@ -9,7 +9,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * 深い流れの外の箱の描く順（CSS 2.2 付録 E の 8: z-index が auto / 0 の位置指定の子孫は文書の順。M9-2C ②）: 流れの外の層は箱の親の層に置き、文書の順の
+ * 深い流れの外の箱の描く順（CSS 2.2 付録 E の 8: z-index が auto / 0 の位置指定の子孫は文書の順。BX-313C ②）: 流れの外の層は箱の親の層に置き、文書の順の
  * 位置で描く。以前は包含ブロック（または道の上の最も内側の重ねの文脈）の子に、道の最初の子（via）の部分木の後として置き、後の兄弟の
  * {@code position: relative} の上に描いた。当たり判定も同じ順。
  */

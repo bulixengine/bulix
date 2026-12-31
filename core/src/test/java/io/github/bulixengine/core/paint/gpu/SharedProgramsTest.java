@@ -16,7 +16,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 組み立てたシェーダーを、同じ装置の組の描画器が分け合う（M9-12。計画書 §2.3 の {@link GpuPrograms}）。
+ * 組み立てたシェーダーを、同じ装置の組の描画器が分け合う（BX-403。計画書 §2.3 の {@link GpuPrograms}）。
  *
  * <p>何が遅かったか: ビューを開くたびに同じシェーダーを組み立て、GL で 9〜11 ms かかった。</p>
  */

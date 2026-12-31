@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 子の全ての入れ替え（DOM §4.2.3 replace all。M7-9）: 記録は 1 つで、費用は子の数に比例する。 */
+/** 子の全ての入れ替え（DOM §4.2.3 replace all。BX-370）: 記録は 1 つで、費用は子の数に比例する。 */
 class ReplaceAllTest {
     private final HtmlDocument doc = new HtmlDocument();
     private final HtmlElement root = add(doc, "div"), box = add(root, "div");

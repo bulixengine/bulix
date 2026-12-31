@@ -2,7 +2,7 @@ package io.github.bulixengine.core.dom.node;
 
 import java.util.List;
 
-/** 節の文字の内容（{@code textContent}）の読み書き。{@link HtmlNode} から分けた（M5-1）。 */
+/** 節の文字の内容（{@code textContent}）の読み書き。{@link HtmlNode} から分けた（BX-198）。 */
 final class NodeText {
     private NodeText() {}
 

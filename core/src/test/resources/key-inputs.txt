@@ -1,4 +1,4 @@
-# 記憶の鍵の入力の表（計画書 §2.3。KeyInputsTest が反射で照らす。M9-9E）。
+# 記憶の鍵の入力の表（計画書 §2.3。KeyInputsTest が反射で照らす。BX-399E）。
 #
 # 「型 = 数 | 何の鍵か」の行の後に、入力を「#欄 | その値が何を決めるか。ほかの入力から引けない理由」で 1 つずつ書く。1 つの整数に詰めた印（PackedFlags）も
 # 1 つずつ数える（詰めても入力の数は減らない）。「-欄 | 理由」は鍵に入らない欄（結果・控え）で、数えない。
@@ -170,7 +170,7 @@ core.layout.fragment.GridBand.Input = 8 | grid の行の帯
 -baseFirst | 結果
 -baseLast | 結果
 
-core.layout.fragment.TableBorderBand.Key = 4 | 枠線を重ねる表の、帯の辺（箱の塊 ==・rowspan を切るかと合わせて。M9-5）
+core.layout.fragment.TableBorderBand.Key = 4 | 枠線を重ねる表の、帯の辺（箱の塊 ==・rowspan を切るかと合わせて。BX-355）
 #frame | 表の全体で 1 つの値（下の Frame）
 #group | 帯の行グループの枠線。塊の行からは引けない
 #above | 上の帯の最後の行。帯の上の端の辺を競う

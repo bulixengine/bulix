@@ -1,7 +1,7 @@
 package io.github.bulixengine.gl;
 
 /**
- * GL の描画器（{@link GlDevice}・{@link GlSurface}・{@link GlScissor}）が使う OpenGL の定数（計画書 §3.8 M6c ③）。値は Khronos の
+ * GL の描画器（{@link GlDevice}・{@link GlSurface}・{@link GlScissor}）が使う OpenGL の定数（計画書 §3.8 BX-259 ③）。値は Khronos の
  * 定義のまま（LWJGL の定数の値を写した。呼び出しの口 {@link GlApi} の実装に依らない）。
  */
 public final class Gl {

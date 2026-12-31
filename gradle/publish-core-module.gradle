@@ -1,8 +1,8 @@
-// エンジンの 5 つの成果物の公開設定（A10）。同じ POM・同じ置き場所（build/repo/ と配布候補の置き場所）。
+// エンジンの 5 つの成果物の公開設定（BX-104）。同じ POM・同じ置き場所（build/repo/ と配布候補の置き場所）。
 // 適用側は `ext.publishDescription`（と、既定の「Bulix gl」の形でない名前は `ext.publishName`）を先に決める。artifactId は
 // base.archivesName（bulix-gl など）。JPMS の名前は `ext.jpmsName` で、各モジュールの src/main/java/module-info.java の名前と同じ
-// （M6f-7H-4。JpmsDescriptorTest が JAR の記述子と照合する）。
-// Maven Central へは、配布用の枝 main の release.yml が候補の置き場所へ署名つきで発行し、CentralBundle が 1 つの ZIP にして送る（M6a）。
+// （BX-367D。JpmsDescriptorTest が JAR の記述子と照合する）。
+// Maven Central へは、配布用の枝 main の release.yml が候補の置き場所へ署名つきで発行し、CentralBundle が 1 つの ZIP にして送る（BX-251）。
 apply plugin: 'maven-publish'
 
 java {
@@ -22,7 +22,7 @@ tasks.withType(Javadoc).configureEach {
 tasks.withType(Jar).configureEach {
     from(rootProject.files('LICENSE', 'NOTICE', 'THIRD_PARTY_LICENSES.txt')) { into 'META-INF' }
 }
-// 公開物を作業木と OS に依らず同じバイト列にする（改行・javadoc の言語・POM。M6f-7H-8）
+// 公開物を作業木と OS に依らず同じバイト列にする（改行・javadoc の言語・POM。BX-367G）
 apply from: rootProject.file('gradle/reproducible-publication.gradle')
 
 // 明示のモジュールの公開先を限った exports（例 bulix-gl → bulix-lwjgl・bulix-desktop）は、相手のモジュールがコンパイル時に無いので
@@ -31,7 +31,7 @@ tasks.named('compileJava', JavaCompile) {
     options.compilerArgs << '-Xlint:-module'
     // 文字列の連結を StringBuilder にする（java.base と同じ設定）。既定の invokedynamic は、連結の形ごとに実行時にクラスを作り、起動を遅くする
     options.compilerArgs << '-XDstringConcat=inline'
-    // 記述子はエンジンの版を持つ（M6f-7H-7B。公式の装置は core と同じ版とだけ組む。利用者が実行時に照合する。JpmsDescriptorTest）
+    // 記述子はエンジンの版を持つ（BX-368A。公式の装置は core と同じ版とだけ組む。利用者が実行時に照合する。JpmsDescriptorTest）
     options.javaModuleVersion = provider { project.version.toString() }
 }
 
@@ -69,7 +69,7 @@ publishing {
             name = 'localRepo'
             url = uri(rootProject.file('build/repo'))
         }
-        // 配布候補（M6f-7H-6。scripts/publish-candidate.sh が空の置き場所を渡す）。同じ版を上書きしない（下の検査）
+        // 配布候補（BX-367F。scripts/publish-candidate.sh が空の置き場所を渡す）。同じ版を上書きしない（下の検査）
         if (project.hasProperty('bulix.candidateRepo')) {
             maven {
                 name = 'candidate'
@@ -79,7 +79,7 @@ publishing {
     }
 }
 
-// 配布候補は一度だけ発行する: 置き場所に同じ成果物の同じ版が既にあれば止める（M6f-7H-6）
+// 配布候補は一度だけ発行する: 置き場所に同じ成果物の同じ版が既にあれば止める（BX-367F）
 tasks.matching { it.name == 'publishMavenJavaPublicationToCandidateRepository' }.configureEach { t ->
     t.doFirst {
         def dir = new File(new File(project.property('bulix.candidateRepo').toString()),

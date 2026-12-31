@@ -1,4 +1,4 @@
-// 行の中の配置を、実機の Chrome で測って表へ書く（M8-16 ⑱〜。InlineChromeParityTest が読む）。
+// 行の中の配置を、実機の Chrome で測って表へ書く（BX-345 ⑱〜。InlineChromeParityTest が読む）。
 //   node scripts/inline-chrome.mjs [組] [chrome の場所]   … 組は GROUPS の名前（無ければ全部）。表は core/src/test/resources/inline-chrome/<組>.txt
 //
 // 形は組ごとの配列に書く（1 つが 1 行の HTML。書体は 1 字が 1em 四方の Ahem）。測るのは、id のある要素の border box（行に割れた箱は行ごと）、
@@ -353,7 +353,7 @@ await chromePages(chrome, 1, async tab => {
       const f = new FontFace('Ahem', Uint8Array.from(atob('${ahem}'), c => c.charCodeAt(0))); await f.load(); document.fonts.add(f); await document.fonts.ready; })()`);
     const rows = [];
     for (const html of new Set(cases)) rows.push(JSON.stringify(html) + ' => ' + await (form === 'colors' ? shoot(tab, html) : tab.js(`${form}(${JSON.stringify(html)})`)));
-    writeFileSync(`core/src/test/resources/inline-chrome/${name}.txt`, `# ${title}の、Chrome ${version} の結果（M8-16。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs ${name}）。\n`
+    writeFileSync(`core/src/test/resources/inline-chrome/${name}.txt`, `# ${title}の、Chrome ${version} の結果（BX-345。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs ${name}）。\n`
       + `# 行: HTML（JSON の文字列） => ${FORMS[form]}\n# head ` + head + '\n' + rows.join('\n') + '\n');
     console.log(name + ': ' + rows.length + ' 行');
   }

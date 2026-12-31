@@ -46,7 +46,7 @@ class ScrollContainerPatchTest {
                 view.scroll(0, rnd.nextInt(9) - 4);
                 now += 16;
                 view.frame(now, backend, true);
-                // 入れ子スクロールでも作り直さない。例外はスクロールの窓が帯の半分より動いたフレームだけ（M3d-1）
+                // 入れ子スクロールでも作り直さない。例外はスクロールの窓が帯の半分より動いたフレームだけ（BX-271）
                 if (view.ui().scene() != scene0) {
                     assertTrue(SceneWindows.stale(scene0, view.ui().scrollState().offsets()), "窓が動かないスクロールで作り直した step " + step);
                     rebuilt++;

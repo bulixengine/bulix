@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ホスト（Minecraft など）のコンテキストの中で描くビュー（M9-8。{@link HostGpu#openGl}）を、実物の GL で確かめる。
+ * ホスト（Minecraft など）のコンテキストの中で描くビュー（BX-398。{@link HostGpu#openGl}）を、実物の GL で確かめる。
  * ホストは「GLFW を自分で初期化し、自分のコンテキストを現在にしている」アプリを模した別の GL バックエンドで代用する。
  */
 class HostContextTest {
@@ -104,7 +104,7 @@ class HostContextTest {
         }
     }
 
-    /** 同じ文脈のビューが、シェーダーと作業用の層を分け合っても、絵は 1 枚だけで描いたものと同じ（M9-12）。 */
+    /** 同じ文脈のビューが、シェーダーと作業用の層を分け合っても、絵は 1 枚だけで描いたものと同じ（BX-403）。 */
     @Test
     void viewsOfOneContextDrawTheSamePicturesAsAlone() {
         requireGl();
@@ -119,7 +119,7 @@ class HostContextTest {
     }
 
     /**
-     * 縮めて貼るホストの使い方（{@code TextureHandle} の説明。M6f-13）: ホストが面のテクスチャにミップマップを作り、読み方を変えたまま戻さなくても、
+     * 縮めて貼るホストの使い方（{@code TextureHandle} の説明。BX-397）: ホストが面のテクスチャにミップマップを作り、読み方を変えたまま戻さなくても、
      * 続く描画（一部だけの描き直し・面の画素を読む {@code backdrop-filter}）の画素は変わらない。
      */
     @Test
@@ -190,7 +190,7 @@ class HostContextTest {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) shared.colorTexture());
             GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, raw);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-            assertEquals(0xFFFF0000, raw[0 * 8 + 4], "上の行（GL のテクスチャの先頭の行。M9-2G で行を上からにした）は赤");
+            assertEquals(0xFFFF0000, raw[0 * 8 + 4], "上の行（GL のテクスチャの先頭の行。BX-313G で行を上からにした）は赤");
             assertEquals(0xFF0000FF, raw[15 * 8 + 4], "下の行は青");
 
             // CPU への読み戻しも、向きを直した結果が同じ

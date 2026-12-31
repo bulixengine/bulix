@@ -14,13 +14,13 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * 1 つの文書のスタイルシートの源（CSSOM §6.1。M6f-3D）: 文書の木の {@code <style>}・{@code <link rel=stylesheet>}（持ち主のシート）と、
+ * 1 つの文書のスタイルシートの源（CSSOM §6.1。BX-361D）: 文書の木の {@code <style>}・{@code <link rel=stylesheet>}（持ち主のシート）と、
  * Java から採用した構築されたシート（{@code adoptedStyleSheets}）。持ち主のシートは木の変化（要素の挿入・削除・中身・属性）で版を進め、
  * 描く側（{@code common.Document}）が版の違いを見て作者スタイルを集め直す。以前は読み込みのときに 1 回だけ集め、後から DOM に足した
  * {@code <style>} は当たらなかった。
  *
  * <p>CSS の並び（{@link #pageSheets}）は文書順に、{@code <style>} の中身（CSSOM で規則を変えたシートはその規則）と、読める {@code <link>} の
- * 中身、その後ろに採用したシートを 1 枚ずつ持つ（M7-10。以前は 1 本の字句につなぎ、{@code media} を {@code @media} で包んだので、閉じ忘れと
+ * 中身、その後ろに採用したシートを 1 枚ずつ持つ（BX-409。以前は 1 本の字句につなぎ、{@code media} を {@code @media} で包んだので、閉じ忘れと
  * 2 枚目の {@code @import} が壊れた）。無効にしたシートと {@code type} が CSS でない {@code <style>} は入れない。
  * {@code <template>} の中は読まない。シートの写し（{@link #styleSheets}）は問われたときだけ作り、要素ごとに使い回す。</p>
  */

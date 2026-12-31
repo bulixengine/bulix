@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * 確定したフレームと描いたフレームの写し・要素のハンドル・論理と描画の分離した駆動（計画書 §2.5 の M6f-4 の完了条件のうち、
+ * 確定したフレームと描いたフレームの写し・要素のハンドル・論理と描画の分離した駆動（計画書 §2.5 の BX-362 の完了条件のうち、
  * 描画の時点の行）。公開 API だけを使う。
  */
 class FrameSnapshotTest {
@@ -298,7 +298,7 @@ class FrameSnapshotTest {
         try (View v = moving().build()) {
             v.stepLogic(0);
             FrameSnapshot a = v.frames().committed().orElseThrow();
-            assertSame(a, v.frames().committed().orElseThrow(), "同じフレームを何度問うても同じ写し（毎回作り直さない。M6f-7C）");
+            assertSame(a, v.frames().committed().orElseThrow(), "同じフレームを何度問うても同じ写し（毎回作り直さない。BX-365C）");
             v.render(a, 0);
             v.elements().resolve(a.hitTest(10, 10).orElseThrow().element()).orElseThrow().setAttribute("title", "x");
             v.stepLogic(16);

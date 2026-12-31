@@ -18,7 +18,7 @@ import java.nio.ByteBuffer;
 
 /**
  * {@link VkDevice} の 1 フレームの記録（リングの面 {@link #seg} のコマンドバッファ）。パスを開く・画素を上げる・写す・読み戻す・提出する。
- * 計画書 §3.8 M6c ⑤ で {@link VkDevice} の内側の型から分けた。
+ * 計画書 §3.8 BX-259 ⑤ で {@link VkDevice} の内側の型から分けた。
  */
 final class VkFrame implements GpuFrame {
     final int seg;
@@ -60,7 +60,7 @@ final class VkFrame implements GpuFrame {
         if (dt != null && (dt.format != TextureFormat.DEPTH24 || dt.w != t.w || dt.h != t.h || dt.samples != t.samples)) {
             throw new IllegalArgumentException("深度ターゲットが一致しない");
         }
-        VkScissor sc = new VkScissor(vk, dev.stack(), scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（M9-2H。範囲は上端の原点の側）
+        VkScissor sc = new VkScissor(vk, dev.stack(), scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（BX-313H。範囲は上端の原点の側）
         boolean fullTargetClear = load == LoadOp.CLEAR && sc.coversAll(t.uw, t.uh);
 
         cmds.barrier(cmd, t.image, VK_IMAGE_ASPECT_COLOR_BIT, t.layout(), VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,

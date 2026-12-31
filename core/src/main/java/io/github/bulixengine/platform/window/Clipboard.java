@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * クリップボード（テキスト欄の Ctrl+C / X / V が使う）。窓の系は自分の窓のクリップボードを {@link PlatformWindow#clipboard()} で渡し、
  * ビューを埋め込むホストは {@code view.input().setClipboard} で本物のクリップボードへつなぐ。既定はビューごとのメモリ内（{@link #inMemory()}）。
- * M6f-7A で旧 {@code host.SurfaceClipboard} と窓の系の内部の口を 1 つにした。
+ * BX-365A で旧 {@code host.SurfaceClipboard} と窓の系の内部の口を 1 つにした。
  */
 @ApiStatus.AvailableSince("2.0")
 public interface Clipboard {

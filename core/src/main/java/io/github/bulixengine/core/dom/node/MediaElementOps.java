@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * {@code Element} の再生の操作（HTMLMediaElement の {@code play}・{@code pause}・{@code currentTime}・{@code playbackRate} ほか。
- * 計画書 §3.8 M6i ⑤）。状態は要素が今の {@code src} ごとに持つ {@link MediaPlayback}（M6f-7H-2。以前はビューの表に {@code src} を鍵に置き、
+ * 計画書 §3.8 BX-216 ⑤）。状態は要素が今の {@code src} ごとに持つ {@link MediaPlayback}（BX-367B。以前はビューの表に {@code src} を鍵に置き、
  * 同じ URL の要素が操作を分け合った）で、箱を作るときにその参照が描画へ渡り、ホストが描く拍に再生へ写す。{@code src} が替われば新しい
  * 状態（止めていない・頭・等速）から始め、古い {@code src} の再生はホストが閉じる。{@code video}・{@code audio} でない要素・{@code src} の
  * 無い要素では何もしない。
@@ -28,7 +28,7 @@ final class MediaElementOps {
         return r.media = new MediaPlayback(src, el);
     }
 
-    /** 箱を作る要素の再生の状態（無ければ null）。まだ成否の分からない再生は、結果を待つ列に載せる（開くのは描かれた再生だけ。M6f-13）。 */
+    /** 箱を作る要素の再生の状態（無ければ null）。まだ成否の分からない再生は、結果を待つ列に載せる（開くのは描かれた再生だけ。BX-397）。 */
     static MediaPlayback shown(HtmlElement el) {
         if (!el.definition().mediaPlayer()) return null;
         MediaPlayback p = playback(el, true);

@@ -15,7 +15,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 子が箱の塊（32 個）を超える入れ物と、{@code display} を替えた入れ物の、断片と最新の箱の対応（M6a-15）。
+ * 子が箱の塊（32 個）を超える入れ物と、{@code display} を替えた入れ物の、断片と最新の箱の対応（BX-390）。
  *
  * <p>描く値だけの変化は断片に現れない（レイアウトは前回の断片を返す）ので、シーンは断片の来た箱の塊から最新の箱を引く。flex・grid の区画は
  * 行が塊の境をまたぐのに、最初の塊だけを見ていたので、2 つ目以降の塊から来た項目の色が画面に出なかった（100 個の grid で 68 個）。どの入れ物の

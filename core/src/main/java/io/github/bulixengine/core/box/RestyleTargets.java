@@ -13,14 +13,14 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * 解き方の差し替え（{@link BoxTreeCompiler#restyleWith}: ビューポートの大きさ・DPR・シート）で解き直す要素（M8-14・M7-9）。挙げた要素は台帳の
+ * 解き方の差し替え（{@link BoxTreeCompiler#restyleWith}: ビューポートの大きさ・DPR・シート）で解き直す要素（BX-349・BX-370）。挙げた要素は台帳の
  * {@code STYLE} と同じく「自身が変わった節」になり、継承する値が変われば子孫は継承の打ち切りの規則で解き直される。
  * <ul>
  *   <li>足された・消えた規則が当たる要素（{@link RuleChanges#elements}。{@code @media} の切り替わりを含む）。</li>
  *   <li>大きさが変わったなら、前回の算出値がビューポートの単位を使った要素（派生の事実 {@code StyleFacts.usesViewportUnits}）。大きさか DPR が
  *       変わったなら、それで候補を選ぶ置換要素（{@link ReplacedInput#dependsOnViewport}）。</li>
- *   <li>行の軸の初期包含ブロックの寸法が変わった書字方向の根（箱だけを作り直す。{@link BoxExtras#lineBasis}。M9-9B）。</li>
- *   <li>大きさが変わったなら、中の値がビューポートの単位を使う {@code <svg>}（箱の写しだけを作り直す。{@link SvgSnapshot#usesViewport}。M9-9B）。</li>
+ *   <li>行の軸の初期包含ブロックの寸法が変わった書字方向の根（箱だけを作り直す。{@link BoxExtras#lineBasis}。BX-399B）。</li>
+ *   <li>大きさが変わったなら、中の値がビューポートの単位を使う {@code <svg>}（箱の写しだけを作り直す。{@link SvgSnapshot#usesViewport}。BX-399B）。</li>
  *   <li>替わった {@code @keyframes} の名前を挙げる要素（スタイルは変わらず、補間だけが替わる）。</li>
  * </ul>
  * ルート要素は {@link BoxTreeCompiler} が必ず解き直す（{@code rem} の基準を新しい解き方に覚えさせる）。
@@ -82,7 +82,7 @@ final class RestyleTargets {
             BoxNode p = b.pseudoChild(which);
             if (p != null && uses(p.style, units, keyframes)) return true;
         }
-        // 箱を作らず、持ち主の箱がスタイルだけを持つもの（M9-9A。以前は見ず、大きさが変わっても前の px のまま残った）
+        // 箱を作らず、持ち主の箱がスタイルだけを持つもの（BX-399A。以前は見ず、大きさが変わっても前の px のまま残った）
         return uses(b.firstLine(), units, keyframes) || uses(b.firstLetter(), units, keyframes) || uses(b.backdrop(), units, keyframes);
     }
 

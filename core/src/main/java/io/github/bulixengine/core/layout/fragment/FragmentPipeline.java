@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 新経路の 1 フレーム（Engine v3 M2b-5）: 箱の木を増分で作り（{@link BoxTreeCompiler}）、整形する（{@link FragmentLayout}）。
+ * 新経路の 1 フレーム（Engine v3 BX-179）: 箱の木を増分で作り（{@link BoxTreeCompiler}）、整形する（{@link FragmentLayout}）。
  *
  * <p>コンテナ問い合わせ（{@code @container}・{@code cqw} などの単位）は 2 段: 整形した後で問い合わせコンテナ（{@code container-type} が
  * normal でない要素）の内容ボックスの寸法を測り、前と違う容器があればその部分木だけを解き直して整形し直す（旧
@@ -30,9 +30,9 @@ public final class FragmentPipeline {
     private final BoxTreeCompiler compiler;
     private final FragmentLayout layout;
     private BoxNode boxRoot;
-    /** 段の時間の計測器（ビューの。M6f-4C）。 */
+    /** 段の時間の計測器（ビューの。BX-362C）。 */
     private StageProfiler profiler = StageProfiler.OFF;
-    /** 診断: 解き直した節（要素と文字の節）と、整形し直した箱の数の累計（計測が 1 フレームの差を取る。M8-14）。 */
+    /** 診断: 解き直した節（要素と文字の節）と、整形し直した箱の数の累計（計測が 1 フレームの差を取る。BX-349）。 */
     private long restyledNodes, laidOutBoxes;
 
     /** 段の時間を {@code p} へ記録する（ビューの計測器）。 */
@@ -118,7 +118,7 @@ public final class FragmentPipeline {
         if (b != null && b.pseudo == BoxNode.Pseudo.NONE && b.kind != BoxKind.TEXT && b.role != BoxRole.DOCUMENT && !OrthogonalFlow.isOuter(f)) {
             ContainerType t = b.style.containerType();
             if (t != ContainerType.NORMAL) {
-                // 断片はコンテナ自身の書字方向の論理の寸法。記録は物理の幅・高さにする（ContainerBox が書字方向で行・ブロックへ写す。M8-4 ①。
+                // 断片はコンテナ自身の書字方向の論理の寸法。記録は物理の幅・高さにする（ContainerBox が書字方向で行・ブロックへ写す。BX-325 ①。
                 // 以前は論理の行の長さを幅として記録し、縦書きのコンテナの width・cqw が行の長さを読んだ）
                 float inline = Math.max(0, f.width - f.edges.hdec());
                 float block = t == ContainerType.INLINE_SIZE ? Float.NaN : Math.max(0, f.height - f.edges.vdec());

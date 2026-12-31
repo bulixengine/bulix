@@ -66,7 +66,7 @@ public final class SoftShapes {
      * 角丸矩形 {@code (x0,y0)-(x1,y1)}（角ごとの楕円の半径 {@code rx}・{@code ry}）を標準偏差 {@code sigma} のガウスで 2 次元に畳んだ濃さ
      * （CSS Backgrounds 3 §7.1: 影は形をガウスぼかしした絵。{@code filter: blur()} と同じ）。矩形は横と縦の誤差関数の積で厳密に、
      * 角の楕円の外の欠けは、縁の 1 次元の積分を 8 点のガウス・ルジャンドルで引く（ぼかしの効く ±3.5σ の窓の中だけ。誤差 1 段未満）。
-     * 以前の、符号付き距離を 1 次元でぼかす式は角が濃かった（M9-1 ③）。GPU のシェーダーの {@code blurredRR} と同じ式。
+     * 以前の、符号付き距離を 1 次元でぼかす式は角が濃かった（BX-322 ③）。GPU のシェーダーの {@code blurredRR} と同じ式。
      */
     public static float blurredRoundRect(float px, float py, float x0, float y0, float x1, float y1, float[] rx, float[] ry, float sigma) {
         if (!(x1 > x0) || !(y1 > y0)) return 0f;
@@ -125,7 +125,7 @@ public final class SoftShapes {
 
     /**
      * 事前乗算の ARGB に係数 {@code k}（0〜1）を成分ごとに掛けて丸める（GPU が浮動小数点で掛けて描画先へ丸めるのと同じ）。薄い裾の濃さを
-     * 切り捨てない（ぼかした影。M9-1 ③）。
+     * 切り捨てない（ぼかした影。BX-322 ③）。
      */
     public static int scalePremulRounded(int pm, float k) {
         if (k >= 1f) return pm;
@@ -184,7 +184,7 @@ public final class SoftShapes {
 
     /**
      * {@code src} を {@code dst} に重ねる（どちらも事前乗算の ARGB。source-over）。各色を {@code src + round(dst × (255 − αs) / 255)} にして
-     * 255 で頭打ちにする。2 色ずつ 16 ビットの区画に入れて 1 度に掛ける SWAR（M3g-6。計画書 §1.20 決定 CO ④）: 255 で割る丸めは
+     * 255 で頭打ちにする。2 色ずつ 16 ビットの区画に入れて 1 度に掛ける SWAR（BX-304。計画書 §1.20 決定 CO ④）: 255 で割る丸めは
      * {@code t = v + 128} の {@code (t + (t >> 8)) >> 8} で、色ごとに計算した {@code ((v + 128) × 257) >> 16} とビットで一致する。
      */
     public static int over(int src, int dst) {

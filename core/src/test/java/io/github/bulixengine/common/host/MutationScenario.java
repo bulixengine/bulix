@@ -58,7 +58,7 @@ public final class MutationScenario {
         private final SoftwareRenderBackend tiny = new SoftwareRenderBackend(1, 1, 1f);
 
         @Override public void render(io.github.bulixengine.core.paint.PreparedFrame frame) {
-            // 補間は論理の側の表が進める（M3d-6）ので、描かない描画先は何もしない
+            // 補間は論理の側の表が進める（BX-282）ので、描かない描画先は何もしない
         }
         @Override public io.github.bulixengine.core.raster.Pixmap pixmap() { return tiny.pixmap(); }
         @Override public float devicePixelRatio() { return 1f; }
@@ -98,10 +98,10 @@ public final class MutationScenario {
         PIXEL_DATA.clear();
         // 時間で動く文書（transition・animation）とホイールの手（スクロール量）は、履歴の無い新しい面と比べられない（FrameOracle の「使える場面」）ので、オラクルから外す
         final boolean ORACLE = Boolean.getBoolean("verify.oracle") && !scroll && !html.contains("transition") && !html.contains("animation");
-        // ビューは文書より高く開く: ビューポートもスクロールの箱で窓の外のチャンクを組まない（M8-23）。窓は使い回した層の組んだ範囲を
+        // ビューは文書より高く開く: ビューポートもスクロールの箱で窓の外のチャンクを組まない（BX-356）。窓は使い回した層の組んだ範囲を
         // 履歴に依って残す（画素は同じ）ので、項目を最初から作った面と比べる手順は窓の中に文書が収まる高さで回す
         StandaloneHost view = new StandaloneHost(html, 320, VIEW_H, FontResolver.FALLBACK);
-        ResizeSettle.freezeClock(view); // 止めた時計: リサイズの間引きは起きず、手順は実時間に依らず決定的（K0 ①）
+        ResizeSettle.freezeClock(view); // 止めた時計: リサイズの間引きは起きず、手順は実時間に依らず決定的（BX-150 ①）
         try (io.github.bulixengine.core.paint.RenderBackend backend = draw ? new SoftwareRenderBackend(400, 300, 1f).partialRepaint(partialRepaint) : new NoDraw()) {
             List<List<String>> out = new ArrayList<>();
             long now = 1000;
@@ -165,7 +165,7 @@ public final class MutationScenario {
                 out.add(sigs);
                 if (STEP_HOOK != null) STEP_HOOK.accept(step, view);
                 if (ORACLE) {
-                    // K0 ③: -Dverify.oracle=true なら、毎手、最初から作った独立の面と箱の木を比べる（無効化の漏れも見つかる）
+                    // BX-150 ③: -Dverify.oracle=true なら、毎手、最初から作った独立の面と箱の木を比べる（無効化の漏れも見つかる）
                     FrameOracle.Difference d = FrameOracle.firstDifference(view);
                     assertTrue(d == null, "seed " + seed + " step " + step + " (" + lastLog() + "): フレームのオラクル: " + d);
                 }

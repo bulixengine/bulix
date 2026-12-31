@@ -32,14 +32,14 @@ class PaintPipelineGuardTest {
      * 論理の側（ビュー・レイアウト・入力）が書き換える状態の型。描画の側（{@code core.paint}・core-gl・core-vulkan）はこれらを読まず、
      * {@code EngineView#renderFrame} が作る不変のフレームの値（シーン・スクロール量の写し {@code ScrollOffsets}・平行移動の写し・重ね描き）
      * だけを読む。以前はフレームの動的な値がビューのライブの {@code ScrollState} を持ち、描画器がフレームごとにそれを写していた。
-     * 3D のワールドも、論理の側が変形を解いて作る不変の写し {@code Scene3DSnapshot}（{@code SceneSource#scene3d}）だけを読む（M4-5b。以前は
+     * 3D のワールドも、論理の側が変形を解いて作る不変の写し {@code Scene3DSnapshot}（{@code SceneSource#scene3d}）だけを読む（BX-248B。以前は
      * ホストが渡すライブのワールドの引き当てを読み、描画器がワールドの変形を解いてカメラの縦横比を書き込んでいた）。
      */
     static final List<String> LOGIC_SIDE_STATE_TYPES = List.of("ScrollState", "EngineView", "InteractionState", "UiTimers", "ChangeLedger",
             "LayoutCache", "V3Frame", "SmoothScrolls", "DomEdits", "FrameRequests", "ViewHost", "UiInput", "Scene3DWorlds", "BoxLayoutQuery",
-            // M4-5b: 3D のワールドは写し Scene3DSnapshot（SceneSource#scene3d）で読み、ライブのワールドとその部品は読まない
+            // BX-248B: 3D のワールドは写し Scene3DSnapshot（SceneSource#scene3d）で読み、ライブのワールドとその部品は読まない
             "Scene3DWorld", "Scene3DArena", "Transform3DSystem", "MaterialPool", "GeometryPool",
-            // M6a-10: 文書・ビュー・場面の間だけ要る状態のまとまりと、そこへの道
+            // BX-382: 文書・ビュー・場面の間だけ要る状態のまとまりと、そこへの道
             "LiveDocument", "HostedDocument", "ViewSettings", "InputDevice", "Leases", "Lease");
 
     @Test
@@ -56,7 +56,7 @@ class PaintPipelineGuardTest {
                 if (LOGIC_SIDE_STATE_TYPES.contains(f.getType().getSimpleName())) bad.add(c.getSimpleName() + "#" + f.getName() + ": " + f.getType().getSimpleName());
             }
         }
-        assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 M4-5a）");
+        assertEquals(List.of(), bad, "描画の側が論理の側の可変の状態を読んだ（フレームの値の不変の写しだけを読む。計画書 §3.6 BX-248A）");
     }
 
     private static final String HOST = "io/github/bulixengine/common/host/StandaloneHost", DRAW = "io/github/bulixengine/common/host/DrawSide",
@@ -69,7 +69,7 @@ class PaintPipelineGuardTest {
      * ここからだけなので、届く命令を全て見る。ビューの口で許すのは、描いた値を知らせる {@code noteDrawn}（書くだけ。当たり判定が描いた時刻で
      * 当てる）と、ビューの計測器 {@code profiler} だけ。
      *
-     * <p>以前は {@code draw} の本体の文字だけを読み、本体を {@code drawFrame} へ移した後（M6f-7B）は何も見ていなかった（M6a-8 で見つけた）。</p>
+     * <p>以前は {@code draw} の本体の文字だけを読み、本体を {@code drawFrame} へ移した後（BX-365B）は何も見ていなかった（BX-372 で見つけた）。</p>
      */
     @Test
     void standaloneHostDrawSideReadsOnlyTheCommittedFrame() throws IOException {
@@ -157,7 +157,7 @@ class PaintPipelineGuardTest {
     }
 
     /**
-     * M3d-6・M9-4 ⑦: 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）の表はビューの {@code MotionTable} の 1 つだけで、書き手は
+     * BX-282・BX-329 ⑦: 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）の表はビューの {@code MotionTable} の 1 つだけで、書き手は
      * {@code StyleAnimator} の 1 つ。始まりはスタイルの解決の段が解き直した節の新旧の {@code Style}（群の {@code ==}）から決まり、曲線を作る
      * （{@code MotionCurve.next}・{@code MotionCurve.of}）のは書き手の部品 {@code ChannelCurves} だけ。描画の側（走査器とその部品）・当たり判定・
      * CSSOM は property tree の動いている値（{@code MotionFrame} の不変の曲線）を自分の時刻で引くだけ。
@@ -166,7 +166,7 @@ class PaintPipelineGuardTest {
      * {@code AnimationStates}・{@code SceneSource#animations}）。論理の側は前後のシーンの層を位置で対にしてたどり（{@code AnchorMotion}・
      * {@code WalkMotion#pair}）、走査器は見えない節の始まりのために描く範囲の外を組んだ（{@code SceneWalker#walkMotionOnly}）。それらの型と口が
      * 戻ったら落ちる。走査器とその部品が補間の書き手・表を呼ぶ形、ビューの側（{@code common/}・MOD）が補間の値を読む形、本体の
-     * {@code ChannelCurves} の外で曲線を作る形（2 本目の持ち手。M9-4 ⑦ で {@code StyleMotion} を消した）も落とす。</p>
+     * {@code ChannelCurves} の外で曲線を作る形（2 本目の持ち手。BX-329 ⑦ で {@code StyleMotion} を消した）も落とす。</p>
      */
     @Test
     void motionStartsAtStyleResolutionAndThePaintSideHoldsNoTable() throws IOException {
@@ -186,11 +186,11 @@ class PaintPipelineGuardTest {
             if (e.getValue().classes().contains("io/github/bulixengine/core/paint/AnimatedValues")) bad.add(e.getKey() + ": AnimatedValues");
         }
         bad.addAll(usersOf("", member("css/MotionCurve", "next", "of"), Set.of("core/css/ChannelCurves.java", "core/css/MotionCurve.java")));
-        assertEquals(List.of(), bad, "補間の始まりを描画の出力から推した・描画の側が補間の表を持った（計画書 §3.5a M3d-6）");
+        assertEquals(List.of(), bad, "補間の始まりを描画の出力から推した・描画の側が補間の表を持った（計画書 §3.5a BX-282）");
     }
 
     /**
-     * M3d-7: カリングから外す層の列（曲線を持つ節から根まで。{@code MovingLayers}）は、変形の木（{@code TransformTree}）をシーンと曲線から作るときに
+     * BX-283: カリングから外す層の列（曲線を持つ節から根まで。{@code MovingLayers}）は、変形の木（{@code TransformTree}）をシーンと曲線から作るときに
      * 1 度だけ作る不変の値で、走査器・当たり判定・描き直す範囲は {@code TransformTree#unculled} を読むだけ。以前は走査器が毎フレーム
      * {@code MovingLayers#of} を求め、当たり判定はシーンの実体を鍵にした表の外の記憶（{@code SceneHitTest.MovingMemo}・{@code Context#moving}）と、
      * それを引き継ぐ前の動いている値の覚え（{@code UiHitSupport#lastMotion}）を持った。列を作る口を呼ぶのが変形の木の外に戻る・記憶が戻ると落ちる。
@@ -203,11 +203,11 @@ class PaintPipelineGuardTest {
             for (String hit : checkCodeLines(repoRoot().resolve(root), gone)) bad.add(root + "/" + hit);
         }
         bad.addAll(usersOf("", member("paint/scene/MovingLayers", "of"), Set.of("core/paint/scene/TransformTree.java")));
-        assertEquals(List.of(), bad, "カリングから外す層の列を変形の木の外で求めた・表の外の記憶に持った（計画書 §3.5a M3d-7）");
+        assertEquals(List.of(), bad, "カリングから外す層の列を変形の木の外で求めた・表の外の記憶に持った（計画書 §3.5a BX-283）");
     }
 
     /**
-     * M3b-4.18・4.24b: 走査器は項目の親・保持層の範囲を、シーンのたどり（{@code SceneTraversal}）が渡す錨と入れ子から読む（以前は列の階層
+     * BX-229・BX-206B: 走査器は項目の親・保持層の範囲を、シーンのたどり（{@code SceneTraversal}）が渡す錨と入れ子から読む（以前は列の階層
      * {@code FrameStructure}）。列から鍵・ID で引き直す索引（{@code ScrollContentRanges}・走査器の鍵の表・文字列の鍵 {@code PaintKeys.keyOf}）を戻さない。
      */
     @Test
@@ -220,15 +220,15 @@ class PaintPipelineGuardTest {
         for (Path p : List.of(walker, poses)) {
             bad.addAll(checkCodeLines(p, Pattern.compile("\\bkeyOf\\(|Long2IntOpenHashMap|\\.parentKey\\(\\)|\\.parentId\\(\\)")));
         }
-        // M3b-4c-2b-3b-2a: グループ・マスクの層も列の範囲（錨から何個）でなく階層から引く
+        // BX-230: グループ・マスクの層も列の範囲（錨から何個）でなく階層から引く
         Path spec = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/model/LayerSpec.java");
         bad.addAll(checkCodeLines(walker, Pattern.compile("\\.span\\(\\)|maskFrom|fxAnchors")));
         bad.addAll(checkCodeLines(spec, Pattern.compile("\\bint span\\b|\\bmaskFrom\\b|withSpan\\(")));
-        assertEquals(List.of(), bad, "走査器が列から鍵・ID・範囲で親・グループ・保持層を引き直している（シーンのたどりが渡す錨を読む。計画書 §3.4 M3b-4.24b）");
+        assertEquals(List.of(), bad, "走査器が列から鍵・ID・範囲で親・グループ・保持層を引き直している（シーンのたどりが渡す錨を読む。計画書 §3.4 BX-206B）");
     }
 
     /**
-     * M3b-4.27b: シーンは節から層を引く索引を持たない（節 → 層の表・道の表 {@code ScenePaths}。シーンの実体ごとに文書全体をなめて作り、シーンを
+     * BX-237B: シーンは節から層を引く索引を持たない（節 → 層の表・道の表 {@code ScenePaths}。シーンの実体ごとに文書全体をなめて作り、シーンを
      * 組み直すフレームの費用が文書の大きさに比例していた）。問いは根から番号の範囲で下りる（{@code SceneNodeSearch}）。補間を描き続ける時刻は
      * 層の値から読み（{@code SceneAnimations} はシーンをたどらない）、生成器は前回の子を位置から引いて、外れたときだけ表を作る（{@code PrevLayers}）。
      */
@@ -241,13 +241,13 @@ class PaintPipelineGuardTest {
         bad.addAll(checkCodeLines(scene.resolve("DisplayScene.java"), Pattern.compile("HashMap|\\bMap<|private\\s+(volatile\\s+)?(List|ScenePaths)")));
         bad.addAll(checkCodeLines(scene.resolve("SceneAnimations.java"), Pattern.compile("children\\.chunks|\\bfor\\s*\\(")));
         bad.addAll(checkCodeLines(scene.resolve("SceneEmitter.java"), Pattern.compile("\\bchildIndex\\(")));
-        assertEquals(List.of(), bad, "シーンの実体ごとに文書全体をなめる索引が戻った（計画書 §3.4 M3b-4.27b）");
+        assertEquals(List.of(), bad, "シーンの実体ごとに文書全体をなめる索引が戻った（計画書 §3.4 BX-237B）");
     }
 
     /**
-     * M3b-4.29: 描画側は描く項目を層の命令の語から読む（{@code PaintItem}。シーンの項目は使い回す読み口 {@code OpItem}）。走査・組み立て・描画器・
+     * BX-208: 描画側は描く項目を層の命令の語から読む（{@code PaintItem}。シーンの項目は使い回す読み口 {@code OpItem}）。走査・組み立て・描画器・
      * 補間の状態・描き直す範囲は、項目のメタ・付帯情報のオブジェクト（{@code meta()}・{@code hints()}）を読まず、組み立ては値の項目・メタ・付帯情報を
-     * 作らない。命令のカーソルはメタを値に戻さない（M3b-4.30d で調べ・テスト用の {@code metaValue} も消した）。項目の実体で覚える表（描画器の項目ごとの
+     * 作らない。命令のカーソルはメタを値に戻さない（BX-209D で調べ・テスト用の {@code metaValue} も消した）。項目の実体で覚える表（描画器の項目ごとの
      * クリップ・文字の下ごしらえ）を戻さない（使い回す読み口は実体で引けない）。
      */
     @Test
@@ -264,11 +264,11 @@ class PaintPipelineGuardTest {
                 Pattern.compile("\\bnew (DisplayItem|RenderMeta|RenderHints)\\(|\\b(DisplayItem|RenderMeta|RenderHints)\\b")));
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "software"), Pattern.compile("IdentityHashMap<(DisplayItem|PaintItem)")));
         bad.addAll(checkCodeLines(repoRoot().resolve(paint + "scene/DrawOps.java"), Pattern.compile("MetaWords\\.read\\(|\\bmetaValue\\(")));
-        assertEquals(List.of(), bad, "描画側が項目のメタ・付帯情報のオブジェクトを読む・作る（計画書 §3.4 M3b-4.29。語から読む PaintItem で読む）");
+        assertEquals(List.of(), bad, "描画側が項目のメタ・付帯情報のオブジェクトを読む・作る（計画書 §3.4 BX-208。語から読む PaintItem で読む）");
     }
 
     /**
-     * M3b-4.30a: 節の錨は描く項目ではない。錨は層の命令の列の錨の記録から、組み立て（{@code ItemComposer}）が使い回す錨へ直接写し、描くフレームで
+     * BX-209A: 節の錨は描く項目ではない。錨は層の命令の列の錨の記録から、組み立て（{@code ItemComposer}）が使い回す錨へ直接写し、描くフレームで
      * 錨ごとに錨・読み口のオブジェクトを作らない（錨を作るのは組み立ての使い回しの表だけ。読み口を作るのは
      * 組み立ての 1 つと錨の中の 1 つだけ）。描く命令を読む側（描き直す範囲・メディア）は錨の種類で飛ばさない（カーソルが飛ばす）。
      */
@@ -287,11 +287,11 @@ class PaintPipelineGuardTest {
         for (String f : List.of("SceneDamage.java", "scene/SceneMedia.java")) {
             bad.addAll(checkCodeLines(paint.resolve(f), Pattern.compile("ElementType\\.NODE")));
         }
-        assertEquals(List.of(), bad, "節の錨を描くフレームごとに作るか、描く命令の読み手が錨を見ている（計画書 §3.4 M3b-4.30a）");
+        assertEquals(List.of(), bad, "節の錨を描くフレームごとに作るか、描く命令の読み手が錨を見ている（計画書 §3.4 BX-209A）");
     }
 
     /**
-     * M3b-4.30f: 描くフレームは項目ごとの写し・積み直したクリップ・ずらした影の形とグラデーション・字の色の表を作らない。待たせる項目は走査器の
+     * BX-209F: 描くフレームは項目ごとの写し・積み直したクリップ・ずらした影の形とグラデーション・字の色の表を作らない。待たせる項目は走査器の
      * 置き場へ写し（{@code OpItem#copyFrom}。写しのオブジェクトを作る口 {@code stable()} は無い）、命令が自分で狭めたクリップは祖先のクリップと別に
      * 渡して描画側のクリップの組み立て（{@code ItemClips}）が積み、影の形とグラデーションの基準のずれは描画側が足す（読み口は形を作らない）。
      * 字の色の表は文字の描画器の置き場から引く。
@@ -311,7 +311,7 @@ class PaintPipelineGuardTest {
         long tables = MethodRefs.of(ClassRefs.mainClasses(), "io/github/bulixengine/core/paint/software/TextRaster").values().stream().flatMap(List::stream)
                 .filter(s -> s.kind() == MethodRefs.Kind.NEW_ARRAY && s.constant() == 256).count();
         if (tables != 2) bad.add("TextRaster: 字の色の表を作る所が " + tables + "（置き場の 2 か所）");
-        assertEquals(List.of(), bad, "描くフレームが項目ごとの写し・積み直したクリップ・ずらした形・字の色の表を作っている（計画書 §3.4 M3b-4.30f）");
+        assertEquals(List.of(), bad, "描くフレームが項目ごとの写し・積み直したクリップ・ずらした形・字の色の表を作っている（計画書 §3.4 BX-209F）");
     }
 
     private static Class<?> type(String name) {
@@ -323,19 +323,19 @@ class PaintPipelineGuardTest {
     }
 
     /**
-     * M3b-4.24a・4.24b: 走査器は描く順に 1 回だけたどる（4.24b からシーンを直接たどる）。描く前に先にたどる処理（グループの部品の数え・
+     * BX-206A・BX-206B: 走査器は描く順に 1 回だけたどる（BX-206B からシーンを直接たどる）。描く前に先にたどる処理（グループの部品の数え・
      * 位置ごとに保持層の範囲を全部なめる照合）を戻さない。補間・外の事情の範囲と描く前の判定は前の走査の記録（{@code OutsideSceneRecord}）から求め、
-     * 列だけのフレームは M3b-4.30b で消した（走査器は列を読まない）。
+     * 列だけのフレームは BX-209B で消した（走査器は列を読まない）。
      */
     @Test
     void walkerReadsTheListOnceForward() throws IOException {
         Path walker = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/SceneWalker.java");
         List<String> bad = new ArrayList<>(checkCodeLines(walker, Pattern.compile("\\bmembers\\[|extraMembers|\\bretainAt\\(|\\.drawList\\(\\)")));
-        assertEquals(List.of(), bad, "走査器が描く前に先にたどっている（描く順に 1 回。計画書 §3.4 M3b-4.24a・4.24b）");
+        assertEquals(List.of(), bad, "走査器が描く前に先にたどっている（描く順に 1 回。計画書 §3.4 BX-206A・BX-206B）");
     }
 
     /**
-     * M3b-4c-2b-3b-2b-4a: 描画側（{@code Painter} の実装）は項目・保持層の中身を層の文脈（{@code LayerContext}）で受け取り、項目の列の位置で
+     * BX-234: 描画側（{@code Painter} の実装）は項目・保持層の中身を層の文脈（{@code LayerContext}）で受け取り、項目の列の位置で
      * 走査器に姿勢・祖先・範囲を問わない（走査器が列でなくシーンをたどるようになっても描画側が変わらないため）。
      */
     @Test
@@ -349,13 +349,13 @@ class PaintPipelineGuardTest {
         }
         Path painter = repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/paint/Painter.java");
         bad.addAll(checkCodeLines(painter, Pattern.compile("\\bint\\s+(index|nodeIndex|from|to)\\b")));
-        assertEquals(List.of(), bad, "描画側が列の位置で走査器に問うている（層の文脈 LayerContext を読む。計画書 §3.4 M3b-4c-2b-3b-2b-4a）");
+        assertEquals(List.of(), bad, "描画側が列の位置で走査器に問うている（層の文脈 LayerContext を読む。計画書 §3.4 BX-234）");
     }
 
     /**
-     * M3b-4.30b: 描くフレームはシーンと重ね描き（詰めた命令の列 {@code OverlayOps}）だけで、列だけのフレーム（{@code RenderFrame#items}・
+     * BX-209B: 描くフレームはシーンと重ね描き（詰めた命令の列 {@code OverlayOps}）だけで、列だけのフレーム（{@code RenderFrame#items}・
      * {@code RenderFrame.of(列)}・{@code drawList}・{@code ListFrames}・走査器の {@code run(列)}・列を渡す {@code hasActiveAnimation}）を戻さない。
-     * 値の項目は 4.30c で消した（{@link RemovedTypesGuardTest#valueItemsStayGone}）。
+     * 値の項目は BX-209C で消した（{@link RemovedTypesGuardTest#valueItemsStayGone}）。
      */
     @Test
     void framesHoldOnlySceneAndPackedOverlays() throws IOException {
@@ -366,15 +366,15 @@ class PaintPipelineGuardTest {
             Path r = repoRoot().resolve(root);
             if (Files.isDirectory(r)) for (String hit : checkCodeLines(r, listFrames)) bad.add(root + "/" + hit);
         }
-        assertEquals(List.of(), bad, "列だけのフレームが戻った（重ね描きは OverlayOps。計画書 §3.4 M3b-4.30b）");
+        assertEquals(List.of(), bad, "列だけのフレームが戻った（重ね描きは OverlayOps。計画書 §3.4 BX-209B）");
     }
 
     /**
-     * M3b-4c-2b-1: ホストは表示項目の列でなくビューのフレームの値（{@code EngineView#renderFrame}。シーン・除く節・重ね描き）を描画器へ渡し、
-     * 要素の位置はシーンから引く（{@code EngineView#locate}）。M3b-4c-2b-2b からビューは列を持たず、{@code relativeElements()} はその場で組む。
-     * M3b-4c-2b-3b-2b-1 から本体でそれを呼ぶのはビュー自身だけ（IME の位置は重ね描きから、MOD の面のキャレット・ツールチップはシーンから引く。
+     * BX-224: ホストは表示項目の列でなくビューのフレームの値（{@code EngineView#renderFrame}。シーン・除く節・重ね描き）を描画器へ渡し、
+     * 要素の位置はシーンから引く（{@code EngineView#locate}）。BX-226 からビューは列を持たず、{@code relativeElements()} はその場で組む。
+     * BX-231 から本体でそれを呼ぶのはビュー自身だけ（IME の位置は重ね描きから、MOD の面のキャレット・ツールチップはシーンから引く。
      * MOD のメディアはシーンの命令から読む {@code EngineView#videos}）。MOD は描画器の準備した列（{@code PreparedFrame#drawList}）を読まない
-     * （Minecraft が描く中身は準備が集めた値 {@code PreparedFrame#hostContents}。M3b-4c-2b-3b-2b-2）。M3b-4c-2b-3b-2b-3 から本体は列を組む口
+     * （Minecraft が描く中身は準備が集めた値 {@code PreparedFrame#hostContents}。BX-232）。BX-233 から本体は列を組む口
      * （{@code relativeElements}・{@code FrameRender.Frame#items}・{@code SoftwareRendering.displayList}・{@code renderDocument}）を持たず、
      * 列はテストの道具（{@code TestItems}）だけが組む。
      */
@@ -392,7 +392,7 @@ class PaintPipelineGuardTest {
                 if (!VIEW_LIST_READERS.contains(file.substring(file.lastIndexOf('/') + 1))) bad.add(root + "/" + hit);
             }
         }
-        assertEquals(List.of(), bad, "ホストがビューの表示項目の列を読んだ（描くのは EngineView#renderFrame、位置は EngineView#locate。計画書 §3.4 M3b-4c-2b-1・2b-3b-2b-1）");
+        assertEquals(List.of(), bad, "ホストがビューの表示項目の列を読んだ（描くのは EngineView#renderFrame、位置は EngineView#locate。計画書 §3.4 BX-224・BX-231）");
     }
 
     /**

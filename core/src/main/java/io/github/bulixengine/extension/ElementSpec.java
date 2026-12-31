@@ -22,13 +22,13 @@ public interface ElementSpec {
     ElementSpec image(ImageReference reference);
 
     /**
-     * 固有の大きさを持つ置換要素にする（M6f-5C）。{@code sizer} は箱を作るときに属性から大きさを決める（{@link IntrinsicSizer}）。
+     * 固有の大きさを持つ置換要素にする（BX-363C）。{@code sizer} は箱を作るときに属性から大きさを決める（{@link IntrinsicSizer}）。
      * {@link #renderer} が無ければ中身は描かない（背景と枠は CSS）。
      */
     ElementSpec intrinsicSize(IntrinsicSizer sizer);
 
     /**
-     * 中身を描き手が用意する置換要素にする（M6f-5C）。{@link #intrinsicSize} が無ければ固有の大きさは {@code <canvas>} と同じ 300 x 150。
+     * 中身を描き手が用意する置換要素にする（BX-363C）。{@link #intrinsicSize} が無ければ固有の大きさは {@code <canvas>} と同じ 300 x 150。
      */
     ElementSpec renderer(ElementRenderer renderer);
 

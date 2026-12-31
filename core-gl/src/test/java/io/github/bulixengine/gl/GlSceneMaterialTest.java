@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** P6f: 材質の重ね方・縮小した画像・画像の更新・霧の形を OpenGL で描く（{@link SceneMaterialCheck}）。 */
+/** BX-213M: 材質の重ね方・縮小した画像・画像の更新・霧の形を OpenGL で描く（{@link SceneMaterialCheck}）。 */
 class GlSceneMaterialTest {
     private static void with(Consumer<Target> check) {
         GpuRenderBackend b;

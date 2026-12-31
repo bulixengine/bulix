@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 断片の MP4（fMP4）の moof を読み、トラックの表を今の断片の標本で置き換える（計画書 §3.8 M6i ②）。
+ * 断片の MP4（fMP4）の moof を読み、トラックの表を今の断片の標本で置き換える（計画書 §3.8 BX-216 ②）。
  * traf の tfhd（既定値・基準の位置）・tfdt（断片の先頭の復号の時刻）・trun（標本ごとの長さ・大きさ・印・表示の時刻との差）を読む。
  * 基準の位置を書かない traf は moof の始まりを基準にする（default-base-is-moof。ffmpeg・ブラウザの MSE が書く形）。
  */

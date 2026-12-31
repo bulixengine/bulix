@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * SVG の塗り（{@code fill}・{@code stroke}。{@link SvgRenderer} の委譲。M9-3B の 5）: 色と、{@code url(#id)} が指す塗りの口 —
+ * SVG の塗り（{@code fill}・{@code stroke}。{@link SvgRenderer} の委譲。BX-323B の 5）: 色と、{@code url(#id)} が指す塗りの口 —
  * {@code linearGradient} / {@code radialGradient}（{@code gradientUnits} / {@code gradientTransform} / {@code spreadMethod}）と {@code pattern}
  * （{@code patternUnits} / {@code patternContentUnits} / {@code patternTransform} / {@code viewBox}）。属性と中身は {@code href} の先から継ぐ。
  *

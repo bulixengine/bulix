@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 2 つの木（M2c ①。計画書 §3.4.2-3）: 描画だけの変化ではレイアウトの入力の木（{@link BoxNode#layout}）が前回の参照のままで、
+ * 2 つの木（BX-176 ①。計画書 §3.4.2-3）: 描画だけの変化ではレイアウトの入力の木（{@link BoxNode#layout}）が前回の参照のままで、
  * レイアウトは何も整形しない。最新の木は最新の全ての群を持ち、ゼロから作った木と同じ算出スタイルになる。2 つの木は同じ形。
  */
 class LayoutInputTreeTest {

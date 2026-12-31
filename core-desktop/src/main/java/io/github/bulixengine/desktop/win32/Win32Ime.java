@@ -9,7 +9,7 @@ import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Win32 の窓 1 つの IME（IMM32。計画書 §3.8 M6c ②）: 未確定の文字列は頁が欄の中に描くので、OS の未確定の窓は出さず
+ * Win32 の窓 1 つの IME（IMM32。計画書 §3.8 BX-259 ②）: 未確定の文字列は頁が欄の中に描くので、OS の未確定の窓は出さず
  * （{@code WM_IME_SETCONTEXT} で消す）、{@code WM_IME_*} を窓の口の {@link WindowEvents#compositionStart}・{@code Update}・{@code End}
  * へ写す。確定は {@code GCS_RESULTSTR} で受け、{@code WM_IME_COMPOSITION} を OS に渡さない（渡すと {@code WM_CHAR} で同じ文字が
  * もう一度届く）。文字を打てる欄にフォーカスが無い間は窓から IME を外し（{@link #area}）、ある間は候補の窓をキャレットの下へ出す。

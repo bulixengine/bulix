@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.software;
 import io.github.bulixengine.core.paint.model.Tiling;
 
 /**
- * 敷き詰めの 1 軸の畳み方（{@link Tiling}。M9-3B ②）: 位置 {@code v} を最初のタイルへ畳んだ位置 {@link #a}（{@link #okA} = false は隙間）と、
+ * 敷き詰めの 1 軸の畳み方（{@link Tiling}。BX-323B ②）: 位置 {@code v} を最初のタイルへ畳んだ位置 {@link #a}（{@link #okA} = false は隙間）と、
  * 継ぎ目・隙間の境から半画素の内なら境の向こうの位置 {@link #b}（{@link #okB} = false は隙間）とその重み {@link #weight}（0〜0.5）。シェーダーの
  * {@code tileAxis} と {@code GradientRamp#colorAtPoint} と同じ式。呼び出し側が持って使い回す（スレッドごと）。
  */
@@ -32,7 +32,7 @@ final class TileFold {
         return this;
     }
 
-    /** 最も近い画素を取る画像の継ぎ目（M6f-13）: 両側を混ぜずに片方を取る。境にちょうど載る画素は手前のタイルのもの（シェーダーの {@code nearestTile} と同じ）。 */
+    /** 最も近い画素を取る画像の継ぎ目（BX-397）: 両側を混ぜずに片方を取る。境にちょうど載る画素は手前のタイルのもの（シェーダーの {@code nearestTile} と同じ）。 */
     TileFold nearest() {
         if (!okA || !okB) return this;
         if (b > a && weight >= 0.5f - 1f / 256f) a = b;

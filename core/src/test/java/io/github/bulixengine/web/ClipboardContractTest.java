@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** クリップボードのキーとイベント（{@link ClipboardEvent}）の、公開 API の契約（M6f-12）。Chrome の結果との突き合わせは {@code ClipboardEventsChromeParityTest}。 */
+/** クリップボードのキーとイベント（{@link ClipboardEvent}）の、公開 API の契約（BX-376）。Chrome の結果との突き合わせは {@code ClipboardEventsChromeParityTest}。 */
 class ClipboardContractTest {
     /** 頁 1 枚と、ホストの差し込んだクリップボード。 */
     private static final class Page implements AutoCloseable {

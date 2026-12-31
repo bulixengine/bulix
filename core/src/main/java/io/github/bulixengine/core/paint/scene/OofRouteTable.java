@@ -3,8 +3,8 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.box.BoxNode;
 
 /**
- * 1 つの層が子へ渡す項を、次に入る子の箱（{@link OofRoute#next} の箱）で分けた表（M9-2B）。{@link OofRouter} がその層の子を組む間だけ持ち、
- * 層を出るときに捨てる（記憶ではない。シーンの経路を置き換える M9-2C の前の作業域で、層にも次の組み立てにも残さない）。
+ * 1 つの層が子へ渡す項を、次に入る子の箱（{@link OofRoute#next} の箱）で分けた表（BX-313B）。{@link OofRouter} がその層の子を組む間だけ持ち、
+ * 層を出るときに捨てる（記憶ではない。シーンの経路を置き換える BX-313C の前の作業域で、層にも次の組み立てにも残さない）。
  *
  * <p>箱の同一性の開番地法（線形探索）で、同じ箱の項は渡された順のまま連続して並べる。作るのは項の数に比例し、引くのは 1 回あたり定数回の比較
  * （{@link #takeProbes}）。</p>

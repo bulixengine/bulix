@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * {@code <svg>} の写しの鍵は、中の木が使う文書の値だけを持つ（M9-9B）: 使わない値の変化では同じ写しを使い回し（描き直さない）、使う値の変化では
+ * {@code <svg>} の写しの鍵は、中の木が使う文書の値だけを持つ（BX-399B）: 使わない値の変化では同じ写しを使い回し（描き直さない）、使う値の変化では
  * 署名が変わる。
  */
 class SvgSnapshotReuseTest {

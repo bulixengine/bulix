@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * M9-3B: {@code border-image-repeat}（CSS Backgrounds 3 §6.5）を宣言の解析で型にして、辺と中央の区画を並べる。以前は読まずに全ての区画を
+ * BX-323B: {@code border-image-repeat}（CSS Backgrounds 3 §6.5）を宣言の解析で型にして、辺と中央の区画を並べる。以前は読まずに全ての区画を
  * 伸ばしたので、辺の画像は 1 枚に引き伸ばされた（WPT の css3-border-image-repeat-repeat）。画像 81×81・切り出し 27・枠 18px の箱
- * （内側 144 × 108）で、辺のタイルは 18 × 18。区画は区画の箱の 1 項目で、タイルの並びは敷き詰めの格子（{@link Tiling}。M9-3B ②）。
+ * （内側 144 × 108）で、辺のタイルは 18 × 18。区画は区画の箱の 1 項目で、タイルの並びは敷き詰めの格子（{@link Tiling}。BX-323B ②）。
  */
 class BorderImageRepeatTest {
     private static final float[] BORDER = {18, 18, 18, 18};

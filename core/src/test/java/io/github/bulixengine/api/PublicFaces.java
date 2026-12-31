@@ -20,10 +20,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 公開面（計画書 §2.5 の M6f-1 の表）と、面の間で許す依存の向き。公開 API の番人（{@link CoreApiBoundaryTest}・
+ * 公開面（計画書 §2.5 の BX-359 の表）と、面の間で許す依存の向き。公開 API の番人（{@link CoreApiBoundaryTest}・
  * {@link ApiSignatureTest}・{@link PublicApiMigrationTest}・{@link PublicApiLeakTest}）が同じ一覧を見る。
  *
- * <p>今の公開の型は全て {@code api} の下にあり、台帳 {@code public-api-migration.txt} が型ごとに移す先の面を決める。M6f-2 以降で型を
+ * <p>今の公開の型は全て {@code api} の下にあり、台帳 {@code public-api-migration.txt} が型ごとに移す先の面を決める。BX-360 以降で型を
  * 面のパッケージ（{@code io.github.bulixengine.web} ほか）へ移しても、番人は旧・新の両方の根を同じ規則で見る。</p>
  */
 public final class PublicFaces {
@@ -31,11 +31,11 @@ public final class PublicFaces {
 
     public static final String ROOT = "io.github.bulixengine.";
 
-    /** 公開のパッケージの根（{@code ROOT} からの名前）。{@code api} は移行の前の根、ほかは M6f-1 で決めた面。 */
+    /** 公開のパッケージの根（{@code ROOT} からの名前）。{@code api} は移行の前の根、ほかは BX-359 で決めた面。 */
     public static final List<String> PACKAGES = List.of("api", "web", "ui", "host", "extension", "platform", "inspect", "testing");
 
     /**
-     * 外へ出さない面（起動用の橋 {@code EnginePlatform}・{@code InspectableView} と、橋が受け渡す {@code EngineInstance}・{@code EngineSpec}・{@code ViewSpec}。M6f-7H-4 でモジュールが export しないパッケージ
+     * 外へ出さない面（起動用の橋 {@code EnginePlatform}・{@code InspectableView} と、橋が受け渡す {@code EngineInstance}・{@code EngineSpec}・{@code ViewSpec}。BX-367D でモジュールが export しないパッケージ
      * {@code io.github.bulixengine.internal} へ移した）。公開のどの面の署名もここを名指さない。公開の型の本体からの参照は
      * {@link PublicApiLeakTest#BRIDGE_REFERENCES} の組だけ。
      */
@@ -57,16 +57,16 @@ public final class PublicFaces {
         ALLOWED = java.util.Collections.unmodifiableMap(m);
     }
 
-    /** 台帳の「段」の欄に書ける値（公開範囲を固めた M6f-1 の後で移す段）。 */
-    static final Set<String> STAGES = Set.of("M6f-2", "M6f-3A", "M6f-3C", "M6f-4A", "M6f-4B", "M6f-4C", "M6f-5A", "M6f-5B", "M6f-5C",
-            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-3G", "M6f-7A", "M6f-7B", "M6f-7D", "M6f-7E", "M6f-7F", "M6f-7G-1", "M6f-7G-2", "M6f-7G-3", "M6f-7G-4", "M6f-9", "M6f-10", "M6f-12", "M6f-13", "P6a", "P6b", "P6c", "P6d", "P6f", "P6g", "M6a-10", "M9-8");
+    /** 台帳の「段」の欄に書ける値（公開範囲を固めた BX-359 の後で移す段）。 */
+    static final Set<String> STAGES = Set.of("BX-360", "BX-361A", "BX-361C", "BX-362A", "BX-362B", "BX-362C", "BX-363A", "BX-363B", "BX-363C",
+            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398");
 
     /**
      * 済んだ段。この段の行は型を面のパッケージへ移し終え（鍵が {@code 面.} で始まる）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする
      * （段を済ませたのに旧い場所の型や残りの仕事を黙って残さない）。
      */
-    static final Set<String> DONE_STAGES = Set.of("M6f-2", "M6f-3A", "M6f-3C", "M6f-4A", "M6f-4B", "M6f-4C", "M6f-5A", "M6f-5B", "M6f-5C",
-            "M6f-6A", "M6f-6B", "M6f-3D", "M6f-3E", "M6f-3F", "M6f-3G", "M6f-7A", "M6f-7B", "M6f-7D", "M6f-7E", "M6f-7F", "M6f-7G-1", "M6f-7G-2", "M6f-7G-3", "M6f-7G-4", "M6f-9", "M6f-10", "M6f-12", "M6f-13", "P6a", "P6b", "P6c", "P6d", "P6f", "P6g", "M6a-10", "M9-8");
+    static final Set<String> DONE_STAGES = Set.of("BX-360", "BX-361A", "BX-361C", "BX-362A", "BX-362B", "BX-362C", "BX-363A", "BX-363B", "BX-363C",
+            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398");
 
     /** 道（{@code io/github/bulixengine/host/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
     public static boolean isPublicPath(String path) {

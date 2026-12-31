@@ -8,7 +8,7 @@ import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link GpuDevice} が満たすべき振る舞い（G1）。{@link RecordingGpuDevice}（GL 不要）と GL 実装の両方へ同じ検査を通す。
+ * {@link GpuDevice} が満たすべき振る舞い（BX-092）。{@link RecordingGpuDevice}（GL 不要）と GL 実装の両方へ同じ検査を通す。
  * 座標は左上原点・画素は RGBA8 の事前乗算。
  */
 public abstract class GpuDeviceContract {
@@ -54,7 +54,7 @@ public abstract class GpuDeviceContract {
         to.close();
     }
 
-    /** 描く命令は、それぞれの定数を読む（M9-13B）: 1 フレームの命令が多くても、GPU が読み終える前に次のフレームが書いても、混ざらない。 */
+    /** 描く命令は、それぞれの定数を読む（BX-405B）: 1 フレームの命令が多くても、GPU が読み終える前に次のフレームが書いても、混ざらない。 */
     @Test
     void everyDrawReadsItsOwnConstants() {
         GpuDevice d = open();
@@ -95,7 +95,7 @@ public abstract class GpuDeviceContract {
 
     private static int level(int draw, int frame) { return (draw * 7 + frame * 31) & 0xFF; }
 
-    /** 描く口（M9-12）: シェーダーの組み立てを同じ組の別の装置と分け合え、重ね方は違ってよく、作った側が閉じても残る。 */
+    /** 描く口（BX-403）: シェーダーの組み立てを同じ組の別の装置と分け合え、重ね方は違ってよく、作った側が閉じても残る。 */
     @Test
     void aPipelineSharesItsShaderWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {
         GpuDevice d = open();
@@ -138,7 +138,7 @@ public abstract class GpuDeviceContract {
         }
     }
 
-    /** 画像（M9-7）: 作ったフレームの間から読め、同じ組の別の装置で分け合え、作った側が閉じても残る。 */
+    /** 画像（BX-396）: 作ったフレームの間から読め、同じ組の別の装置で分け合え、作った側が閉じても残る。 */
     @Test
     void anImageIsSharedWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {
         GpuDevice d = open();
@@ -202,7 +202,7 @@ public abstract class GpuDeviceContract {
     }
 
     /**
-     * 描画先（M9-12。作業用の層）: 命令が 1 本の列に並ぶ装置どうしで、1 つの中身を交互に描いて読む。使う範囲は物ごとで、最後の 1 つを閉じるまで残る。
+     * 描画先（BX-403。作業用の層）: 命令が 1 本の列に並ぶ装置どうしで、1 つの中身を交互に描いて読む。使う範囲は物ごとで、最後の 1 つを閉じるまで残る。
      */
     @Test
     void aTargetIsSharedWithAnotherDeviceOfTheGroupAndOutlivesItsMaker() {
@@ -271,7 +271,7 @@ public abstract class GpuDeviceContract {
     }
 
     /**
-     * 大きさが揃っていない（64 の倍数でない）バッファも、{@link GpuBuffer#map()} は求めた大きさの全体を書ける（M6c ⑤: FFM 版の Vulkan の
+     * 大きさが揃っていない（64 の倍数でない）バッファも、{@link GpuBuffer#map()} は求めた大きさの全体を書ける（BX-259 ⑤: FFM 版の Vulkan の
      * 写しを {@code alignedSlice} で揃えたとき末尾まで切り詰められ、頂点バッファが足りなくなった）。
      */
     @Test
@@ -377,7 +377,7 @@ public abstract class GpuDeviceContract {
         }
     }
 
-    /** M3e-8: 鋏は互いに重ならない矩形の列で、消すパスは矩形ごとに消し、矩形の間（と外）は残す。 */
+    /** BX-276: 鋏は互いに重ならない矩形の列で、消すパスは矩形ごとに消し、矩形の間（と外）は残す。 */
     @Test
     void multiRectScissoredClearTouchesOnlyTheRects() {
         GpuDevice d = open();
@@ -397,7 +397,7 @@ public abstract class GpuDeviceContract {
         }
     }
 
-    /** M3e-8: 重なる矩形・長さが 4 の倍数でない鋏・上限を超える数の矩形・描画先の外の矩形は断る（重なると描く命令を 2 度重ねる）。 */
+    /** BX-276: 重なる矩形・長さが 4 の倍数でない鋏・上限を超える数の矩形・描画先の外の矩形は断る（重なると描く命令を 2 度重ねる）。 */
     @Test
     void overlappingOrMalformedScissorRectsAreRejected() {
         GpuDevice d = open();
@@ -488,7 +488,7 @@ public abstract class GpuDeviceContract {
     }
 
     /**
-     * M9-2H: 使う範囲（{@link GpuTexture#use}）を物理寸法より小さくしたテクスチャは、消す・鋏・上げる・写す・読み戻すの全てで、その大きさの
+     * BX-313H: 使う範囲（{@link GpuTexture#use}）を物理寸法より小さくしたテクスチャは、消す・鋏・上げる・写す・読み戻すの全てで、その大きさの
      * テクスチャとして左上原点で働く（物理寸法の違う 2 枚の間の写しも同じ位置）。範囲の外の領域・鋏は断る。
      */
     @Test
@@ -618,7 +618,7 @@ public abstract class GpuDeviceContract {
     }
 
     /**
-     * M6a-7 B5: 内容の読み書きは RGBA8・R8 の単一サンプルだけ、写しの元は RGBA16F（Bloom の HDR）も通す。領域は使う範囲で確かめる。GL・Vulkan・
+     * BX-357 B5: 内容の読み書きは RGBA8・R8 の単一サンプルだけ、写しの元は RGBA16F（Bloom の HDR）も通す。領域は使う範囲で確かめる。GL・Vulkan・
      * 記録の実装が {@link GpuTexture} の共通の検査（{@code checkContent}・{@code checkCopyable}・{@code checkRegion}）を通る。
      */
     @Test
@@ -674,7 +674,7 @@ public abstract class GpuDeviceContract {
         }
     }
 
-    /** 縮小した段（P6f）: 段ごとに自分の大きさの範囲を受け、元の大きさの段は変わらない。描いた色は {@code SceneMaterialCheck}。 */
+    /** 縮小した段（BX-213M）: 段ごとに自分の大きさの範囲を受け、元の大きさの段は変わらない。描いた色は {@code SceneMaterialCheck}。 */
     @Test
     void smallerLevelsAreWrittenSeparately() {
         GpuDevice d = open();
@@ -701,7 +701,7 @@ public abstract class GpuDeviceContract {
         }
     }
 
-    /** 頂点の色は、成分の形（浮動小数点・1 バイト・2 バイト）によらず、同じ値として読まれる（M9-13E）。 */
+    /** 頂点の色は、成分の形（浮動小数点・1 バイト・2 バイト）によらず、同じ値として読まれる（BX-405E）。 */
     @Test
     void everyVertexFormatIsReadAsTheSameValues() {
         GpuDevice d = open();

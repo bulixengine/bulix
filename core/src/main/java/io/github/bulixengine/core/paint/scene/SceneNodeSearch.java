@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * 節の番号からシーンの層を引く問い（M3b-4.27b。計画書 §1.4 決定 Y）: 根から、番号を含む部分木（チャンクが持ち、層が子のチャンクと自分の番号から求める番号の範囲
+ * 節の番号からシーンの層を引く問い（BX-237B。計画書 §1.4 決定 Y）: 根から、番号を含む部分木（チャンクが持ち、層が子のチャンクと自分の番号から求める番号の範囲
  * {@link SceneLayer#nodeLo}・{@link SceneLayer#nodeHi}）だけへ下りる。
  *
  * <p>以前はシーンの実体ごとに文書全体をなめて索引（節 → 層の表と、層から根までの道の表 {@code ScenePaths}）を作っていたので、シーンを組み直す
@@ -22,7 +22,7 @@ public final class SceneNodeSearch {
     }
 
     /**
-     * 節の層に着いた道を、根から層までの並びで受け取る（M9-2G。{@link MovingLayers} が道を 1 度だけ求めて持つ）。{@code layers[0..depth]} が
+     * 節の層に着いた道を、根から層までの並びで受け取る（BX-313G。{@link MovingLayers} が道を 1 度だけ求めて持つ）。{@code layers[0..depth]} が
      * 根から節の層まで、{@code in[k]} は {@code layers[k]} を含む親のチャンク（根は null）。配列は作業領域で、呼び出しの外へ持ち出さない。
      */
     @FunctionalInterface

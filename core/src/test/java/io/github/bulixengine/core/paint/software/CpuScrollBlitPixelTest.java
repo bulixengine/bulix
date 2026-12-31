@@ -13,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * CPU バックエンドにおける内側のスクロール（M3b-4b-4a からコンテナの枠を描き直す。以前の画素のずらしは削除）および
+ * CPU バックエンドにおける内側のスクロール（BX-217 からコンテナの枠を描き直す。以前の画素のずらしは削除）および
  * 子要素増減時の差分描画ピクセル等価性・スキップ効率検証。
  */
 class CpuScrollBlitPixelTest {

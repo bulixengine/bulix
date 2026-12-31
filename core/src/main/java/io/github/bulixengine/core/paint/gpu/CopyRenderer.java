@@ -11,7 +11,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * 描く範囲を全て覆う画像 1 枚を、貼るだけのシェーダー（{@link ShaderPrograms#COPY}）で描く（M9-13F）。矩形のシェーダーは、図形の種類・角・切り抜きを画素
+ * 描く範囲を全て覆う画像 1 枚を、貼るだけのシェーダー（{@link ShaderPrograms#COPY}）で描く（BX-405F）。矩形のシェーダーは、図形の種類・角・切り抜きを画素
  * ごとに記録の表から読むので、全面の画像（3D の窓・動画など）では頁の費用のほとんどがそこだった。{@link #hold} が 1 枚を覚え、{@link #draw} が描く。
  */
 final class CopyRenderer {

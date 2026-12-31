@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 無効な部品（HTML §4.10.19.5・§4.16.3。M6a-13）: 自分の {@code disabled} か、無効な祖先の {@code fieldset}（その最初の {@code legend} の中は除く）。
+ * 無効な部品（HTML §4.10.19.5・§4.16.3。BX-388）: 自分の {@code disabled} か、無効な祖先の {@code fieldset}（その最初の {@code legend} の中は除く）。
  * {@code :disabled}・{@code :enabled}・検証・フォーカス・クリック・キー・編集・送信・一覧・アクセスキーの全てが、同じ答えを使う。
  */
 class DisabledControlsTest {

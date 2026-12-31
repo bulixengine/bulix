@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M9-3B ②: 装置の画素比（DPR）の変化は、文書を一から組み直さない。{@code @media (resolution)} の条件が替わらなければ、候補を DPR で選ぶ
+ * BX-323B ②: 装置の画素比（DPR）の変化は、文書を一から組み直さない。{@code @media (resolution)} の条件が替わらなければ、候補を DPR で選ぶ
  * 画像（{@code srcset}）とルート要素だけを解き直し、描く項目（SVG の画素数・{@code image-set()} の候補）は新しい DPR で組み直す。
  * 以前はビューが全ての要素を無効にし（{@code invalidateAll}）、組み立ても解き方ごと作り直した。どの場合も、最初からその DPR で開いた面と一致する。
  */

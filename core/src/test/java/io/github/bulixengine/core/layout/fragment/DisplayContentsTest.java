@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * M2b-1 の {@code display: contents}: 箱を作らず、子（と疑似要素）を親の子として並べる。子のスタイルの継承元ではある。
+ * BX-181 の {@code display: contents}: 箱を作らず、子（と疑似要素）を親の子として並べる。子のスタイルの継承元ではある。
  * 包んだ文書と包まない文書で、中身の位置が同じになることを確かめる。
  */
 class DisplayContentsTest {

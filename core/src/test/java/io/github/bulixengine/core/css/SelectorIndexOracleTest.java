@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * その場で保った文書の照合結果が、同じ木を作り直したもの（複製。索引は作りたて）の照合結果と常に同じになること
  * （直列化して読み直す形は、HTML の木構築が不正な入れ子を組み替えるので物差しにならない）。
  *
- * <p>M5-1 で {@code DocumentArena} の兄弟の列と Bloom の列（番号を持つ節だけ）を、子の並びの位置と節の欄
+ * <p>BX-198 で {@code DocumentArena} の兄弟の列と Bloom の列（番号を持つ節だけ）を、子の並びの位置と節の欄
  * （番号の有無に依らない）に置き換えた。作り直した木の索引は作りたてで正確なので、増分の側の取りこぼし
  * （祖先へ広げ忘れた子孫の Bloom・付け直し忘れた位置）はここで食い違いになる。</p>
  */
@@ -156,7 +156,7 @@ class SelectorIndexOracleTest {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument(PAGE);
         SelectorToken unknown = SelectorParser.parse("div.never-seen-m1-class").subject();
         assertEquals(SelectorIndex.nameBits("div") | SelectorIndex.nameBits("never-seen-m1-class"), unknown.requiredBloom(),
-                "DOM に現れていない名前もハッシュで要るビットが決まる（M5-6）");
+                "DOM に現れていない名前もハッシュで要るビットが決まる（BX-238）");
         assertTrue(qsa(doc, "div.never-seen-m1-class").isEmpty());
 
         SelectorToken known = SelectorParser.parse("div.card").subject();

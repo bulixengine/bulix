@@ -10,7 +10,7 @@ import io.github.bulixengine.web.Element;
 import java.util.Optional;
 
 /**
- * 公式の 3D 拡張（{@code host.OfficialExtensions#scene3d}。M6f-5C）: ビューの語彙へ {@code <viewport-3d>} の定義（{@link Scene3DElement}）を入れ、
+ * 公式の 3D 拡張（{@code host.OfficialExtensions#scene3d}。BX-363C）: ビューの語彙へ {@code <viewport-3d>} の定義（{@link Scene3DElement}）を入れ、
  * サービス {@link Scene3D} を置く。3D の世界・描画・当たりの仕組みはエンジンの中にあり、定義を持つ要素（役割 {@code SCENE}）だけに働く。
  * 定義は公開の口（{@code ElementSpec}）で書けない役割（押下を自分で受け、描画器が 3D の世界を引く）なので、エンジンの登録の口から入れる。
  */

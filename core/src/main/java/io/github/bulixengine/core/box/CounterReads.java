@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * 生成内容 1 つ（疑似要素か、{@code content} のあるマーカーの箱）が読んだ番号と引用符の深さ（M8-25）。どちらも文書の前の方で決まる非局所の値なので、
+ * 生成内容 1 つ（疑似要素か、{@code content} のあるマーカーの箱）が読んだ番号と引用符の深さ（BX-412）。どちらも文書の前の方で決まる非局所の値なので、
  * マーカーの番号（{@link BoxExtras#ordinal}）と同じく箱の入力として持つ: 番号に関わらない変化で持ち主を解き直すときは前回の値のまま組み
  * （{@link Counters#following}）、番号が動いたときは、今の値と違う生成内容だけを作り直す（{@link CounterPass}）。不変。
  *

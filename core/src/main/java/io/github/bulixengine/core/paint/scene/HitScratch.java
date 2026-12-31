@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1 回の当たり判定・スクロールコンテナ列挙の作業用の値（M3b-3）。{@link SceneHitTest.Context} が予備を 1 つ持ち、
+ * 1 回の当たり判定・スクロールコンテナ列挙の作業用の値（BX-197）。{@link SceneHitTest.Context} が予備を 1 つ持ち、
  * 同じ文脈（= 同じビュー）の次の問い合わせで使い回す。並行に呼ばれたときは新しく作るだけで共有しない
  * （静的状態・{@code ThreadLocal} は持たない）。
  */
@@ -21,33 +21,33 @@ final class HitScratch {
     double ptX, ptY;
     /** 変形の木から読む今の姿勢（{@link TransformTree#POSE}）と逆写像の出力。 */
     final float[] pose = new float[TransformTree.POSE];
-    /** 動く層の姿勢を引くときの、変形を掛け合わせる作業域（M9-4 ⑤。動く層があって初めて要るときに作る）。 */
+    /** 動く層の姿勢を引くときの、変形を掛け合わせる作業域（BX-329 ⑤。動く層があって初めて要るときに作る）。 */
     private io.github.bulixengine.core.css.PoseScratch poseScratch;
     final double[] pt2 = new double[2];
     int[] visited;
     /**
-     * 今たどっている文脈の点が、受ける切り抜きの中か（M9-2D。{@link ClipScope}）: 子の並びを調べる間は親の子の切り抜き、子を調べる間はその子が
+     * 今たどっている文脈の点が、受ける切り抜きの中か（BX-313D。{@link ClipScope}）: 子の並びを調べる間は親の子の切り抜き、子を調べる間はその子が
      * 受ける切り抜き（流れの子は親の子の切り抜き、流れの外の子は包含ブロックの層の子の切り抜き）。外の層は自分に当たらず、通す列を受けた層
      * （{@link SceneLayer#passesOof}）だけが外でも子孫へ下りる。以前は「通した層だけを探す」走査の例外 {@code routesOnly} だった。
      */
     boolean inside = true;
     /** 包含ブロックになれる祖先の層の子の切り抜きの中か（{@link ClipScope}。子の枠を作る所で {@link #enter} が足し、子をたどり終えたら戻す）。 */
     ClipScope scope;
-    /** ホイールの的を集める問いか（自分の当たりの代わりにスクロールできる箱を集め、止まらない。M9-2D）。 */
+    /** ホイールの的を集める問いか（自分の当たりの代わりにスクロールできる箱を集め、止まらない。BX-313D）。 */
     boolean scrollMode;
     /**
      * スクロールバーに当たった重ねの文脈のスクロールコンテナの、スクロールバーより上に描く最初の子（{@link ScrollbarOrder#firstEscaper}）と、
-     * その子を調べ終えたら返すスクロールバーの当たり（M9-2D。無ければ null）。調べる間はカリングしない（{@link #noCull}。その子を必ず通る）。
+     * その子を調べ終えたら返すスクロールバーの当たり（BX-313D。無ければ null）。調べる間はカリングしない（{@link #noCull}。その子を必ず通る）。
      */
     SceneLayer barsSlot;
     SceneHit barsHit;
     boolean noCull;
     /**
-     * 今たどっている層が受けた、祖先の基準の層の子の原点（{@link OofBases}。M9-2C）。子の枠を作る所で {@link #enterBases} が子へ渡す列に替え、
+     * 今たどっている層が受けた、祖先の基準の層の子の原点（{@link OofBases}。BX-313C）。子の枠を作る所で {@link #enterBases} が子へ渡す列に替え、
      * 子をたどり終えたら戻す。
      */
     OofBases bases;
-    /** 補間が動いている節から根までの層（カリングで飛ばさない。M3b-4.26。{@link SceneHitTest.Context#movingNodes} から問いごとに引く）。 */
+    /** 補間が動いている節から根までの層（カリングで飛ばさない。BX-236。{@link SceneHitTest.Context#movingNodes} から問いごとに引く）。 */
     MovingLayers moving = MovingLayers.NONE;
     /** z-index の回で集めた子。{@code [base, zSize)} を 1 回ぶんとして積み、終わったら {@code zSize = base} に戻す。 */
     private ZNode[] z = new ZNode[8];

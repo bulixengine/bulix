@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Web の値の型（DOMRect・DOMException・FormData・MediaQueryList）の契約（ENGINE_REARCHITECTURE_PLAN T4）。 */
+/** Web の値の型（DOMRect・DOMException・FormData・MediaQueryList）の契約（ENGINE_REARCHITECTURE_PLAN BX-135）。 */
 class DomValueContractTest {
 
     /** Geometry §2.1: 辺は幅・高さが負なら入れ替わる（{@code left = min(x, x + width)}）。値の型（同じ値なら等しい）。 */

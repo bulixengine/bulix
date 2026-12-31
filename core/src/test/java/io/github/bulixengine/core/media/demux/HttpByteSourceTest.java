@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * HTTP の範囲取得の入力（{@link HttpByteSource}）の応答の読み方（206・200・416・Content-Range）を偽のサーバーで確かめ、
- * その上で分離器が ffmpeg と同じ包みを出すことを見る（計画書 §3.8 M6i ②）。
+ * その上で分離器が ffmpeg と同じ包みを出すことを見る（計画書 §3.8 BX-216 ②）。
  */
 class HttpByteSourceTest {
 

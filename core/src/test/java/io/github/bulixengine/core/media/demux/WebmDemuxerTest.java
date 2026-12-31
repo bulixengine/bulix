@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * WebM の分離器（{@link WebmDemuxer}）が、ffmpeg と同じ包み（トラックごとの時刻・大きさ・中身）を出すこと（計画書 §3.8 M6i ②）。
+ * WebM の分離器（{@link WebmDemuxer}）が、ffmpeg と同じ包み（トラックごとの時刻・大きさ・中身）を出すこと（計画書 §3.8 BX-216 ②）。
  * VP9 + Opus と VP8 + Vorbis の 2 つを、小さい塊の読み手でも確かめる。
  */
 class WebmDemuxerTest {

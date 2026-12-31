@@ -14,11 +14,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3e-7（計画書 §1.14 決定 BQ）: GPU の描画器が、動く部品の前後の範囲だけを鋏で描くこと（GL の無い環境で、描画器が RHI へ出した命令を見る）。
+ * BX-275（計画書 §1.14 決定 BQ）: GPU の描画器が、動く部品の前後の範囲だけを鋏で描くこと（GL の無い環境で、描画器が RHI へ出した命令を見る）。
  * 以前は描くたびに主の描画先を全面で消して全部を描いた。主の描画先は範囲の鋏で消して開き（フレームの最初のパス）、描くパスは全てその鋏
- * （層は 2 px 広げた鋏）の中、層を消すパスは主の鋏を覆う。M3e-8: 鋏は互いに重ならない矩形の列で、離れて動く部品は別の矩形になる（1 つの
+ * （層は 2 px 広げた鋏）の中、層を消すパスは主の鋏を覆う。BX-276: 鋏は互いに重ならない矩形の列で、離れて動く部品は別の矩形になる（1 つの
  * 外接矩形の間の止まった画素を描かない）。画素の一致は GL の {@code GpuPartialRepaintTest} が見る。層割りの層を保たない描画器の範囲の鋏を見る
- * （M3g-10 で層を保つ描画器は段と層をテクスチャに持って重ねる。{@code GpuRetainedLayersRecordingTest}）。
+ * （BX-296 で層を保つ描画器は段と層をテクスチャに持って重ねる。{@code GpuRetainedLayersRecordingTest}）。
  */
 class GpuPartialRepaintRecordingTest {
     private static final int W = 400, H = 300, LAYER_MARGIN = 2;
@@ -46,7 +46,7 @@ class GpuPartialRepaintRecordingTest {
     private static List<List<Pass>> passesPerFrame(String html, int frames, int w, int h, float dpr) {
         RecordingGpuDevice rec = new RecordingGpuDevice();
         List<List<Pass>> out = new ArrayList<>();
-        // 層割りの層を保たない描画器で見る（保つ層の段と層を重ねるパスは GpuRetainedLayersRecordingTest。M3g-10）
+        // 層割りの層を保たない描画器で見る（保つ層の段と層を重ねるパスは GpuRetainedLayersRecordingTest。BX-296）
         try (GpuRenderBackend backend = new GpuRenderBackend(() -> rec, w, h, dpr).retainLayers(false);
              StandaloneHost view = new StandaloneHost(html, w, h, FontResolver.FALLBACK)) {
             long t = 1000L;
@@ -148,7 +148,7 @@ class GpuPartialRepaintRecordingTest {
         assertTrue(layerClears + layerDraws > 0, "主の描画先の後のパスが無い（層の鋏を確かめられない）: 消す " + layerClears + "・描く " + layerDraws);
     }
 
-    /** 四隅で動く部品と、真ん中の止まったカード（M3e-8）。 */
+    /** 四隅で動く部品と、真ん中の止まったカード（BX-276）。 */
     private static final String CORNERS = "<style>body{margin:0;background:#f4f4f8;font:14px sans-serif}"
             + "@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}"
             + "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}"

@@ -10,7 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Ogg の分離器（{@link OggDemuxer}）が、ffmpeg と同じ包み（時刻・長さ・大きさ・中身）を出すこと（計画書 §3.8 M6i ②）。
+ * Ogg の分離器（{@link OggDemuxer}）が、ffmpeg と同じ包み（時刻・長さ・大きさ・中身）を出すこと（計画書 §3.8 BX-216 ②）。
  * Opus（pre-skip の分だけ負から始まり、最後の包みを granule で切る）と Vorbis（窓の大きさから長さを求める）を見る。
  */
 class OggDemuxerTest {

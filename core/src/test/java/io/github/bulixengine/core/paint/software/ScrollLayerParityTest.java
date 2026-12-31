@@ -14,7 +14,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * スクロールの中身の保つ層（M9-2F。計画書 §3.5 の M9-2F）: スクロールしたコンテナの中身を補間の層と同じ置き場・簿記で 1 層に持ち、スクロールでは
+ * スクロールの中身の保つ層（BX-313F。計画書 §3.5 の BX-313F）: スクロールしたコンテナの中身を補間の層と同じ置き場・簿記で 1 層に持ち、スクロールでは
  * 重ねる位置だけを変え、窓がタイルを越えたら画素をずらして入った帯だけを描く。どのフレームも、同じ状態を一から描いた描画器（同じ層割りを値で
  * 決める）と画素で一致すること: 入れ子・部分的に画面の外・端数の dpr・背景のフィルター・保持を断念する場合・補間の層の中のスクロール。
  */
@@ -120,7 +120,7 @@ class ScrollLayerParityTest {
                 {"", "<div style='position:sticky;top:0;height:22px;background:#a63;color:#fff'>sticky head</div>", "refused"},
                 {"", "<div style='position:fixed;left:300px;top:200px;width:40px;height:40px;background:#3a6'>fixed</div>", "either"},
                 // 位置指定でないコンテナの中の絶対配置: 包含ブロックは初期包含ブロックで、シーンを組むときに根の重ねの文脈へ出る（中身に残らない）
-                // ので、中身は層にしてよい（M9-2K から流れの段に分かれる中身も層にする）。層にしない描画器と絵が合うこと
+                // ので、中身は層にしてよい（BX-313K から流れの段に分かれる中身も層にする）。層にしない描画器と絵が合うこと
                 {"position:static;margin:50px 0 0 40px;", "<div style='position:absolute;left:290px;top:120px;width:50px;height:30px;background:#36a'>escapes</div>", "either"},
         };
         for (String[] stay : stays) {
@@ -131,7 +131,7 @@ class ScrollLayerParityTest {
         }
     }
 
-    /** 位置指定でない（重ねの文脈を作らない）スクロールコンテナ: 中身の文字は祖先のインラインの段で描かれる（M9-2K）。 */
+    /** 位置指定でない（重ねの文脈を作らない）スクロールコンテナ: 中身の文字は祖先のインラインの段で描かれる（BX-313K）。 */
     private static String flowBox(String boxCss, String inner, String after) {
         return STYLE + "#box{width:220px;height:180px;margin:50px 0 0 40px;overflow-y:auto;background:#ccd;" + boxCss + "}</style>"
                 + "<div id=box>" + inner + "</div>" + after;
@@ -205,7 +205,7 @@ class ScrollLayerParityTest {
         }
     }
 
-    /** ホバーで持ち上がるカードの格子（z-index の無い位置指定の段へ出る子孫を持つ流れの中身。M9-2K）。 */
+    /** ホバーで持ち上がるカードの格子（z-index の無い位置指定の段へ出る子孫を持つ流れの中身。BX-313K）。 */
     private static final String CARDS = ".card{display:inline-block;width:92px;height:58px;margin:4px;background:#fff;border-radius:6px;"
             + "box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .1s,box-shadow .1s}"
             + ".card:hover{transform:translateY(-3px);box-shadow:0 6px 10px rgba(0,0,0,.4)}.tag{position:relative;left:4px;top:2px;color:#a33}";
@@ -219,7 +219,7 @@ class ScrollLayerParityTest {
     @Test
     void positionedDescendantsPaintedWithTheContentKeepTheLayerAndMatchFreshRenders() {
         // 変形したカード（重ねの文脈）と相対配置の札は文書の位置指定の段で描くが、中身との間に切り取りへ塗る箱が無いので中身と続けて描いて層に
-        // する（以前はコンテナを層にせず、スクロールのたびに枠の全部を描き直した。M9-2K の scrolllive）
+        // する（以前はコンテナを層にせず、スクロールのたびに枠の全部を描き直した。BX-313K の scrolllive）
         // 後の文字は文字の余白（行の高さ）の外に置く（後の文字は中身の位置指定の段より前に描く）。後の位置指定の箱は中身の後に描くので重なってよい
         String html = flowBox("", cards(60), "<p style='margin-top:40px'>after</p><div style='position:relative;margin:-90px 0 0 120px;width:60px;"
                 + "height:40px;background:rgba(0,0,200,.4)'>later</div>").replace("</style>", CARDS + "</style>");
@@ -243,7 +243,7 @@ class ScrollLayerParityTest {
         // 木の順でコンテナより前の位置指定の箱は、中身の流れの段より上・中身の位置指定の段より下に描く: 切り取りに重なれば中身を続けて描けない
         String before = "<div style='position:relative;height:0'><div style='position:absolute;left:60px;top:70px;width:90px;height:60px;"
                 + "background:rgba(0,0,255,.45)'>between</div></div>";
-        // 補間は止める: スクロールで止まったポインタの下に別のカードが来ると :hover を当て直し（M6g-1）、補間の途中のカードは端数の位置の層に
+        // 補間は止める: スクロールで止まったポインタの下に別のカードが来ると :hover を当て直し（BX-353）、補間の途中のカードは端数の位置の層に
         // なって層を保たない絵と少し違う（上の試験の注のとおり。ここで見たいのは中身を層にしない判定）
         String html = (before + flowBox("", cards(60), "")).replace("</style>", CARDS + ".card{transition:none}</style>");
         Result r = scroll(html, 1f, 150, 120, 22, 30, 1.0);
@@ -254,7 +254,7 @@ class ScrollLayerParityTest {
 
     @Test
     void contentChangesInsideTheLayerRedrawOnlyTheirArea() {
-        // スクロールしないフレームの中身の違い（ホバー）は、中身の層のその所だけを描き直す（以前は層の全部。M9-2K）
+        // スクロールしないフレームの中身の違い（ホバー）は、中身の層のその所だけを描き直す（以前は層の全部。BX-313K）
         String html = box("", rows(60, "")).replace("</style>", ".row:hover{background:#f80}</style>");
         try (Twin t = new Twin(html, 1f)) {
             t.v.mouseMove(170, 120);
@@ -274,7 +274,7 @@ class ScrollLayerParityTest {
     @Test
     void hoverTransitionsEndingInsideTheLayerRedrawOnlyTheirArea() {
         // card-grid-3000:scrolllive の形: ホバーで変形する行（重ねの文脈）の補間が中身の層の中で終わるフレームも、層の全部を描き直さない
-        // （以前は動かした補間が終わると、終わった後の位置を求めずに層の全部を描き直した。M9-2K）
+        // （以前は動かした補間が終わると、終わった後の位置を求めずに層の全部を描き直した。BX-313K）
         String html = STYLE + "#box{margin:50px 0 0 40px;width:220px;height:180px;overflow-y:auto;background:#ccd}"
                 + ".row{transition:transform 60ms linear}.row:hover{transform:translateY(90px)}</style>"
                 + "<div id=box><div>" + rows(60, "") + "</div></div>";
@@ -302,7 +302,7 @@ class ScrollLayerParityTest {
 
     @Test
     void aRefusedLayerizationStillMatchesFreshRenders() {
-        // 透明な塗りの上で背景を読む板（CPU の置き場は不透明でない背景を読んだ層割りを保たない。M9-1 ⑤）: 中身の層も保てず、ふつうに描く
+        // 透明な塗りの上で背景を読む板（CPU の置き場は不透明でない背景を読んだ層割りを保たない。BX-322 ⑤）: 中身の層も保てず、ふつうに描く
         String glass = "<div style='position:absolute;left:100px;top:80px;width:150px;height:80px;background:rgba(255,255,255,.08);"
                 + "backdrop-filter:blur(4px)'>glass</div>";
         String html = box("", rows(60, "")).replace("background:#123", "") + glass;
@@ -366,7 +366,7 @@ class ScrollLayerParityTest {
     // ---- 補助 ----
 
     /** マウスを {@code (mx, my)} に置き、乱数 {@code seed} で上下に {@code frames} 回ホイールを回した結果。 */
-    // ---- ビューポート（M8-23 ④） ----
+    // ---- ビューポート（BX-356 ④） ----
 
     /** 窓より長い文書（行 120 本）と、ビューポートに置いた fixed の帯（下端）。{@code extra} は style の後ろに足す要素。 */
     private static String page(String css, String extra) {

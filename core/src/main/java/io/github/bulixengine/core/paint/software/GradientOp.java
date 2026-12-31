@@ -8,7 +8,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 import java.util.Arrays;
 
 /**
- * グラデーションで形を塗る命令（多段の勾配 1 つ。M9-3B ②）。実行の前に表 {@link GradientRamp} を作る（M3g-4 ③）。
+ * グラデーションで形を塗る命令（多段の勾配 1 つ。BX-323B ②）。実行の前に表 {@link GradientRamp} を作る（BX-302 ③）。
  *
  * <p>軸平行の姿勢では、行ごとに「形と切り抜きの両方の被覆率が 1 の区間」（{@link Ring#coreRow}・{@link Ring#clipRow}）を先に求め、その中は被覆率を
  * 計算せずにまとめて塗る（{@link GradientRamp#paintRow}）。敷き詰めの折り返しは列ごとに 1 度だけ求める（{@link #seal}）。上下の縁の行は、
@@ -16,14 +16,14 @@ import java.util.Arrays;
  * 画素になる。</p>
  *
  * <p>以前は区間を形全体で 1 つの矩形にしていたので、角丸の箱と角丸の切り抜きでは、角の高さの行が端から端まで 1 画素ずつになった
- * （{@code showcase} の塗りの半分。M9-11）。</p>
+ * （{@code showcase} の塗りの半分。BX-401）。</p>
  */
 final class GradientOp extends Op {
     Matrix2D pose, inv;
     Clip clip;
     boolean clipped, axis;
     float opacity, sx0, sy0, sx1, sy1, scale, coreX0, coreX1, coreY0, coreY1;
-    /** 多段の勾配（1 つの命令。M9-3B ②）と、座標に足すずれ（描く項目の基準のずれ。M3b-4.30f）。 */
+    /** 多段の勾配（1 つの命令。BX-323B ②）と、座標に足すずれ（描く項目の基準のずれ。BX-209F）。 */
     ShaderGradient gradient;
     float gdx, gdy;
     float[] rx, ry;
@@ -32,7 +32,7 @@ final class GradientOp extends Op {
     /** 列の中で色が一定なら（{@link GradientRamp#constantAlongColumns}）、列ごとの色。 */
     private int[] colFinal;
     private boolean hasCol;
-    /** 斜めの姿勢で描く範囲（{@link PixelOps.PaintOp#bounded} と同じ。M3e-2）。外接矩形のうち四角形に触れない画素は評価しない。 */
+    /** 斜めの姿勢で描く範囲（{@link PixelOps.PaintOp#bounded} と同じ。BX-270）。外接矩形のうち四角形に触れない画素は評価しない。 */
     boolean bounded;
     final double[] bound = new double[8];
     final GradientRamp ramp = new GradientRamp();

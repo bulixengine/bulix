@@ -14,8 +14,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * ホストの語彙（{@code HostVocabulary}。M6f-5A）: コアは具体名を持たず、独自要素は文脈へ明示して入れた分だけが効く（以前は
- * ServiceLoader の宣言がクラスパスにあるだけで全ての面に効いた）。語彙は解析の規則を変えない（M6f-5B で独自の空要素を消した）。
+ * ホストの語彙（{@code HostVocabulary}。BX-363A）: コアは具体名を持たず、独自要素は文脈へ明示して入れた分だけが効く（以前は
+ * ServiceLoader の宣言がクラスパスにあるだけで全ての面に効いた）。語彙は解析の規則を変えない（BX-363B で独自の空要素を消した）。
  */
 class HostVocabularyTest {
 
@@ -26,7 +26,7 @@ class HostVocabularyTest {
         McTestHostElements.run(() -> {
             for (String t : List.of("mc-fluid", "mc-entity", "mc-scene")) assertTrue(ElementRegistry.of(t, null).replaced().host(), t);
             assertFalse(find(HtmlParser.parse("<div><mc-slot>after</div>"), "mc-slot").children().isEmpty(),
-                    "語彙は解析の規則を変えない（独自の空要素は無い。M6f-5B）");
+                    "語彙は解析の規則を変えない（独自の空要素は無い。BX-363B）");
         });
         assertSame(StandardElements.GENERIC, ElementRegistry.of("mc-fluid", null), "global には入れていない");
         assertFalse(VoidElements.isVoid("mc-slot"));

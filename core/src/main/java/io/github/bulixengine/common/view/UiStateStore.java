@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 /**
  * リアクティブ状態（値・リスト・ウォッチャー・サプライヤ）の保持と管理を行うストア。作ったときにビューへ結び、変わった名前をビューへ渡す。DOM へ写すのは
- * ビュー（{@link EngineView#applyState}）。閉じた後（{@link #close}）は、値を読めるだけで、ほかの口は何もしない（M6a-10）。
+ * ビュー（{@link EngineView#applyState}）。閉じた後（{@link #close}）は、値を読めるだけで、ほかの口は何もしない（BX-382）。
  */
 public class UiStateStore {
 
@@ -35,7 +35,7 @@ public class UiStateStore {
         final Map<String, Bound> boundSuppliers = new ConcurrentHashMap<>();
         final Map<String, List<Watcher>> watchers = new ConcurrentHashMap<>();
         final Set<String> dirtyKeys = ConcurrentHashMap.newKeySet();
-        /** 値を変えたスレッドが立て、DOM へ写すビューの論理のスレッドが下ろす（M3f-9b）。{@code whole} は、変わった名前だけでなく全てを写し直す。 */
+        /** 値を変えたスレッドが立て、DOM へ写すビューの論理のスレッドが下ろす（BX-274B）。{@code whole} は、変わった名前だけでなく全てを写し直す。 */
         volatile boolean dirty, whole;
         final Set<String> loggedCallbackFailures = ConcurrentHashMap.newKeySet();
 
@@ -55,7 +55,7 @@ public class UiStateStore {
     }
 
     /**
-     * @param onLogic DOM へ写す仕事（{@link #applyToDom}）をビューの論理のスレッドで動かす口（M3f-9b。値はどのスレッドから変えてもよく、
+     * @param onLogic DOM へ写す仕事（{@link #applyToDom}）をビューの論理のスレッドで動かす口（BX-274B。値はどのスレッドから変えてもよく、
      *                サプライヤは {@link #syncToDom} を呼んだスレッドで読む）
      */
     public UiStateStore(String sessionId, Supplier<EngineView> viewSupplier, java.util.function.Consumer<Runnable> onLogic) {
@@ -191,7 +191,7 @@ public class UiStateStore {
     }
 
     /**
-     * フレームの始めに論理のスレッドで呼ぶ: 供給元を引き直し、変わった値をこのフレームのうちに DOM へ写す（M6f-10。前は文書を読み込んだとき
+     * フレームの始めに論理のスレッドで呼ぶ: 供給元を引き直し、変わった値をこのフレームのうちに DOM へ写す（BX-374。前は文書を読み込んだとき
      * しか引かず、{@code ViewState#bind} の値が変わっても画面に出なかった）。
      */
     public void refresh() {

@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * MP3（MPEG-1・2・2.5 の Layer III）の分離器（計画書 §3.8 M6i ②）。ID3v2 を飛ばし、フレームの見出しで区切って 1 フレームを 1 つの包みにする。
+ * MP3（MPEG-1・2・2.5 の Layer III）の分離器（計画書 §3.8 BX-216 ②）。ID3v2 を飛ばし、フレームの見出しで区切って 1 フレームを 1 つの包みにする。
  * 先頭の Xing・Info・VBRI のフレームは包みにせず、長さ・目次（TOC）・LAME の符号器の遅れを読む。時刻は ffmpeg と同じく、
  * LAME の遅れがあれば先頭を {@code 遅れ＋529}（復号器の遅れ）標本だけ負にずらす。時刻の単位は標本化の周波数。
  */

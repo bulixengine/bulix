@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** alpha の後に変えられない公開の形（M6f-10 の D）。 */
+/** alpha の後に変えられない公開の形（BX-374 の D）。 */
 class ApiShapeContractTest {
 
     /** 渡す側が作る値は、項目を足せるように record にしない（値としての比較は保つ）。 */

@@ -1,4 +1,4 @@
-# 他エンジン横断ベンチマーク（ENGINE_REARCHITECTURE_PLAN.md M6g-0・ENGINE_FEATURE_PLAN.md P7a）
+# 他エンジン横断ベンチマーク（ENGINE_REARCHITECTURE_PLAN.md BX-331・ENGINE_FEATURE_PLAN.md の「ほかのエンジンとの比較」）
 
 同一 HTML（`showcase.html` と `large-list-N`）・ビューポート 800×600 で、`:core` と Chrome / Edge / Firefox / Swing / JavaFX を比べる。
 
@@ -7,7 +7,7 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 | ファイル | 内容 |
 | :--- | :--- |
 | `bench.html` + `run.js` | ブラウザ内計測。`node run.js <chrome\|edge\|firefox> <showcase\|large-list\|large-list-N>` → `res-<browser>-<doc>.json`（ページ内 `performance.now()` + 強制 style/layout の中央値） |
-| `chrome-trial.js` + `CompareRunMain` | Chrome との交互の比較（計画書 M6g-0）。場面の一覧（`BenchScenarios`）を `CompareRunMain export` が文書の本文と入力の列ごと書き出し、:core は `CompareRunMain core`、Chrome は `node chrome-trial.js <export> <場面> <反復> <先手>` が同じ場面を 1 回ずつ測って `TRIAL {…}` の 1 行（`TrialRecord`）を出す。`CompareRunMain summary` が組ごとに仕事を照合し、比を取れる区間だけ組ごとの比の中央値にする。下の「Chrome との比較」 |
+| `chrome-trial.js` + `CompareRunMain` | Chrome との交互の比較（計画書 BX-331）。場面の一覧（`BenchScenarios`）を `CompareRunMain export` が文書の本文と入力の列ごと書き出し、:core は `CompareRunMain core`、Chrome は `node chrome-trial.js <export> <場面> <反復> <先手>` が同じ場面を 1 回ずつ測って `TRIAL {…}` の 1 行（`TrialRecord`）を出す。`CompareRunMain summary` が組ごとに仕事を照合し、比を取れる区間だけ組ごとの比の中央値にする。下の「Chrome との比較」 |
 | `CompareRunMain audit` | 計画書 §4.2・§4.5 の監査の負荷（大量の OOF の確保量・Grid の幅の変更・auto-fit の空の列・兄弟の `:has()`・GPU の作業用の層・背景効果のある差分描画・静止した画面の起床。`AuditLoads`）を :core だけで回して表にする |
 | `SwingBench.java` | `java SwingBench.java`（JDK 21）。500 行の JLabel リストと JEditorPane |
 | `FxBench.java` | OpenJFX 21 の jar（javafx-base/graphics/controls の win クラシファイア）を `--module-path` に置いて `java --module-path . --add-modules javafx.controls FxBench.java` |
@@ -22,22 +22,22 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 `./gradlew :core:profile -Pprofile.main=io.github.bulixengine.bench.FineProfileMain -Pprofile.args="<scenario> <doc> <frames> <null|cpu|gl>"`
 （doc は `showcase` / `large-list` / `large-list-N`。シナリオに `fontsize` を追加）。
 
-## Chrome との比較（計画書 M6g-0）
+## Chrome との比較（計画書 BX-331）
 
 - **同じ文書**: 場面の文書は `Workloads.html` に場面の CSS と書体の強制（`* { font-family: Arial !important; }`）を足した本文
   （`BenchScenarios.documentText`）。`export` がこの本文をファイルに書き、Chrome は同じバイトを開く。両側が本文の SHA-256 の先頭 16 桁
   （`docHash`）を記録し、違えば組を外す。
 - **同じ仕事**: 入力の値は窓のフレーム番号 k の周期の表（暖機は負の k）。暖機の長さが違っても窓の列は同じ。直接のスクロール
   （`scrollTop` を三角波で）とホイール（40px の刻みを 6 フレームごと。Chrome は CDP のホイールの入力、:core は `ScrollInput#wheel`）は別の場面。headless の Chrome は
-  CDP のホイールを減速せずに届いてから 2 フレーム後に 1 度で動かすので、:core も 1 目盛り 40px をすぐに動かす（M9-2K ①。窓のホイールの減速
+  CDP のホイールを減速せずに届いてから 2 フレーム後に 1 度で動かすので、:core も 1 目盛り 40px をすぐに動かす（BX-313K ①。窓のホイールの減速
   `ScrollInput#glide` で比べると :core だけが減速の途中のフレームを描き、移動量も 1,796px と 2,000px に違った）。それでも Chrome は動かない
   フレームも描く（:core 50・Chrome 150）ので、描いたフレームの数が両側で違う場面は `pair.md` に入力 1 つあたりの和（平均 × 回数 ÷ 入力の数）の
   比の表も出す（`PairSummary`）。
-  :core のビューの時計（`Clock.Manual`）はフレームの時刻と一緒に 16 ms ずつ進める（M8-14。実時計のままだと、実時間で詰めて回すフレームの間に
+  :core のビューの時計（`Clock.Manual`）はフレームの時刻と一緒に 16 ms ずつ進める（BX-349。実時計のままだと、実時間で詰めて回すフレームの間に
   リサイズの間引きが掛かり、幅の往復が打ち消し合って殆どのフレームが幅を変えなかった）。
   各側が入力の数・スクロールの終わりと移動量・終わりの状態（hover・子の数・幅・style・文字）・見本の要素の矩形を記録し、`summary` が
   照合する（見本の矩形の 1px を越える差は印だけ。Chrome の 15px の古典的なスクロールバーと :core の重ねるスクロールバーの差が出る）。
-- **仕事の量**（M8-14）: 両側が描いたフレームあたりの解き直した数（:core は解き直した節、Chrome は `UpdateLayoutTree` の `elementCount`）と
+- **仕事の量**（BX-349）: 両側が描いたフレームあたりの解き直した数（:core は解き直した節、Chrome は `UpdateLayoutTree` の `elementCount`）と
   組み直した数（:core は整形の記憶が外れた箱、Chrome は `Layout` の `dirtyObjects`。組み直しの印が付いた数で、制約の変化で組み直した子は
   数えない）の中央値を記録し（`work.styleNodes`・`work.layoutBoxes`）、`pair.md` の「仕事の量」に並べる。styleLayout の比を読む前に、解き直した
   数が同じ操作で揃うかを照らす。
@@ -50,10 +50,10 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
   ではない）。有効な組が 3 未満か先手の入れ替えが無い場面は「未判定」、記録の無い場面は「未実行」に並ぶ。コールド（プロセスで最初に開く）と
   定常は別の行。各試行の p50・p95・p99・最大・落ち（16.7 ms 超・Chrome は落としたフレーム）・GC・確保量（:core）を残す。
 - Chrome のトレースは計測の間ずっと取るので、Chrome 側の時間にはトレースの費用が少し入る。
-- **実効の条件**（M6g-1）: :core はビューに DPR を渡し（`StandaloneHost` の倍率）、両側がページから見える `devicePixelRatio`
+- **実効の条件**（BX-353）: :core はビューに DPR を渡し（`StandaloneHost` の倍率）、両側がページから見える `devicePixelRatio`
   （:core は `Document#getDevicePixelRatio`）と `innerWidth`・`innerHeight` を記録する。指定と違えば組を外す。記録の形は schema 2
   （`TrialRecord.SCHEMA`。前の版の記録は「古い記録」として比べない）。
-- **同じ表示**（M6g-1）: 時間の走りとは別に、場面ごとに 1 度だけ時間を測らない照合の走りをする（:core は `CompareRunMain check`、
+- **同じ表示**（BX-353）: 時間の走りとは別に、場面ごとに 1 度だけ時間を測らない照合の走りをする（:core は `CompareRunMain check`、
   Chrome は `chrome-check.js`）。48 フレームの列の k=23 と k=47 で、照合の要素（`BenchScenario.Check` の id。表・行・項目の代表）の矩形と、
   画面を 20 CSS px の升に割った各升の平均の色（`0xRRGGBB`）を両側で記録する。:core は手で進める時計で 1 フレーム 16 ms、Chrome は全ての
   アニメーションを止めて同じ時刻へ送る。入力は CDP の応答とページへの反映を待ってから次へ進み、ホイールの前にポインタをホイールの点へ
@@ -62,9 +62,9 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
   積もる `varied-list-*` は 4px）、升の色の差が 32 を超えた升が 1% 以下。違えば `pair.md` の「表示の照合」に「違う」と出し、その場面の比を
   取らない。代表のフレームの画面写しは `pair-png/`（`<文書>_<操作>_<描画>-k<k>-{core,chrome}.png`）。`PAIR_CHECK=0` で照合を飛ばす
   （その場面は「未判定」）。
-- **場面**（M6g-1）: 大きな表・grid・flex（`table-N`・`grid-N`・`flex-N`）の 1 件の変更・hover・行の挿入と削除・スクロールと、
+- **場面**（BX-353）: 大きな表・grid・flex（`table-N`・`grid-N`・`flex-N`）の 1 件の変更・hover・行の挿入と削除・スクロールと、
   `setScrollTop` と `getBoundingClientRect`（`query`。区間 `query` に両側の問いの時間を記録する）を足した。一覧は `CompareRunMain list`。
-- **暖機の長さ**（M9-5）: 既定の 600 フレームは詰めて回すと約 1 秒で、小さな場面ではまだ JIT がコンパイルしている。`cpu` は全スレッドの合計なので、
+- **暖機の長さ**（BX-355）: 既定の 600 フレームは詰めて回すと約 1 秒で、小さな場面ではまだ JIT がコンパイルしている。`cpu` は全スレッドの合計なので、
   コンパイラのスレッドの時間が 1 フレームに 1〜4 ms 乗る。落ち着いた後の値は `CORE_JVM="-Dpair.warmup=8000"` で測り、既定の値と並べて書く。
 - **CPU 描画の写し**: `PAIR_CPU=all` で GL の全場面に CPU 描画の写し（`…/cpu`。Chrome は `--disable-gpu`）を足す。低性能 PC の
   計測（`scripts/lowend-measure.ps1`。手順は [低性能 PC での計測の手順](../../../docs/LOW_END_PC_MEASUREMENT.html)）が使う。

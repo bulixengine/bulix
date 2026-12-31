@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>属性の字句は CSS の宣言の並びとして読む（{@link NodeServices#parseStyleDeclarations}。文字列・{@code url()} の中の
  * {@code ;} で切らない）。プロパティの名前は {@code --*} 以外を ASCII の小文字にし、カスタムプロパティは書いたとおりの名前で持つ。
- * 知らない名前・文法に合わない値の宣言は持たず、{@code setProperty} も受け取らない（M7-2a。以前は {@code ;} で字句を切り、
+ * 知らない名前・文法に合わない値の宣言は持たず、{@code setProperty} も受け取らない（BX-317A。以前は {@code ;} で字句を切り、
  * {@code --Foo} を小文字にし、どんな値も受け取っていた）。</p>
  */
 public final class HtmlCSSStyleDeclaration implements CSSStyleDeclaration {

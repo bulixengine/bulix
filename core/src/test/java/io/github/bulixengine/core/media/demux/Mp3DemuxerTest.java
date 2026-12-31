@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * MP3 の分離器（{@link Mp3Demuxer}）が、ffmpeg と同じフレーム（大きさ・中身・表示の時刻）を出すこと（計画書 §3.8 M6i ②）。
+ * MP3 の分離器（{@link Mp3Demuxer}）が、ffmpeg と同じフレーム（大きさ・中身・表示の時刻）を出すこと（計画書 §3.8 BX-216 ②）。
  * ffmpeg の時刻の単位は 1/14,112,000 秒なので、標本化の周波数の単位に直して比べる。固定のビットレート・可変（Xing）・MPEG-2 の単音を見る。
  */
 class Mp3DemuxerTest {

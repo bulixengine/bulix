@@ -6,7 +6,7 @@ import io.github.bulixengine.core.css.model.PropertyKeywords;
 /**
  * 書字方向（{@code writing-mode}）と字形の向き（{@code text-orientation}）の読み取り（CSS Writing Modes 4）。
  *
- * <p>縦書きは論理の座標で組む（M8-2）。レイアウトは箱の書字方向の論理の軸（x は行の左〔line-left〕から、y はブロックの始め
+ * <p>縦書きは論理の座標で組む（BX-307）。レイアウトは箱の書字方向の論理の軸（x は行の左〔line-left〕から、y はブロックの始め
  * 〔block-start〕から）で組み、描画への出口（{@code WritingModeConverter}）が物理の座標へ写す。座標の写し方は 4 種類（{@link #coordinates}）:
  * 横書き、{@code vertical-rl} と {@code sideways-rl}（行は右から左へ積み、行の左は上）、{@code vertical-lr}（行は左から右へ積み、行の左は上）、
  * {@code sideways-lr}（行は左から右へ積み、行の左は下）。座標の写し方が親と違う箱が書字方向の根になる。</p>

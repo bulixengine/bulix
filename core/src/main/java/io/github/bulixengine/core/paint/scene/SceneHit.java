@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
- * {@link SceneHitTest} が返す当たり判定の結果（M3b-3。旧 {@code UIHitResult} を置き換える）。
+ * {@link SceneHitTest} が返す当たり判定の結果（BX-197。旧 {@code UIHitResult} を置き換える）。
  *
  * @param layer         当たった {@link SceneLayer}（スクロールバーのときは所有者コンテナの節）
  * @param localX        要素（または断片）の左上からの局所 X 座標（CSS px）
@@ -34,7 +34,7 @@ public record SceneHit(
 
     /**
      * 当たった DOM の要素（無ければ null）。生成した箱（疑似要素・マーカーとその中の文字）に当たれば持ち主の要素（DOM のイベントの対象と同じ。
-     * M8-8 ②: 以前はシーンが作った仮の節）。
+     * BX-330 ②: 以前はシーンが作った仮の節）。
      */
     public HtmlNode node() {
         return layer != null ? layer.source().element() : null;

@@ -9,7 +9,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.function.Supplier;
 
 /**
- * 書字方向の根（M8-2。CSS Writing Modes 4 §3.1・§7。旧 M2b-5 の包む箱と回転の {@code transform} の代わり）: 書字方向が親の内容と違う箱
+ * 書字方向の根（BX-307。CSS Writing Modes 4 §3.1・§7。旧 BX-179 の包む箱と回転の {@code transform} の代わり）: 書字方向が親の内容と違う箱
  * （{@link BoxNode#orthogonal}。横書きの中の縦書き・縦書きの中の横書き・{@code vertical-rl} の中の {@code vertical-lr} など）の、親の流れと
  * 自分の流れの受け渡し。
  *
@@ -144,7 +144,7 @@ final class OrthogonalFlow implements FormattingEngine {
     }
 
     /**
-     * 外の断片のベースラインの組の片側（親の軸の border-box の上から。M8-6 ④）。直交なら組を持たない（NaN。揃える側が自分の文脈の縁から
+     * 外の断片のベースラインの組の片側（親の軸の border-box の上から。BX-308 ④）。直交なら組を持たない（NaN。揃える側が自分の文脈の縁から
      * 合成する。CSS Box Alignment 3 §9.1・CSS Inline 3 §4.1.3）。平行なら中の断片の組で、ブロックの向きが逆なら最初と最後が入れ替わり、
      * 反対の縁から測る。
      */

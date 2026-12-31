@@ -1,4 +1,4 @@
-# クリックで動く要素（M6a-15）: 頁の #hit を利用者が押したときと、スクリプトが #hit.click() を呼んだときの Chrome の結果。生成物（node scripts/click-activation.mjs）。場合を足すときは、頁の行だけを書き足す。
+# クリックで動く要素（BX-390）: 頁の #hit を利用者が押したときと、スクリプトが #hit.click() を呼んだときの Chrome の結果。生成物（node scripts/click-activation.mjs）。場合を足すときは、頁の行だけを書き足す。
 # 結果: click の的の並び | チェックボックス・ラジオボタンの on / off と details の open / closed（木の順） | フラグメント | フォーカス
 style *{margin:0;font:16px sans-serif}body{line-height:30px}label,a,summary,button,b,details{display:inline-block;min-width:60px}summary{list-style:none}button,input,textarea,progress{vertical-align:top}
 

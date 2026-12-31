@@ -7,7 +7,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ⓪: インライン水準の箱の {@code position: relative} のずれを描く（CSS 2.2 §9.4.3）。インライン要素の背景と {@code inline-block}・
+ * BX-322 ⓪: インライン水準の箱の {@code position: relative} のずれを描く（CSS 2.2 §9.4.3）。インライン要素の背景と {@code inline-block}・
  * 置換要素は、行に置いた位置からずれの分だけ動いて描かれる（以前はずれを無視して行の位置に描いた。WPT {@code contain-layout-baseline-004}
  * の参照の {@code img}）。
  */

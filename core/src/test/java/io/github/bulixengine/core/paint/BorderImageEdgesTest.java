@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * M9-3B ②: {@code border-image-slice}・{@code border-image-width}・{@code border-image-outset} は宣言を読むときに 4 辺まで型にし
+ * BX-323B ②: {@code border-image-slice}・{@code border-image-width}・{@code border-image-outset} は宣言を読むときに 4 辺まで型にし
  * （{@link BorderImageEdges}）、描画は辺の px を解くだけ。以前は描画が算出値を空白で区切って語の末尾で長さを読み直し、{@code calc()} は 3 語に
  * 割れて枠の太さに戻り、{@code rem} は 16px 固定、{@code border-image-outset} は読まなかった。画像 81×81・枠 18px の箱で確かめる。
  */

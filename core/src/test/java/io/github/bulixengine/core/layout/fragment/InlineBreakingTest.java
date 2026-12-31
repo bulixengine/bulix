@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-6 ②: IFC の項目の列（{@link InlineItems}）・書記素クラスタ・{@code overflow-wrap}・{@code hyphens}・{@code ch} の書体の指標・揃えの部分木
+ * BX-308 ②: IFC の項目の列（{@link InlineItems}）・書記素クラスタ・{@code overflow-wrap}・{@code hyphens}・{@code ch} の書体の指標・揃えの部分木
  * （{@code vertical-align: top | bottom}）。前の版は {@code overflow-wrap} と {@code hyphens} を行の組みに渡さず（語がはみ出し、{@code &shy;} は
  * いつも割れてハイフンを描かず、描画は {@code &shy;} の字形を描いた）、{@code ch} は書体を渡さないホストでいつも 0.5em、top / bottom の要素の中の
  * 項目は 1 つずつ行の上端・下端へ寄せていた。
@@ -107,7 +107,7 @@ class InlineBreakingTest {
     }
 
     /**
-     * 割れない語の各行は、入る最も長い頭（書記素クラスタの境目まで）になる（M8-24）: 長さ・幅・端の余白・字の幅の差・字間を無作為に組み、行の
+     * 割れない語の各行は、入る最も長い頭（書記素クラスタの境目まで）になる（BX-369）: 長さ・幅・端の余白・字の幅の差・字間を無作為に組み、行の
      * 中身が幅に入ることと、次のクラスタまで足すと入らないことを確かめる。字の並びは割った後もつながる。
      */
     @Test
@@ -263,7 +263,7 @@ class InlineBreakingTest {
     }
 
     /**
-     * 行より高い bottom の部分木は行を上へ伸ばし、ベースラインに揃えた中身は行の下に残る。top は下へ伸ばす（Blink・Gecko と同じ。M8-16 ⑭。
+     * 行より高い bottom の部分木は行を上へ伸ばし、ベースラインに揃えた中身は行の下に残る。top は下へ伸ばす（Blink・Gecko と同じ。BX-345 ⑭。
      * 以前は bottom も下へ伸ばし、中身が行の上端に寄った。WPT CSS2/linebox の vertical-align-121）。
      */
     @Test
@@ -291,7 +291,7 @@ class InlineBreakingTest {
     }
 
     /**
-     * 空のインライン要素も自分の line-height の箱で行を広げる（CSS 2 §10.8。M8-16 ⑭。以前は中身の無い箱を数えず、行が親の strut の
+     * 空のインライン要素も自分の line-height の箱で行を広げる（CSS 2 §10.8。BX-345 ⑭。以前は中身の無い箱を数えず、行が親の strut の
      * 高さのまま。WPT CSS2/linebox の empty-inline-003）。中身の無い行は行にならない。
      */
     @Test
@@ -305,7 +305,7 @@ class InlineBreakingTest {
         assertEquals(0, frag(v, "c").height, 0.01f, "空の span だけの行は行にならない");
     }
 
-    /** 最初の行の支柱は ::first-line の書体（空の行でも。M8-16 ⑭。WPT css/selectors/old-tests の css3-modsel-179a）。 */
+    /** 最初の行の支柱は ::first-line の書体（空の行でも。BX-345 ⑭。WPT css/selectors/old-tests の css3-modsel-179a）。 */
     @Test
     void theFirstLineStrutUsesTheFirstLineFont() {
         SpikeView v = view("<style>#a::first-line{font-size:64px}</style><p id=a style='margin:0;line-height:1'><br>x</p>");

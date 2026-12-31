@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * カラー字形の覚えの表（M6f-7L で fastutil の {@code Long2ObjectOpenHashMap} から替えた {@link LongKeyedCache}）: JDK の表と同じ答えを返し、
+ * カラー字形の覚えの表（BX-365G で fastutil の {@code Long2ObjectOpenHashMap} から替えた {@link LongKeyedCache}）: JDK の表と同じ答えを返し、
  * 上限を超えて足すときだけ全てを捨て、引くときに確保しない。
  */
 class LongKeyedCacheTest {

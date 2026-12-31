@@ -6,26 +6,26 @@ import io.github.bulixengine.core.text.BidiText;
 import java.util.Arrays;
 
 /**
- * インライン整形の 1 行（Engine v3 M2a・M2b-1）。座標は持ち主の内容ボックス基準。不変。
+ * インライン整形の 1 行（Engine v3 BX-170・BX-181）。座標は持ち主の内容ボックス基準。不変。
  *
  * @param baseline 行の上端からベースラインまで（文字片・原子はここへ揃える）
  * @param pieces   行に載った文字の断片（左から順）
  * @param atoms    行に置いたインライン水準の原子（{@code inline-block} など。{@code x} は行の左端、{@code y} は行の上端基準の
  *                 border-box の左上。無ければ空）
  * @param spans    行に載ったインライン要素の箱の、この行の分（背景・枠線を描く断片。入れ子は外側が先。無ければ空）
- * @param marks    右から左の片・ハイフン・物の無い行を終えた改行の印（{@link Marks}）。どれも無い行は null で、片も行も欄を増やさない（M8-6 ①②）
+ * @param marks    右から左の片・ハイフン・物の無い行を終えた改行の印（{@link Marks}）。どれも無い行は null で、片も行も欄を増やさない（BX-308 ①②）
  */
 public record LineFragment(float x, float y, float width, float height, float baseline, LinePiece[] pieces, PlacedFragment[] atoms,
                            Span[] spans, Marks marks) {
 
     /**
      * 行の印。{@code rtl} は片ごと、続けて原子ごとの、右から左の段（奇数の段）に置いたかの印（{@code pieces} の添字の後ろに {@code atoms} の添字が
-     * 続く。どれも左から右なら null。行の中の並べ替えはレイアウトが済ませてある。{@link BidiLine}。M8-6 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
-     * ハイフン（{@code hyphenate-character}）で、片 {@code hyphenAt} の論理の順の末に描く（幅は片の幅に含む。無ければ null。M8-6 ②）。
+     * 続く。どれも左から右なら null。行の中の並べ替えはレイアウトが済ませてある。{@link BidiLine}。BX-308 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
+     * ハイフン（{@code hyphenate-character}）で、片 {@code hyphenAt} の論理の順の末に描く（幅は片の幅に含む。無ければ null。BX-308 ②）。
      * {@code end} は文字の片も原子も無い行を終えた改行で、{@code <br>} の箱か、改行を保った文字の箱（改行は {@code endAt} 番目の文字。改行で終わらない
      * タブだけの行なら、最後のタブの後ろ）。載った物の無い行も、文書のどこの行かを自分で答える（編集のキャレットが空の行を数え直さない。載った物のある行と、
-     * 中身の無い行は null。M6a-9・M8-16 ⑳）。{@code cut} はあふれた行の切り方（{@code text-overflow}。切らない行は null。M8-16 ㉒）。
-     * {@code hangs} は行末にぶら下がる空白がインライン要素の箱の中にある印（箱の幅は空白を含むが、はみ出しに数えない。M8-16 ㉓）。
+     * 中身の無い行は null。BX-381・BX-345 ⑳）。{@code cut} はあふれた行の切り方（{@code text-overflow}。切らない行は null。BX-345 ㉒）。
+     * {@code hangs} は行末にぶら下がる空白がインライン要素の箱の中にある印（箱の幅は空白を含むが、はみ出しに数えない。BX-345 ㉓）。
      */
     public record Marks(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt, LineCut cut, boolean hangs) {
         static Marks of(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt, LineCut cut, boolean hangs) {

@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * {@code @position-try <dashed-ident> { ... }} 1 件分の宣言群（CSS Anchor Positioning 1 §5.1）。宣言はロングハンドのプロパティ名（小文字。
  * 論理の名前は当てる要素の向きで物理へ写すのでそのまま）の不変の表 {@link #declarations} と、規則を読んだときに 1 回だけ型にした
- * {@link #typed}（M8-5 ④。以前はレイアウトが当てるたびに名前と値の文字列を読み直していた）を持つ。
+ * {@link #typed}（BX-326 ④。以前はレイアウトが当てるたびに名前と値の文字列を読み直していた）を持つ。
  */
 public final class PositionTryRule {
     /** inset・margin の辺（物理）。値は {@code LogicalBox} の辺の番号と同じ。 */

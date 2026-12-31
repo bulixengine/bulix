@@ -21,14 +21,14 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * G0（ENGINE_REARCHITECTURE_PLAN）: GL の出力画素を showcase・large・varied の全シナリオで保存し、G1〜G3 の比較基準にする。
+ * BX-124（ENGINE_REARCHITECTURE_PLAN）: GL の出力画素を showcase・large・varied の全シナリオで保存し、BX-077・BX-092・BX-127 の比較基準にする。
  *
  * <ul>
  *   <li>毎回: GL と {@code SOFTWARE} が許容差内で一致すること（ハードウェア非依存の合否線）。</li>
  *   <li>基準画像 {@code core/baseline/gpu/<scenario>.png}（git 管理外。フォントがマシン依存なのでマシンごとに作る）が無ければ作り、
- *       あれば GL の出力と比べる。既定は小さな差を許す（GPU の違い）。G1 以降のリファクタリングでは
+ *       あれば GL の出力と比べる。既定は小さな差を許す（GPU の違い）。BX-092 以降のリファクタリングでは
  *       {@code -Dgpu.baseline.exact=true} を付けて全画素一致を要求する。作り直しは {@code -Dgpu.baseline.update=true}。</li>
- *   <li>被覆率: GPU が受理した図形数 ÷ 全図形数が、下限を割らないこと（B4 の着手判断の基準）。</li>
+ *   <li>被覆率: GPU が受理した図形数 ÷ 全図形数が、下限を割らないこと（BX-097 の着手判断の基準）。</li>
  * </ul>
  */
 class GpuBaselineTest {
@@ -123,7 +123,7 @@ class GpuBaselineTest {
         } finally {
             GpuCoverage.enable(prev);
         }
-        System.out.printf("G0 %s: GPU coverage=%.4f accepted=%d declined=%d declinedByKind: %s%n", scenario, coverage,
+        System.out.printf("BX-124 %s: GPU coverage=%.4f accepted=%d declined=%d declinedByKind: %s%n", scenario, coverage,
                 GpuCoverage.totalAccepted(), GpuCoverage.totalDeclined(), GpuCoverage.declinedHistogram());
         assertTrue(coverage >= minCoverage, scenario + " の GPU 被覆率 " + coverage + " < " + minCoverage + "（" + GpuCoverage.declinedHistogram() + "）");
 
@@ -135,7 +135,7 @@ class GpuBaselineTest {
         Path file = BASELINE_DIR.resolve(scenario + ".png");
         if (Boolean.getBoolean("gpu.baseline.update") || !Files.exists(file)) {
             writePng(gl, file);
-            System.out.println("G0 基準画像を書いた: " + file.toAbsolutePath());
+            System.out.println("BX-124 基準画像を書いた: " + file.toAbsolutePath());
             return;
         }
         Pixmap base = readPng(file);
@@ -177,11 +177,11 @@ class GpuBaselineTest {
     }
 
     /**
-     * M3e-1: ぼかしの無い外側の影（σ = 0。辺は被覆率）は GPU の外側の影の命令が受け取り、箱を穴として抜く（透明・半透明の箱の内側に
+     * BX-269: ぼかしの無い外側の影（σ = 0。辺は被覆率）は GPU の外側の影の命令が受け取り、箱を穴として抜く（透明・半透明の箱の内側に
      * 影を描かない）。SOFTWARE と最大差 8 以内。
      */
     /**
-     * M3e-3: 箱の飾りを乱数で組み合わせた文書（{@link DecorationCorpus}。角の丸み・辺ごとの幅と色・半透明・影の 3 種・輪郭線・変形）で、
+     * BX-253: 箱の飾りを乱数で組み合わせた文書（{@link DecorationCorpus}。角の丸み・辺ごとの幅と色・半透明・影の 3 種・輪郭線・変形）で、
      * GL と SOFTWARE の画素が一致する。GPU のシェーダーは CPU の描画器の近道と独立した物差しで、CPU の近道（行ごとの区間）を作り替えても
      * CPU の画素が GPU から離れないことを見る。合否線は実測から: 文書ごとに最大差 24 以下・差が 8 を超える画素が 8 個以下（楕円の角と
      * 回した縁の数画素が浮動小数の差で 11〜18 違う）、GPU が受け取った飾りの割合は全文書の合計で 0.75 以上（実測 約 0.84。変形・切り抜きで

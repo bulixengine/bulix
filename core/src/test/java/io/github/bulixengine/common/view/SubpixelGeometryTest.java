@@ -22,7 +22,7 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * 軸 3「幾何は float、丸めは描画の 1 箇所だけ」（W2）の検証。
+ * 軸 3「幾何は float、丸めは描画の 1 箇所だけ」（BX-007）の検証。
  *
  * <ul>
  *   <li>レイアウトの段では端数を落とさない（以前は length() と各エンジンが int に切り捨てていた）</li>

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 表の列幅の {@code %}（R9）。セルと列要素の {@code width: N%} が、表の幅に対する割合の列になること。
+ * 表の列幅の {@code %}（BX-024）。セルと列要素の {@code width: N%} が、表の幅に対する割合の列になること。
  * 枠線と border-spacing は 0 にして、割合の計算だけを見る。
  */
 public class TablePercentColumnTest {

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code anchor-name} の算出の値（M8-5 ④。以前は宣言の文字列のまま持ち、アンカーを探すたびに名前を分け直していた）。
+ * {@code anchor-name} の算出の値（BX-326 ④。以前は宣言の文字列のまま持ち、アンカーを探すたびに名前を分け直していた）。
  *
  * @param text  宣言の書き方（算出値の直列化）
  * @param names アンカーの名前（{@code --} で始まる。大文字と小文字を区別する。{@code none} なら空）

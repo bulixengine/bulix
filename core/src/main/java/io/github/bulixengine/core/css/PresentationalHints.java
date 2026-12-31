@@ -6,7 +6,7 @@ import io.github.bulixengine.core.dom.node.NodeType;
 import java.util.Locale;
 
 /**
- * HTML の表現の属性（presentational hints。HTML §15.3・§15.4）を CSS の宣言の字句へ写す（M8-4 ⑤。計画書 §1.4 ⑥）。カスケードは
+ * HTML の表現の属性（presentational hints。HTML §15.3・§15.4）を CSS の宣言の字句へ写す（BX-325 ⑤。計画書 §1.4 ⑥）。カスケードは
  * この宣言を作者のオリジンの詳細度 0 の規則として、作者の規則より前（UA・ユーザーの規則の後）に重ねる（CSS Cascade 5 §6.2・
  * {@link StyleResolver#cascade}）。作者の CSS が同じプロパティを書けば作者が勝つ。
  *

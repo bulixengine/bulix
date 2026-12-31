@@ -3,14 +3,14 @@ package io.github.bulixengine.core.css.model;
 import java.util.Arrays;
 
 /**
- * CSS のイージング関数（{@code transition-timing-function} / {@code animation-timing-function}）の型付きの値（M9-4 ③）。
+ * CSS のイージング関数（{@code transition-timing-function} / {@code animation-timing-function}）の型付きの値（BX-329 ③）。
  *
  * <p>曲線は 3 種類（CSS Easing 2）: 3 次ベジェ（{@code ease} ほかの語と {@code cubic-bezier()}）・段（{@code steps()}・{@code step-start}・
  * {@code step-end}）・折れ線（{@code linear}・{@code linear()}）。値はスタイルの側（{@code core.css.Easings}）が字句の木から 1 度だけ読み、補間の
  * 読み手（論理の側の {@code StyleAnimator}・描画の側の曲線）は {@link #apply} と出力の範囲を読むだけで指定の字句を読み直さない。</p>
  *
  * <p>何が壊れていたか: 以前はこの型が正規表現で {@code cubic-bezier()} だけを読み、{@code steps()} と {@code linear()} を {@code ease} の曲線で
- * 進めた（M9-3B）。</p>
+ * 進めた（BX-323B）。</p>
  *
  * <p>等しさは算出値の書き方（{@link #text()}。CSSOM が返す綴り）と曲線の値で比べる（描く項目の比較が、同じ指定を変化と見ない）。</p>
  */
@@ -107,7 +107,7 @@ public final class EasingFunction {
 
     /**
      * 出力が {@code t} ∈ [0, 1] で取りうる範囲 {@code {lo ≤ 0, hi ≥ 1}}（{@code cubic-bezier} の y・{@code linear()} の出力が 0〜1 を出る行き過ぎ。
-     * M3g-5）。行き過ぎない緩急は共有の {@code {0, 1}}（書き換えない）。作るときに 1 度だけ求めるので、毎フレーム呼んでよい。
+     * BX-301）。行き過ぎない緩急は共有の {@code {0, 1}}（書き換えない）。作るときに 1 度だけ求めるので、毎フレーム呼んでよい。
      */
     public float[] outputRange() {
         return range;

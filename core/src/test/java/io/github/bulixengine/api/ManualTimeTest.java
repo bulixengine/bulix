@@ -17,7 +17,7 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link View.Builder#manualTime}（P8f-6）: 面の時刻は {@code frame(nowMs)} だけで進み、同じ文書・同じ入力の列・同じ時刻の列なら
+ * {@link View.Builder#manualTime}（BX-384A）: 面の時刻は {@code frame(nowMs)} だけで進み、同じ文書・同じ入力の列・同じ時刻の列なら
  * 何度・どのスレッドで動かしても同じ画素になる（見た目のテストと前後の比較の土台）。
  */
 class ManualTimeTest {

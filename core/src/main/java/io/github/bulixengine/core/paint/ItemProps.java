@@ -9,11 +9,11 @@ import io.github.bulixengine.core.paint.model.*;
 
 /**
  * 項目の生成器が 1 つの要素の部品群に共通して付ける情報: 型付きの描画の付帯情報（親の錨・影・グラデーション・遷移など）と置換の中身の指定
- * （{@link ItemContent}）。部品を出すときに付帯情報は命令のメタの語へ直接入り（{@link #writeHints}。M3b-4.30d で付帯情報のオブジェクト
+ * （{@link ItemContent}）。部品を出すときに付帯情報は命令のメタの語へ直接入り（{@link #writeHints}。BX-209D で付帯情報のオブジェクト
  * {@code RenderHints} を消した）、中身の指定は命令の参照の欄へ入る。
  *
  * <p>以前は DOM の属性の写し（{@code on*}・素通しの {@code data-*}・ホストの中身の入力）を項目の属性の表 {@code events} に持たせていた。
- * 当たり判定・ホストの入力は要素の写し（{@code SceneLayer#values}）を読み、描画器とホストの中身は型の値を読むので、M9-3B ② で消した
+ * 当たり判定・ホストの入力は要素の写し（{@code SceneLayer#values}）を読み、描画器とホストの中身は型の値を読むので、BX-323B ② で消した
  * （属性だけの変化が項目の命令を変えて描き直させることも無くなった）。</p>
  */
 final class ItemProps {
@@ -59,7 +59,7 @@ final class ItemProps {
             return new ItemProps().parentId(parentId);
         }
 
-        /** 同じ中身の指定・ヒントを持つ新しい複製（写す欄は {@link #copyFrom} の 1 か所だけ。M6a-7 A1）。 */
+        /** 同じ中身の指定・ヒントを持つ新しい複製（写す欄は {@link #copyFrom} の 1 か所だけ。BX-357 A1）。 */
         ItemProps copy() {
             ItemProps c = new ItemProps();
             c.copyFrom(this);
@@ -87,7 +87,7 @@ final class ItemProps {
 
         // --- 置換の中身の指定 ---
 
-        /** 置換の中身の指定（動画・キャンバス・3D の世界・ホストの場面。無ければ null。M9-3B ②）。 */
+        /** 置換の中身の指定（動画・キャンバス・3D の世界・ホストの場面。無ければ null。BX-323B ②）。 */
         ItemProps content(ItemContent c) {
             this.content = c;
             return this;
@@ -132,25 +132,25 @@ final class ItemProps {
             return this;
         }
 
-        /** 部品の図形（項目の箱に相対。M9-3C ②）。 */
+        /** 部品の図形（項目の箱に相対。BX-323C ②）。 */
         ItemProps figure(ItemFigure f) {
             this.figure = f;
             return this;
         }
 
-        /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景。無ければ null。M9-3B）。 */
+        /** 画像を格子に並べた 1 枚として描く（敷き詰めの背景。無ければ null。BX-323B）。 */
         ItemProps imageTiling(io.github.bulixengine.core.paint.model.Tiling r) {
             this.imageTiling = r;
             return this;
         }
 
-        /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値なら null。M9-3B ②）。 */
+        /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値なら null。BX-323B ②）。 */
         ItemProps objectPosition(io.github.bulixengine.core.paint.model.ObjectPosition p) {
             this.objectPosition = p == io.github.bulixengine.core.paint.model.ObjectPosition.CENTER ? null : p;
             return this;
         }
 
-        /** 画像の画素を混ぜずに、最も近い画素で描く（{@code image-rendering}。M6f-13）。 */
+        /** 画像の画素を混ぜずに、最も近い画素で描く（{@code image-rendering}。BX-397）。 */
         ItemProps pixelated(boolean nearest) {
             this.pixelated = nearest;
             return this;

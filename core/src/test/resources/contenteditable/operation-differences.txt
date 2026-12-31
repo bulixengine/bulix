@@ -1,4 +1,4 @@
-# contenteditable の続けた操作（chrome-operations.txt）のうち、Chrome の結果に合わせない行と、その理由（M6a-9。ContentEditableOperationsTest）。
+# contenteditable の続けた操作（chrome-operations.txt）のうち、Chrome の結果に合わせない行と、その理由（BX-381。ContentEditableOperationsTest）。
 # 見え方の書き方: 違い始める操作の番号（最初の at が 0）と、そこからの操作ごとの見え方。編集の平文に選択の始点 [ と終点 ] を入れたもの（\n は行の境目、* は画像などの物、# は 1 行を占める物）か、キャレットの矩形。
 
 [structure] 見え方は同じで、要素の分け方だけが違う。Chrome は、改行した行の後ろに続くブロックや線まで新しい div へ移す・消した字の見た目を span や font で残す・要らない br や空の要素を残す・新しい行へ id を写すことがある。今は残った要素をそのまま使い、中身の無くなった要素は外す

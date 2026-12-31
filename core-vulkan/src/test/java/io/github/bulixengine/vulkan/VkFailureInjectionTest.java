@@ -31,7 +31,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Vulkan の文脈・装置・物・スワップチェーン・面を作る・使う・閉じる間の、失敗しうる呼び出しを 1 つずつ失敗させる（M6a-14。偽物は
+ * Vulkan の文脈・装置・物・スワップチェーン・面を作る・使う・閉じる間の、失敗しうる呼び出しを 1 つずつ失敗させる（BX-389。偽物は
  * {@link FaultyVk}）。どの位置で失敗しても、続けて使え、閉じれば残る物 0・消した回数は各 1 で、使用中の物を消さず、画像の配置もずれない。
  */
 class VkFailureInjectionTest {
@@ -132,7 +132,7 @@ class VkFailureInjectionTest {
                 GpuTexture fresh = d.createTexture(TextureDesc.rgba8(8, 8, true));
                 GpuFrame f = d.beginFrame();
                 try {
-                    GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareTexture(image); // 分け合う画像（M9-7）
+                    GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareTexture(image); // 分け合う画像（BX-396）
                     things.add(shared);
                     image.close(); // 作った側が先に閉じる
                     f.upload(fresh, 0, 0, 2, 2, direct(16));
@@ -201,7 +201,7 @@ class VkFailureInjectionTest {
     }
 
     /**
-     * 1 つの {@code VkDevice} の上の 2 つの装置（M9-12）: 1 つ目の描く口と画像を 2 つ目も使い、1 つ目が（自分の文脈ごと）先に閉じても 2 つ目は描ける。
+     * 1 つの {@code VkDevice} の上の 2 つの装置（BX-403）: 1 つ目の描く口と画像を 2 つ目も使い、1 つ目が（自分の文脈ごと）先に閉じても 2 つ目は描ける。
      */
     private static final class Pair extends Vulkan {
         private final long instance = vk.host("Instance"), hostDevice = vk.host("Device");

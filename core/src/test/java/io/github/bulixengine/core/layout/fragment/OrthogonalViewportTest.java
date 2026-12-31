@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * 直交する書字方向の根（横書きの中の縦書きなど）は、親のブロックの寸法が不定なら、行の長さを初期包含ブロックから取る（CSS Writing Modes 4
- * §7.3。疑似要素と表のセルは書字方向の根にしないので、ここには無い）。親の制約にも箱のスタイルにもビューの大きさは現れないので、大きさだけが変わったフレームで前回の断片が残らないかを見る（M9-9B）。
+ * §7.3。疑似要素と表のセルは書字方向の根にしないので、ここには無い）。親の制約にも箱のスタイルにもビューの大きさは現れないので、大きさだけが変わったフレームで前回の断片が残らないかを見る（BX-399B）。
  */
 class OrthogonalViewportTest {
     private static final String LONG = "aa bb cc dd ee ff gg hh ii jj kk ll mm nn oo pp qq rr ss tt uu vv ww xx yy zz ";

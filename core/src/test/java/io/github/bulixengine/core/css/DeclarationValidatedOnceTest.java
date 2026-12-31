@@ -9,7 +9,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 宣言は解析のときに 1 回だけ確かめて前処理する（M7-5。{@link CompiledDeclarations.Builder}）。以前は解析のとき（{@code declare}）に
+ * 宣言は解析のときに 1 回だけ確かめて前処理する（BX-327。{@link CompiledDeclarations.Builder}）。以前は解析のとき（{@code declare}）に
  * 文法で確かめた宣言を、最初のカスケードで字句から読み直してもう 1 度照合し、ショートハンドは確かめるときと前処理のときの 2 度展開して
  * いた。解析した規則は前処理を持って生まれ、セレクタのリストの規則はそれを共有する。
  */

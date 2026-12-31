@@ -8,7 +8,7 @@ import static io.github.bulixengine.core.text.font.OtLayout.s16;
 import static io.github.bulixengine.core.text.font.OtLayout.u16;
 
 /**
- * GSUB の lookup を字形の並びに掛ける（OpenType 1.9 GSUB の型 1〜8。M8-6 ③）: 1 字の置き換え・1 字を複数へ・代わりの字・合字・文脈
+ * GSUB の lookup を字形の並びに掛ける（OpenType 1.9 GSUB の型 1〜8。BX-308 ③）: 1 字の置き換え・1 字を複数へ・代わりの字・合字・文脈
  * （字・組・Coverage の 3 形式）・前後を見る文脈・拡張・逆向きの文脈。lookup は番号の順に並び全体へ 1 つずつ掛け（HarfBuzz と同じ）、
  * 各位置では副表を順に試して最初に当たったものだけを使う。文脈の中から呼ぶ lookup は深さ {@link #MAX_DEPTH} まで。
  */

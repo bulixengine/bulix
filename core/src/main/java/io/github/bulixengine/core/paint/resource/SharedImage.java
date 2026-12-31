@@ -15,7 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 画像の中身 1 つ（M9-7。計画書 §2.3）: 描ける形の画素を 1 つだけ持ち、同じ中身を使うビューが分け合う。持ち主は {@link ImageStore}。
+ * 画像の中身 1 つ（BX-396。計画書 §2.3）: 描ける形の画素を 1 つだけ持ち、同じ中身を使うビューが分け合う。持ち主は {@link ImageStore}。
  *
  * <p>鍵は、ファイルの中身なら長さと SHA-256 と復号器、ホストの復号済みの画素なら配列の参照と幅（{@code SurfaceImage} の約束: 中身を変えたら
  * 新しい配列で渡す）。{@code src} は鍵にしない（同じ中身を別の名前で引いても 1 つ、同じ名前の中身が変われば別の物）。画素を手放しても、この実体は
@@ -44,14 +44,14 @@ final class SharedImage implements ImageContent {
     /**
      * ファイルの中身の鍵: SHA-256 の 4 語と、要約値だけに頼らないための実際の長さ、復号器。
      *
-     * <p>将来の鍵（機能計画 P1d ④）: 表示の大きさへ縮めながら復号するなら、同じ中身でも画素が違うので、復号した大きさを足す（中身 {@link ImageContent} で引く GPU の
+     * <p>将来の鍵（機能の候補「画像を表示の大きさで復号する」）: 表示の大きさへ縮めながら復号するなら、同じ中身でも画素が違うので、復号した大きさを足す（中身 {@link ImageContent} で引く GPU の
      * テクスチャにも同じ区別が要る）。</p>
      */
     private record FileKey(long a, long b, long c, long d, int length, ImageDecoder decoder) {}
 
     /**
      * ホストの画素の鍵。配列は参照の同一性で比べる（record の等しさ）。高さは、配列の長さが必ず幅 × 高さなので（{@code SurfaceImage} が照合する）
-     * 持たない（M9-9E）。
+     * 持たない（BX-399E）。
      */
     private record PixelsKey(int[] argb, int width) {}
 

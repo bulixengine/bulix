@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
- * 整形文脈の始めと終わり（M6a-7 C4・M6a-8）。ブロック・flex・グリッド・表の容器が中身を組む前に決める寸法を持ち、組み終えた中身を断片にする
+ * 整形文脈の始めと終わり（BX-357 C4・BX-372）。ブロック・flex・グリッド・表の容器が中身を組む前に決める寸法を持ち、組み終えた中身を断片にする
  * （{@link #height}・{@link #finish}）。1 回の整形の間だけの作業域。
  *
  * <ul>
@@ -143,7 +143,7 @@ final class ContainerBox {
 
     private PlacedFragment[] place(List<OutOfFlow.Pending> here, float h, ChunkedFlow flow, LineFragment[] lines, Areas areas) {
         Anchors anchors = Anchors.of(flow, lines, insetLeft(), insetTop(), node.style.facts.rtl);
-        PriorChildren priors = PriorChildren.oof(prior, s); // 前回の候補は 1 つの表から引く（M8-12）
+        PriorChildren priors = PriorChildren.oof(prior, s); // 前回の候補は 1 つの表から引く（BX-335）
         if (areas != null) {
             PlacedFragment[] placed = null;
             for (OutOfFlow.Pending p : here) {

@@ -31,11 +31,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * テスト・ベンチの道具（M3b-4.22）: ビュー・1 回だけのフレームのシーンから、表示項目の列（親相対。中身を 1 つの節にまとめるスクロール
+ * テスト・ベンチの道具（BX-233）: ビュー・1 回だけのフレームのシーンから、表示項目の列（親相対。中身を 1 つの節にまとめるスクロール
  * コンテナはスクロール 0 で組む。カリングしない）をその場で組む。本体はこの列を持たず読まない（走査器は描くときにシーンをたどり、ホストはシーンの
- * 問い合わせと準備の値を読む）。列は走査（{@link SceneTraversal}）が描く順に渡す節の錨と項目を並べたもの（M3b-4.24b。以前は一時アダプタが組んだ）。
+ * 問い合わせと準備の値を読む）。列は走査（{@link SceneTraversal}）が描く順に渡す節の錨と項目を並べたもの（BX-206B。以前は一時アダプタが組んだ）。
  * 以前の {@code EngineView#relativeElements}・{@code FrameRender.Frame#items}・{@code SoftwareRendering.displayList}・
- * {@code UiDocumentCompiler#renderDocument} を置き換えた。項目はテストの値 {@link TestItem}（M3b-4.30c。以前は値の項目 {@code DisplayItem}）。
+ * {@code UiDocumentCompiler#renderDocument} を置き換えた。項目はテストの値 {@link TestItem}（BX-209C。以前は値の項目 {@code DisplayItem}）。
  * 親相対の列を絶対座標へ直す道具（{@link #absolute(List)}。以前の {@code TestFlatItems}・{@code DisplayItem#resolveAbsolute}）もここに置く。
  */
 public final class TestItems {
@@ -136,7 +136,7 @@ public final class TestItems {
     }
 
     /**
-     * 重ね描きの詰めた命令 {@code overlays}（{@code OverlayOps}）を、走査器が描くときと同じ丸めで値の項目にしたもの（M3b-4.30b。重ね描きは原点からの
+     * 重ね描きの詰めた命令 {@code overlays}（{@code OverlayOps}）を、走査器が描くときと同じ丸めで値の項目にしたもの（BX-209B。重ね描きは原点からの
      * 座標で、親もクリップの積み直しも無い）。
      */
     public static List<TestItem> of(DrawOps overlays) {
@@ -151,12 +151,12 @@ public final class TestItems {
         return out;
     }
 
-    /** HTML を 1 度だけ組んだシーンのフレーム（システムの書体。時刻は {@link RenderFrame#at} で決める。M3b-4.30b で列だけのフレームの代わり）。 */
+    /** HTML を 1 度だけ組んだシーンのフレーム（システムの書体。時刻は {@link RenderFrame#at} で決める。BX-209B で列だけのフレームの代わり）。 */
     public static RenderFrame sceneFrame(String html, int width, int height) {
         return sceneFrame(html, width, height, SystemFonts.system());
     }
 
-    /** {@link #sceneFrame(String, int, int)} の、初めて見た錨の補間（キーフレーム）を時刻 {@code startMs} に始めるフレーム（M3d-5）。 */
+    /** {@link #sceneFrame(String, int, int)} の、初めて見た錨の補間（キーフレーム）を時刻 {@code startMs} に始めるフレーム（BX-281）。 */
     public static RenderFrame sceneFrameAt(String html, int width, int height, long startMs) {
         return SoftwareRendering.frame(html, width, height, SystemFonts.system()).renderFrameAt(startMs);
     }
@@ -171,8 +171,8 @@ public final class TestItems {
         List<TestItem> items = new ArrayList<>(), parents = new ArrayList<>();
         List<Boolean> masks = new ArrayList<>();
         SceneTraversal t = traversal(s);
-        t.readUnbuilt(cull == null); // 全部をたどるときは窓の外の組んでいないチャンクも項目にする（増分と最初から組んだシーンを窓に依らずに比べる。M3d-1）
-        // 走査が渡す項目は語から読む読み口（M3b-4.29）なので、値の項目にして並べる。錨は 1 度だけ値にして、子の親の照合に同じ実体を使う
+        t.readUnbuilt(cull == null); // 全部をたどるときは窓の外の組んでいないチャンクも項目にする（増分と最初から組んだシーンを窓に依らずに比べる。BX-271）
+        // 走査が渡す項目は語から読む読み口（BX-208）なので、値の項目にして並べる。錨は 1 度だけ値にして、子の親の照合に同じ実体を使う
         java.util.Map<WalkAnchor, TestItem> anchors = new java.util.IdentityHashMap<>();
         t.walk(s.scene(), s.properties(), cull, new SceneTraversal.Visitor() {
             @Override
@@ -201,7 +201,7 @@ public final class TestItems {
     /**
      * ビュー {@code ui} の列（{@link #of(EngineView)}）から画面の上の位置を読むときに足す描画上の平行移動: 利用者の分に、列で中身を 1 つの節にまとめた
      * スクロールコンテナの中身の今のスクロール量での移動を足す（走査がまとめた中身の節・つまみ・中の sticky の錨に渡す移動と同じ。
-     * {@link #absolute(List, TestItem, PaintOffsets)}。M3b-4.24b で本体の {@code ScrollTranslation} からここへ移した）。
+     * {@link #absolute(List, TestItem, PaintOffsets)}。BX-206B で本体の {@code ScrollTranslation} からここへ移した）。
      */
     public static PaintOffsets offsets(EngineView ui) {
         PaintOffsets base = ui.paintOffsets();
@@ -246,7 +246,7 @@ public final class TestItems {
     private static List<SceneTraversal.Content> liveContents(EngineView ui) {
         RenderFrame f = ui.renderFrame(null, null, 0L);
         if (f.scene() == null) return List.of();
-        SceneTraversal t = traversal(f.scene()).readUnbuilt(true); // 全部をたどる（窓の外も。M3d-1）
+        SceneTraversal t = traversal(f.scene()).readUnbuilt(true); // 全部をたどる（窓の外も。BX-271）
         t.walk(f.scene().scene(), f.scene().properties(), null, new SceneTraversal.Visitor() {
             @Override public void anchor(WalkAnchor a) { }
 

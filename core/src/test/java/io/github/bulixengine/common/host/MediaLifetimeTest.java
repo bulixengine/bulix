@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M6a-6（計画書 §1.8 の P1）: 動画・GIF の再生の資源は文書の寿命に結ばれ、文書の差し替え・要素の削除で放す。起床の条件は今の文書で使われ、
+ * BX-351（計画書 §1.8 の 重さ「高」の不具合）: 動画・GIF の再生の資源は文書の寿命に結ばれ、文書の差し替え・要素の削除で放す。起床の条件は今の文書で使われ、
  * 再生中か取得待ちのものだけを数える（一時停止・終わり・最後の 1 枚を出した繰り返さない GIF は起こさない）。
  *
  * <p>以前は {@code ImageProvider.Web#hasAnimation} が置き場に残る動画・GIF を全て動いていると数え、終わった動画のある頁から静止した頁へ移っても
@@ -120,7 +120,7 @@ class MediaLifetimeTest {
         static Page open(String html) {
             Decoder decoder = new Decoder();
             AtomicLong gifClock = new AtomicLong();
-            // GIF は呼んだスレッドで復号する（背景で読むと、最初のフレームに間に合うかが時間で変わる。M9-7）
+            // GIF は呼んだスレッドで復号する（背景で読むと、最初のフレームに間に合うかが時間で変わる。BX-396）
             ImageProvider.Web web = new ImageProvider.Web(new ImageFetcher(ImageStore.direct(), true, ImageFiles.DEFAULT, null, null), true)
                     .videoSource(decoder, Runnable::run);
             web.clock(gifClock::get);

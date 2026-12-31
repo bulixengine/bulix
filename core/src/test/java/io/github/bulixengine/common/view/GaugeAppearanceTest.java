@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * {@code progress}・{@code meter} の値の幅（部品 {@code GAUGE}）。部品は原始的な矩形に、値の幅を箱に相対の図形（{@link ItemFigure}）で載せる（M9-3C ②）。
+ * {@code progress}・{@code meter} の値の幅（部品 {@code GAUGE}）。部品は原始的な矩形に、値の幅を箱に相対の図形（{@link ItemFigure}）で載せる（BX-323C ②）。
  *
  * 何が壊れていたか: UA シートが {@code meter} を {@code inline-block} にしておらず（Chrome は inline-block）、作者のスタイルの無い
  * {@code meter} は inline の箱で UA の幅 80px・高さ 16px が効かず、値の幅が描かれなかった。あわせて値の割合の {@code max} の既定が

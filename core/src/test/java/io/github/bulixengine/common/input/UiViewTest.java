@@ -86,7 +86,7 @@ class UiViewTest {
     @Test
     void domChangesRequestRelayoutAndHooksAreCalled() {
         List<String> calls = new ArrayList<>();
-        try (EngineView view = new EngineView("hooks", new ViewHost() { // ホストはビューを継がずにフックを渡す（M4-4a）
+        try (EngineView view = new EngineView("hooks", new ViewHost() { // ホストはビューを継がずにフックを渡す（BX-247A）
             @Override
             public void invalidated() {
                 calls.add("invalidated");
@@ -114,7 +114,7 @@ class UiViewTest {
 
             calls.clear();
             TestItems.of(view);
-            assertEquals(List.of(), calls, "フレームを読むだけではフックを呼ばない（M4-5a）");
+            assertEquals(List.of(), calls, "フレームを読むだけではフックを呼ばない（BX-248A）");
         }
     }
 

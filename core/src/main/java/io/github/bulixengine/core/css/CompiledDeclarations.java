@@ -10,12 +10,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 規則の宣言を、カスケードで使う形に <b>解析時に 1 回だけ</b> 前処理した表（M5-8b で値を型付きにした）。
+ * 規則の宣言を、カスケードで使う形に <b>解析時に 1 回だけ</b> 前処理した表（BX-240B で値を型付きにした）。
  *
  * <p>値は {@link SpecifiedValue}（型付きの指定値）にし、展開するショートハンドはロングハンドへ展開しておく（{@link Shorthands}）。
  * 適用は添字で書き込むだけで、要素ごとに値の文字列を解かない。これらは宣言の（名前, 値）だけで決まり、要素や状態には依らない。</p>
  *
- * <p>規則と {@code style} 属性の宣言は {@link Builder} が解析のときに 1 つずつ確かめて、そのまま前処理する（M7-5）: ロングハンドは文法の
+ * <p>規則と {@code style} 属性の宣言は {@link Builder} が解析のときに 1 つずつ確かめて、そのまま前処理する（BX-327）: ロングハンドは文法の
  * 照合 1 回、ショートハンドは展開 1 回（展開が文法の照合を兼ね、解けなければ捨てる）。不正な値は捨てるので、同じ規則の前の宣言が残る
  * （CSS Syntax 3 §5.4.4）。以前は解析のとき（{@code declare}）に確かめた宣言を、最初のカスケードで字句から読み直してもう 1 度
  * 照合し、ショートハンドは確かめるときと前処理のときの 2 度展開していた。ホストが直に書いた表（{@link #of}）は確かめていないので、
@@ -101,7 +101,7 @@ final class CompiledDeclarations {
     }
 
     /**
-     * 宣言を 1 つずつ確かめて前処理する組み立て（規則の宣言のブロックと {@code style} 属性の解析の共通の口。M7-5）。宣言の順を保ち、
+     * 宣言を 1 つずつ確かめて前処理する組み立て（規則の宣言のブロックと {@code style} 属性の解析の共通の口。BX-327）。宣言の順を保ち、
      * 同じ名前の後の宣言は前の宣言を外して後ろへ置く（後に書いた宣言の位置で重なる）。
      */
     static final class Builder {
@@ -120,7 +120,7 @@ final class CompiledDeclarations {
 
         /**
          * 解析した宣言を確かめて足す。不正な値は捨てる（同じ名前の前の宣言が残る。CSS Syntax 3 §5.4.4）。値は解析で読んだコンポーネント値
-         * のまま受け取る（字句を読み直さない。M8-4 ①）。中の名前は、書いた CSS から数えて持つ。{@code --*} の値は書いたまま持ち、{@code var()} を
+         * のまま受け取る（字句を読み直さない。BX-325 ①）。中の名前は、書いた CSS から数えて持つ。{@code --*} の値は書いたまま持ち、{@code var()} を
          * 含む値の名前は、置き換えた後に数える（{@link SpecifiedValue#base}）。
          */
         void declare(CssSyntax.Declaration d) {
@@ -165,7 +165,7 @@ final class CompiledDeclarations {
     private static Entry prepare(String name, ParsedValue value, DeclarationMemo memo, boolean strict) {
         String text = value.text();
         int id = ComputedStyle.idOf(name);
-        // 登録済みの名前は登録表の文字列を共有する（宣言ごとに字句から作った文字列を持たない。M3f-3）
+        // 登録済みの名前は登録表の文字列を共有する（宣言ごとに字句から作った文字列を持たない。BX-286）
         String key = id >= 0 ? ComputedStyle.CssPropertyId.name(id) : name;
         boolean all = "all".equals(name);
         if (Shorthands.expands(id) && !all) {
@@ -219,7 +219,7 @@ final class CompiledDeclarations {
     /**
      * 宣言 {@code name: value} を受け取るか（{@code @supports}・CSSOM・確かめていない表の前処理の判定）。CSS 全域キーワードと置き換える
      * 関数（{@code var()}・{@code env()}・{@code attr()}）を含む値は置き換えるまで分からないので受け取る。宣言の表の文法
-     * （{@link ValueGrammar}。M7-2a）に合わない値・解けないショートハンド・色の型のプロパティの色でない値・キーワードだけを取る
+     * （{@link ValueGrammar}。BX-317A）に合わない値・解けないショートハンド・色の型のプロパティの色でない値・キーワードだけを取る
      * プロパティの知らない語を捨てる。
      */
     static boolean accepts(String name, String value) {

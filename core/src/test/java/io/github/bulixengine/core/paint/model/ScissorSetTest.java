@@ -9,7 +9,7 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3e-8: 描き直す範囲を GPU の鋏の塊にまとめる {@link ScissorSet} の約束。①塊は互いに重ならない（装置は描く命令を矩形ごとに繰り返すので、重なると
+ * BX-276: 描き直す範囲を GPU の鋏の塊にまとめる {@link ScissorSet} の約束。①塊は互いに重ならない（装置は描く命令を矩形ごとに繰り返すので、重なると
  * 同じ画素へ 2 度重ねる）②足した画素は全てどれかの塊の中 ③塊は {@link ScissorSet#MAX} 個まで ④離れた範囲は別の塊のまま（1 つの外接矩形にしない）。
  */
 class ScissorSetTest {

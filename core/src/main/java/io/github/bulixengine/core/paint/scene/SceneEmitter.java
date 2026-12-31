@@ -27,24 +27,24 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * {@code (LayoutFragment, 最新の BoxNode)} から不変の {@link DisplayScene} を直接作る（M3b-2。計画書 §2.1-3 / §3.4）。
+ * {@code (LayoutFragment, 最新の BoxNode)} から不変の {@link DisplayScene} を直接作る（BX-196。計画書 §2.1-3 / §3.4）。
  *
  * <p><b>記憶は 1 層だけ</b>: 鍵は {@link SceneLayer} の {@code (LayoutFragment ==, 最新の BoxNode ==)} と、
  * {@link SceneChunk} の {@code FlowChunk ==}（配下の {@code BoxNode} が最新の木で分岐していないとき）だけ。
  * 描く文脈（絶対位置・クリップ・親 ID）・純粋性述語・台帳の祖先照合・部品除外一覧は持たない。</p>
  *
- * <p><b>見える範囲だけ組む</b>（M3d-1。計画書 §1.12 決定 BI）: スクロールコンテナは今のスクロール量で窓を決め、一様な流れのチャンクのうち窓の外の
+ * <p><b>見える範囲だけ組む</b>（BX-271。計画書 §1.12 決定 BI）: スクロールコンテナは今のスクロール量で窓を決め、一様な流れのチャンクのうち窓の外の
  * ものは組まない（{@link SceneChunk#isUnbuilt}。規則は {@link SceneWindows}）。窓は層の入力の一部で、組んでいないチャンクを下に持つ層は
  * 受けた窓が同じときだけ使い回す。</p>
  */
 public final class SceneEmitter {
     /**
      * 1 つの塊で並ぶ流れ（レイアウトが 1 つの {@code FlowChunk} に置く flex・grid・表。使い回さない）を、子がこの数を超えたら {@link #SPLIT} 個ずつの
-     * チャンクに分ける（M3b-4.26。チャンクの包含矩形でカリングと当たり判定の絞り込みが効く。以前は 3,000 枚のカードが 1 つのチャンクだった）。
+     * チャンクに分ける（BX-236。チャンクの包含矩形でカリングと当たり判定の絞り込みが効く。以前は 3,000 枚のカードが 1 つのチャンクだった）。
      */
     private static final int SPLIT_OVER = 64, SPLIT = 32;
     /**
-     * 層の描画命令（{@link SceneLayer#ops}）を作る口（M3b-4a）。描画のパッケージが実装し、{@code V3Frame} が渡す
+     * 層の描画命令（{@link SceneLayer#ops}）を作る口（BX-190）。描画のパッケージが実装し、{@code V3Frame} が渡す
      * （scene のパッケージは描画のパッケージに依存しない）。層を新しく作ったときだけ呼ぶので、命令は層とともに記憶される。
      */
     public interface OpsSource {
@@ -68,7 +68,7 @@ public final class SceneEmitter {
 
     // ---- 1 回の構築の間だけ使う作業領域 ----
     private final LatestBoxes latestBoxes = new LatestBoxes();
-    /** 流れの外の層を描く順の親へ通す作業領域（M9-2 ①）。 */
+    /** 流れの外の層を描く順の親へ通す作業領域（BX-313 ①）。 */
     private final OofRouter router = new OofRouter();
     private final OofHosting oofHosting = new OofHosting(this, router, latestBoxes);
     private final Map<LayoutFragment, ScrollableOverflow.Reach> overflow = new IdentityHashMap<>();
@@ -113,10 +113,10 @@ public final class SceneEmitter {
     /** 直近の組み立てで、道の上の重ねの文脈に届かず包含ブロックに置いた流れの外の層の数（{@link OofRouter#misses}。0 が正しい）。 */
     public int routeMisses() { return router.misses(); }
 
-    /** 直近の組み立てで、流れの外の層を振り分け・差し込むために比べた回数（M9-2B。子と項の数に比例する）。 */
+    /** 直近の組み立てで、流れの外の層を振り分け・差し込むために比べた回数（BX-313B。子と項の数に比例する）。 */
     public long routeVisits() { return router.visits(); }
 
-    /** 直近の組み立てで、流れの外の層の項の列と表に確保した要素の枠の数（M9-2B。項の数に比例する）。 */
+    /** 直近の組み立てで、流れの外の層の項の列と表に確保した要素の枠の数（BX-313B。項の数に比例する）。 */
     public long routeSlots() { return router.slots(); }
 
     void countBuilt() {
@@ -187,18 +187,18 @@ public final class SceneEmitter {
     /**
      * 断片 {@code f} の層。前回の層は鍵 {@code (断片 ==, 最新の箱 ==)} で使い回す（§2.3 L4a）。親の文脈（flex・grid の子か・浮動を止める親か）は
      * 親の {@code display} だけで決まり、子を引く口 {@code prev}（{@link PrevLayers}）は親の {@code display} が前回と同じときだけ渡すので、鍵が当たった層の文脈は同じ
-     * （根の断片は根でしか当たらない。M3b-4c-1c。§1.6 決定 U）。描画される {@code <legend>} は親の値（{@link SceneChildren#legend}）。
-     * 鍵のほかの条件は無い（M3b-5b）: ブロックの文字の層は断片を層自身の座標で持ち（{@link SceneLayer#runsFromSelf}）、表の匿名の箱の ID は
+     * （根の断片は根でしか当たらない。BX-204。§1.6 決定 U）。描画される {@code <legend>} は親の値（{@link SceneChildren#legend}）。
+     * 鍵のほかの条件は無い（BX-173B）: ブロックの文字の層は断片を層自身の座標で持ち（{@link SceneLayer#runsFromSelf}）、表の匿名の箱の ID は
      * 箱の値（{@link SceneNodes#anonymousKey}）なので、どちらも鍵だけで使い回す。{@code [wTop, wBot]} は親から受けたスクロールの窓（自分の border-box の
-     * 座標。無限なら窓なし）で、組んでいないチャンクを下に持つ前回の層は受けた窓が同じときだけ使い回す（{@link SceneWindows#reusable}。M3d-1）。
+     * 座標。無限なら窓なし）で、組んでいないチャンクを下に持つ前回の層は受けた窓が同じときだけ使い回す（{@link SceneWindows#reusable}。BX-271）。
      */
     SceneLayer buildBlock(LayoutFragment f, float x, float y, PrevLayers prev,
                           boolean parentInFlexOrGrid, boolean parentBlocksFloat, boolean isRoot, float wTop, float wBot) {
-        // 書字方向の根の外の断片（親の軸）は同じ物理の箱の中の断片（根の軸）の層にする（M8-2）
+        // 書字方向の根の外の断片（親の軸）は同じ物理の箱の中の断片（根の軸）の層にする（BX-307）
         f = WritingModeConverter.content(f);
         BoxNode b = f.box;
         BoxNode lb = latestBoxes.of(b);
-        OofRoute[] in = router.receive(b, x, y); // 道の上の層が受ける通す列（M9-2 ①。鍵の一部）
+        OofRoute[] in = router.receive(b, x, y); // 道の上の層が受ける通す列（BX-313 ①。鍵の一部）
         SceneLayer old = prev != null ? prev.byFrag(f) : null;
         LayerSource was = old != null ? old.source() : null;
         if (was != null && was.box == lb && SceneWindows.reusable(old, wTop, wBot, refresh) && OofRoute.same(was.routes, in)) {
@@ -212,7 +212,7 @@ public final class SceneEmitter {
         ComputedStyle style = new ComputedStyle(lb.style);
         Display display = SceneNodes.displayOf(lb);
         boolean anonymous = b.anonymousTableBox();
-        // 出力の境界（M8-2）: 断片は自分の書字方向の論理の軸（幅はインラインの寸法）。層は物理の大きさと縁で作り、子・行の位置を写す
+        // 出力の境界（BX-307）: 断片は自分の書字方向の論理の軸（幅はインラインの寸法）。層は物理の大きさと縁で作り、子・行の位置を写す
         int wm = f.space.writingMode;
         boolean vertical = WritingModes.isVertical(wm);
         float pw = WritingModeConverter.width(wm, f.width, f.height), ph = WritingModeConverter.height(wm, f.width, f.height);
@@ -220,21 +220,21 @@ public final class SceneEmitter {
         boolean interactive = node != null && lb.values.interactive();
         boolean isText = b.kind == BoxKind.TEXT;
 
-        // 縁は整形が使った値を断片から写す（スタイルから解き直さない。M9-9A 手順 3）
+        // 縁は整形が使った値を断片から写す（スタイルから解き直さない。BX-399A 手順 3）
         UsedEdges edges = was != null ? was.edges : WritingModeConverter.physical(wm, f.edges);
         ScrollableOverflow.Reach reach = was; // 到達範囲は断片だけで決まる。null は、子を組んでから求める（使い回したチャンクの到達範囲を読む）
 
-        // 枠線を重ねる表の描く形は最新の箱から作る（描く値だけが変わったセルは整形し直さない。M8-9 ④）。変わらない帯は前の形の物
+        // 枠線を重ねる表の描く形は最新の箱から作る（描く値だけが変わったセルは整形し直さない。BX-310 ④）。変わらない帯は前の形の物
         CollapsedBorders tableBorders = TableBorders.collapses(b) ? CollapsedBorders.of(f, lb, before != null ? before.tableBorders() : null) : null;
 
         boolean sameDisplay = before != null && before.source().display().equals(display);
         // 縦書きの流れはチャンクの座標（論理）を写さずに子ごとに物理の位置へ置く
-        OofRoute[] originated = null; // 道の上の層へ通す自分の流れの外の断片（M9-2 ①）
+        OofRoute[] originated = null; // 道の上の層へ通す自分の流れの外の断片（BX-313 ①）
         if (f.oof != null && !isText) {
             latestBoxes.expandSubtree(b); // 流れの外の断片と道は部分木のどこの箱でも指し得る
             originated = OofRouter.originate(f, display, frame, latestBoxes);
         }
-        // 流れは文字を含んでも塊ごとに組む（M8-24）。行だけの箱と縦書きは子の全てを 1 度に組む
+        // 流れは文字を含んでも塊ごとに組む（BX-369）。行だけの箱と縦書きは子の全てを 1 度に組む
         boolean chunked = !isText && !vertical && f.lines == null;
         // 行の中の断片は部分木のどこの箱でも指し得る（LatestBoxes）。流れのチャンクは組むときに 1 段ずつたどる
         if (!chunked) latestBoxes.expandSubtree(b);
@@ -257,7 +257,7 @@ public final class SceneEmitter {
                     text.runs.toArray(SceneLayer.NO_RUNS));
         }
 
-        // 子へ渡す窓（M3d-1）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
+        // 子へ渡す窓（BX-271）: スクロールコンテナは自分のスクロール量で決め、子を動かして描く層と流れでない並びは窓を外す
         boolean scroller = windows && chunked && SceneWindows.scrolls(lb.style, b);
         boolean own = scroller || !chunked || SceneWindows.movesChildren(lb.style) || lb.def.role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL; // 3D の板は 2D の位置に描かない
         float cTop = Float.NEGATIVE_INFINITY, cBot = Float.POSITIVE_INFINITY;
@@ -273,7 +273,7 @@ public final class SceneEmitter {
         SceneChildren sceneChildren;
         float[][] chunkOverflow = null;
         router.enter(in, originated, b);
-        int awayFlag = OofRouter.withBase(originated) ? SceneLayer.FLAG_PLACES_OOF_AWAY : 0; // 子の原点を位置の基準にする（M9-2C）
+        int awayFlag = OofRouter.withBase(originated) ? SceneLayer.FLAG_PLACES_OOF_AWAY : 0; // 子の原点を位置の基準にする（BX-313C）
         float cbw = f.width - f.edges.hdec(); // 内容の行の長さ（字下げの % の基準）
         if (chunked) {
             Flow flow = buildChunkedFlow(f, lb, display, cbw, sameDisplay ? before : null, childFlexGrid, childBlocksFloat, reach == null, cTop, cBot);
@@ -283,7 +283,7 @@ public final class SceneEmitter {
             InlineDrafts kids = new InlineDrafts(b.flow.size(), latestBoxes);
             if (f.lines != null) kids.all(b, lb);
             else kids.cover(b.flow);
-            Map<BoxNode, List<OofRoute>> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（M9-2C）
+            Map<BoxNode, List<OofRoute>> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（BX-313C）
             float cx = f.insetLeft, cy = f.insetTop;
             if (f.lines != null) {
                 SceneInlineBuilder.lines(kids, lb, f.lines, cx, cy, frame, kidsIdx, lb.firstLine() != null ? lb : null,
@@ -357,11 +357,11 @@ public final class SceneEmitter {
 
     /**
      * 流れの子を塊ごとに組む。チャンクは {@code FlowChunk ==} で前回のものを使い回し（§2.3）、前回の子を引く表は作り直すチャンクの分だけ作る
-     * （使い回すチャンクの子は引かれない。M3b-4c-2b-3a）。使い回すチャンクが無ければ子を前回と同じ順に引き、表は外れたときだけ作る
-     * （1 つの塊の流れ。{@link PrevLayers}。M3b-4.27b）。{@code before} は親の {@code display} が前回と同じときの前回の層（違えば null）。
+     * （使い回すチャンクの子は引かれない。BX-228）。使い回すチャンクが無ければ子を前回と同じ順に引き、表は外れたときだけ作る
+     * （1 つの塊の流れ。{@link PrevLayers}。BX-237B）。{@code before} は親の {@code display} が前回と同じときの前回の層（違えば null）。
      * {@code needOverflow} は親が自分の到達範囲を求めるか（前回の層から写すときは作り直すチャンクの到達範囲を作らない）。
-     * {@code [wTop, wBot]} は子へ渡す窓（親の border-box の座標）で、箱だけの塊のうち断片の範囲が窓と交わらないものは組まない（M3d-1）。
-     * 行を含む塊の層も塊の原点からの座標で持つので、前の行の高さが変わっても、後ろの塊は位置だけを替えて使い回す（M8-24。以前は流れに文字が
+     * {@code [wTop, wBot]} は子へ渡す窓（親の border-box の座標）で、箱だけの塊のうち断片の範囲が窓と交わらないものは組まない（BX-271）。
+     * 行を含む塊の層も塊の原点からの座標で持つので、前の行の高さが変わっても、後ろの塊は位置だけを替えて使い回す（BX-369。以前は流れに文字が
      * 1 つでもあれば、持ち主の全ての子を組み直した）。
      */
     private Flow buildChunkedFlow(LayoutFragment f, BoxNode lb, Display display, float cbw, SceneLayer before, boolean childFlexGrid,
@@ -371,7 +371,7 @@ public final class SceneEmitter {
         float ox = f.insetLeft, oy = f.insetTop;
         SceneNodes.ChunkIndex prevChunks = SceneNodes.chunkIndex(before);
         SceneChunk[] kept = fcCount > 0 ? new SceneChunk[fcCount] : null; // 使い回すチャンクと組まないチャンク
-        // チャンクごとの到達範囲は 2 つ以上のチャンクの流れだけ持つ（1 つなら親が流れの子をその場でたどる。{@link ScrollableOverflow#of}。M8-22:
+        // チャンクごとの到達範囲は 2 つ以上のチャンクの流れだけ持つ（1 つなら親が流れの子をその場でたどる。{@link ScrollableOverflow#of}。BX-354:
         // flex の 1 区画の容器を組み直すたびに使い回す先の無い値を作らない）
         boolean chunkReach = needOverflow && fcCount > 1;
         float[][] chunkOverflow = fcCount > 1 ? new float[fcCount][] : null;
@@ -386,7 +386,7 @@ public final class SceneEmitter {
             boolean canReuseChunk = reusable(fc, before, lb, first);
             SceneChunk prev = uniform && prevChunks != null ? prevChunks.get(fc) : null; // 一様なチャンクを前から順に 1 度ずつ引く
             SceneChunk same = canReuseChunk ? prev : null;
-            // 通す列の道の子を含むか、前に含んだチャンクは使い回さず、窓の外でも組む（M9-2 ①）
+            // 通す列の道の子を含むか、前に含んだチャンクは使い回さず、窓の外でも組む（BX-313 ①）
             boolean wanted = router.wants(fc), onPath = (same != null && same.routed) || wanted;
             if (wanted) (path == null ? path = new boolean[fcCount] : path)[k] = true;
             float top = oy + f.flow.chunkY[k];
@@ -408,7 +408,7 @@ public final class SceneEmitter {
                 rebuild = true;
             }
         }
-        Map<BoxNode, List<OofRoute>> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（M9-2C）
+        Map<BoxNode, List<OofRoute>> inlineHosted = router.throughInlines(); // 行の中のインラインの箱を通る項（BX-313C）
         PrevLayers kidsIdx = rebuild || inlineHosted != null ? PrevLayers.of(before, consumed, true) : null;
         if (prevChunks != null) prevChunks.restart();
         for (int k = 0; k < fcCount; k++) {
@@ -453,7 +453,7 @@ public final class SceneEmitter {
             if (ov == null && uniform && chunkReach) ov = ScrollableOverflow.chunk(f, k, overflow, session);
             if (chunkOverflow != null) chunkOverflow[k] = ov;
             int len = layers.length;
-            if ((!uniform || inline) && len > SPLIT_OVER) { // 1 つの塊の流れ（flex・grid・表・長い行の連なり）: 描く順のまま 32 個ずつに分けて包含矩形を持たせる（M3b-4.26）
+            if ((!uniform || inline) && len > SPLIT_OVER) { // 1 つの塊の流れ（flex・grid・表・長い行の連なり）: 描く順のまま 32 個ずつに分けて包含矩形を持たせる（BX-236）
                 for (int s = 0; s < len; s += SPLIT) {
                     SceneLayer[] part = Arrays.copyOfRange(layers, s, Math.min(len, s + SPLIT));
                     entries.add(new ChunkEntry(SceneChunk.of(null, part, null), chunkOx, chunkOy));
@@ -494,7 +494,7 @@ public final class SceneEmitter {
     }
 
     /**
-     * 流れ {@code f} のチャンク {@code k} を組まないチャンクにする（M3d-1）。窓の外でも組む子（{@link SceneNodes#buildsOffWindow}）があれば null。到達範囲は前回の同じ
+     * 流れ {@code f} のチャンク {@code k} を組まないチャンクにする（BX-271）。窓の外でも組む子（{@link SceneNodes#buildsOffWindow}）があれば null。到達範囲は前回の同じ
      * {@code FlowChunk} のチャンク {@code same}（無ければ null）が持っていればその値、無ければ親が求めるときだけ作り、{@code chunkOverflow[k]} へも書く。
      */
     private SceneChunk unbuilt(LayoutFragment f, int k, boolean canReuseChunk, SceneChunk same,

@@ -27,7 +27,7 @@ public class CompactList<E> extends AbstractList<E> implements RandomAccess {
     }
 
     /**
-     * 先頭 {@code n} 個が {@code other} の先頭 {@code n} 個と参照で同じで、かつ要素数がちょうど {@code n} か（K4f）。
+     * 先頭 {@code n} 個が {@code other} の先頭 {@code n} 個と参照で同じで、かつ要素数がちょうど {@code n} か（BX-156E）。
      * 配列へ直接 {@link Arrays#mismatch} をかけ、1 要素ごとの添字検査と型変換を省く。{@code other} は {@code equals} を
      * 上書きしない型（参照比較）に限る。
      */

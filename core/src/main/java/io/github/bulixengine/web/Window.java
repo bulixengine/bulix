@@ -93,7 +93,7 @@ public interface Window extends EventTarget {
     /** {@code new AbortController()}。 */
     AbortController newAbortController();
 
-    /** {@code new DOMParser()}（このビューの拡張の独自要素を展開する。M6f-7E）。 */
+    /** {@code new DOMParser()}（このビューの拡張の独自要素を展開する。BX-365E）。 */
     DOMParser newDOMParser();
 
     /** {@code new MutationObserver(callback)}。 */
@@ -111,7 +111,7 @@ public interface Window extends EventTarget {
     /** {@code new CSSStyleSheet()}（空の構築されたシート。{@link Document#setAdoptedStyleSheets} で採用する）。 */
     CSSStyleSheet newCSSStyleSheet();
 
-    /** {@code new DataTransfer()}（読み書き可能で空の {@link DataTransfer}。M6f-3F）。 */
+    /** {@code new DataTransfer()}（読み書き可能で空の {@link DataTransfer}。BX-361F）。 */
     DataTransfer newDataTransfer();
 
     /** {@code new DragEvent(type)}。 */

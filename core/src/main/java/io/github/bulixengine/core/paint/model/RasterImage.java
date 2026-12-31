@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.core.raster.RasterImageEntry;
 
 /**
- * エンジンが描いた画像（inline の {@code svg}・SVG の {@code <img>}・SVG の背景とマスクの層）の画素と固有の大きさ（M9-3B ②）。描く項目が
+ * エンジンが描いた画像（inline の {@code svg}・SVG の {@code <img>}・SVG の背景とマスクの層）の画素と固有の大きさ（BX-323B ②）。描く項目が
  * 画素を直に持ち、描画器はホストの画像の読み手（{@code ImageProvider}）を通さずに貼る。
  *
  * <p>何が壊れていたか: 以前は項目の文字に {@code raster:<鍵>@<幅>x<高さ>} を書き、描画器と画像の読み手が描くたびに文字を区切り直して

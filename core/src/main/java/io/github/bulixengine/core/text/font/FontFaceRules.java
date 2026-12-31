@@ -52,7 +52,7 @@ public final class FontFaceRules {
                          String features) {}
 
     /**
-     * 文脈が差し込む口（A13。以前は static の差し込み口。M6a-0 で登録簿と規則の受け手も文脈の値にした）。
+     * 文脈が差し込む口（BX-107。以前は static の差し込み口。BX-337 で登録簿と規則の受け手も文脈の値にした）。
      * {@code fontReader} が null なら読まない。{@code webFonts} が null ならプロセスで共有する登録簿。{@code fontFaceRules} が null なら
      * {@code @font-face} を登録しない。
      */
@@ -279,7 +279,7 @@ public final class FontFaceRules {
      * {@code @font-face} で TTF・OTF を読めた名前はホストの書体より先にシステムの書体と同じ経路で描く。
      *
      * @param hostFamily ホストの書体の名前（小文字）か。ホストが持つ書体の名前と、ホストが {@code @font-face} で登録した名前
-     *                   （計画書 M6a-3。以前はここに Minecraft の書体の名前の表を持っていた）
+     *                   （計画書 BX-340。以前はここに Minecraft の書体の名前の表を持っていた）
      */
     public static boolean prefersHostFont(String fontFamily, Predicate<String> hostFamily) {
         SystemFonts system = SystemFonts.system();

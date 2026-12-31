@@ -14,7 +14,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * 不透明でない背景を読んだ CPU の置き場が層を保つのをやめる範囲（M9-1 ⑤）: やめるのは、その背景を読んだ層割りの形（保つ層の節の鍵の列）と
+ * 不透明でない背景を読んだ CPU の置き場が層を保つのをやめる範囲（BX-322 ⑤）: やめるのは、その背景を読んだ層割りの形（保つ層の節の鍵の列）と
  * 塗りの色の組の間だけ（{@link CpuLayerStore}。GPU の置き場が受け取れない形の層割りを保たないのと同じ鍵）。以前は 1 度でも読めば、描画器が
  * 生きている間ずっと、背景を読む全てのシーンで層を保たなかった（{@code translucentRead} の印）。
  *
@@ -103,7 +103,7 @@ class TranslucentBackdropRefusalTest {
     }
 
     /**
-     * 計画書 §1.1 の P1（M9-2E）: 透明な背景のページで 8 フレーム描いて層を保たなくなった後、ページの背景を不透明（{@code #102}）にすれば、
+     * 計画書 §1.1 の 重さ「高」の不具合（BX-313E）: 透明な背景のページで 8 フレーム描いて層を保たなくなった後、ページの背景を不透明（{@code #102}）にすれば、
      * 同じ形の層割りでも試し直して層を保ち、その後は試し直さない（以前は形の鍵と塗りの色だけを覚え、保てる数は 0 のままだった）。
      */
     @Test
@@ -123,7 +123,7 @@ class TranslucentBackdropRefusalTest {
         }
     }
 
-    /** 逆向き（M9-2E）: 不透明な背景を透明にすれば層を保つのをやめ、また不透明にすれば保つ。どの段階も一から描いた絵と一致する。 */
+    /** 逆向き（BX-313E）: 不透明な背景を透明にすれば層を保つのをやめ、また不透明にすれば保つ。どの段階も一から描いた絵と一致する。 */
     @Test
     void aPageBackgroundTurningTransparentStopsAndThenResumes() {
         try (SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f).promoteByCost(false);
@@ -144,7 +144,7 @@ class TranslucentBackdropRefusalTest {
     }
 
     /**
-     * 背景を読んだ範囲の外でシーンが変わっても試し直さない（M9-2E。毎フレーム 2 度走査しない）。読んだ範囲の中で変われば 1 度だけ試し直す。
+     * 背景を読んだ範囲の外でシーンが変わっても試し直さない（BX-313E。毎フレーム 2 度走査しない）。読んだ範囲の中で変われば 1 度だけ試し直す。
      */
     @Test
     void onlyAChangeInTheReadAreaIsTriedAgain() {

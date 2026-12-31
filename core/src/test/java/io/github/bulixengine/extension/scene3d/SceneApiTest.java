@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6: 公式の 3D 拡張の Java API の組み立て（物・形・材質・カメラ・ライト・glTF・時刻）と描き直し。窓と世界の寿命は {@link ViewportApiTest}。 */
+/** BX-213: 公式の 3D 拡張の Java API の組み立て（物・形・材質・カメラ・ライト・glTF・時刻）と描き直し。窓と世界の寿命は {@link ViewportApiTest}。 */
 class SceneApiTest {
     static final String PAGE = "<html><body style='margin:0;background:#202020'>"
             + "<viewport-3d id='view' style='position:absolute;left:20px;top:10px;width:120px;height:100px'></viewport-3d>"
@@ -55,7 +55,7 @@ class SceneApiTest {
     }
 
     /**
-     * M6f-5C: 拡張を入れないビューの {@code <viewport-3d>} は名前の知られていない要素（置換要素でない・3D の世界を作らない・サービスが無い）。
+     * BX-363C: 拡張を入れないビューの {@code <viewport-3d>} は名前の知られていない要素（置換要素でない・3D の世界を作らない・サービスが無い）。
      * 同じエンジンで拡張を入れたビューと入れないビューを並べ、入れた方だけが 3D を描く。
      */
     @Test
@@ -135,7 +135,7 @@ class SceneApiTest {
         }
     }
 
-    /** P6c: HTML の板。大きさの比・姿勢・掃除と、使えない値。 */
+    /** BX-213J: HTML の板。大きさの比・姿勢・掃除と、使えない値。 */
     @Test
     void aPanelShowsHtmlInTheSceneAtItsScale() {
         try (View v = view(EMPTY)) {

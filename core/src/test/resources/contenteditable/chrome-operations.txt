@@ -1,4 +1,4 @@
-# contenteditable の操作の並びと、実機の Chrome の結果（M6a-9。scripts/contenteditable-operations.mjs が結果を書く。形と操作の名前も同じ所に書いてある）
+# contenteditable の操作の並びと、実機の Chrome の結果（BX-381。scripts/contenteditable-operations.mjs が結果を書く。形と操作の名前も同じ所に書いてある）
 # ContentEditableOperationsTest が照合する。合わせない行とその理由は operation-differences.txt。
 # Browser: Chrome/159.0.8154.113
 

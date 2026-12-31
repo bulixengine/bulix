@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 失敗を注入できる偽の Vulkan（M6a-14）。関数の表の番地を全て Java の受け口にし、{@code VkResult} を返す関数を 1 つずつ {@link Faults} に数える
+ * 失敗を注入できる偽の Vulkan（BX-389）。関数の表の番地を全て Java の受け口にし、{@code VkResult} を返す関数を 1 つずつ {@link Faults} に数える
  * （失敗は {@code VK_ERROR_OUT_OF_HOST_MEMORY} を返し、何もしない。{@code vkDeviceWaitIdle} だけは装置を失った扱いで、出した仕事を全て終える）。
  *
  * <p>作った物・出した仕事が使っている物・画像の配置・フェンスとセマフォの合図を追い、もう無い物を使う・使用中の物を消す・違う配置から移す・

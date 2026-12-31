@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 節の同一性（鍵は番号から導き、文字列 id を属性へ振らない）・子の並びの位置・セレクタの索引・擬似状態。
- * M5-1 で番号の空間から木の形と Bloom の写しを除いたので、位置と索引は子の並びと属性からその場で保つ形を確かめる。
+ * BX-198 で番号の空間から木の形と Bloom の写しを除いたので、位置と索引は子の並びと属性からその場で保つ形を確かめる。
  */
 class NodeIdentityTest {
 
@@ -317,15 +317,15 @@ class NodeIdentityTest {
             e.setAttribute("disabled", "");
         }
         assertEquals(both, state.stateBitsOf(input) & both);
-        assertEquals(ElementState.CHECKED, state.stateBitsOf(b) & both, "部品でない要素は無効にならない（M6a-13）");
+        assertEquals(ElementState.CHECKED, state.stateBitsOf(b) & both, "部品でない要素は無効にならない（BX-388）");
 
-        // アリーナには対話状態を写さない（二重書き込みの撤去）。再スタイルの記録は台帳だけが持つ（M3f-1）
+        // アリーナには対話状態を写さない（二重書き込みの撤去）。再スタイルの記録は台帳だけが持つ（BX-284）
         state.invalidateNode(b);
         assertTrue(state.changeLedger().pendingHas(b, ChangeKind.STYLE));
     }
 
     /**
-     * 無効化は台帳に書くだけで、節（{@link StateFlags}）にも祖先にも印を付けない（M3f-1）。祖先へ届くかは凍結した台帳の
+     * 無効化は台帳に書くだけで、節（{@link StateFlags}）にも祖先にも印を付けない（BX-284）。祖先へ届くかは凍結した台帳の
      * {@code touches} が答え、「仕事があるか」は凍結の前の台帳が空かで答える。状態を作っただけでは仕事にならない。
      */
     @Test
@@ -351,7 +351,7 @@ class NodeIdentityTest {
         assertFalse(LedgerProbe.touches(state.changeLedger(), p), "次の世代には持ち越さない");
     }
 
-    /** {@code :checked}・{@code :disabled}・{@code :open}・{@code :indeterminate} は属性だけから決まる（対話の状態に写しを持たない。M6a-11）。 */
+    /** {@code :checked}・{@code :disabled}・{@code :open}・{@code :indeterminate} は属性だけから決まる（対話の状態に写しを持たない。BX-386）。 */
     @Test
     void theAttributeStatesComeFromTheAttributesOnly() {
         HtmlDocument d = doc("<input id='i' checked disabled>");
@@ -383,7 +383,7 @@ class NodeIdentityTest {
         assertEquals(0, state.stateBitsOf(b.parent()) & ElementState.FOCUS_WITHIN);
     }
 
-    /** 状態は節が文書を離れるまで: 移した節（外してから入れる）も、番号を継いだ別の節も、前の状態を持たない（M6a-11）。 */
+    /** 状態は節が文書を離れるまで: 移した節（外してから入れる）も、番号を継いだ別の節も、前の状態を持たない（BX-386）。 */
     @Test
     void interactionStateDiesWhenTheNodeLeavesTheDocument() {
         HtmlDocument d = doc(PAGE);

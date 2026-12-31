@@ -12,7 +12,7 @@ import io.github.bulixengine.platform.gpu.PipelineDesc;
 import io.github.bulixengine.platform.gpu.VertexLayout;
 
 /**
- * 3D の物を描く口（{@link Scene3DRenderer} の部品。M9-13C）: シェーダーの種類（{@link Scene3DPrograms}）と重ね方の設定の組ごとに 1 つを、初めに要るときに
+ * 3D の物を描く口（{@link Scene3DRenderer} の部品。BX-405C）: シェーダーの種類（{@link Scene3DPrograms}）と重ね方の設定の組ごとに 1 つを、初めに要るときに
  * 借りて、番号で引く。組み立ては重いので、物が見えた時やライトを点けた時でなく、材質やライトが世界に入った時に済ませる（{@link #ready}）。
  */
 final class Scene3DPipelines {

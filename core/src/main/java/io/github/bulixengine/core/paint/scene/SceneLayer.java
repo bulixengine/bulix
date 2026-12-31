@@ -8,12 +8,12 @@ import io.github.bulixengine.core.layout.fragment.UsedEdges;
 import io.github.bulixengine.core.paint.model.ClipShape;
 
 /**
- * 不変の階層的描画シーンの節（Engine v3 M3b-2。計画書 §3.4）。
+ * 不変の階層的描画シーンの節（Engine v3 BX-196。計画書 §3.4）。
  *
  * <p><b>親相対座標</b>: {@link #x}, {@link #y} は親のチャンク（または親の原点の箱）を基準としたスクロール 0・unstuck の相対位置。
  * 前の兄弟が伸びて動いただけの部分木は、同じ {@link SceneLayer} インスタンス（{@code ==}）のまま使い回される。</p>
  *
- * <p><b>3 つに分けて持つ</b>（M9-9C）: この型は絵（位置・大きさ・描画命令・子の並び・印）だけを持ち、位置を替えた複製（{@link #withPosition}）は
+ * <p><b>3 つに分けて持つ</b>（BX-399C）: この型は絵（位置・大きさ・描画命令・子の並び・印）だけを持ち、位置を替えた複製（{@link #withPosition}）は
  * これだけを写す。変形・切り抜き・効果・重なりの順は、要る層だけが {@link LayerGroup} に持つ。箱と断片への参照は控え {@link LayerSource} が持ち、
  * シーンの組み立て・当たり判定・入力だけが {@link #source()} で引く（描画は解いた値だけを読む）。</p>
  *
@@ -57,34 +57,34 @@ public final class SceneLayer {
     public static final int FLAG_FIXED = 1 << 16;
     public static final int FLAG_DISPLAY_NONE = 1 << 18;
     /**
-     * 自分を描く: 見えていて、枠の箱に面積があるか、大きさ 0 でも外側の影を描く（M9-2G。{@link #hasSelf}）。部分木の項目の数と、背景のフィルターを
+     * 自分を描く: 見えていて、枠の箱に面積があるか、大きさ 0 でも外側の影を描く（BX-313G。{@link #hasSelf}）。部分木の項目の数と、背景のフィルターを
      * 貼るか（{@code backdrop-filter} は見えない箱では効かない）が読む。子孫へ効果を渡すかは {@link #FLAG_HAS_NODE}。
      */
     public static final int FLAG_HAS_SELF = 1 << 19;
     public static final int FLAG_DYNAMIC_BOUNDS = 1 << 20;
     public static final int FLAG_COLLAPSED_TABLE = 1 << 21;
-    /** 自身か子孫が {@code backdrop-filter} を持つ（M3b-4c-2b-3a。{@link DisplayScene#hasBackdropFilter} が根だけを見る）。 */
+    /** 自身か子孫が {@code backdrop-filter} を持つ（BX-228。{@link DisplayScene#hasBackdropFilter} が根だけを見る）。 */
     public static final int FLAG_BACKDROP_BELOW = 1 << 22;
     /**
-     * 自身か子孫が補間（アニメーション・遷移）を宣言している（M3b-4.26）。宣言だけではカリングから外さない: 外すのは、property tree に曲線を
-     * 持つ節から根まで（{@link MovingLayers}。M3d-7）だけ（補間の始まりはスタイルの解決の段が決めるので、見えない節を組まない。M3d-6）。
+     * 自身か子孫が補間（アニメーション・遷移）を宣言している（BX-236）。宣言だけではカリングから外さない: 外すのは、property tree に曲線を
+     * 持つ節から根まで（{@link MovingLayers}。BX-283）だけ（補間の始まりはスタイルの解決の段が決めるので、見えない節を組まない。BX-282）。
      */
     public static final int FLAG_DECLARES_MOTION = 1 << 23;
-    /** 自身か子孫が {@code will-change} で層にする印（{@code transform}・{@code opacity} の系）を持つ（M3g-11。{@link Layerization} が下りる足切り）。 */
+    /** 自身か子孫が {@code will-change} で層にする印（{@code transform}・{@code opacity} の系）を持つ（BX-297。{@link Layerization} が下りる足切り）。 */
     public static final int FLAG_HINTS_LAYER = 1 << 24;
-    /** 自身が {@code will-change} で層にする印を持つ（M3g-11。補間が無くても層割りの候補）。 */
+    /** 自身が {@code will-change} で層にする印を持つ（BX-297。補間が無くても層割りの候補）。 */
     public static final int FLAG_OWN_LAYER_HINT = 1 << 25;
     /**
-     * 自分の置いた流れの外の断片を、位置の基準（{@link OofBase}）つきで道の上の層へ通した（M9-2C）: たどる側はこの層の子の原点を {@link OofBases} に足す。
+     * 自分の置いた流れの外の断片を、位置の基準（{@link OofBase}）つきで道の上の層へ通した（BX-313C）: たどる側はこの層の子の原点を {@link OofBases} に足す。
      */
     public static final int FLAG_PLACES_OOF_AWAY = 1 << 26;
     /**
-     * 自分の節（錨）を出す: 自分を描く（{@link #FLAG_HAS_SELF}）か、大きさ 0 でも子孫へ効果・変形・補間を渡す（M9-2G。{@link #hasNode}）。
+     * 自分の節（錨）を出す: 自分を描く（{@link #FLAG_HAS_SELF}）か、大きさ 0 でも子孫へ効果・変形・補間を渡す（BX-313G。{@link #hasNode}）。
      * 走査が錨を組み、層の効果を掛けるかはこれで決める（以前は 1 つの印で兼ね、効果を持つ大きさ 0 の箱だけが影を描き、不透明度の有無で
      * 絵が変わった。効果だけの大きさ 0 の箱は自分を描く項目 2 つと数えて、子が 1 つでもグループの層を開いた）。
      */
     public static final int FLAG_HAS_NODE = 1 << 27;
-    /** {@link #clip()} が古い {@code clip} の矩形（層を作らず、自分と子孫の切り抜きの列に足す。M9-3B の 5）。 */
+    /** {@link #clip()} が古い {@code clip} の矩形（層を作らず、自分と子孫の切り抜きの列に足す。BX-323B の 5）。 */
     public static final int FLAG_CUTS_RECT = 1 << 28;
     /** スクロールバーを描かない（{@code scrollbar-width: none}）。 */
     public static final int FLAG_NO_SCROLLBARS = 1 << 29;
@@ -99,7 +99,7 @@ public final class SceneLayer {
     /** 親（チャンク内はチャンク相対、それ以外は親の原点の箱基準）からの unstuck・スクロール 0 の相対位置と寸法。 */
     public final float x, y, w, h;
     /**
-     * この層自身の描画の中身（行の断片と描画命令。M3b-4a・4c-1b）。
+     * この層自身の描画の中身（行の断片と描画命令。BX-190・BX-203）。
      */
     private final DrawOps ops;
     public final SceneChildren children;
@@ -113,7 +113,7 @@ public final class SceneLayer {
     private final byte kind;
     private final byte propagated;
     /**
-     * 部分木が描く項目の数の上限（0・1・2 は 2 つ以上。M9-1）: 自分の命令の数・子のチャンクの値の和。命令の外の項目（スクロールバー・重ねた枠線・
+     * 部分木が描く項目の数の上限（0・1・2 は 2 つ以上。BX-322）: 自分の命令の数・子のチャンクの値の和。命令の外の項目（スクロールバー・重ねた枠線・
      * {@code ::backdrop}・マスク・キャンバスへ背景を譲る {@code html}/{@code body}）と、1 つでも同じ画素を 2 度塗りうる項目（文字・
      * {@code backdrop-filter} が貼る背景）は 2 と数える。不透明度の
      * グループを層にするか（項目が 1 つなら不透明度を項目に掛ける）をこの値で決め、走査が範囲で飛ばした項目の数に依らない（{@link #paintsMany}）。
@@ -186,7 +186,7 @@ public final class SceneLayer {
     public Transform2D transform() { return group.transform; }
     public ClipShape clip() { return group.clip; }
     /**
-     * 枠の箱（border-box）の角丸（{@code INSET}。層の左上が原点。半径は箱の寸法で縮めた外側の半径。角丸が無ければ null。M9-1 ⑥）: シーンが 1 度
+     * 枠の箱（border-box）の角丸（{@code INSET}。層の左上が原点。半径は箱の寸法で縮めた外側の半径。角丸が無ければ null。BX-322 ⑥）: シーンが 1 度
      * だけ読み、描画（両方向を切る箱が子を切る内側の角丸 {@link InnerCorners}）・当たり判定（角の外は当たらない）・描き直す範囲（写し方の比較）が
      * 同じ値を読む。以前は描画が毎フレームスタイルから解き、当たり判定は矩形だけを見た。
      */
@@ -197,14 +197,14 @@ public final class SceneLayer {
     public SceneLayer[] stickyDescendants() { return group.stickyDescendants; }
     public AnchorScroll follow() { return group.follow; }
     /**
-     * 枠線を重ねる表の描く形（{@link CollapsedBorders}。M8-9 ④）: 格子の辺ごとに勝った枠線の片。表の層だけが持ち（他は null）、子のブロックの段の
+     * 枠線を重ねる表の描く形（{@link CollapsedBorders}。BX-310 ④）: 格子の辺ごとに勝った枠線の片。表の層だけが持ち（他は null）、子のブロックの段の
      * 後に描く。セルと表は自分の枠線を描かない（{@link LayerSource#collapsesBorders}）。
      */
     public CollapsedBorders tableBorders() { return group.tableBorders; }
     public StackingKind stackingKind() { return KINDS[kind]; }
     /**
      * 重なりの段の中の順の数（{@link #compareStackOrder}）。ふつうの層は {@code z-index} の整数（{@code auto} は 0）、Top Layer の層
-     * （{@link #isTopLayer}）は対話状態が振った表示順の番号（{@code BoxNode#topLayer}。Top Layer では {@code z-index} は効かない。M9-2A）。
+     * （{@link #isTopLayer}）は対話状態が振った表示順の番号（{@code BoxNode#topLayer}。Top Layer では {@code z-index} は効かない。BX-313A）。
      */
     public int zIndex() { return group.zIndex; }
     /** {@code mask-image} の描画命令（マスクを持たない層と、描くものの無いマスクは null。後者は箱と子孫を描かない。{@link LayerEffects#masked}）。 */
@@ -218,12 +218,12 @@ public final class SceneLayer {
 
     /**
      * 節の錨（箱の変形・不透明度を持つ記録）の解決済みのキーフレーム（無ければ null）。動いている層の今の姿勢を解くとき（当たり判定・CSSOM）だけ
-     * 読む（M3d-6。キーフレームの値は箱の大きさで解いてあり、曲線は開始時刻だけを持つ）。
+     * 読む（BX-282。キーフレームの値は箱の大きさで解いてあり、曲線は開始時刻だけを持つ）。
      */
     public AnimationSpec anchorAnimation() { return group.anchorAnimation; }
 
     /**
-     * 補間を宣言した部分木の層が描き続けさせる長さ（ms。{@link SceneAnimations#until} が根から読む。M3b-4.27b。無限に続くものがあれば
+     * 補間を宣言した部分木の層が描き続けさせる長さ（ms。{@link SceneAnimations#until} が根から読む。BX-237B。無限に続くものがあれば
      * {@link #MOTION_FOREVER}）。補間を宣言した層の命令から、層を作るときに 1 度だけ求める。
      */
     public int motionMs() { return Math.max(group.motionMs, children.motionMs()); }
@@ -261,11 +261,11 @@ public final class SceneLayer {
         return (flags & FLAG_CLIPS_X) != 0 && (flags & FLAG_CLIPS_Y) != 0 && (propagated & LAYER_HOIST) == 0 && source.routes == null;
     }
 
-    /** 自分の置いた流れの外の断片を位置の基準つきで通したか（{@link #FLAG_PLACES_OOF_AWAY}。M9-2C）。 */
+    /** 自分の置いた流れの外の断片を位置の基準つきで通したか（{@link #FLAG_PLACES_OOF_AWAY}。BX-313C）。 */
     public boolean placesOofAway() { return (flags & FLAG_PLACES_OOF_AWAY) != 0; }
 
     /**
-     * 包含ブロックから通した流れの外の層が、この層の中（子孫）にあるか（{@link LayerSource#routes}。M9-2C）: その層は包含ブロックに従って動くので、この層が
+     * 包含ブロックから通した流れの外の層が、この層の中（子孫）にあるか（{@link LayerSource#routes}。BX-313C）: その層は包含ブロックに従って動くので、この層が
      * スクロールコンテナでも中身を 1 つの節にまとめない。
      */
     public boolean passesOof() { return source.routes != null; }
@@ -274,7 +274,7 @@ public final class SceneLayer {
     public boolean paintsMany() { return items >= 2; }
 
     /**
-     * 自分の変形の前の包含矩形 {@code {minX, minY, maxX, maxY}}（自分からの座標。M3g-11）: 枠・断片と命令の塗る範囲・子孫・フィルターの届く幅。
+     * 自分の変形の前の包含矩形 {@code {minX, minY, maxX, maxY}}（自分からの座標。BX-297）: 枠・断片と命令の塗る範囲・子孫・フィルターの届く幅。
      * {@link #boundsMinX} ほかはこれに静的な変形で写した範囲を足したもの（カリング用）。保つ層の画素の大きさはこちら（変形は重ねるときに掛けるので、
      * 変形だけが変わっても画素の大きさが変わらない）。変形が無ければ包含矩形と同じ。
      */
@@ -285,7 +285,7 @@ public final class SceneLayer {
     }
 
     /**
-     * 部分木（自分を含む）の層が持つ節の番号の範囲の下端（M3b-4.27b。番号の無い層は数えない。無ければ {@code nodeLo() > nodeHi()}）。子の並びが
+     * 部分木（自分を含む）の層が持つ節の番号の範囲の下端（BX-237B。番号の無い層は数えない。無ければ {@code nodeLo() > nodeHi()}）。子の並びが
      * 包含矩形と同じく子から作って持つ値（{@link SceneChildren#nodeLo}）と自分の番号から求め、層ごとの欄は持たない。節から層を引く問い
      * （{@link SceneNodeSearch}）は番号を含まない部分木へ下りない（シーンごとの索引を作らない）。
      */
@@ -299,7 +299,7 @@ public final class SceneLayer {
         return Math.max(nodeId(), children.nodeHi());
     }
 
-    /** この層自身の描画命令（M3b-4a。座標は層自身か原点の節から。自分を描かない層は空）。 */
+    /** この層自身の描画命令（BX-190。座標は層自身か原点の節から。自分を描かない層は空）。 */
     public DrawOps ops() {
         return ops;
     }
@@ -318,17 +318,17 @@ public final class SceneLayer {
         return out;
     }
 
-    /** 補間（アニメーション・遷移）を持つか（描く位置・形が時刻で動き得る。描くフレームのカリングは子孫を飛ばさない。M3b-4c-2b-2c）。 */
+    /** 補間（アニメーション・遷移）を持つか（描く位置・形が時刻で動き得る。描くフレームのカリングは子孫を飛ばさない。BX-227）。 */
     public boolean animates() { return (flags & FLAG_ANIMATES) != 0; }
 
     public boolean anonymous() { return (flags & FLAG_ANONYMOUS) != 0; }
 
-    /** 段組の列で切り出した断片の層か（同じ節の層が列ごとにある。M3c）。 */
+    /** 段組の列で切り出した断片の層か（同じ節の層が列ごとにある。BX-185）。 */
     public boolean columnSlice() { return source.columnSlice(); }
     public boolean isText() { return (flags & FLAG_TEXT) != 0; }
 
     /**
-     * 断片（{@link DrawOps} の断片の欄）の座標がこの層自身からか（M3b-5b）。断片から作ったブロックの文字の層（flex・grid の子の文字）だけが真で、
+     * 断片（{@link DrawOps} の断片の欄）の座標がこの層自身からか（BX-173B）。断片から作ったブロックの文字の層（flex・grid の子の文字）だけが真で、
      * 層の位置に依らない値になり、鍵 {@code (断片 ==, 最新の箱 ==)} だけで使い回せる。それ以外の層（インラインの文字・インラインの箱）の断片は
      * 層の座標の原点（文字を並べたブロックの中の、塊の原点。{@link ScrollTree#childOriginX}）から数える。
      */
@@ -355,7 +355,7 @@ public final class SceneLayer {
     public boolean backdropBelow() { return (flags & FLAG_BACKDROP_BELOW) != 0; }
     public boolean propagatesBlend() { return (flags & FLAG_PROPAGATES_BLEND) != 0; }
     public boolean wantsScrollbars() { return (flags & FLAG_WANTS_SCROLLBARS) != 0; }
-    /** 利用者が横にスクロールできるか（{@code overflow-x} が {@code scroll}・{@code auto}）。バーの描画・当たり・ホイール・キーが読む（M8-16 ㉓）。 */
+    /** 利用者が横にスクロールできるか（{@code overflow-x} が {@code scroll}・{@code auto}）。バーの描画・当たり・ホイール・キーが読む（BX-345 ㉓）。 */
     public boolean userScrollsX() { return (flags & (FLAG_WANTS_SCROLLBARS | FLAG_USER_SCROLLS_X)) == (FLAG_WANTS_SCROLLBARS | FLAG_USER_SCROLLS_X); }
     /** {@link #userScrollsX} の縦。 */
     public boolean userScrollsY() { return (flags & (FLAG_WANTS_SCROLLBARS | FLAG_USER_SCROLLS_Y)) == (FLAG_WANTS_SCROLLBARS | FLAG_USER_SCROLLS_Y); }

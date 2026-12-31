@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 要素の言語（BCP 47）から総称ファミリの候補と代替書体の順を決める不変の表（M6f-3H）。
+ * 要素の言語（BCP 47）から総称ファミリの候補と代替書体の順を決める不変の表（BX-361H）。
  *
  * <p>日本語・簡体字中国語・繁体字中国語・韓国語とそれ以外（既定）を分け、{@link SystemFonts} の書体解決の鍵に載せる。
  * 可変の static 状態を持たない。{@link ScriptLang#JAPANESE} と {@link ScriptLang#DEFAULT} の候補・順は従来の {@link SystemFonts}
@@ -28,7 +28,7 @@ final class FontLocales {
     }
 
     /**
-     * 要素の言語 {@code language} に対する書字圏の言語区分（M6f-3H）。
+     * 要素の言語 {@code language} に対する書字圏の言語区分（BX-361H）。
      * CJK（{@code ja}・{@code zh-Hans}・{@code zh-Hant}・{@code ko}）は明示された書字圏へ切り替え、
      * 非 CJK（{@code en} など）や不明（{@code ""}）・未指定（{@code null}）はホストの既定（{@code hostDefault}。Chrome の {@code Zyyy} と同じ）を保つ。
      */

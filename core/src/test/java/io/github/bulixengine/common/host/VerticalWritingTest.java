@@ -20,7 +20,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 縦書き（{@code writing-mode: vertical-rl | vertical-lr | sideways-rl | sideways-lr}・{@code text-orientation}）。M8-2 から縦書きは論理の座標で
+ * 縦書き（{@code writing-mode: vertical-rl | vertical-lr | sideways-rl | sideways-lr}・{@code text-orientation}）。BX-307 から縦書きは論理の座標で
  * 組み、出口で物理の座標へ写す（回転して包む箱は無い）。期待値は全て物理の座標・画素。
  */
 public class VerticalWritingTest {
@@ -127,7 +127,7 @@ public class VerticalWritingTest {
 
     @Test
     public void linesArePlacedInsideRootContentBox() {
-        // 回転して包む箱は無い（M8-2）: 行の文字は根の内容ボックスの中に、最初の行は右端（block-start）に置く
+        // 回転して包む箱は無い（BX-307）: 行の文字は根の内容ボックスの中に、最初の行は右端（block-start）に置く
         Ctx c = new Ctx("<div id=v style='writing-mode:vertical-rl;height:200px;padding:5px'>aaaa aaaa aaaa</div>");
         TestBoxes.Box root = c.layout();
         TestBoxes.Box v = find(root, "v");

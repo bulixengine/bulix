@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Set;
 
 /**
- * 層割りの保つ層ごとの費用の入力（M9-2G。{@link LayerCost}）: 層を作るときに 1 度だけシーンから読む型つきの量で、描画器に依らない。保つ値打ち
+ * 層割りの保つ層ごとの費用の入力（BX-313G。{@link LayerCost}）: 層を作るときに 1 度だけシーンから読む型つきの量で、描画器に依らない。保つ値打ち
  * （{@link #worth}）は描画器の重み {@link LayerCost.Weights} との積で決める。不変。
  *
  * <p>層 {@code i} の入力は {@code raster} の {@code i × INPUTS} から（倍率の 2 乗を掛けた部分木の量。たどる層が上限を越えた層は {@code heavy}）、

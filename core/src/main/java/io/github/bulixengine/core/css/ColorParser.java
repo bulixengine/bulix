@@ -59,7 +59,7 @@ public class ColorParser {
     }
 
     /**
-     * 補間の端の色（M9-4 ③ の 1）: 字句 {@code c} を 1 度だけ読んだ ARGB（下位 32 ビット）。{@code currentcolor}・グラデーション・読めない字句は
+     * 補間の端の色（BX-329 ③ の 1）: 字句 {@code c} を 1 度だけ読んだ ARGB（下位 32 ビット）。{@code currentcolor}・グラデーション・読めない字句は
      * {@link #INVALID}（{@link #isColor} と {@link #parseColor} を続けて呼ぶと 2 度読む）。
      */
     static long interpolableArgb(String c) {
@@ -96,7 +96,7 @@ public class ColorParser {
 
     /**
      * sRGB で混ぜる関数（トランジション・アニメーションの色）。論理の側の補間（{@link ValueInterpolator}）と描画の側の曲線
-     * （{@code MotionCurve}）が同じこの 1 つを呼ぶ（M9-4 ②。以前は描画の側だけがアルファを掛けずに混ぜ、透明からの遷移が暗くなった）。
+     * （{@code MotionCurve}）が同じこの 1 つを呼ぶ（BX-329 ②。以前は描画の側だけがアルファを掛けずに混ぜ、透明からの遷移が暗くなった）。
      */
     public static final ColorMixer SRGB = ColorParser::mixSrgb;
 
@@ -135,7 +135,7 @@ public class ColorParser {
 
     /**
      * 近道: 小文字の名前（{@code red}・{@code transparent}）と {@code #} の 16 進（前後に空白の無いもの）を、トークナイザを通さずに読む
-     * （M3f-3。以前はトークナイザを通る書き方の結果をプロセスで共有する 1 枠の表に覚えていた）。結果は {@link #parseSlow} と同じ。
+     * （BX-286。以前はトークナイザを通る書き方の結果をプロセスで共有する 1 枠の表に覚えていた）。結果は {@link #parseSlow} と同じ。
      */
     private static long fastNameOrHex(String c) {
         int n = c.length();

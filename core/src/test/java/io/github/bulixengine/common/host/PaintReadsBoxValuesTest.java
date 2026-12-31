@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-8 ②（決定 F・計画書 §1.5 ⑤）: 描画は select の表示の文字と inline の svg の中身を生きた DOM から辿らず、箱の木が写した値
+ * BX-330 ②（決定 F・計画書 §1.5 ⑤）: 描画は select の表示の文字と inline の svg の中身を生きた DOM から辿らず、箱の木が写した値
  * （{@code DomValues#text}・{@code DomValues#svg}）を読む。DOM を変えた後の増分のフレームが、変えた後の文書を最初から開いたホストと同じ
  * 文字・画素になることで、写しが子孫の変化（選択肢の文字・svg の中の属性）と祖先の変化（svg に掛かる規則の class）で作り直されることを確かめる。
  *

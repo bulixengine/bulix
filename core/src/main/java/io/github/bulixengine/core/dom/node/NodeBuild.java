@@ -5,7 +5,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * 知らせない構築の口（解析・複製・バインディング・描画の仮想の節。M5-4 ① で節の欄を隠したときに作った口を、M5-3b で {@link HtmlNode}
+ * 知らせない構築の口（解析・複製・バインディング・描画の仮想の節。BX-221 ① で節の欄を隠したときに作った口を、BX-164B で {@link HtmlNode}
  * から役割の型として出した。計画書 §1.4 決定 L）。
  *
  * <p>DOM の操作（{@code appendChild}・{@code setAttribute} ほか）と違い、MutationObserver の記録と文書への変化の知らせを出さない。

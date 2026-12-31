@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
 /**
- * 算出のときに置き換える関数（{@code var()}・{@code env()}・{@code attr()}）を値が含むかの判定（M7-2a）。含む値は置き換えるまで
+ * 算出のときに置き換える関数（{@code var()}・{@code env()}・{@code attr()}）を値が含むかの判定（BX-317A）。含む値は置き換えるまで
  * 文法に合うか分からないので、解析のときには受け取る（CSS Variables 1 §3・CSS Environment Variables 1 §3）。
  *
  * <p>関数名は ASCII の大文字小文字を区別しない（{@code VAR(--x)} も参照。CSS Syntax 3 §4.3.4）。以前は {@code "var("} の

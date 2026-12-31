@@ -16,7 +16,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B ②: 96 辺を超える {@code clip-path} の多角形・パスは、辺を間引かずにラスタの覆い率（{@link ClipCoverage}）で切る。以前は算出値を作るときに
+ * BX-323B ②: 96 辺を超える {@code clip-path} の多角形・パスは、辺を間引かずにラスタの覆い率（{@link ClipCoverage}）で切る。以前は算出値を作るときに
  * パスの許容誤差を 64px まで広げ、それでも越えれば頂点を間引いてシェーダーの uniform の 96 本に収め、形を変えた（櫛の歯が消える・円が角張る）。
  * GPU の描画器はその層を CPU の層で描き、CPU と同じ画素になる。当たり判定も間引かない辺で測る。
  */

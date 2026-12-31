@@ -6,7 +6,7 @@ import io.github.bulixengine.host.View;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 公開の {@link BulixEngine#prewarm()} の実体（R6 → M6f-12）。新しい JVM の最初の画面は、処理の大半が一度きりの仕事（クラスの読み込み・静的な表・UA の
+ * 公開の {@link BulixEngine#prewarm()} の実体（BX-070 → BX-376）。新しい JVM の最初の画面は、処理の大半が一度きりの仕事（クラスの読み込み・静的な表・UA の
  * スタイルシートの解析・インタープリタで走る初回の実行）なので、見本の頁を裏で数フレーム描いて済ませておく。
  *
  * <p>見本の頁（見出し・段落・リスト・flex・grid・フォーム・遷移・スクロール）は、利用者と同じ公開の道で開く: エンジンの作成・書体の一覧・CPU の描画も一緒に済む。

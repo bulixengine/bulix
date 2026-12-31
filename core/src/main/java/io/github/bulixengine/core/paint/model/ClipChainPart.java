@@ -25,7 +25,7 @@ public final class ClipChainPart {
         return rect;
     }
 
-    /** 横・縦の角の半径（{@link #rectView} の 4〜11 番。縦が無ければ横と同じ）。読むだけ。最初に問われたときに作って覚える（B12）。 */
+    /** 横・縦の角の半径（{@link #rectView} の 4〜11 番。縦が無ければ横と同じ）。読むだけ。最初に問われたときに作って覚える（BX-100）。 */
     private float[] radiiX, radiiY;
 
     /** 横の角の半径 4 つ（左上・右上・右下・左下）。半径の無い矩形なら null。書き換えてはならない。 */

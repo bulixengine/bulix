@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 変更した直後の CSSOM の問い（計画書 §2.5 の M6f-3B「CSSOM」。決定 DP: 論理の側の位置の問いは反映していない変更を解き、通知や
+ * 変更した直後の CSSOM の問い（計画書 §2.5 の BX-361B「CSSOM」。決定 DP: 論理の側の位置の問いは反映していない変更を解き、通知や
  * フレームの確定を二重に行わない）。公開 API だけを使う。期待値は CSSOM §6（getComputedStyle）・CSSOM View §6〜7（矩形と offset*）。
  */
 class CssomContractTest {
@@ -67,7 +67,7 @@ class CssomContractTest {
     /**
      * {@code getComputedStyle} の戻りは生きた宣言（CSSOM §9: live の算出値の宣言の塊）: 前に取った宣言が、後の変更（インラインの
      * スタイル・クラス・要素の付け外し）の後の値を返す。書き込みは {@code NoModificationAllowedError}。WPT {@code css/cssom/getComputedStyle-live.html}
-     * を M6f-3C の原文の実行で見つけた（前は取った時点の写しで、後の変更が見えなかった）。
+     * を BX-361C の原文の実行で見つけた（前は取った時点の写しで、後の変更が見えなかった）。
      */
     @Test
     void computedStyleDeclarationsAreLive() {

@@ -41,7 +41,7 @@ class Scene3DConnectionTest {
         assertTrue(ElementRegistry.of("viewport-3d", null).atomic());
         assertTrue((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_SCENE));
         assertFalse((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_IMAGE));
-        // ホストの登録を消しても内部の文脈の既定（公式の 3D 拡張と同じ定義。M6f-5C）として残る
+        // ホストの登録を消しても内部の文脈の既定（公式の 3D 拡張と同じ定義。BX-363C）として残る
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withReplacedElements(null));
         assertTrue((ElementRegistry.of("viewport-3d", null).replaced() == ReplacedContent.HOST_SCENE));
     }
@@ -106,7 +106,7 @@ class Scene3DConnectionTest {
         TestItem s = McTestHostElements.call(() -> scene(render("<div><mc-scene data-blocks='0,0,0:stone' slice-y='2'></mc-scene></div>")));
         assertNotNull(s);
         assertFalse(s.content() instanceof WorldContent, "ホストの場面はコアの世界を持たない");
-        assertNull(s.content(), "固有の大きさだけの要素は中身を持たない（描き手を持つ要素だけが描き手と属性の写しを持つ。M6f-7F）");
+        assertNull(s.content(), "固有の大きさだけの要素は中身を持たない（描き手を持つ要素だけが描き手と属性の写しを持つ。BX-365F）");
     }
 
     @Test

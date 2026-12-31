@@ -5,11 +5,11 @@ import io.github.bulixengine.core.paint.scene.CollapsedBorders.RectVisitor;
 import io.github.bulixengine.core.paint.scene.PlacedLayer;
 import io.github.bulixengine.core.paint.scene.ScrollBar;
 
-/** 層の描画命令の外で描くもの（スクロールバーと、枠線を重ねる表の辺）の、描き直す範囲（{@link SceneDamage} の部品。M9-5）。 */
+/** 層の描画命令の外で描くもの（スクロールバーと、枠線を重ねる表の辺）の、描き直す範囲（{@link SceneDamage} の部品。BX-355）。 */
 final class ExtraDamage {
     private ExtraDamage() { }
 
-    /** 箱のスクロールバーの溝の帯（つまみは溝の中を動く。M3b-4.29）。スクロールバーを持たない箱は何も足さない。 */
+    /** 箱のスクロールバーの溝の帯（つまみは溝の中を動く。BX-208）。スクロールバーを持たない箱は何も足さない。 */
     static void scrollbars(PlacedLayer box, RectVisitor out) {
         if (box.layer.wantsScrollbars()) ScrollBar.tracks(box.layer, box.x, box.y, out);
     }

@@ -15,7 +15,7 @@ import static io.github.bulixengine.platform.window.KeyCodes.*;
 public final class Keys {
     private Keys() {}
 
-    // 値は窓の系の契約 {@link KeyCodes}（M6f-7A で移した）。ここは DOM の名前との対応だけを持つ
+    // 値は窓の系の契約 {@link KeyCodes}（BX-365A で移した）。ここは DOM の名前との対応だけを持つ
 
     /** 修飾キー {@code mods} が、編集の命令のもの（Ctrl か Cmd）か。Alt も押していれば違う: AltGr は Ctrl+Alt として届き、その組は文字を打つ（ポーランド語の ą ほか）。 */
     static boolean isCommand(int mods) {
@@ -87,7 +87,7 @@ public final class Keys {
     }
 
     /**
-     * DOM の {@code key}・{@code code} の名前から、既定動作の判定に使うキーコード（公開の {@code View#input} の入力。M6f-4B）。英字・数字・
+     * DOM の {@code key}・{@code code} の名前から、既定動作の判定に使うキーコード（公開の {@code View#input} の入力。BX-362B）。英字・数字・
      * 空白の 1 文字は配列で決まる {@code key} から（Ctrl+C などの近道は配列の文字で決まる）、名前のあるキー（{@code Enter}・{@code ArrowUp} ほか）は
      * {@code key} から、ほかは物理の位置 {@code code} から。分からなければ 0（既定動作の無いキー）。
      */

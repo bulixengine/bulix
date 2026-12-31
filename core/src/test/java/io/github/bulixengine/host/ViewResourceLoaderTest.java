@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * クラスパスの資源を探す範囲（M6f-7H-6。事前レビュー B4）: エンジン自身の資源の後に、ビューの資源のクラスローダー
+ * クラスパスの資源を探す範囲（BX-367F。事前レビュー B4）: エンジン自身の資源の後に、ビューの資源のクラスローダー
  * （{@link View.Builder#classpathResources}。既定は組み立てたスレッドの文脈のクラスローダー）を探す。
  *
  * <p>修正前はエンジンのクラスから {@code Class#getResourceAsStream} で引いたので、エンジンを読んだクラスローダーに見えない資源

@@ -4,7 +4,7 @@ import io.github.bulixengine.core.css.LengthResolver;
 import io.github.bulixengine.core.css.model.PositionArea.Region;
 
 /**
- * アンカー配置の 1 つの候補（基本の位置か {@code position-try-fallbacks} の 1 項。M8-5 ④。旧は inset・寸法の宣言を文字列のまま持ち、
+ * アンカー配置の 1 つの候補（基本の位置か {@code position-try-fallbacks} の 1 項。BX-326 ④。旧は inset・寸法の宣言を文字列のまま持ち、
  * 反転のたびに {@code anchor()} の文字列を書き換えていた）。不変の値で、反転（{@link #flipBlock}・{@link #flipInline}・{@link #flipStart}）
  * と {@code @position-try} の規則の当て方（{@link AnchorTry}）は新しい候補を返す。
  *

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * ルート要素の変化と、ビューポートへの {@code overflow} の伝播（CSS Overflow 3 §3.3。M7-9 の無作為の試験が見つけた）: ルート要素の文字色だけが変わると
+ * ルート要素の変化と、ビューポートへの {@code overflow} の伝播（CSS Overflow 3 §3.3。BX-370 の無作為の試験が見つけた）: ルート要素の文字色だけが変わると
  * body が継承し直しで伝播の印を失い、{@code body{overflow:hidden}} の文書がスクロールできた。ルート要素の {@code overflow} が変わって body が伝えるかが
  * 替わっても、整形の記憶が前の箱（整形の文脈を作るか）のままだった。
  */

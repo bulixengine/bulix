@@ -5,13 +5,13 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
- * 節の番号（{@link NodeIds}）の振り方。{@link HtmlNode} から分けた（M5-1）。
+ * 節の番号（{@link NodeIds}）の振り方。{@link HtmlNode} から分けた（BX-198）。
  *
  * <p>番号の空間は木の根が 1 つ持つ（文書は最初の子が付いたとき、切り離された木は番号を問われたときに作る）。
  * 子の並びに加わった部分木には番号を振り、外れた部分木の番号は手放す。番号を持つのは子の並びに載った節だけで、描画が作る仮想の節は持たない。</p>
  *
  * <p>文書から外れた節は、最後の番号と世代を自分の欄に覚えておき（{@link HtmlNode#nodeId}・{@link HtmlNode#numberGeneration}）、同じ文書へ戻れば、
- * 番号がまだほかの節へ渡っていない限り取り戻す（{@link NodeIds#resume}。M6a-11）。戻るまでの間に別の空間の番号を持った節は、文書の番号を
+ * 番号がまだほかの節へ渡っていない限り取り戻す（{@link NodeIds#resume}。BX-386）。戻るまでの間に別の空間の番号を持った節は、文書の番号を
  * {@link NodeRare.Reservation} に覚えておく。</p>
  */
 final class NodeNumbering {

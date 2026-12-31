@@ -18,20 +18,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * 他の描画 API（Vulkan 等）への流用性を守る「ラチェット」。
  * OpenGL / GLFW / AWT へ直接依存してよいファイルは下の一覧だけで、一覧は増やしてはならない。
  * 依存を取り除いたら、そのファイルを一覧から外すこと（残っているとこのテストが失敗する）。
- * 目標: 一覧が空になる（G6 で AWT の画像復号を純 Java へ）。
+ * 目標: 一覧が空になる（BX-115 で AWT の画像復号を純 Java へ）。
  */
 class PortabilityRatchetTest {
 
     /**
-     * 現状の依存。OpenGL・GLFW・Vulkan は G4 で {@code :core-gl}・{@code :core-vulkan}・{@code :core-lwjgl} へ出したので、
-     * {@code :core} に残るのは AWT の画像復号（L3 の {@code AwtImageDecoder}）だけ（G6 で純 Java の復号器へ）。
+     * 現状の依存。OpenGL・GLFW・Vulkan は BX-128 で {@code :core-gl}・{@code :core-vulkan}・{@code :core-lwjgl} へ出したので、
+     * {@code :core} に残るのは AWT の画像復号（L3 の {@code AwtImageDecoder}）だけ（BX-115 で純 Java の復号器へ）。
      */
     private static final Set<String> ALLOWED = Set.of(
             "core/raster/awt/AwtImageDecoder.java");
 
     private static final Pattern FORBIDDEN = Pattern.compile("org[.]lwjgl[.](opengl|vulkan|glfw)|java[.]awt");
 
-    /** G4: {@code :core} の main（OpenGL・GLFW・Vulkan の import 0）。AWT は {@link #platformDependenciesOnlyShrink} が見る。 */
+    /** BX-128: {@code :core} の main（OpenGL・GLFW・Vulkan の import 0）。AWT は {@link #platformDependenciesOnlyShrink} が見る。 */
     @Test
     void coreHasNoGraphicsApiImports() throws IOException {
         Path root = Path.of("core/src/main/java");
@@ -46,7 +46,7 @@ class PortabilityRatchetTest {
     }
 
     /**
-     * M6c ③: GL の描画器（{@code :core-gl}）は口 {@code GlApi} だけで GL を呼び、LWJGL・FFM・JNA のどれにも依らない（口の実装は
+     * BX-259 ③: GL の描画器（{@code :core-gl}）は口 {@code GlApi} だけで GL を呼び、LWJGL・FFM・JNA のどれにも依らない（口の実装は
      * LWJGL のモジュールとデスクトップのモジュール）。
      */
     @Test
@@ -61,11 +61,11 @@ class PortabilityRatchetTest {
         }
         assertEquals(Set.of(), found, ":core-gl は GL の口 GlApi だけを呼ぶ（LWJGL・FFM・JNA を import しない）");
         assertFalse(RatchetSupport.buildScript(Path.of(""), "core-gl").contains("org.lwjgl"), ":core-gl は LWJGL に依存しない");
-        assertFalse(Files.isDirectory(Path.of("core-glfw")), ":core-glfw は LWJGL のモジュールへ移して消した（M6d）");
+        assertFalse(Files.isDirectory(Path.of("core-glfw")), ":core-glfw は LWJGL のモジュールへ移して消した（BX-260）");
     }
 
     /**
-     * M6f-7L: Bulix（{@code :core}・{@code :core-gl}・{@code :core-lwjgl}・{@code :core-vulkan}・{@code :core-desktop}）は fastutil に依らない。
+     * BX-365G: Bulix（{@code :core}・{@code :core-gl}・{@code :core-lwjgl}・{@code :core-vulkan}・{@code :core-desktop}）は fastutil に依らない。
      * 本番・試験の原文に {@code it.unimi.dsi} が無く、ビルドの設定に依存が無く、:core の試験の実行時のクラスパスにも無い（MOD は Minecraft が
      * 持つ fastutil を使うので対象の外）。以前は {@code MotionTable.EMPTY} の初期化にも要り、JAR を外すと画面を開けなかった。
      */
@@ -84,7 +84,7 @@ class PortabilityRatchetTest {
                 }
             }
         }
-        assertEquals(Set.of(), found, "Bulix は fastutil に依らない（M6f-7L）");
+        assertEquals(Set.of(), found, "Bulix は fastutil に依らない（BX-365G）");
         assertFalse(isOnClasspath(FASTUTIL + ".ints.IntArrayList"), ":core の試験の実行時のクラスパスに fastutil が無い");
     }
 
@@ -119,39 +119,39 @@ class PortabilityRatchetTest {
         assertEquals(Set.of(), removed, "依存がなくなったファイルを ALLOWED から外すこと（ラチェットを締める）");
     }
 
-    // ------------------------------------------------------------------ G0: GLSL とパッケージ境界のラチェット（ENGINE_REARCHITECTURE_PLAN §3）
+    // ------------------------------------------------------------------ BX-124: GLSL とパッケージ境界のラチェット（ENGINE_REARCHITECTURE_PLAN §3）
 
     /**
-     * GLSL のシェーダー本体（{@code void main()}）を持つファイルと、その本数。G2（シェーダーの単一ソース化）で
-     * {@code core.kernel.gpu.shader} の 3 つ（{@code ShaderSources}・M5-9 で分けた {@code LayerShaderSources}・{@code Scene3DShaderSources}）へ集め終えた。ここ以外へ GLSL を書き足してはならない。
+     * GLSL のシェーダー本体（{@code void main()}）を持つファイルと、その本数。BX-127（シェーダーの単一ソース化）で
+     * {@code core.kernel.gpu.shader} の 3 つ（{@code ShaderSources}・BX-242 で分けた {@code LayerShaderSources}・{@code Scene3DShaderSources}）へ集め終えた。ここ以外へ GLSL を書き足してはならない。
      * 版の行（{@code #version}）は {@code Glsl}（API ごとの前置き）だけが持つ。
      */
     private static final Map<String, Integer> GLSL_SOURCES = Map.of(
             "core/kernel/gpu/shader/ShaderSources.java", 2,
-            "core/kernel/gpu/shader/LayerShaderSources.java", 5, // 貼るだけの 2 本は M9-13F
+            "core/kernel/gpu/shader/LayerShaderSources.java", 5, // 貼るだけの 2 本は BX-405F
             "core/kernel/gpu/shader/Scene3DShaderSources.java", 4);
 
     /** 版の行（GLSL の {@code #version N}）を書いてよいファイル（行頭または文字列の先頭。Javadoc の言及は数えない）。 */
-    private static final Set<String> GLSL_VERSION_FILES = Set.of("platform/gpu/Glsl.java"); // M6f-7A: 前置きは装置の契約（GL の実装が本体に付ける）
+    private static final Set<String> GLSL_VERSION_FILES = Set.of("platform/gpu/Glsl.java"); // BX-365A: 前置きは装置の契約（GL の実装が本体に付ける）
 
     /**
-     * GL のパッケージ（{@code io.github.bulixengine.gl}。M6f-7A で {@code core.paint.gl} から移した）の外から、その型を参照しているファイル
-     * （エンジンのモジュールの main。{@code :core-gl} 自身は除く）。{@code :core} は G4 の {@code ServiceLoader}（{@code GpuBackendProvider}）で
-     * 見つけるので 1 つも持たない。残るのは、GL の口と面を作る LWJGL の実装（{@code :core-lwjgl}。M6f-7A で {@code core.paint.gl.lwjgl} と
+     * GL のパッケージ（{@code io.github.bulixengine.gl}。BX-365A で {@code core.paint.gl} から移した）の外から、その型を参照しているファイル
+     * （エンジンのモジュールの main。{@code :core-gl} 自身は除く）。{@code :core} は BX-128 の {@code ServiceLoader}（{@code GpuBackendProvider}）で
+     * 見つけるので 1 つも持たない。残るのは、GL の口と面を作る LWJGL の実装（{@code :core-lwjgl}。BX-365A で {@code core.paint.gl.lwjgl} と
      * {@code common.glfw} を {@code lwjgl} へ移したので、パッケージの外になった）と FFM の GL の口。MOD の側（{@code MinecraftHostSurface}
-     * だけ）は MOD の {@code ModHealthRatchetTest} が見る（M6a-2）。
+     * だけ）は MOD の {@code ModHealthRatchetTest} が見る（BX-339）。
      */
     private static final Set<String> GL_PACKAGE_IMPORTERS = Set.of(
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/GlfwGlPlatform.java",
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/GlfwWindow.java",
-            "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/HostContext.java", // M9-8: ホストのコンテキストを借りる口（GLFW を使わない）
+            "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/HostContext.java", // BX-398: ホストのコンテキストを借りる口（GLFW を使わない）
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/LwjglGl.java",
             "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl/LwjglGlApi.java",
-            // M6c ③: FFM 版の GL の口（生成した呼び出しの部品の上）と、Win32 の窓の DC に作る WGL のコンテキストと GPU の描画先
+            // BX-259 ③: FFM 版の GL の口（生成した呼び出しの部品の上）と、Win32 の窓の DC に作る WGL のコンテキストと GPU の描画先
             "core-desktop/src/main/java/io/github/bulixengine/desktop/gl/FfmGlApi.java",
             "core-desktop/src/main/java/io/github/bulixengine/desktop/win32/WglPlatform.java",
             "core-desktop/src/main/java/io/github/bulixengine/desktop/win32/Win32GlTarget.java",
-            // M6j ③: Wayland の窓の面に EGL で作る GL のコンテキストと GPU の描画先
+            // BX-258 ③: Wayland の窓の面に EGL で作る GL のコンテキストと GPU の描画先
             "core-desktop/src/main/java/io/github/bulixengine/desktop/wayland/EglPlatform.java",
             "core-desktop/src/main/java/io/github/bulixengine/desktop/wayland/WaylandGpuTarget.java");
 

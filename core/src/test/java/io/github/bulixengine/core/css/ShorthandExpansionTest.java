@@ -101,7 +101,7 @@ public class ShorthandExpansionTest {
         assertNull(s.asMap().get(CssProperty.TOP));
     }
 
-    // ---- W10
+    // ---- BX-415
 
     @Test
     public void testFlexKeywordsAndInvalidValues() {

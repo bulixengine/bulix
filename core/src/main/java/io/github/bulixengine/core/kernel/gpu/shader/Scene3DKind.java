@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.kernel.gpu.shader;
 
-/** 3D の物を描くシェーダーの種類（{@link Scene3DPrograms}。M9-13C・D）。後の種類ほど重い。 */
+/** 3D の物を描くシェーダーの種類（{@link Scene3DPrograms}。BX-405C・BX-405D）。後の種類ほど重い。 */
 public enum Scene3DKind {
     /** 影の深さだけを書く。 */
     DEPTH,

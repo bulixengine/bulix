@@ -17,7 +17,7 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-5b: 3D のワールドも、論理の側が変形を解いて作る不変の写し {@link Scene3DSnapshot} だけが描画の側へ渡る。以前はホストが描画器へ
+ * BX-248B: 3D のワールドも、論理の側が変形を解いて作る不変の写し {@link Scene3DSnapshot} だけが描画の側へ渡る。以前はホストが描画器へ
  * ライブのワールドの引き当てを渡し、描画器がワールドの変形を解いてカメラに縦横比を書き込んでいたので、論理の側があとでワールドを動かすと
  * 前に取ったフレームの絵も変わり、描くだけでワールドの変更の通し回数が進んだ。
  */
@@ -69,7 +69,7 @@ class Scene3DFrameBoundaryTest {
     }
 
     /**
-     * P6 §3.1: 確定したフレームは、次を確定するまで、論理の側がどれだけ形を書き換えても取ったときの絵のまま描ける。次を確定した後に先へ進めば
+     * BX-213 §3.1: 確定したフレームは、次を確定するまで、論理の側がどれだけ形を書き換えても取ったときの絵のまま描ける。次を確定した後に先へ進めば
      * もう読めず、描画の側はそのフレームを丸ごと飛ばす（新しい形と古い姿勢を混ぜた絵を描かない）。
      */
     @Test
@@ -125,7 +125,7 @@ class Scene3DFrameBoundaryTest {
 
     @Test
     void carriedSnapshotSetMatchesTheSetBuiltFromScratch() {
-        // M3f-3（計画書 §1.16 の外れ 7）: ワールドの写しの組（Scene3DWorlds#lastSnapshots）はどのワールドも変わらなければ前の組を返す。
+        // BX-286（計画書 §1.16 の外れ 7）: ワールドの写しの組（Scene3DWorlds#lastSnapshots）はどのワールドも変わらなければ前の組を返す。
         // 持ち越した組が、今の各ワールドの写しから最初から組んだ組と同じであることを、片方だけ・両方・どちらも変えないフレームで確かめる
         String html = "<html><body style='margin:0'><viewport-3d id='a' style='display:block;width:100px;height:50px'></viewport-3d>"
                 + "<viewport-3d id='b' style='display:block;width:100px;height:50px'></viewport-3d></body></html>";

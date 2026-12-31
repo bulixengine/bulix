@@ -1,4 +1,4 @@
-# 空白・タブ・改行と、行末の空白の位置の、Chrome 159 の結果（M8-16。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs white-space）。
+# 空白・タブ・改行と、行末の空白の位置の、Chrome 159 の結果（BX-345。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs white-space）。
 # 行: HTML（JSON の文字列） => #id と行ごとの x,y,幅,高さ、%id とスクロールの範囲の幅,高さ、文字の続きごとの左上（文書の順。空白は飛ばす）
 # head <style>body{margin:0;width:200px;font:10px/10px Ahem}.l{float:left;width:30px;height:15px}.p{padding:0 10px}.n{white-space:nowrap}.e{white-space:pre}.w{white-space:pre-wrap}.k{white-space:break-spaces}.i{white-space:pre-line}.s{float:left}.o{overflow:hidden}</style>
 "<div id=d class=\"o\" style=\"white-space:normal;tab-size:4;width:60px\">aa bb cc</div>" => #d 0,0,60,20 %d 60,20 "aa" 0,0 "bb" 30,0 "cc" 0,10

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-9 ②: トラックの寸法の解決（{@link GridTrackSizing}。CSS Grid 2 §11.5〜§11.7）。期待値は仕様から手で求めた数で、直す前の
+ * BX-310 ②: トラックの寸法の解決（{@link GridTrackSizing}。CSS Grid 2 §11.5〜§11.7）。期待値は仕様から手で求めた数で、直す前の
  * {@code GridTracks#size} では全て落ちる。文字を含まない固定の大きさの箱だけで組むので、書体に依らない。
  */
 class GridTrackSizingTest {

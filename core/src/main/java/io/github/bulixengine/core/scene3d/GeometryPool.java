@@ -9,7 +9,7 @@ import java.util.function.IntFunction;
 /**
  * 1 つの世界の形の表と、頂点・添字の置き場（{@link GeometryPage}）。書き換えた形は空いた区間へ書き、古い区間は、それを含む表を描画の側が読み終えて
  * から使い回す（{@link MeshBuffers}）。同じくらいの大きさの形を書き換え続ける間、頂点のためには確保しない。形を足す・書き換える途中で失敗したら
- * （置き場のメモリが無いほか）、表・番号・区間はどれも前のまま（M6a-10）。
+ * （置き場のメモリが無いほか）、表・番号・区間はどれも前のまま（BX-382）。
  */
 public final class GeometryPool {
     /** 頂点 1 つ: 位置 3（float）・法線（{@link PackedNormal} の 4 バイト）・uv 2（float）、色 4・光 2（0〜255 の 1 バイト）、空き 2。 */

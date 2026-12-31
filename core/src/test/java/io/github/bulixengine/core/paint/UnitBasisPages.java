@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 長さか色を取る項目を 100×80 の区画に 1 つずつ並べた頁（{@link UnitBasisSweepTest} の見本。M9-9A）。同じ頁を、値の書き方・文脈・基準だけを
+ * 長さか色を取る項目を 100×80 の区画に 1 つずつ並べた頁（{@link UnitBasisSweepTest} の見本。BX-399A）。同じ頁を、値の書き方・文脈・基準だけを
  * 替えて組めるので、項目を 1 行足せば全ての単位・文脈・基準で調べられる。
  *
  * <p>宣言と中身の {@code %s} が調べる値、{@code %i} が区画の番号。{@code %s} を書いたプロパティが、その項目の調べるプロパティである

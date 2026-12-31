@@ -12,7 +12,7 @@ import java.util.List;
  * {@code saturate} / {@code sepia}）はどれも sRGB の色（アルファで割った値）への 3x4 の線形変換なので、
  * 隣り合うものは 1 つの行列に畳める（{@link #optimize}）。{@code opacity} はアルファへの倍率、{@code blur} と
  * {@code drop-shadow} は周りの画素を使うので別の操作として残る。{@code url()} は読めない（その値は無効で、フィルターなし）。
- * 字句は算出値を組むときに {@link FilterList} が 1 回だけ読み、ここは長さを解いて行列を作るだけ（M9-3A。以前は層を組むたびに読み直した）。
+ * 字句は算出値を組むときに {@link FilterList} が 1 回だけ読み、ここは長さを解いて行列を作るだけ（BX-323A。以前は層を組むたびに読み直した）。
  *
  * <p>シェーダーは {@link #matrix} をそのまま uniform に渡す。ここの {@link #applyColor} は同じ変換の CPU 版で、
  * テストと参照描画（AWT）が使う。
@@ -27,7 +27,7 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
 
     public enum Kind { COLOR_MATRIX, OPACITY, BLUR, DROP_SHADOW }
 
-    /** 値で比べる（行列の配列は中身で。M9-1 ⑥: 以前は記録の既定の比べ方で配列を参照で比べ、同じフィルターを作り直すと違う値になった）。 */
+    /** 値で比べる（行列の配列は中身で。BX-322 ⑥: 以前は記録の既定の比べ方で配列を参照で比べ、同じフィルターを作り直すと違う値になった）。 */
     @Override
     public boolean equals(Object o) {
         return o instanceof FilterOp f && kind == f.kind && java.util.Arrays.equals(matrix, f.matrix) && Float.compare(amount, f.amount) == 0
@@ -60,7 +60,7 @@ public record FilterOp(Kind kind, float[] matrix, float amount, float dx, float 
     }
 
     /**
-     * 型付きの値（{@link FilterList}。M9-3A）を操作の列にする。{@code none}・読めない値・負のぼかしは空（フィルターなし）。
+     * 型付きの値（{@link FilterList}。BX-323A）を操作の列にする。{@code none}・読めない値・負のぼかしは空（フィルターなし）。
      * {@code currentColor} は要素の色（{@code drop-shadow()} の {@code currentcolor}）。
      */
     public static List<FilterOp> resolve(FilterList list, int currentColor) {

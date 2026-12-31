@@ -5,7 +5,7 @@ import java.util.Map;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 画素の資源の使用量の写し（{@link ResourceBudget#usage}・{@link View#resourceUsage}。計画書 M9-2J）。バイトは物理寸法の RGBA8 換算。
+ * 画素の資源の使用量の写し（{@link ResourceBudget#usage}・{@link View#resourceUsage}。計画書 BX-313J）。バイトは物理寸法の RGBA8 換算。
  * 復号した画像の画素（{@code cpu.images}）とそのテクスチャ（{@code gpu.images}）は、ビューの間で分け合うので、エンジンの合計だけが 1 度ずつ数える
  * （ビューの分には、動画・拡張が描く面・3D の画像のような、そのビューだけの物が入る）。ホストの場所で描くビュー（{@link View.Builder#hostDevice}）の作業用の層
  * （{@code gpu.work}）も分け合うので、同じ。

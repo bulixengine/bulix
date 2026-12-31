@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * {@code accesskey}（HTML §6.7.2。M6f-3D）: 要素に割り当てたキーを修飾キー（Alt）と押すと、その要素を押す（押す動作の無い要素はフォーカスする）。
+ * {@code accesskey}（HTML §6.7.2。BX-361D）: 要素に割り当てたキーを修飾キー（Alt）と押すと、その要素を押す（押す動作の無い要素はフォーカスする）。
  * 割り当てるキーは属性の値を ASCII の空白で分けた最初の 1 文字の値。同じキーの要素が複数あれば木の順で最初の要素（Chrome と同じ）。
  * 信頼されたキーの押下だけが効く（入力の口 {@code InputRouter} が {@code keydown} の後に引く。{@code dispatchEvent} で送った合成の
  * {@code keydown} では動かない）。状態は持たない（押すたびに木を辿る。キーの押下 1 回の費用で、フレームには載らない）。

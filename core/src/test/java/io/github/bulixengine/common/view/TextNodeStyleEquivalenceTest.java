@@ -19,12 +19,12 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * M1c: テキストの節の算出スタイル（{@link ComputedStyle#derivedTextChild}）が、
+ * BX-166: テキストの節の算出スタイル（{@link ComputedStyle#derivedTextChild}）が、
  * 要素と同じ経路（カスケード＋算出）と同じ結果になり、{@code inherited} 群が親と参照共有されること。
  */
 class TextNodeStyleEquivalenceTest {
     private static final int W = 800, H = 600;
-    /** WPT のスモークの組（M8-3。今の版の WPT の段の全ての仕様から選んだもの）。 */
+    /** WPT のスモークの組（BX-324。今の版の WPT の段の全ての仕様から選んだもの）。 */
     private static final Path WPT = Path.of("core/src/test/resources/wpt/smoke");
     private static final Path UI = TestDocuments.DIR;
 

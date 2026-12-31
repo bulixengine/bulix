@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 縦の寸法は並びの最初の書体（第 1 書体）から取る。送り幅はヒンティングの無い設計上の値で、
  * 部分文字列の幅の合計が全体の幅と一致する（折り返し位置が描画とずれない）。
  *
- * 書体が GSUB・GPOS を持てば {@link OtShaper} で成形し（合字・文脈の置き換え・詰め・マーク。M8-6 ③）、測る・字の位置・描くが同じ
+ * 書体が GSUB・GPOS を持てば {@link OtShaper} で成形し（合字・文脈の置き換え・詰め・マーク。BX-308 ③）、測る・字の位置・描くが同じ
  * {@link ShapedText} を読む。持たなければ字ごとの送り幅と詰めで測る。
  */
 public final class OutlineFontFace implements FontFace {
@@ -70,7 +70,7 @@ public final class OutlineFontFace implements FontFace {
         return advanceOf(measured(text, style));
     }
 
-    /** {@code text} の {@code [start, end)} の送り幅。覚えた値は部分文字列を作らずに引き、外れたときだけ文字列を作る（M8-13）。 */
+    /** {@code text} の {@code [start, end)} の送り幅。覚えた値は部分文字列を作らずに引き、外れたときだけ文字列を作る（BX-336）。 */
     @Override
     public float advance(String text, int start, int end, FontStyle style) {
         if (text == null || end <= start) return 0;
@@ -144,7 +144,7 @@ public final class OutlineFontFace implements FontFace {
         return chainFor(style).primary.face().hasGlyph(cp);
     }
 
-    /** 縦書きで正立させる字の縦の送り（px。字ごとの書体の {@code vmtx}、無ければ ascent + descent。M8-2）。 */
+    /** 縦書きで正立させる字の縦の送り（px。字ごとの書体の {@code vmtx}、無ければ ascent + descent。BX-307）。 */
     @Override
     public float verticalAdvance(String text, FontStyle style) {
         if (text == null || text.isEmpty()) return 0;
@@ -161,7 +161,7 @@ public final class OutlineFontFace implements FontFace {
         return em * style.fontSizePx() + style.letterSpacingPx() * count;
     }
 
-    /** 正立させた先頭の字の縦の原点（px。字の書体の {@code VORG}・{@code vmtx}。無ければ字の箱を送りの中央に寄せる。M8-2・M8-8 ⑤）。 */
+    /** 正立させた先頭の字の縦の原点（px。字の書体の {@code VORG}・{@code vmtx}。無ければ字の箱を送りの中央に寄せる。BX-307・BX-330 ⑤）。 */
     @Override
     public float verticalOrigin(String text, FontStyle style) {
         if (text == null || text.isEmpty()) return 0f;
@@ -193,7 +193,7 @@ public final class OutlineFontFace implements FontFace {
     private final TextMemo<FontStyle, Object> positionMemo = new TextMemo<>(2048);
 
     /**
-     * 成形しない並びの測定（M8-13）: 字ごとの経路の送り幅（{@link #plainAdvance}。以前は覚えず、測るたびに字ごとに書体を選び直していた）と、
+     * 成形しない並びの測定（BX-336）: 字ごとの経路の送り幅（{@link #plainAdvance}。以前は覚えず、測るたびに字ごとに書体を選び直していた）と、
      * 描く側が求めたときの字ごとの送り位置（{@link #computePositions}。無ければ null）。不変。
      */
     private static final class Plain {
@@ -236,7 +236,7 @@ public final class OutlineFontFace implements FontFace {
     }
 
     /**
-     * 成形した並び（M8-6 ③）。並びの書体のどれも掛ける GSUB・GPOS の lookup を持たなければ null（字ごとの送り幅で測り、字の番号は cmap）。
+     * 成形した並び（BX-308 ③）。並びの書体のどれも掛ける GSUB・GPOS の lookup を持たなければ null（字ごとの送り幅で測り、字の番号は cmap）。
      * 返す値は読むだけ。
      */
     public ShapedText shaped(String text, FontStyle style) {
@@ -252,7 +252,7 @@ public final class OutlineFontFace implements FontFace {
         StyleChain chain = chainFor(style);
         float size = style.fontSizePx(), spacing = style.letterSpacingPx();
         int n = text.length();
-        // 言語の札: font-language-override が無ければ要素の言語（無ければ言語環境の言語。M6f-3H）
+        // 言語の札: font-language-override が無ければ要素の言語（無ければ言語環境の言語。BX-361H）
         String features = style.features();
         String lang = this.otLanguage;
         if (lang != null && (features == null || !features.contains(io.github.bulixengine.core.text.model.FontFeatures.LANGUAGE + "="))) {

@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 行・{@code <br>}・画像・{@code <hr>}・編集できない要素（島）をあらゆる順に並べた {@code contenteditable} で、編集が関係の無い中身を消さないこと（M6f-7H）。
+ * 行・{@code <br>}・画像・{@code <hr>}・編集できない要素（島）をあらゆる順に並べた {@code contenteditable} で、編集が関係の無い中身を消さないこと（BX-367）。
  * Chrome の表（{@link ContentEditableNavigationTest}）に無い並びも、性質だけで見張る。
  */
 class ContentEditableNothingLostTest {

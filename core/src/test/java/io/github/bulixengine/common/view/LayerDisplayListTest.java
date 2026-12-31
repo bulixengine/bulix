@@ -167,7 +167,7 @@ public class LayerDisplayListTest {
     }
 
     /**
-     * 不透明度を動かすキーフレームが走っている箱は、静的な値が 1 でも重ねの文脈（M3g-7。走っている補間の重ねの文脈）: 後ろの兄弟の流れの中の
+     * 不透明度を動かすキーフレームが走っている箱は、静的な値が 1 でも重ねの文脈（BX-306。走っている補間の重ねの文脈）: 後ろの兄弟の流れの中の
      * 箱より後に描く。合成効果（{@link LayerSpec}）は持たない（動く不透明度のグループは描画器が補間の値から作る）。
      */
     @Test
@@ -195,7 +195,7 @@ public class LayerDisplayListTest {
 
     // ==========================================
 
-    /** 描画器の準備と同じく組んだ列と、その階層（層の中身は錨の子孫、マスクの項目は階層の印。M3b-4c-2b-3b-2a）。 */
+    /** 描画器の準備と同じく組んだ列と、その階層（層の中身は錨の子孫、マスクの項目は階層の印。BX-230）。 */
     private record Rendered(TestBoxes.Box root, List<TestItem> elements, TestItems.Walked structure) {}
 
     private static Rendered render(String html) {

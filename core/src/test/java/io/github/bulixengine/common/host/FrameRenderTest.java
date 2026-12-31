@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 1 回だけのフレーム（{@link FrameRender}。M2c-3 で旧 {@code RenderPipeline.layoutDocument} / {@code renderDocument} /
+ * 1 回だけのフレーム（{@link FrameRender}。BX-188 で旧 {@code RenderPipeline.layoutDocument} / {@code renderDocument} /
  * {@code layoutSubtree} を置き換えた）: ビューと同じ組み立て（{@code V3Frame}）で、ビューが描く結果と同じになること。
  */
 class FrameRenderTest {

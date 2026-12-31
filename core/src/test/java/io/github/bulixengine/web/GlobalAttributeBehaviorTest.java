@@ -19,7 +19,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * グローバル属性の動作（計画書 §2.5 の M6f-3D）: {@code dir=auto} の向き、後から足した {@code <style>}・{@code <link>} と
+ * グローバル属性の動作（計画書 §2.5 の BX-361D）: {@code dir=auto} の向き、後から足した {@code <style>}・{@code <link>} と
  * {@code document.styleSheets}、{@code <dialog>}、読み込みの {@code autofocus}、{@code title} のツールチップ、IME への助言、
  * {@code hidden=until-found} の {@code beforematch}。公開 API だけを使う（時刻は手で進める）。
  */
@@ -89,7 +89,7 @@ class GlobalAttributeBehaviorTest {
 
     @Test
     void loadingReadsEachLinkedStylesheetOnce() {
-        // 読み込みで持ち主のシートを集めるのは 1 回（シートを作る CSS と、後から変わったシートを差し替えるための控えは同じ値。M6f-3D の後退）
+        // 読み込みで持ち主のシートを集めるのは 1 回（シートを作る CSS と、後から変わったシートを差し替えるための控えは同じ値。BX-361D の後退）
         java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
         try (View v = BulixEngine.html("<html><head><link rel=stylesheet href=a.css><style>#t { width: 10px }</style></head>"
                         + "<body><div id=t>x</div></body></html>")

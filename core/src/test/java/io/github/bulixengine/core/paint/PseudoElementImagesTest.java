@@ -14,7 +14,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * 疑似要素の背景の画像（M8-16 ㉓）: {@code ::first-line}・{@code ::first-letter}・{@code ::before} も、要素と同じく画像の固有の大きさで敷く
+ * 疑似要素の背景の画像（BX-345 ㉓）: {@code ::first-line}・{@code ::first-letter}・{@code ::before} も、要素と同じく画像の固有の大きさで敷く
  * （WPT css-pseudo の background-image-first-line・background-image-first-letter・linear-gradient-currentcolor-first-line）。以前は
  * {@code ::first-line} が色だけを塗り、他は大きさを写さず、{@code no-repeat} の画像が領域いっぱいに伸びた。生成した箱の画像は、文書の要素と
  * 同じく届いたときに組み直す。原子でないインラインの箱の {@code overflow} は中の原子を切らない（CSS2/visufx の overflow-applies-to-001）。

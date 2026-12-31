@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * ビューの追加の出力（公開の {@code View#openOutput}。M6f-7B）の集まり。ビューごとに 1 つで、出力は描画の側だけが開き・描き・閉じる。
+ * ビューの追加の出力（公開の {@code View#openOutput}。BX-365B）の集まり。ビューごとに 1 つで、出力は描画の側だけが開き・描き・閉じる。
  * 出力はそれぞれ自分の描画器と、前に描いたもの（{@link DrawTarget}）を持ち、確定したフレームをビューの描画器と同じ経路
  * （{@link Draw}）で描く。大きさはビューに従い（{@link #resize}）、ビューを閉じれば閉じる（{@link #closeAll}）。
  */
@@ -39,7 +39,7 @@ final class ViewOutputs {
     }
 
     private final Backends backends;
-    /** 出力を開いた・閉じた・大きさを変えた（起床の判定。M6f-11）。 */
+    /** 出力を開いた・閉じた・大きさを変えた（起床の判定。BX-375）。 */
     private final Runnable changed;
     private final List<Output> outputs = new CopyOnWriteArrayList<>();
 
@@ -88,7 +88,7 @@ final class ViewOutputs {
     /** 出力 1 つが開いている間だけ持つ物: 集まり・描く口・描画器・前に描いたもの・描画先の画素の大きさ。 */
     private record Open(ViewOutputs all, Draw draw, RenderBackend backend, DrawTarget target, int width, int height) {}
 
-    /** 出力 1 つの取っ手。閉じると {@link #open} を手放すので、取っ手を持ち続けても描いた画素とビューの物は残らない（M6a-10）。 */
+    /** 出力 1 つの取っ手。閉じると {@link #open} を手放すので、取っ手を持ち続けても描いた画素とビューの物は残らない（BX-382）。 */
     private static final class Output implements ViewOutput {
         final float dpr;
         volatile Open open;

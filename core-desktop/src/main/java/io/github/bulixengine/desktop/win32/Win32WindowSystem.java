@@ -12,8 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Win32 の窓の系（FFM。計画書 §3.8 M6c ①②。{@code META-INF/services} に登録。64 ビットの Windows だけで使える）: 窓を開き、このスレッドの
- * メッセージを配る。描画は既定で GPU（窓の DC に作る WGL のコンテキストと FFM 版の {@code GlApi}。M6c ③）で、作れなければ CPU
+ * Win32 の窓の系（FFM。計画書 §3.8 BX-259 ①②。{@code META-INF/services} に登録。64 ビットの Windows だけで使える）: 窓を開き、このスレッドの
+ * メッセージを配る。描画は既定で GPU（窓の DC に作る WGL のコンテキストと FFM 版の {@code GlApi}。BX-259 ③）で、作れなければ CPU
  * （{@link WindowSpec.Render}）。Windows ではこの系が GLFW より先に選ばれる。
  *
  * <p>窓を開いたスレッドだけが触る（Win32 のメッセージの列はスレッドごと）。</p>
@@ -26,7 +26,7 @@ public final class Win32WindowSystem implements WindowSystem {
     private MemorySegment msg;
     /** {@code MsgWaitForMultipleObjects} に渡す、起こす合図の配列（作れなければ null）。 */
     private MemorySegment wakeHandles;
-    /** 起こす合図（自動で戻るイベントのハンドル。M6a-1）。{@link #wakeUp} はどのスレッドからも呼ばれるので、消すのと同じ鍵で使う。 */
+    /** 起こす合図（自動で戻るイベントのハンドル。BX-338）。{@link #wakeUp} はどのスレッドからも呼ばれるので、消すのと同じ鍵で使う。 */
     private final Object waking = new Object();
     private long wakeEvent;
     private final List<Win32Window> windows = new ArrayList<>();
@@ -95,7 +95,7 @@ public final class Win32WindowSystem implements WindowSystem {
         if (running != null) return;
         OwnedResources r = new OwnedResources();
         try {
-            if (handles.oleInitialize()) r.own(handles::oleUninitialize); // OLE（STA）はスレッドに付く OS の状態（M6f-3G）
+            if (handles.oleInitialize()) r.own(handles::oleUninitialize); // OLE（STA）はスレッドに付く OS の状態（BX-361G）
             Arena arena = r.own(handles.arena());
             MemorySegment message = arena.allocate(Win32.MSG_SIZE, 8);
             long ev = handles.createEvent();

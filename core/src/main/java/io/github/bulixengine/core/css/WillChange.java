@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * {@code will-change}（CSS Will Change 1。M3g-11。計画書 §3.5d）の構文と、挙げた名前が求める効果。値は {@code auto} か、
+ * {@code will-change}（CSS Will Change 1。BX-297。計画書 §3.5d）の構文と、挙げた名前が求める効果。値は {@code auto} か、
  * {@code <animateable-feature>}（{@code scroll-position} | {@code contents} | {@code <custom-ident>}）のコンマ区切りの列。
  * {@code <custom-ident>} は CSS 全域のキーワード・{@code default}・{@code will-change}・{@code none}・{@code all} を除く。
  * 算出値は書いた名前の列（大文字小文字も保つ）。
@@ -24,7 +24,7 @@ public final class WillChange {
     public static final int CONTAINS_FIXED = 4;
     /** {@code absolute} の子孫の包含ブロックを作る（{@code position}）。 */
     public static final int CONTAINS_ABSOLUTE = 8;
-    /** 変形・不透明度を変える印（描画器が層にする理由。M3g-11）。 */
+    /** 変形・不透明度を変える印（描画器が層にする理由。BX-297）。 */
     public static final int COMPOSITE = 16;
 
     /** 背景のフィルターが読む範囲の根を作る（Filter Effects 2 §2.1 の Backdrop Root。変形・{@code isolation} は作らない）。 */

@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.stream.Stream;
 
 /**
- * カスケード順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）に並んだ規則の不変の集合と、規則から決まる派生（M3f-2。計画書
+ * カスケード順（重要度 → オリジン → レイヤー → 詳細度 → 出現順）に並んだ規則の不変の集合と、規則から決まる派生（BX-285。計画書
  * §1.16 の 2・§2.3）。シートの規則が変わるときは集合ごと作り直し（{@link SheetAssembly}）、
  * 読み手は集合を {@code ==} で比べる。以前は可変の規則の列が版の数を持ち、派生の 8 つと箱の木の非局所の依存がそれぞれ版を比べて
  * 作り直していた。
@@ -64,16 +64,16 @@ public final class RuleSet implements Iterable<StyleRule> {
     /**
      * CSS のカウンタを使うか（作者の {@code counter-*} の宣言・UA の {@code counter-*} の宣言が list-item 以外の名前を持つ・値に
      * {@code counter()} / {@code counters()}）。UA の暗黙の {@code list-item} だけなら使わない扱い（番号は {@code MarkerBoxes#renumber} が
-     * 数える。作者が {@code list-item} を増減・設定する文書は {@code Counters} が数える。M8-16 ⑧）。{@code content} の引用符の語
+     * 数える。作者が {@code list-item} を増減・設定する文書は {@code Counters} が数える。BX-345 ⑧）。{@code content} の引用符の語
      * （{@code open-quote}・{@code close-quote}・{@code no-open-quote}・{@code no-close-quote}）も同じ扱い: 引用符の入れ子の深さは
-     * カウンタと同じく文書順に積み上がる（CSS Generated Content 3 §2.1。M8-16 ⑪。以前は祖先の {@code q} の数で近似した）。{@code <q>} の UA の
+     * カウンタと同じく文書順に積み上がる（CSS Generated Content 3 §2.1。BX-345 ⑪。以前は祖先の {@code q} の数で近似した）。{@code <q>} の UA の
      * 引用符の片側だけを替える規則（{@code q::after} だけの {@code content}。対にならなくなる）も同じ扱いで、両側を替える規則（よくあるリセットの
      * {@code q:before, q:after { content: none }}）は対のままなので数えない。疑似要素を
-     * {@code list-item} にする規則も同じ扱い: 要素の項目と混ざって数えるので、子の並びだけでは数え直せない（M8-16 ㉑）。
+     * {@code list-item} にする規則も同じ扱い: 要素の項目と混ざって数えるので、子の並びだけでは数え直せない（BX-345 ㉑）。
      */
     public boolean usesCounters() { return (derived().facts & USES_COUNTERS) != 0; }
 
-    /** {@code @starting-style} の中の規則があるか（前のスタイルの無い要素の遷移の始まりを解き直す。M7-3b）。 */
+    /** {@code @starting-style} の中の規則があるか（前のスタイルの無い要素の遷移の始まりを解き直す。BX-318B）。 */
     public boolean usesStartingStyle() { return (derived().facts & USES_STARTING) != 0; }
 
     private static final int USES_HAS = 1, POSITIONAL = 1 << 1, USES_COUNTERS = 1 << 2, USES_STARTING = 1 << 3;

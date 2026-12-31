@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 変形の補間（CSS Transforms 1 §9〜§11。M9-4 ⑤）: 同じ原始の関数の組は関数ごとに、合わなくなった位置から後ろは分解した行列で補間する。
+ * 変形の補間（CSS Transforms 1 §9〜§11。BX-329 ⑤）: 同じ原始の関数の組は関数ごとに、合わなくなった位置から後ろは分解した行列で補間する。
  * 期待値は Chrome の {@code getComputedStyle} の行列と同じ式で求めた値。
  */
 class TransformMixTest {

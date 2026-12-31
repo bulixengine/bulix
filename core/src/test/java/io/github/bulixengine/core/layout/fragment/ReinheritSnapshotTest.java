@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * 親の継承する値だけが変わった節で、写しと導出値を作り直さない段（M3d-2。計画書 §3.5a）。
+ * 親の継承する値だけが変わった節で、写しと導出値を作り直さない段（BX-278。計画書 §3.5a）。
  *
  * <ul>
  *   <li>{@code Style#reinherit} は親の変わった群だけを作り直す（色だけなら書体の群は前回の参照、描画だけの群が変われば導出値

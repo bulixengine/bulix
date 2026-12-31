@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * リスト項目の {@code ::marker} の箱（Engine v3 M2b-1。旧 {@code BoxTreeBuilder.createMarker} の移植）。{@link BoxNode#pseudo} が
+ * リスト項目の {@code ::marker} の箱（Engine v3 BX-181。旧 {@code BoxTreeBuilder.createMarker} の移植）。{@link BoxNode#pseudo} が
  * {@link BoxNode.Pseudo#MARKER} の {@code inline-block}（UA の上書き: 空白を畳まない・{@code text-transform} なし）で、中身は文字の節 1 つ（{@code list-style-image} は
- * 画像 1 つ、画像を含む {@code content} は文字と画像の並び。M8-16 ⑪・㉓）。
+ * 画像 1 つ、画像を含む {@code content} は文字と画像の並び。BX-345 ⑪・㉓）。
  * {@code list-style-position: inside} なら {@link BoxNode#flow} の先頭に入り行の中の原子になる。{@code outside} なら流れに入らず、
  * レイアウトがリスト項目の左外へ最初の行のベースラインに揃えて置く。
  *
@@ -38,14 +38,14 @@ final class MarkerBoxes {
 
     /**
      * 種類 {@code kind}・スタイル {@code owner} の項目のマーカーを流れの中に置くか: {@code list-style-position: inside} か、行の中のインラインの項目
-     * （{@code display: inline list-item}。外側に置く箱の端が無い。CSS Lists 3 §3.4。M8-16 ㉓）。
+     * （{@code display: inline list-item}。外側に置く箱の端が無い。CSS Lists 3 §3.4。BX-345 ㉓）。
      */
     static boolean inside(BoxKind kind, Style owner) {
         return kind == BoxKind.INLINE || GeneratedContentStyles.markerInside(owner);
     }
 
     /**
-     * リスト項目（{@code which} が {@link BoxNode.Pseudo#MARKER} なら要素 {@code owner}、それ以外は {@code owner} の {@code ::before} / {@code ::after}。M8-16 ㉑）の
+     * リスト項目（{@code which} が {@link BoxNode.Pseudo#MARKER} なら要素 {@code owner}、それ以外は {@code owner} の {@code ::before} / {@code ::after}。BX-345 ㉑）の
      * マーカーの箱（作らないなら null）。{@code ownerStyle} は項目の箱のスタイル。{@code ordinal} は番号（{@link Counters#item}。積み上げた
      * 値でなければ仮の値で、親の {@link #renumber} か {@link CounterPass} が直す）。{@code prev} は前回のマーカー（同じなら前回の参照を返す）。{@code images} は
      * 画像の読み方（{@code list-style-image} が読めない画像かを引く）、{@code flow} は箱を置く流れの書字方向（{@link BoxNode#context}）。
@@ -88,8 +88,8 @@ final class MarkerBoxes {
      * 暗黙の {@code list-item} カウンタ（{@link Counters} と同じ規則。ここへ来るのは規則がカウンタを使わない文書で、書けるのは要素の {@code style} だけ）:
      * {@code <ol start>} が最初の値、{@code reversed} は減っていき既定の最初の値は項目の数、{@code <li value>} はその項目の値を置き換える。
      * {@code display: list-item} でない子・箱を作らない子は数えない。{@code display: contents} の子は箱を作らないので、その中の項目は親の項目として
-     * 続けて数える（M7-4c。中の並びは contents の要素ではなくこの親が数える）。項目と後ろの兄弟の部分木の中の項目も、間に自分の一覧
-     * （{@link #ownsNumbers}）が無ければ同じ番号の続き（CSS Lists 3 §4.4。M8-16 ㉑。以前は親ごとに 1 から数えた）。
+     * 続けて数える（BX-312C。中の並びは contents の要素ではなくこの親が数える）。項目と後ろの兄弟の部分木の中の項目も、間に自分の一覧
+     * （{@link #ownsNumbers}）が無ければ同じ番号の続き（CSS Lists 3 §4.4。BX-345 ㉑。以前は親ごとに 1 から数えた）。
      * {@code rebuilt[0]} に作り直した箱の数を足す。
      */
     static BoxChildren renumber(HtmlNode parent, Style style, BoxChildren kids, StyleSource styles, CounterStyles cs, int[] rebuilt) {
@@ -207,7 +207,7 @@ final class MarkerBoxes {
 
     /**
      * {@code list-style-image} のマーカー: 画像の箱 1 つで、終わりの側に余白を持つ（{@link GeneratedContentStyles#markerImage}。記号のマーカーの空白の字の代わり。
-     * M8-16 ㉓。以前は画像の後ろに空白を 1 字置き、離れる幅が書体で変わった）。{@code url()}（{@code image-set()} が選んだものを含む）は画像の固有の
+     * BX-345 ㉓。以前は画像の後ろに空白を 1 字置き、離れる幅が書体で変わった）。{@code url()}（{@code image-set()} が選んだものを含む）は画像の固有の
      * 大きさの置換要素で、欠けた分は既定の大きさ {@code size}（{@link StyleSource#markerImageSize}）で補う。グラデーションと単色は固有の大きさを
      * 持たないので、既定の大きさの箱の背景として描く。
      */
@@ -226,7 +226,7 @@ final class MarkerBoxes {
 
     /**
      * {@code ::marker} の {@code content} のマーカー（番号に依らない）。引用符はマーカー自身の {@code quotes} で、深さは文書順に
-     * {@code ::before} より前（M8-16 ⑪。以前は持ち主の {@code quotes} を読み、深さを書き戻さなかった）。記号の道（{@link #build}）と
+     * {@code ::before} より前（BX-345 ⑪。以前は持ち主の {@code quotes} を読み、深さを書き戻さなかった）。記号の道（{@link #build}）と
      * 分けるのは、項目ごとに通る記号の道を小さく保つため（大きくするとインライン化が外れ、包みの確保が出た。{@code costGate}）。
      */
     private static BoxNode fromContent(HtmlNode owner, BoxNode.Pseudo which, Style ownerStyle, ComputedStyle declared, String content, BoxNode prev, int flow, StyleSource styles,
@@ -254,7 +254,7 @@ final class MarkerBoxes {
 
     /**
      * 画像を含む {@code content} のマーカー（文字と {@code url()} の画像の箱の並び。疑似要素と同じ部品〔{@link PseudoBoxes#children}〕。
-     * M8-16 ⑪。以前は画像を捨て、css-pseudo/marker-content-012 の画像のマーカーが幅を持たなかった）。番号に依らない。
+     * BX-345 ⑪。以前は画像を捨て、css-pseudo/marker-content-012 の画像のマーカーが幅を持たなかった）。番号に依らない。
      */
     private static BoxNode makeContent(HtmlNode owner, BoxNode.Pseudo which, Style st, PseudoBoxes.Content cn, CounterReads reads, BoxNode prev, int flow, StyleSource styles, ViewImages images) {
         if (prev != null) st = st.shareEqualGroups(prev.style);
@@ -270,7 +270,7 @@ final class MarkerBoxes {
 
     /**
      * {@code list-style-image} の値が描く画像（{@code url()}・グラデーション・それらを選ぶ {@code image-set()} と {@code light-dark()}）ならその値、
-     * {@code none}・読めない画像なら null（{@code list-style-type} の記号になる。CSS Lists 3 §3.1・§3.2。M8-16 ⑪・㉓）。
+     * {@code none}・読めない画像なら null（{@code list-style-type} の記号になる。CSS Lists 3 §3.1・§3.2。BX-345 ⑪・㉓）。
      */
     private static ImageLayers image(ImageLayers value, StyleSource styles, ViewImages images) {
         if (value == null || !value.paints()) return null;

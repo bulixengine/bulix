@@ -30,14 +30,14 @@ import java.util.List;
  * シナリオ: idle / hover / scroll / text / style（1 要素の style 属性）/ inherited（body の継承プロパティ）/ inheriteduniq（同。毎フレーム新しい値）/
  * child（子の挿入と削除）/ relayout（全体の再レイアウト要求）/ resize / open（文書を開く: 解析 + 初回フレーム）/ cold（open の、JVM で最初の 1 回だけ）。
  * バックエンド: {@code null} は描画しない（パイプラインだけ）、{@code cpu} は CPU ラスタまで含める、
- * {@code gl} は GL の GPU バックエンド（Vulkan は Java 25 の {@code :core-vulkan} にあり、この Java 21 の計測からは外した。M6c ⑤）。
- * 内訳の口（M3d-10。どれも判定には使わない）: {@code -Dprofile.size=1152x768@2}（ビューの大きさと倍率。MOD の面）・
+ * {@code gl} は GL の GPU バックエンド（Vulkan は Java 25 の {@code :core-vulkan} にあり、この Java 21 の計測からは外した。BX-259 ⑤）。
+ * 内訳の口（BX-294。どれも判定には使わない）: {@code -Dprofile.size=1152x768@2}（ビューの大きさと倍率。MOD の面）・
  * {@code -Dprofile.gpuTime=true}（GL のタイマークエリで GPU の段を記録する）・{@code -Dprofile.categories=true}
  * （標本を仕事の種類に分ける {@link PaintSampleCategories}）。
  */
 public final class FineProfileMain {
 
-    /** 測るビューに渡す計測器（M6f-4C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
+    /** 測るビューに渡す計測器（BX-362C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
     static final StageProfiler PROFILER = new StageProfiler();
     private FineProfileMain() { }
 
@@ -51,7 +51,7 @@ public final class FineProfileMain {
 
     /**
      * {@code -Dprofile.size=<幅>x<高さ>[@<倍率>]}（例 {@code 1152x768@2}。MOD のディスプレイブロックの面）: ビューの CSS の大きさと描画器の倍率。
-     * 指定が無ければ {@link Workloads#VIEWPORT_W}×{@link Workloads#VIEWPORT_H}・倍率 1（M3d-10）。
+     * 指定が無ければ {@link Workloads#VIEWPORT_W}×{@link Workloads#VIEWPORT_H}・倍率 1（BX-294）。
      */
     private static final String SIZE = System.getProperty("profile.size", Workloads.VIEWPORT_W + "x" + Workloads.VIEWPORT_H);
     private static final int VW = Integer.parseInt(SIZE.split("[x@]")[0]);
@@ -100,7 +100,7 @@ public final class FineProfileMain {
     }
 
     public static void main(String[] args) {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         applyDisabledFlags(System.getProperty("profile.disable"));
         String scenario = args.length > 0 ? args[0] : "idle";
         String doc = args.length > 1 ? args[1] : Workloads.SHOWCASE;
@@ -127,7 +127,7 @@ public final class FineProfileMain {
         }) {
             // 描画バックエンド呼び出し（CPU 側の描画・GL 送出・索引走査を含む）を PAINT 段として計るため包む。種別判定は raw で行う
             RenderBackend backend = new io.github.bulixengine.core.paint.ProfilingRenderBackend(raw, StageProfiler.OFF);
-            // -Dprofile.gpuTime=true: GL のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。M3d-10）
+            // -Dprofile.gpuTime=true: GL のタイマークエリで GPU の時間を GPU の段へ記録する（数フレーム遅れて届く。BX-294）
             if (Boolean.getBoolean("profile.gpuTime")) {
                 boolean on = switch (raw) {
                     case io.github.bulixengine.core.paint.gpu.GpuRenderBackend g -> g.surface().enableGpuTiming();
@@ -146,7 +146,7 @@ public final class FineProfileMain {
             final java.util.concurrent.atomic.AtomicBoolean sampling = new java.util.concurrent.atomic.AtomicBoolean(false);
             final java.util.Map<String, int[]> topHits = new java.util.concurrent.ConcurrentHashMap<>(), inclHits = new java.util.concurrent.ConcurrentHashMap<>();
             final int[] sampleTotal = {0};
-            // -Dprofile.categories=true: 標本を仕事の種類（走査・描き直す範囲・ラスタ・GPU の記録・GPU の API・段）に分けて数える（M3d-10）
+            // -Dprofile.categories=true: 標本を仕事の種類（走査・描き直す範囲・ラスタ・GPU の記録・GPU の API・段）に分けて数える（BX-294）
             final PaintSampleCategories categories = Boolean.getBoolean("profile.categories") ? new PaintSampleCategories() : null;
             Thread mainThread = Thread.currentThread();
             Thread sampler = null;
@@ -183,7 +183,7 @@ public final class FineProfileMain {
             long flushes0 = 0, draws0 = 0;
             for (int i = -warmup; i < frames; i++) {
                 if (i == 0) {
-                    if (gpuBackend != null) { // G0/G3: 計測区間（ウォームアップ後）の GPU 被覆率
+                    if (gpuBackend != null) { // BX-124/BX-077: 計測区間（ウォームアップ後）の GPU 被覆率
                         io.github.bulixengine.core.paint.port.GpuCoverage.reset();
                         io.github.bulixengine.core.paint.port.GpuCoverage.enable(true);
                         flushes0 = gpuBackend.cpuOverlayFlushCount();
@@ -250,7 +250,7 @@ public final class FineProfileMain {
                 }
             }
             System.out.println("DOM elements=" + countElements(view[0].root()));
-            // A1: 回帰ゲート（CostGateMain）が読む、時間に依らない量だけの行。確保量は main スレッドの 1 フレームあたり（バイト）、
+            // BX-094: 回帰ゲート（CostGateMain）が読む、時間に依らない量だけの行。確保量は main スレッドの 1 フレームあたり（バイト）、
             // ほかは経路の回数（ウォームアップ込みの累計。フレーム数が同じなら決定的）。項目を足すときは末尾へ（基準値ファイルは名前で引く）
             System.out.println("COST allocBytes=" + (allocTotal / frames)
                     + " drawn=" + rendered
@@ -304,7 +304,7 @@ public final class FineProfileMain {
 
     private static StandaloneHost newView(String html) {
         StandaloneHost h = new StandaloneHost(html, VW, VH, FONTS);
-        h.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）。開き直すビューも同じ表へ
+        h.ui().useProfiler(PROFILER); // 計測器はビューごと（BX-362C）。開き直すビューも同じ表へ
         return h;
     }
 
@@ -331,7 +331,7 @@ public final class FineProfileMain {
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A with text " + (i & 7) : "Row item B with text " + (i & 7));
             case "style" -> ((HtmlElement) t.styleTarget).setAttribute("style", (i & 1) == 0 ? "color:#112233" : "color:#223344");
             case "inherited" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "color:#112233" : "color:#223344");
-            // 継承する値が毎フレーム新しい値になる（color の遷移）。往復の inherited はスタイルの共有に当たるが、これは当たらない（K4d）
+            // 継承する値が毎フレーム新しい値になる（color の遷移）。往復の inherited はスタイルの共有に当たるが、これは当たらない（BX-156C）
             case "inheriteduniq" -> ((HtmlElement) t.bodyTarget).setAttribute("style", String.format("color:#%06x", (i + 1000) * 7919 & 0xFFFFFF));
             case "fontsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "font-size:16px" : "font-size:15px");
             case "child" -> {
@@ -366,7 +366,7 @@ public final class FineProfileMain {
             // ホストが実際に通る経路（StandaloneHost.resize → requestResize → flushInvalidation の resize 分岐）。
             // recomputeLayout の直呼びと違い、表示項目の厳密な平行移動（exactTranslation）が有効になる
             case "resizeframe" -> v.resize(Workloads.VIEWPORT_W - (i & 1), Workloads.VIEWPORT_H);
-            // 旧: 厳密な平行移動つきの resize 分岐の再現。平行移動の再利用を削除した（C1m）ので recomputeLayout と同じ。costGate の行名のために残す
+            // 旧: 厳密な平行移動つきの resize 分岐の再現。平行移動の再利用を削除した（BX-142C）ので recomputeLayout と同じ。costGate の行名のために残す
             case "resizeexact" -> v.ui().recomputeLayout(Workloads.VIEWPORT_W - (i & 1), Workloads.VIEWPORT_H);
             case "open" -> {
                 view[0] = newView(html);

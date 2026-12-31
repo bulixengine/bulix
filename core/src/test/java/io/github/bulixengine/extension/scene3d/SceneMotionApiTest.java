@@ -8,7 +8,7 @@ import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6d: 動き・骨・影の公開の API の使い方と、断り方・寿命。 */
+/** BX-213K: 動き・骨・影の公開の API の使い方と、断り方・寿命。 */
 class SceneMotionApiTest {
     private static Vector3 position(Object3D o) { return o.getPosition(new Vector3()); }
 

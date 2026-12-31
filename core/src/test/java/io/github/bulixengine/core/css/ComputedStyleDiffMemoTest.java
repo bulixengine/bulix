@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** Q2: {@link ComputedStyle#diff} の (旧, 新) 組メモが、素朴な全枠走査と同じ結果を返し、同じ組では走査を繰り返さない。 */
+/** BX-085: {@link ComputedStyle#diff} の (旧, 新) 組メモが、素朴な全枠走査と同じ結果を返し、同じ組では走査を繰り返さない。 */
 class ComputedStyleDiffMemoTest {
 
     private static final String[][] CHOICES = {
@@ -120,7 +120,7 @@ class ComputedStyleDiffMemoTest {
         assertSame(marker, owner.derivedMarker(declared));
         assertNull(marker.get("content"));
         assertEquals("inline-block", marker.get("display"));
-        assertEquals("collapse", marker.get("white-space-collapse"), "作者の宣言は UA の値より強い（M8-16 ⑯。UA の値は宣言の側が無いときだけ足す）");
+        assertEquals("collapse", marker.get("white-space-collapse"), "作者の宣言は UA の値より強い（BX-345 ⑯。UA の値は宣言の側が無いときだけ足す）");
         assertEquals("none", marker.get("text-transform"));
         assertEquals(0xFF008080, ColorParser.parseColor(marker.get("color")));
         assertEquals(18f, marker.fontSizePx());

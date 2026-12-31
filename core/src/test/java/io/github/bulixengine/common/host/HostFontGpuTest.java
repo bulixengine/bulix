@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * 字形をホストが描く書体の GPU の経路（M6f-7F）と、拡張の画像の使い回し。GL の無い記録の装置（{@link RecordingGpuDevice}）で数える。
+ * 字形をホストが描く書体の GPU の経路（BX-365F）と、拡張の画像の使い回し。GL の無い記録の装置（{@link RecordingGpuDevice}）で数える。
  */
 class HostFontGpuTest {
 
@@ -101,7 +101,7 @@ class HostFontGpuTest {
 
     /**
      * 拡張の画像の口（{@code ImageSource}）が同じ画素の配列を返す間は、変換した画素を使い回し、GPU へ上げ直さない（描くたびに変換して
-     * 上げ直していた。M6f-7F。MOD の品物の画像を描くたびに呼ぶ）。
+     * 上げ直していた。BX-365F。MOD の品物の画像を描くたびに呼ぶ）。
      */
     @Test
     void anExtensionImageReturnedAgainIsNotConvertedOrUploadedAgain() {

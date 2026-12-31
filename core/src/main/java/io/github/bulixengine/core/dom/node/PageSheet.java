@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom.node;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 文書の CSS 1 枚（M7-10）。文書はこれを文書順の並びで持ち（{@link HtmlDocument#pageSheets}）、描く側が 1 枚ずつ解析して順に重ねる。
+ * 文書の CSS 1 枚（BX-409）。文書はこれを文書順の並びで持ち（{@link HtmlDocument#pageSheets}）、描く側が 1 枚ずつ解析して順に重ねる。
  *
  * @param owner 持ち主の要素（{@code <style>}・{@code <link>}）。Java からの CSS は null
  * @param name  頁から見た CSS の名前（{@code <link>} の {@code href}）。中の相対の名前はここから数える。ほかは null（頁から数える）

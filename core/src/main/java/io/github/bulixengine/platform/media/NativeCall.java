@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 import java.nio.charset.StandardCharsets;
 
 /**
- * OS の関数を呼ぶ口（計画書 §3.8 M6i ③。決定 CF）。OS のデコーダ（Windows の Media Foundation・Linux の GStreamer）の呼び方は
+ * OS の関数を呼ぶ口（計画書 §3.8 BX-216 ③。決定 CF）。OS のデコーダ（Windows の Media Foundation・Linux の GStreamer）の呼び方は
  * {@code :core} が Java 21 で 1 度だけ書き、この口だけを通す。実装は JNA 版（MOD。Minecraft が同梱する JNA）と FFM 版
  * （デスクトップのモジュール。Java 25）の 2 つで、{@code :core} は JNA も FFM も知らない。
  *

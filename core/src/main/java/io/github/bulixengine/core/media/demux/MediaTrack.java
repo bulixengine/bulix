@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.media.demux;
 
 /**
- * 分離器が見つけた 1 本のトラック（計画書 §3.8 M6i ②）。時刻は {@link #timescale}（1 秒の刻みの数）の単位で、
+ * 分離器が見つけた 1 本のトラック（計画書 §3.8 BX-216 ②）。時刻は {@link #timescale}（1 秒の刻みの数）の単位で、
  * 包み（{@link MediaPacket}）の時刻も同じ単位。
  *
  * @param id         分離器の中の番号（{@link MediaPacket#track}）

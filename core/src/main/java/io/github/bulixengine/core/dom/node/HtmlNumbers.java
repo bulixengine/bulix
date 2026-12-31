@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
-/** HTML の数の文字（HTML §2.3.4.3）: 部品の値と {@code min}・{@code max}・{@code step} の読み書き（M6f-14）。 */
+/** HTML の数の文字（HTML §2.3.4.3）: 部品の値と {@code min}・{@code max}・{@code step} の読み書き（BX-402）。 */
 final class HtmlNumbers {
     /** 妥当な浮動小数点数（valid floating-point number）。前後の空白・{@code +} で始まる数・後ろの余りは許さない。 */
     private static final Pattern VALID = Pattern.compile("-?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?");

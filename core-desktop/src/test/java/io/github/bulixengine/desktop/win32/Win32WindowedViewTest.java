@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Win32 の窓を窓の口で通しで確かめる（M6c ①②）: 窓のメッセージがビューの入力になり（クリック・文字・キーの DOM の名前）、描いたフレームが
+ * Win32 の窓を窓の口で通しで確かめる（BX-259 ①②）: 窓のメッセージがビューの入力になり（クリック・文字・キーの DOM の名前）、描いたフレームが
  * 窓に出て（窓の描き直しの経路で写す）、窓の大きさの変更で描画先とビューが追い、閉じる求めで回しが終わる。窓の系はクラスパスから選ぶと
  * Windows では Win32 になる。見えない窓・論理は呼び出し元のスレッドで行う。
  */
@@ -81,7 +81,7 @@ class Win32WindowedViewTest {
         }
     }
 
-    /** 窓のメッセージが運ぶ Ctrl と Shift が、文書のマウスのイベントまで届く（M6f-9）。 */
+    /** 窓のメッセージが運ぶ Ctrl と Shift が、文書のマウスのイベントまで届く（BX-373）。 */
     @Test
     void theModifiersOfAMouseMessageReachTheDocument() {
         try (WindowApp app = new WindowApp(new Win32WindowSystem(), new Clock.Manual())) {
@@ -123,7 +123,7 @@ class Win32WindowedViewTest {
         }
     }
 
-    /** OS が最小化した窓の文書は見えなくなり、{@code requestAnimationFrame} が止まる。元に戻すと、溜まった変化を描く（M6f-12）。 */
+    /** OS が最小化した窓の文書は見えなくなり、{@code requestAnimationFrame} が止まる。元に戻すと、溜まった変化を描く（BX-376）。 */
     @Test
     void aMinimizedWindowHidesItsDocument() {
         Clock.Manual clock = new Clock.Manual();

@@ -157,7 +157,7 @@ public final class GifAnimation {
 
     /**
      * 再生位置。{@link #pixmap()} は 1 枚を使い回し、{@link #update} で現在のフレームを書き込む。GIF の画素は持ち続けない（描くたびに
-     * 受け取る。ビューの間で分け合う画素を、見えない再生が抱えて手放させないことが無いように。M9-7）。描画スレッドでだけ使う。
+     * 受け取る。ビューの間で分け合う画素を、見えない再生が抱えて手放させないことが無いように。BX-396）。描画スレッドでだけ使う。
      */
     public static final class Player {
         private final Timeline timeline;
@@ -181,7 +181,7 @@ public final class GifAnimation {
         }
 
         /**
-         * まだ動いて見えるか（M6a-6。描き直しの起床の条件）: 2 枚以上で、まだ描いていないか、繰り返すか、繰り返さないなら最後の 1 枚をまだ出していない。
+         * まだ動いて見えるか（BX-351。描き直しの起床の条件）: 2 枚以上で、まだ描いていないか、繰り返すか、繰り返さないなら最後の 1 枚をまだ出していない。
          */
         public boolean isRunning() {
             return isAnimated() && (shown < 0 || loop || shown != timeline.frames() - 1);

@@ -183,7 +183,7 @@ public record Selector(
     public record RelativeSelector(char combinator, Selector selector) {}
 
     /**
-     * 複合セレクタの、引数を持たない条件（M7-4a）。複合セレクタは {@link SelectorToken#conditions} のビット集合で持つ。
+     * 複合セレクタの、引数を持たない条件（BX-312A）。複合セレクタは {@link SelectorToken#conditions} のビット集合で持つ。
      *
      * <p>何が壊れていたか: 以前は {@code isLink}・{@code isEmpty}・{@code isRoot} ほか 18 個の可変の boolean と、文書の状態の擬似クラスの一覧を
      * 別々に持っていた（照合と無効化セットが同じ意味を 2 通りの欄から読み、増やすたびに 3 箇所を足していた）。</p>
@@ -300,7 +300,7 @@ public record Selector(
             this.dependentStateMask = mask;
         }
 
-        /** 書いた条件が全て同じか（求めて持つ欄は書いた条件から決まる）。シートを読み直した前後で、変わっていない規則を見分ける（M7-9）。 */
+        /** 書いた条件が全て同じか（求めて持つ欄は書いた条件から決まる）。シートを読み直した前後で、変わっていない規則を見分ける（BX-370）。 */
         @Override
         public boolean equals(Object o) {
             return this == o || o instanceof SelectorToken t && stateFlags == t.stateFlags && absentStateFlags == t.absentStateFlags

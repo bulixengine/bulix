@@ -30,7 +30,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * S3・M9-3C ②: 描く項目の種類（{@link ElementType}）は原始的な命令だけで、分類が網羅され、全ての部品が原始的な命令で描ける。
+ * BX-131・BX-323C ②: 描く項目の種類（{@link ElementType}）は原始的な命令だけで、分類が網羅され、全ての部品が原始的な命令で描ける。
  * フォームの部品の種類（以前の {@code INPUT}〜{@code A} の 10 種）と部品の経路（以前の {@code TEXTAREA}・{@code RANGE}・{@code PROGRESS}・
  * {@code TOGGLE}・{@code TEXT_ALWAYS}）は持たない。
  */
@@ -129,7 +129,7 @@ class ElementTypeClassificationTest {
     static final java.util.regex.Pattern PART_KNOWLEDGE = java.util.regex.Pattern.compile(
             "core\\.dom\\.element|\\b(?:ElementPart|ControlKind|ElementRole|ElementDefinition|ReplacedContent)\\b");
 
-    /** M9-3C ②: 描画器（CPU・GL・Vulkan）と描画命令の型は部品の種類も要素の定義も読まない（部品は原始的な命令と図形で届く）。 */
+    /** BX-323C ②: 描画器（CPU・GL・Vulkan）と描画命令の型は部品の種類も要素の定義も読まない（部品は原始的な命令と図形で届く）。 */
     @Test
     void renderersDoNotKnowParts() throws IOException {
         List<String> offenders = new ArrayList<>();
@@ -154,7 +154,7 @@ class ElementTypeClassificationTest {
     void noElementTypeCaseLabelsOutsideTheEnum() throws IOException {
         Path root = Path.of("core/src/main/java");
         if (!Files.isDirectory(root)) root = Path.of("src/main/java");
-        List<Path> roots = new ArrayList<>(List.of(root)); // MOD の側は MOD の ModHealthRatchetTest が同じ種類の名前で見る（M6a-2）
+        List<Path> roots = new ArrayList<>(List.of(root)); // MOD の側は MOD の ModHealthRatchetTest が同じ種類の名前で見る（BX-339）
         List<String> offenders = new ArrayList<>();
         List<String> labels = List.of("CANVAS", "VIDEO", "CIRCLE_BORDER", "ROUNDED_BORDER");
         for (Path r : roots) try (Stream<Path> s = Files.walk(r)) {

@@ -12,7 +12,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 
 /**
- * GL のコンテキストと窓の口 {@link GlPlatform} の WGL 版（FFM。計画書 §3.8 M6c ③）: Win32 の窓の DC に画素の形を決め、仮の
+ * GL のコンテキストと窓の口 {@link GlPlatform} の WGL 版（FFM。計画書 §3.8 BX-259 ③）: Win32 の窓の DC に画素の形を決め、仮の
  * コンテキストで {@code wglCreateContextAttribsARB} を引いて OpenGL 3.2 core（前方互換）のコンテキストを作る（仮のものは消す。
  * 見えない窓を使わない）。表示は {@code SwapBuffers}（垂直同期 1）。GL の関数は {@link GlFunctions}（生成物）と {@link FfmGlApi} で呼ぶ。
  *

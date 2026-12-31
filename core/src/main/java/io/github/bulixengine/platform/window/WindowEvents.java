@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 
 /**
- * 窓の出来事（計画書 §3.8 M6c ①）。窓の実装（{@link PlatformWindow}）が OS の出来事をこの形に写し、窓を開いたスレッドで呼ぶ。
+ * 窓の出来事（計画書 §3.8 BX-259 ①）。窓の実装（{@link PlatformWindow}）が OS の出来事をこの形に写し、窓を開いたスレッドで呼ぶ。
  * 座標と大きさは窓の画素（CSS px にするのは受け手。倍率は {@link PlatformWindow#contentScale()}）。
  */
 @ApiStatus.AvailableSince("2.0")
@@ -37,7 +37,7 @@ public interface WindowEvents {
     /** 文字（Unicode のコードポイント。制御文字は送らない）。 */
     default void character(int codePoint) {}
 
-    /** IME の未確定の入力が始まった（M6c ②）。 */
+    /** IME の未確定の入力が始まった（BX-259 ②）。 */
     default void compositionStart() {}
 
     /** IME の未確定の文字列が変わった（{@code cursor} は文字列の中のキャレットの位置。UTF-16 の単位）。 */
@@ -56,7 +56,7 @@ public interface WindowEvents {
     default void refresh() {}
 
     /**
-     * 窓の中の点（画素）が OS にとって何か（M6c ②）: 掴んで窓を動かす所（CSS の {@code app-region: drag}）・最大化のボタン（Java から
+     * 窓の中の点（画素）が OS にとって何か（BX-259 ②）: 掴んで窓を動かす所（CSS の {@code app-region: drag}）・最大化のボタン（Java から
      * エンジンの窓の操作の口（{@code WindowControls#setMaximizeButton}） で示した要素。Windows 11 はその上でスナップの配置を出す）・頁の中。窓の系が OS の当たり判定の
      * 中で同期で聞く（受け手は描いている確定したフレームから答え、論理の側を待たない）。
      */
@@ -64,10 +64,10 @@ public interface WindowEvents {
         return Region.CLIENT;
     }
 
-    /** 窓の表示の状態が変わった（最小化・最大化・元に戻した。M6c ②）。 */
+    /** 窓の表示の状態が変わった（最小化・最大化・元に戻した。BX-259 ②）。 */
     default void displayStateChanged(WindowState.DisplayState state) {}
 
-    /** 窓が前面で入力を受けるようになった・外れた（M6c ②）。 */
+    /** 窓が前面で入力を受けるようになった・外れた（BX-259 ②）。 */
     default void focusChanged(boolean focused) {}
 
     /** 窓の中の点の役（{@link #regionAt}）。 */
@@ -88,7 +88,7 @@ public interface WindowEvents {
     default void pulse() {}
 
     /**
-     * OS から窓へドラッグが入ってきた（M6f-3G）。座標は窓の画素、{@code mods} は {@link KeyCodes} の修飾ビット。
+     * OS から窓へドラッグが入ってきた（BX-361G）。座標は窓の画素、{@code mods} は {@link KeyCodes} の修飾ビット。
      * {@code data} は保護段階のメタデータだけを読み、中身はこの呼び出しの中で読まない。返した効果を OS へ返す。
      */
     default DropEffect dragEnter(double x, double y, int mods, DragData data) {
@@ -96,17 +96,17 @@ public interface WindowEvents {
     }
 
     /**
-     * OS から入ったドラッグが窓の上を動いた（M6f-3G）。返した効果を OS へ返す（{@link DropEffect#NONE} なら受けない）。
+     * OS から入ったドラッグが窓の上を動いた（BX-361G）。返した効果を OS へ返す（{@link DropEffect#NONE} なら受けない）。
      */
     default DropEffect dragOver(double x, double y, int mods, DragData data) {
         return DropEffect.NONE;
     }
 
-    /** OS から入ったドラッグが窓から出た（M6f-3G）。 */
+    /** OS から入ったドラッグが窓から出た（BX-361G）。 */
     default void dragLeave() {}
 
     /**
-     * OS から入ったドラッグが窓の上で落とされた（M6f-3G）。受け入れるときだけ {@code data} の中身を読み、実際に適用した効果を返す。
+     * OS から入ったドラッグが窓の上で落とされた（BX-361G）。受け入れるときだけ {@code data} の中身を読み、実際に適用した効果を返す。
      */
     default DropEffect dragDrop(double x, double y, int mods, DragData data) {
         return DropEffect.NONE;

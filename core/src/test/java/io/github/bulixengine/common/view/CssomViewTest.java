@@ -238,7 +238,7 @@ public class CssomViewTest {
         assertEquals("", style.getPropertyValue("no-such-property"));
     }
 
-    /** 対応しないプロパティを宣言しても、算出値には出ない（以前は書いた文字列がそのまま返り、列挙にも出ていた。P7c で発見）。 */
+    /** 対応しないプロパティを宣言しても、算出値には出ない（以前は書いた文字列がそのまま返り、列挙にも出ていた。BX-214C で発見）。 */
     @Test
     public void computedStyleHidesUnsupportedDeclarations() {
         Page page = new Page("<html><body><div id=\"a\" style=\"no-such-property: 1px; --x: 2px; color: red\">x</div></body></html>");
@@ -252,7 +252,7 @@ public class CssomViewTest {
 
     /**
      * {@code getBoundingClientRect} は自分と祖先の {@code transform} を含めた外接矩形（CSSOM View §6）。{@code offsetWidth} は含めない。
-     * 以前は変形を無視し、P8f-8 の前後の比較で、遷移で拡大・回転するカードの位置の層が「違いなし」になって見つけた。
+     * 以前は変形を無視し、BX-384C の前後の比較で、遷移で拡大・回転するカードの位置の層が「違いなし」になって見つけた。
      */
     @Test
     public void boundingRectIncludesOwnAndAncestorTransforms() {
@@ -275,7 +275,7 @@ public class CssomViewTest {
     /**
      * 算出スタイルは宣言の有無に依らない（CSSOM §6.7.2）: 列挙は対応する全部のロングハンドを名前の順に並べ、指定の無いものは初期値
      * （色は {@code rgb()} の表記）、{@code transition-*} は一括指定から求める。以前は宣言したプロパティだけを列挙し、指定の無いものと
-     * 一括指定から決まるロングハンドに空文字を返した（P8f-8 の前後の比較で、遷移の差が {@code transition} の 1 行にしか出ず見つけた）。
+     * 一括指定から決まるロングハンドに空文字を返した（BX-384C の前後の比較で、遷移の差が {@code transition} の 1 行にしか出ず見つけた）。
      */
     @Test
     public void computedStyleListsEveryLonghandWithItsValue() {

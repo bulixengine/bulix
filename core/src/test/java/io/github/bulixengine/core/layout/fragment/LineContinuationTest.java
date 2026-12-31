@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * 割れない並びが要素の境目をまたぐとき、並び全体が一緒に次の行へ移る（CSS Text 3 §5.1。M8-16）。以前は前の節の最後の語を置いてから
+ * 割れない並びが要素の境目をまたぐとき、並び全体が一緒に次の行へ移る（CSS Text 3 §5.1。BX-345）。以前は前の節の最後の語を置いてから
  * 次の節の頭が入らないと分かっても戻せず、次の節の頭が行からはみ出した（WPT css-text/line-break の line-break-strict-011〜018 ほか）。
  * 期待値は同じ書体の送り幅から決めた行の中身。
  */

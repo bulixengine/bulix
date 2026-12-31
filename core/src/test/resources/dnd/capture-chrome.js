@@ -1,5 +1,5 @@
 'use strict';
-// HTML DnD の Chrome 実測参照表を撮る道具（M6f-3F）。
+// HTML DnD の Chrome 実測参照表を撮る道具（BX-361F）。
 // 使い方: node core/src/test/resources/dnd/capture-chrome.js
 const http = require('http');
 const fs = require('fs');
@@ -79,7 +79,7 @@ async function run() {
     await waitLoad;
 
     const lines = [
-      `# HTML Drag and Drop Chrome reference capture (M6f-3F)`,
+      `# HTML Drag and Drop Chrome reference capture (BX-361F)`,
       `# Browser: ${version.Browser}`,
       `# Platform: ${os.type()} ${os.release()} ${os.arch()}`,
       `# Date: ${new Date().toISOString()}`,

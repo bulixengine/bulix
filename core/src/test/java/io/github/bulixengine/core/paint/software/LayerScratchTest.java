@@ -8,7 +8,7 @@ import io.github.bulixengine.core.raster.Pixmap;
 import org.junit.jupiter.api.Test;
 
 /**
- * 保つ層の作業用の画素（M3g-5。{@link LayerScratch}）: 返した画素は 2 フレームの間持ち越して同じ大きさの層に使い回し（:hover の往復で層の大きさが
+ * 保つ層の作業用の画素（BX-301。{@link LayerScratch}）: 返した画素は 2 フレームの間持ち越して同じ大きさの層に使い回し（:hover の往復で層の大きさが
  * 2 つの値を行き来しても確保し直さない）、それより長く借りなかった画素は放す。
  */
 class LayerScratchTest {

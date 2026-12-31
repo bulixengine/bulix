@@ -5,7 +5,7 @@ import io.github.bulixengine.core.paint.gpu.WorkLayerExtentCheck;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** M9-2H を Vulkan で（手順は {@link WorkLayerExtentCheck}。使う範囲は上の縁に置く。OpenGL は {@code GlWorkLayerExtentTest}）。 */
+/** BX-313H を Vulkan で（手順は {@link WorkLayerExtentCheck}。使う範囲は上の縁に置く。OpenGL は {@code GlWorkLayerExtentTest}）。 */
 class VkWorkLayerExtentTest {
     private static final WorkLayerExtentCheck.Maker VK = new WorkLayerExtentCheck.Maker() {
         @Override
@@ -18,7 +18,7 @@ class VkWorkLayerExtentTest {
 
     private static void requireGpu() {
         try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            // 作れれば良い（CPU で動く lavapipe でも描く。M6a-8）
+            // 作れれば良い（CPU で動く lavapipe でも描く。BX-372）
         } catch (Throwable t) {
             Assumptions.abort("Vulkan を使えない: " + t);
         }

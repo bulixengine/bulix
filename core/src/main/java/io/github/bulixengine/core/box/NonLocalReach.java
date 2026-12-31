@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * 箱の木の非局所の依存が、台帳の 1 件から届く節（M6f ⑩・計画書 §1.13 決定 BK）。以前は {@code :has()}・{@code text-transform:
+ * 箱の木の非局所の依存が、台帳の 1 件から届く節（BX-262 ⑩・計画書 §1.13 決定 BK）。以前は {@code :has()}・{@code text-transform:
  * capitalize}・CSS カウンタが 1 つでもあるシートで、台帳に 1 件あれば前回の箱の木を捨てて全体を作り直していた。
  * <ul>
  *   <li><b>{@code :has()}</b>: 持ち主が規則の主語なら（{@link InvalidationSets#hasReach}）、持ち主は {@code :has()} の中で変わった節の
@@ -34,8 +34,8 @@ import java.util.function.Consumer;
  * {@code dir=auto} と {@code bdi} の向き（{@link Directionality}）は中身の最初の強い文字で決まるので、中身が変わった節から最も近いその要素を
  * 解き直す（向きを固定する {@code dir} が間にあれば届かない。祖先を 1 回たどるだけ）。
  * カウンタの番号は要素のスタイルに効かないので、届く節は無い: 番号を動かし得る変更（{@link #renumbers}）があれば、呼び出し側が組み終えた木の上で
- * 数え直す（{@link CounterPass}。M8-25。以前は全体を解き直した）。規則の事実は規則の集合（{@link RuleSet}）の
- * 値の一部で、集合を作り直したときだけ変わる（M3f-2。以前は規則の版を覚えて比べていた）。
+ * 数え直す（{@link CounterPass}。BX-412。以前は全体を解き直した）。規則の事実は規則の集合（{@link RuleSet}）の
+ * 値の一部で、集合を作り直したときだけ変わる（BX-285。以前は規則の版を覚えて比べていた）。
  */
 final class NonLocalReach {
     private boolean counters;
@@ -52,7 +52,7 @@ final class NonLocalReach {
     private final Set<HtmlNode> climbed = Collections.newSetFromMap(new IdentityHashMap<>());
     /**
      * 限りの無い先行する兄弟（{@code :has(~ X)}）として挙げた節（1 回の台帳の読みの間）。ここにある節より前の要素の兄弟は全て挙げてあるので、
-     * 次の節からの歩きはそこで止まる（M7-7。以前は台帳の件数だけ先頭まで歩き、台帳に兄弟が並ぶと兄弟の数の二乗になった）。
+     * 次の節からの歩きはそこで止まる（BX-334。以前は台帳の件数だけ先頭まで歩き、台帳に兄弟が並ぶと兄弟の数の二乗になった）。
      */
     private final Set<HtmlNode> walkedAll = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -80,7 +80,7 @@ final class NonLocalReach {
 
     /**
      * 箱の木を組む間に、要素の算出スタイルを見る。{@code capitalize} を使うかは宣言の在りかでなく算出値で決める: シートの字句だけを探すと、
-     * {@code style} 属性と {@code var()} の {@code capitalize} を見落とし、前の文字が変わっても古い字が残った（不具合 47。M9-9B）。
+     * {@code style} 属性と {@code var()} の {@code capitalize} を見落とし、前の文字が変わっても古い字が残った（不具合 47。BX-399B）。
      */
     void sees(Style style) {
         capitalize |= style.inherited.textTransform == CssKeywords.TextTransform.CAPITALIZE;
@@ -97,7 +97,7 @@ final class NonLocalReach {
     /**
      * 台帳の {@code i} 件目が、箱の木の全体の解き直しを要する: 箱を作らない生成内容が番号を読む文書の変化と、持ち主を絞れない {@code :has()}
      * （{@link InvalidationSets#HAS_ELSEWHERE}）のある文書の、子の出入りと文字の変化（出入りした部分木と {@code :empty}・{@code :dir()} が一致を
-     * 変え得る）。class・属性・状態の変化は、{@code :has()} の中の選択子が読む名前のものだけが、文書全体の 1 件として台帳に載る（M7-11。以前は、
+     * 変え得る）。class・属性・状態の変化は、{@code :has()} の中の選択子が読む名前のものだけが、文書全体の 1 件として台帳に載る（BX-411。以前は、
      * どの変化でも全体を解き直し、リンクの {@code :hover} が替わるだけで要素 1 万の頁が 0.3 秒止まった）。
      */
     boolean wholeTree(ChangeLedger ledger, int i) {
@@ -118,7 +118,7 @@ final class NonLocalReach {
         if ((has & (InvalidationSets.HAS_ANCESTORS | InvalidationSets.HAS_SIBLINGS)) != 0) hasOwners(n, childList, (has & InvalidationSets.HAS_SIBLINGS) != 0, restyle);
         if (capitalize && (childList || textChanged)) wordFollowers(n, childList, text);
         if (childList || textChanged) {
-            HtmlNode auto = Directionality.autoRoot(n); // 中身で向きを決める要素（dir=auto・bdi）の向きは中身の変化で変わる（M6f-3D）
+            HtmlNode auto = Directionality.autoRoot(n); // 中身で向きを決める要素（dir=auto・bdi）の向きは中身の変化で変わる（BX-361D）
             if (auto != null) restyle.accept(auto);
         }
     }

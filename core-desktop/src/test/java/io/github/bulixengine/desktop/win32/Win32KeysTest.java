@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Windows の仮想キーとエンジンのキーコード（GLFW の値）の写しを確かめる（M6c ②）。表の部分は OS に依らない。 */
+/** Windows の仮想キーとエンジンのキーコード（GLFW の値）の写しを確かめる（BX-259 ②）。表の部分は OS に依らない。 */
 class Win32KeysTest {
     @Test
     void lettersDigitsAndSpecialKeysMapToTheEngineCodes() {

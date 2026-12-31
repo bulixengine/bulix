@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 /**
- * M6b の完了ゲート: 壊れた書体（正しい書体のバイトを決まった種で変異させたもの）を読み・塗っても、
+ * BX-215 の完了ゲート: 壊れた書体（正しい書体のバイトを決まった種で変異させたもの）を読み・塗っても、
  * 読み手の口からは {@link MalformedFontException} のほかの例外が漏れず、{@link LoadedFace} の口からは何も漏れず、
  * 1 つの書体で確保する量が上限に収まり、止まらない（時間の上限）。
  */

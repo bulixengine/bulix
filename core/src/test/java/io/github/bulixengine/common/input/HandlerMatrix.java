@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 操作の途中で頁のコードが頁を変える、全ての組み合わせの土台（M6a-15・M6a-16）: 操作 × その操作で起きるイベントの全て（先に何もしないで 1 度行い、起きた種類と的を
+ * 操作の途中で頁のコードが頁を変える、全ての組み合わせの土台（BX-390・BX-391）: 操作 × その操作で起きるイベントの全て（先に何もしないで 1 度行い、起きた種類と的を
  * 集める）× その受け手の中での変化 {@link #CHANGES}。どの組でも守る約束を {@link #run} が確かめる。操作か変化を足せば、組み合わせは自動で増える。操作は入口ごとの
  * 試験が持つ: 利用者のポインタとキー（{@link HandlerChangeMatrixTest}・{@link EditingChangeMatrixTest}）、頁のコードが呼ぶ公開 API（{@link ScriptedChangeMatrixTest}）。
  *

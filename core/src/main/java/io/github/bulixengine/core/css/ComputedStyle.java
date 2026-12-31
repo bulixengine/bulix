@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
- * 算出スタイル（M1c: 本体 {@link Style} の薄い不変ラッパー）。描画・フォント等の要素ごとのメモを持つ。
+ * 算出スタイル（BX-166: 本体 {@link Style} の薄い不変ラッパー）。描画・フォント等の要素ごとのメモを持つ。
  */
 public final class ComputedStyle {
 
@@ -66,7 +66,7 @@ public final class ComputedStyle {
 
     /**
      * 算出値の表 {@code source} から作り直す版（{@link DerivedStyles} 用）。元のスタイル {@code from} の字の大きさの基準・言語と、ビューポートに依る印を
-     * 引き継ぐ（算出値は px なので、印は値からは分からない。M9-9A）。
+     * 引き継ぐ（算出値は px なので、印は値からは分からない。BX-399A）。
      */
     ComputedStyle(Map<String, String> source, float elementFontSize, ComputedStyle from, boolean usesViewportUnits) {
         StyleTable table = StyleTable.fromMap(source);
@@ -91,8 +91,8 @@ public final class ComputedStyle {
     }
 
     /**
-     * 算出を終えた表 {@code owned} のスタイル。{@code recipe} は継承し直しの手がかり（要素のカスケードから作るときだけ。M5-10）、
-     * {@code ownLanguage} は要素自身の言語（M6f-3H）。
+     * 算出を終えた表 {@code owned} のスタイル。{@code recipe} は継承し直しの手がかり（要素のカスケードから作るときだけ。BX-243）、
+     * {@code ownLanguage} は要素自身の言語（BX-361H）。
      */
     static ComputedStyle ofOwned(StyleTable owned, float parentFontSize, float rootFontSize, float rootLineHeight, Style parent, boolean readViewport,
                                  InheritanceRecipe recipe, String ownLanguage) {
@@ -262,7 +262,7 @@ public final class ComputedStyle {
         static {
             var all = PropertyRegistry.all();
             int n = all.size();
-            // 添字の定数（CssPropertyIndex）は宣言の表の登録の順の通し番号として生成する（M7-1）。ここで振る番号と同じ順・同じ数
+            // 添字の定数（CssPropertyIndex）は宣言の表の登録の順の通し番号として生成する（BX-316）。ここで振る番号と同じ順・同じ数
             if (n != CssPropertyIndex.COUNT) throw new IllegalStateException("登録表と添字の定数の数が違う: " + n + " != " + CssPropertyIndex.COUNT);
             String[] names = new String[n];
             int cap = Integer.highestOneBit(Math.max(8, n * 4 - 1)) << 1;

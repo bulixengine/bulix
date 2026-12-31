@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2a 判定基準 5（再生成の局所性）と §3.3 A-1/A-2: {@link BoxTreeCompiler} は {@code ChangeLedger} の凍結世代だけを入口に、
+ * BX-170 判定基準 5（再生成の局所性）と §3.3 A-1/A-2: {@link BoxTreeCompiler} は {@code ChangeLedger} の凍結世代だけを入口に、
  * 変わっていない部分木を同じ参照で返し、継承値が変わらなければ子孫の作り直しを打ち切る。
  */
 class BoxTreeCompilerTest {
@@ -30,7 +30,7 @@ class BoxTreeCompilerTest {
     private static final int LIST_ANCESTORS = 5;
 
     /**
-     * M3f-4: 台帳のあふれの境目は文書の大きさとの比。6,000 行の一覧で 2,100 行の class を書き換える（台帳に 4,200 件で、以前の定数の
+     * BX-289: 台帳のあふれの境目は文書の大きさとの比。6,000 行の一覧で 2,100 行の class を書き換える（台帳に 4,200 件で、以前の定数の
      * 4,096 件を超える）フレームは、全体を作り直さずに触れた節だけを解き直し、ゼロから作った結果と一致する。
      */
     @Test
@@ -132,7 +132,7 @@ class BoxTreeCompilerTest {
 
     @Test
     void inlineInheritFollowsParentsNonInheritedChangeWithoutSheetRules() {
-        // シートの規則は inherit を使わず、style 属性だけが使う。親の継承しない値（width）の変化が子の算出値へ届く（M3f-2）
+        // シートの規則は inherit を使わず、style 属性だけが使う。親の継承しない値（width）の変化が子の算出値へ届く（BX-285）
         SpikeView v = new SpikeView("<html><body><div id=a style='width:100px'><div id=b style='width:inherit;height:10px'></div></div>"
                 + "</body></html>", 800, 600);
         v.frame();
@@ -148,7 +148,7 @@ class BoxTreeCompilerTest {
         v.frame();
         ((HtmlElement) v.byId("list")).setAttribute("style", "font-size:20px");
         v.frame();
-        // li は宣言が書体に依らないので継承する群だけを作り直す（M5-10）。li と文字の全てが新しい値を受け取る
+        // li は宣言が書体に依らないので継承する群だけを作り直す（BX-243）。li と文字の全てが新しい値を受け取る
         assertTrue(v.compiler.stats().restyled() + v.compiler.stats().reinherited() >= 200, "li と文字は全て解き直す: " + v.compiler.stats());
         assertEquals(20f, find(v.boxRoot, v.byId("item-7")).style.inherited.fontSize);
     }
@@ -184,7 +184,7 @@ class BoxTreeCompilerTest {
     }
 
     /**
-     * M5-11・M5-13: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除は、台帳をあふれさせず（全体を作り直さず）、規則が届く子だけを
+     * BX-265・BX-267: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除は、台帳をあふれさせず（全体を作り直さず）、規則が届く子だけを
      * 解き直す（{@code SiblingWindow}）。{@code +} と後ろから数える位置は変わった所の数個、前から {@code B} 以下を数える位置は {@code B} 個まで、
      * 一致が周期の {@code :nth-child(odd)} は後ろの全て。規則が子の子孫に及ぶ（{@code li + li b}）なら届く子の部分木まで。
      */

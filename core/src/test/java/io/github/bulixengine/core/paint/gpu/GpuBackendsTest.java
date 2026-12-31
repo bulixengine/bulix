@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * G4: GPU 実装の選択ロジック（ServiceLoader の内側）。偽の実装で、優先順位・絞り込み・フォールバック・失敗の伝え方を確かめる。M6f-7A で
+ * BX-128: GPU 実装の選択ロジック（ServiceLoader の内側）。偽の実装で、優先順位・絞り込み・フォールバック・失敗の伝え方を確かめる。BX-365A で
  * 実装の口を文脈と面だけにした（描画器はエンジンが面の上に組む）ので、面を開く求めの寸法の換算と、描画器を作れないときに面を閉じることも見る。
  */
 class GpuBackendsTest {
@@ -68,7 +68,7 @@ class GpuBackendsTest {
                 new Fake("low", GpuApi.GL, -5, true, null, log),
                 new Fake("a", GpuApi.GL, 20, true, null, log)));
         assertEquals(List.of("a", "b", "vulkan", "low"), sorted.stream().map(GpuBackendProvider::id).toList(),
-                "大きいほど先（WindowSystem#priority と同じ向き。M6f-7H-3）、同じなら名前順");
+                "大きいほど先（WindowSystem#priority と同じ向き。BX-367C）、同じなら名前順");
     }
 
     @Test

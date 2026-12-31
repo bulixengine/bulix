@@ -13,18 +13,18 @@ import io.github.bulixengine.core.raster.Pixmap;
 import java.util.Arrays;
 
 /**
- * CPU の描画器の保つ層の置き場（M3g-5〜M3g-9。M3g-10 で簿記 {@link RetainedLayers} から分けた）: 層の画素と段の画素を疎なタイルの面
+ * CPU の描画器の保つ層の置き場（BX-301・BX-303〜BX-306。BX-296 で簿記 {@link RetainedLayers} から分けた）: 層の画素と段の画素を疎なタイルの面
  * {@link TileSurface} に持つ。層は描き直すフレームだけ層の大きさの作業用の画素を借りて描き（簿記の {@link RetainedLayers#scratch}）、走査の後に
  * 層自身のフィルターをかけてからタイルへ詰める。段は画面の描き直すタイルへ直に描いて詰め、下の保つ層の動く範囲が掛からないタイルを下の段へ併合する
  * （{@link RetainedSegments}）。重ねは画面の 64×64 のタイルごとに L1 に収まる作業用の画素の上で段と層を全部重ねてから画面へ写し、並列のバリアは
- * 1 フレームに 1 つ（{@link TileCompositor}。M3g-6）。根へ直に重ねる {@code backdrop-filter} は、描く順で前の段と層を重ねた絵を読む（{@link #below}。
- * M3g-9）。背景が不透明でなければ層を保たずに描き直させ、読んだ範囲と塗りの色を答える（簿記の {@link RetainRefusal} が覚え、シーンがその範囲で
- * 変わるか塗りの色が変われば試し直す。M9-2E）。
+ * 1 フレームに 1 つ（{@link TileCompositor}。BX-304）。根へ直に重ねる {@code backdrop-filter} は、描く順で前の段と層を重ねた絵を読む（{@link #below}。
+ * BX-305）。背景が不透明でなければ層を保たずに描き直させ、読んだ範囲と塗りの色を答える（簿記の {@link RetainRefusal} が覚え、シーンがその範囲で
+ * 変わるか塗りの色が変われば試し直す。BX-313E）。
  * スレッドセーフではない。
  */
 final class CpuLayerStore implements LayerStore {
     /**
-     * 保つ層と段の画素のバイトの上限（決定 CK ④。M3g-8 で見積もりを今の持ち方に合わせ、64 → 128 MB）: 描く前に値で決める上からの見積もりで、
+     * 保つ層と段の画素のバイトの上限（決定 CK ④。BX-296 で見積もりを今の持ち方に合わせ、64 → 128 MB）: 描く前に値で決める上からの見積もりで、
      * 初めの段は画面、層の上の段は層の画面の大きさ（画面で抑える）、層は窓で切った包含矩形 × 倍率 × 画素の比（ぼかしの縮めた倍率を含む）、
      * 層を描く作業用の画素は層の間で使い回す 1 枚。タイルは透明なら持たないので、実際に持つのは見積もりより小さい（`backdrop-filter` 抜きの
      * showcase の 26 層で見積もり 87 MB・実際 11.7 MB。900×600）。
@@ -36,7 +36,7 @@ final class CpuLayerStore implements LayerStore {
     static final int WINDOW_GRID = 256, WINDOW_MARGIN = 64;
 
     private final RetainedLayers book;
-    /** 面の予算の勘定（M9-2J。描画器が替える。保つ層の上限を予算の空きまでにする）と、タイルの面を作った回数。 */
+    /** 面の予算の勘定（BX-313J。描画器が替える。保つ層の上限を予算の空きまでにする）と、タイルの面を作った回数。 */
     ResourceAccount account = ResourceAccount.detached();
     long created;
     private final SceneRasterizer r;
@@ -50,10 +50,10 @@ final class CpuLayerStore implements LayerStore {
     private final TileSurface.Pool tilePool;
     private final RetainedSegments segments;
     private TileSurface[] tiles = new TileSurface[0];
-    /** 背景の口（走査の間だけ画面の描画先に付ける）と、読む範囲が根の段の描き直す範囲に収まらなかったフレームの印（M3g-9）。 */
+    /** 背景の口（走査の間だけ画面の描画先に付ける）と、読む範囲が根の段の描き直す範囲に収まらなかったフレームの印（BX-305）。 */
     private final CpuRaster.BackdropSource backdrops = this::below;
     private boolean missed;
-    /** このフレームの背景のフィルターが不透明でない背景を読んだ（層を保たずに描き直させる。M3g-9）と、読んだ範囲の和（デバイス画素）。 */
+    /** このフレームの背景のフィルターが不透明でない背景を読んだ（層を保たずに描き直させる。BX-305）と、読んだ範囲の和（デバイス画素）。 */
     private boolean translucent;
     private final int[] translucentArea = new int[4];
     private final int[] belowIn = new int[4], belowOut = new int[4];
@@ -76,7 +76,7 @@ final class CpuLayerStore implements LayerStore {
 
     /**
      * 採る順に、層の上の段と層の画素のバイトの見積もり（{@link #MAX_BYTES}）を足して上限と面の予算の空きに収まる所まで。値と予算で決まる（同じ
-     * 層割り・画面・画素の比・予算の空きなら同じ数）。予算にだけ削られたら勘定へ知らせる（M9-2J）。
+     * 層割り・画面・画素の比・予算の空きなら同じ数）。予算にだけ削られたら勘定へ知らせる（BX-313J）。
      */
     @Override
     public int affordable(Layerization wanted) {
@@ -95,7 +95,7 @@ final class CpuLayerStore implements LayerStore {
             long side = (long) Math.ceil(diag * k / dpr) + 2L * (WINDOW_MARGIN + WINDOW_GRID);
             long lw = Math.min(Math.min(WALK_MAX_PX, (long) Math.ceil(bw * k) + 4), side);
             long lh = Math.min(Math.min(WALK_MAX_PX, (long) Math.ceil(bh * k) + 4), side);
-            // 層の上の段は、層の動く範囲に掛かるタイルだけを持つ（ほかは下の段へ併合する。M3g-5）: 画面で抑えた層の画面の大きさ
+            // 層の上の段は、層の動く範囲に掛かるタイルだけを持つ（ほかは下の段へ併合する。BX-301）: 画面で抑えた層の画面の大きさ
             long seg = Math.min(screen, 4L * (long) Math.ceil(bw * kd + 2 * TileSurface.SIZE) * (long) Math.ceil(bh * kd + 2 * TileSurface.SIZE));
             long px = 4L * lw * lh, cost = seg + px + Math.max(0L, px - work);
             if (used + cost > MAX_BYTES) break;
@@ -147,7 +147,7 @@ final class CpuLayerStore implements LayerStore {
         return true;
     }
 
-    /** タイルの格子の上のずれだけ、参照を動かしてずらす（画素を写さない。M9-2F）。 */
+    /** タイルの格子の上のずれだけ、参照を動かしてずらす（画素を写さない。BX-313F）。 */
     @Override
     public boolean shift(int i, int dx, int dy) {
         TileSurface t = i < tiles.length ? tiles[i] : null;
@@ -243,7 +243,7 @@ final class CpuLayerStore implements LayerStore {
     }
 
     /**
-     * 段と層を描く順に合成の器 {@link TileCompositor} へ登録し、重ねる範囲が掛かる画面のタイルを 1 度に重ねる（M3g-6。バリア 1 つ）。差分の
+     * 段と層を描く順に合成の器 {@link TileCompositor} へ登録し、重ねる範囲が掛かる画面のタイルを 1 度に重ねる（BX-304。バリア 1 つ）。差分の
      * フレームは、どの層の動く範囲にも掛からず描き直してもいないタイル（画面の絵が前のフレームから変わらない）を飛ばす。重ねた後、動く範囲に
      * 掛からないタイルを段から放す（画面がそのタイルの絵を持ち、描き直すまで重ね直さない。Chrome の根の層の画素を画面が兼ねる形）。
      */
@@ -294,7 +294,7 @@ final class CpuLayerStore implements LayerStore {
     }
 
     /**
-     * 根へ直に重ねる {@code backdrop-filter} の背景（{@link CpuRaster.BackdropSource}。M3g-9）: 描く順で前の段と層（この走査で描いた層は詰める）を
+     * 根へ直に重ねる {@code backdrop-filter} の背景（{@link CpuRaster.BackdropSource}。BX-305）: 描く順で前の段と層（この走査で描いた層は詰める）を
      * 塗りの色の上に重ね、画面にある今の段の中身を上に重ねた絵を、読む範囲 {@code in} の掛かるタイルだけ {@code into} へ描く。Chrome が背景の
      * フィルターの下の絵を合成の途中の絵から読むのと同じ。読む範囲が根の段の描き直す範囲のタイルに収まらなければ（前の段と今の段のタイルが前の
      * フレームの絵のまま）、背景に不透明でない画素があれば（段へ貼った絵を下の上へ重ねても同じ絵にならない）、このフレームを描き直させる
@@ -325,7 +325,7 @@ final class CpuLayerStore implements LayerStore {
             if (e < orderN) addLayer(order[e]);
         }
         for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) compositor.tile(tx, ty);
-        compositor.run(into, r.screen.canvasFill(), r.screen.canvasUnder()); // 背景のフィルターの背景は塗りの色の上（M9-1 ②）
+        compositor.run(into, r.screen.canvasFill(), r.screen.canvasUnder()); // 背景のフィルターの背景は塗りの色の上（BX-322 ②）
         int[] bp = into.pixels(), sp = r.screen.root().pixels();
         boolean opaque = true;
         for (int y = Math.max(0, in[1]), ye = Math.min(h, in[3]); y < ye; y++) {
@@ -377,7 +377,7 @@ final class CpuLayerStore implements LayerStore {
         return n;
     }
 
-    /** {@link #heldBytes} のうち捨てても残る合成の作業用のタイルのバイト（資源の勘定では再生成できる分に数えない。M9-2J）。 */
+    /** {@link #heldBytes} のうち捨てても残る合成の作業用のタイルのバイト（資源の勘定では再生成できる分に数えない。BX-313J）。 */
     long fixedBytes() { return compositor.bytes(); }
 
     /** 段のタイルを下の段へ併合するか（既定は真。比較の基準を作る切り替え {@code SoftwareRenderBackend#squashSegments}）。 */

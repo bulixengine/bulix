@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 失敗を注入できる Media Foundation（M6a-14。どの OS でも走る）。COM の参照 1 つを 1 つの物として数え（同じ物の 2 つ目の参照は別の番地）、
+ * 失敗を注入できる Media Foundation（BX-389。どの OS でも走る）。COM の参照 1 つを 1 つの物として数え（同じ物の 2 つ目の参照は別の番地）、
  * 入れた包みを同じ数の出力にして返す MFT を持つ。失敗は HRESULT で知らせ、戻り値の無い関数は済ませてから投げる。
  */
 final class FaultyMediaFoundation extends FaultyNative {

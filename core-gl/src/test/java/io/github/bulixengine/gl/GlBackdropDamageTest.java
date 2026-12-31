@@ -13,7 +13,7 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * M9-2I の番人を GL で: 背景を読む効果のあるシーンを変える手順（{@link BackdropDamageScenes}）で、範囲の鋏で描いた画素（前のフレームの画素を
+ * BX-313I の番人を GL で: 背景を読む効果のあるシーンを変える手順（{@link BackdropDamageScenes}）で、範囲の鋏で描いた画素（前のフレームの画素を
  * 残す）が毎フレーム全面で描いた画素と一致し、温まった後に全面にしない。GL の鋏はタイルへ広げないので、読む範囲の縁の誤りがそのまま画素に出る。
  * CPU は {@code BackdropDamageTest}、Vulkan は {@code :core-vulkan} の {@code VkBackdropDamageTest}。
  */

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ③ を OpenGL で: ぼかした影は形を 2 次元でガウスぼかしした絵（シェーダーの {@code blurredRR} は CPU の
+ * BX-322 ③ を OpenGL で: ぼかした影は形を 2 次元でガウスぼかしした絵（シェーダーの {@code blurredRR} は CPU の
  * {@link SoftShapes#blurredRoundRect} と同じ式）。直角の角の頂点は 1/4 の濃さで、角丸・楕円の角・内側の影も CPU と同じ（Vulkan は {@code VkShadowBlurTest}。
  * 式そのものは {@code BlurredRoundRectTest}）。
  */

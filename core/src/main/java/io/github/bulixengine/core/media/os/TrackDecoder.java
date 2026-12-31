@@ -5,7 +5,7 @@ import io.github.bulixengine.core.media.YuvToArgb;
 import java.io.IOException;
 
 /**
- * 1 本のトラックの OS のデコーダ（計画書 §3.8 M6i ③）。圧縮された包みを入れ、復号した 1 枚の絵か音の塊を取り出す。
+ * 1 本のトラックの OS のデコーダ（計画書 §3.8 BX-216 ③）。圧縮された包みを入れ、復号した 1 枚の絵か音の塊を取り出す。
  * 開く・呼ぶ・閉じるのは全て同じ 1 つのスレッド（Media Foundation は COM をスレッドごとに始めるため）。
  */
 interface TrackDecoder extends AutoCloseable {

@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 作者の {@code id} は節の同一性ではない（M6a-15）: 同じ {@code id} の要素は 1 つの頁にいくつあってもよく、描いた絵は変わらない。{@code id} の無い
+ * 作者の {@code id} は節の同一性ではない（BX-390）: 同じ {@code id} の要素は 1 つの頁にいくつあってもよく、描いた絵は変わらない。{@code id} の無い
  * 全ての要素に同じ {@code id} を付けた頁と、付けない頁の画素を、開いた直後・スクロールした後・動いた後で比べる。
  *
  * <p>以前はクリップの持ち主を {@code id} の文字列で引いたので、{@code overflow} で切る箱と同じ {@code id} の子孫の中身が、箱の外へ描かれた。</p>

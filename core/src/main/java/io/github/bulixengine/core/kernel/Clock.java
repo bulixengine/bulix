@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.kernel;
 
 /**
- * コアが時刻を読む唯一の入口（設計書 {@code DESIGN_INCREMENTAL_KERNEL.md} §2 K5・計画書 K0 ①）。
+ * コアが時刻を読む唯一の入口（設計書 {@code DESIGN_INCREMENTAL_KERNEL.md} §2 K5・計画書 BX-150 ①）。
  *
  * <p>コアは {@code System.nanoTime}・{@code currentTimeMillis} を直接読まない。実時計を読むのはこのファイルの {@link #SYSTEM} だけで、
  * 時刻に依る振る舞い〔リサイズの間引き・タイマー・アニメーション・診断の所要時間〕は注入された {@code Clock} を通す。
@@ -14,7 +14,7 @@ public interface Clock {
 
     /**
      * 単調な時刻のミリ秒（端数つき。{@code performance.now()} と同じ {@code DOMHighResTimeStamp} の形）。フレーム・補間・タイマー・イベントの時刻は
-     * すべてこれで読む（M6f-9。以前は壁時計の整数のミリ秒で、144 Hz の 6.94 ms を表せず、時計合わせで戻りえた）。
+     * すべてこれで読む（BX-373。以前は壁時計の整数のミリ秒で、144 Hz の 6.94 ms を表せず、時計合わせで戻りえた）。
      */
     default double now() { return nanos() / 1e6; }
 

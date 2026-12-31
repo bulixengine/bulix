@@ -6,7 +6,7 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import java.lang.foreign.MemorySegment;
 
 /**
- * 届いた出来事 1 つの引数を読むカーソル（計画書 §3.8 M6j）: {@code union wl_argument} の配列（1 つ 8 バイト）を署名の順に読む。
+ * 届いた出来事 1 つの引数を読むカーソル（計画書 §3.8 BX-258）: {@code union wl_argument} の配列（1 つ 8 バイト）を署名の順に読む。
  * 接続が 1 つ持って出来事ごとに付け替える（受け手の中だけで読み、持ち出さない）。
  */
 final class WlEvent {

@@ -2,7 +2,7 @@ package io.github.bulixengine.core.media.demux;
 
 /**
  * MP4（と WebM の V_MPEG4/ISO/AVC）の H.264 の包み（NAL の前に長さを置く AVCC の形）を、OS のデコーダが読む Annex B の形
- * （NAL の前に開始符号）へ直す（計画書 §3.8 M6i ②）。SPS・PPS は avcC にあるので、新しい IDR の前に入れる。
+ * （NAL の前に開始符号）へ直す（計画書 §3.8 BX-216 ②）。SPS・PPS は avcC にあるので、新しい IDR の前に入れる。
  * 開始符号の長さと SPS・PPS を入れる場所は ffmpeg の {@code h264_mp4toannexb} と同じ（包みの最初の NAL と SPS・PPS は 4 バイト、
  * ほかは 3 バイト。新しい IDR の絵の最初の slice の前に、包みの中に SPS・PPS が無ければ入れる）。1 本の流れに 1 つ作り、順に使う
  * （シークの後は作り直す）。

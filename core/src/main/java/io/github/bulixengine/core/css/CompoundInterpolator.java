@@ -56,7 +56,7 @@ final class CompoundInterpolator {
         return ValueInterpolator.interpolate("color", a, b, t);
     }
 
-    /** 長さ・割合か（単位の無い数は 0 だけ）。{@code calc()} ほかの数式の関数も 1 つの長さ（M9-4 ③。以前は色と読んで影ごと捨てた）。 */
+    /** 長さ・割合か（単位の無い数は 0 だけ）。{@code calc()} ほかの数式の関数も 1 つの長さ（BX-329 ③。以前は色と読んで影ごと捨てた）。 */
     private static boolean isLength(String s) {
         if (isMath(s)) return true;
         // [+-]? (数字+ (. 数字*)? | . 数字+) (% | 英字+)? を割り当てなしで読む（影の補間で語ごとに呼ぶ。以前は正規表現の Matcher を毎回作った）
@@ -207,7 +207,7 @@ final class CompoundInterpolator {
     }
 
     /**
-     * 影の並びの補間。{@code spread} が偽（{@code text-shadow}・{@code drop-shadow()}）なら広がりを読まず書かない（M9-4 ③。以前は 4 つの長さを
+     * 影の並びの補間。{@code spread} が偽（{@code text-shadow}・{@code drop-shadow()}）なら広がりを読まず書かない（BX-329 ③。以前は 4 つの長さを
      * 書き、{@code drop-shadow()} は値全体が無効になって補間の途中で影が消えた）。
      */
     private static String shadows(String from, String to, double t, boolean spread) {
@@ -238,7 +238,7 @@ final class CompoundInterpolator {
 
     /**
      * 値 {@code value} の色を省いた影（{@code box-shadow}・{@code text-shadow} の影と {@code drop-shadow()}）に、要素の色 {@code colorText} を書き足した
-     * 字句（M9-4 ③。省いた色は {@code currentcolor}。片側だけが色を書いた組を補間するため、呼び手が両端を要素の色で書いてから渡す）。足す所が
+     * 字句（BX-329 ③。省いた色は {@code currentcolor}。片側だけが色を書いた組を補間するため、呼び手が両端を要素の色で書いてから渡す）。足す所が
      * 無ければ {@code value} のまま。
      */
     /** 影の色を省けるプロパティ（{@link #withColor} が書き足しうる）か。 */

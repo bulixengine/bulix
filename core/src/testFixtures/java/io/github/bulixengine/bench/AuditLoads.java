@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 計画書 §4.2・§4.5 の監査の負荷を本エンジンだけで再実行する形（M6g-0）。各負荷は文書・入力・測る区間・反復の数をここに固定し、観測値と、
+ * 計画書 §4.2・§4.5 の監査の負荷を本エンジンだけで再実行する形（BX-331）。各負荷は文書・入力・測る区間・反復の数をここに固定し、観測値と、
  * 正しい挙動が決まっているものはその期待値を {@link Observation} に返す。数値はこの開発機の初期値であり、上限には使わない（上限は各段の
  * 修正で決める）。CPU 描画の定常の表は {@link BenchScenarios} の CPU の行を {@code CompareRunMain core} で測る（JVM を
  * {@code -XX:ActiveProcessorCount=2 -Xmx512m} で絞る）。
@@ -66,11 +66,11 @@ public final class AuditLoads {
         return out;
     }
 
-    // ---- §4.2 大量の OOF の確保量（M9-2B） ----
+    // ---- §4.2 大量の OOF の確保量（BX-313B） ----
 
     /**
      * 共通の {@code position:relative} の下に兄弟 {@code n} 個（各兄弟が不透明度 {@code opacity}）、各兄弟に同じ位置の 2×2 の青い absolute。
-     * ホストの生成から初回描画までの呼び出しスレッドの確保量（§4.2。不透明度 .5 の兄弟の数に対する二次の確保は M9-2B が直す）。
+     * ホストの生成から初回描画までの呼び出しスレッドの確保量（§4.2。不透明度 .5 の兄弟の数に対する二次の確保は BX-313B が直す）。
      */
     public static Observation oofSiblings(int n, String opacity) {
         StringBuilder html = new StringBuilder("<html><body style='margin:0'><div style='position:relative'>");
@@ -119,7 +119,7 @@ public final class AuditLoads {
 
     /**
      * 全列が空の auto-fit は全部の列と隣の gap が潰れる（css-grid §7.2.3.2。絶対配置の子は列を使用中にしない）: 300px 幅の
-     * {@code repeat(auto-fit,100px)} で {@code position:absolute;grid-column:2/3;left:0} の子の左端は 0px（Chrome も 0px。計画書 M8-11 の完了条件）。
+     * {@code repeat(auto-fit,100px)} で {@code position:absolute;grid-column:2/3;left:0} の子の左端は 0px（Chrome も 0px。計画書 BX-333 の完了条件）。
      */
     public static Observation gridAutoFitEmptyTrack() {
         String html = "<html><body style='margin:0'><div style='position:relative;display:grid;grid-template-columns:repeat(auto-fit,100px);width:300px;height:50px'>"
@@ -130,7 +130,7 @@ public final class AuditLoads {
             h.frame(1000, be, true);
             left = h.document().getElementById("c").getBoundingClientRect().getLeft();
         }
-        return obs("grid-autofit-empty", "absolute grid-column:2/3", Map.of("childLeftPx", left), Map.of("childLeftPx", 0.0), "M8-11");
+        return obs("grid-autofit-empty", "absolute grid-column:2/3", Map.of("childLeftPx", left), Map.of("childLeftPx", 0.0), "BX-333");
     }
 
     /** 中身の無い {@code n} 個の {@code <i>} の末尾の {@code active} を切り替え、属性の変更から {@code flushInvalidation()} の完了まで（シーンの更新を含む）。 */
@@ -160,8 +160,8 @@ public final class AuditLoads {
     /**
      * 高さ 110px の {@code filter:blur(3px)}（{@code will-change:transform} の有無）の要素の幅を 120〜151px へ 1 フレームずつ広げ、その後
      * 固定する。作業用の層の数を 1・8・16・24・32・40・48 フレーム目に数える（GPU の描画器の層の扱いを RHI の記録で見る。描く命令は GL と同じ）。
-     * 幅が変わる間も物理寸法を刻みで切り上げた 3 枚を使い回し（M9-2H の前は {@code will-change} のとき 96 枚まで増えた）、幅が止まって
-     * 描き直さなくなると空きの層を閉じて 0 枚になる（計画書 M9-2H）。
+     * 幅が変わる間も物理寸法を刻みで切り上げた 3 枚を使い回し（BX-313H の前は {@code will-change} のとき 96 枚まで増えた）、幅が止まって
+     * 描き直さなくなると空きの層を閉じて 0 枚になる（計画書 BX-313H）。
      */
     public static Observation gpuWorkLayers(boolean willChange) {
         String html = "<html><body style='margin:0;background:#fff'><div id=b style='margin:20px;height:110px;width:120px;background:#36c;"
@@ -181,7 +181,7 @@ public final class AuditLoads {
                 if (f == 32) v.put("bytesAt32", (double) be.workLayers()[1]);
             }
         }
-        return obs("gpu-work-layers", willChange ? "will-change:transform" : "no will-change", v, Map.of("layersAt32", 3.0, "layersAt48", 0.0), "M9-2H");
+        return obs("gpu-work-layers", willChange ? "will-change:transform" : "no will-change", v, Map.of("layersAt32", 3.0, "layersAt48", 0.0), "BX-313H");
     }
 
     /**
@@ -217,12 +217,12 @@ public final class AuditLoads {
         v.put("fullRepaints", full);
         v.put("frames", (double) frames);
         v.put("p50ms", p50(ms));
-        return obs("cpu-damage", "backdrop-filter " + where, v, Map.of("fullRepaints", 0.0), where.equals("none") ? "" : "M9-2I");
+        return obs("cpu-damage", "backdrop-filter " + where, v, Map.of("fullRepaints", 0.0), where.equals("none") ? "" : "BX-313I");
     }
 
     /**
      * アニメーションとタイマーの無い文書で、論理の側の仕事が終わるのを毎回待って {@code needsFrame()} を {@code queries} 回聞く。真の回数と
-     * 照会で論理のスレッドに入った仕事は 0（静止した画面は起こさない。M6a-1）。{@code worker} は論理のスレッドをワーカーにする。
+     * 照会で論理のスレッドに入った仕事は 0（静止した画面は起こさない。BX-338）。{@code worker} は論理のスレッドをワーカーにする。
      */
     public static Observation idleNeedsFrame(boolean worker, int queries) {
         String html = "<html><body><p>idle</p></body></html>";
@@ -247,7 +247,7 @@ public final class AuditLoads {
         }
         return obs("idle-needs-frame", worker ? "worker" : "caller",
                 Map.of("trueAnswers", (double) trues, "addedTasks", (double) added, "queries", (double) queries),
-                Map.of("trueAnswers", 0.0, "addedTasks", 0.0), "M6a-1");
+                Map.of("trueAnswers", 0.0, "addedTasks", 0.0), "BX-338");
     }
 
     /** 論理の側の仕事が片付くのを待つ（ワーカーの完了。実時間で眠らず回して待つ）。 */
@@ -263,7 +263,7 @@ public final class AuditLoads {
 
     /** 観測を Markdown の表にする（期待値のある行は期待どおりか・直す段を出す）。 */
     public static String markdown(List<Observation> obs, String env) {
-        StringBuilder sb = new StringBuilder("# 監査の負荷（計画書 §4.2・§4.5。M6g-0）\n\n").append(env).append("\n\n");
+        StringBuilder sb = new StringBuilder("# 監査の負荷（計画書 §4.2・§4.5。BX-331）\n\n").append(env).append("\n\n");
         sb.append("| 負荷 | 条件 | 観測 | 期待 | 判定 |\n| :-- | :-- | :-- | :-- | :-- |\n");
         for (Observation o : obs) {
             sb.append("| ").append(o.load()).append(" | ").append(o.condition()).append(" | ").append(fmt(o.values())).append(" | ")

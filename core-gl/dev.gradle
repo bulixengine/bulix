@@ -1,7 +1,7 @@
-// 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（M6a。
+// 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（BX-251。
 // scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
 
-// ---- 試験（M6f-7H-4 で :core の io.github.bulixengine.gl の試験 35 本をここへ移した）----
+// ---- 試験（BX-367D で :core の io.github.bulixengine.gl の試験 35 本をここへ移した）----
 // GL の描画器を LWJGL 版の GL の口（:core-lwjgl）と GLFW の見えない窓で動かし、:core の補助（testFixtures）と CPU の描画と比べる。
 // 試験はクラスパスで動く（module-info を持たない）ので :core の内部の型も使える。本番の export は増やさない。
 // :core-lwjgl は :core-gl に依るが、それは本体の出力で、この試験の出力には依らないので循環しない。
@@ -38,5 +38,5 @@ tasks.named('test', Test) {
     }
 }
 
-// 画面・GPU の有無を試験の入力にする（M6a-8）
+// 画面・GPU の有無を試験の入力にする（BX-372）
 apply from: rootProject.file('gradle/device-tests.gradle')

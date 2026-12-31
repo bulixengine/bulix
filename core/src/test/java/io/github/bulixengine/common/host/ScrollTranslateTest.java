@@ -84,7 +84,7 @@ public class ScrollTranslateTest {
             if (synthetic(it.id())) continue;
             // テキストノードの NODE 項目は位置を持たない（常に 0,0 に出る。文字は親の断片が持つ）ので、比べない
             if (it.type() == ElementType.NODE && (it.id().startsWith("~t") || it.id().endsWith("_txt"))) continue;
-            // 描画では、項目自身と祖先の節の移動量（変形・スクロール節・sticky の貼り付きの増減〔B12〕＋ PaintOffsets）が掛かる
+            // 描画では、項目自身と祖先の節の移動量（変形・スクロール節・sticky の貼り付きの増減〔BX-100〕＋ PaintOffsets）が掛かる
             float ex = it.x() + offsets.translateX(it), ey = it.y() + offsets.translateY(it);
             String parent = it.parentId();
             for (int guard = 0; parent != null && guard < 64; guard++) {
@@ -249,7 +249,7 @@ public class ScrollTranslateTest {
 
     @Test
     public void stickyTopContainersMoveAsOneNodeOtherStickiesFallBack() {
-        // 上の inset だけの sticky を含むコンテナも節にまとめる（貼り付きの増減を sticky の節へ足す。B12）
+        // 上の inset だけの sticky を含むコンテナも節にまとめる（貼り付きの増減を sticky の節へ足す。BX-100）
         StandaloneHost view = new StandaloneHost(html(), W, H, FontResolver.FALLBACK);
         try {
             List<String> ids = new ArrayList<>();

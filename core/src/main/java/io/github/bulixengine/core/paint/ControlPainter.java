@@ -27,7 +27,7 @@ import io.github.bulixengine.core.paint.BoxDecorationPainter.BorderSpec;
 
 /**
  * フォームの部品・メディア・シーン・フィールドセットを描画項目にする。枠や背景は {@link BoxDecorationPainter} に任せる。部品は原始的な命令だけを出す
- * （欄の文字は矩形の項目の文字と並べ方 {@link TextBlock}、UA の部品の印・溝・値は {@link NativeControls} の図形。M9-3C ②）。
+ * （欄の文字は矩形の項目の文字と並べ方 {@link TextBlock}、UA の部品の印・溝・値は {@link NativeControls} の図形。BX-323C ②）。
  */
 final class ControlPainter {
     private final BoxDecorationPainter decor;
@@ -38,7 +38,7 @@ final class ControlPainter {
 
     /**
      * 場面（3D のビューポート・ホストと拡張の置換要素）の中身。箱の背景・枠は呼び手が既定の箱と同じ形で先に描き（画像と同じ）、中身の項目は
-     * 内容の箱（padding の内側）に背景色を持たずに置く（M6f-5C。以前は枠と背景をここで描き、背景と中身が padding の上まで広がった）。
+     * 内容の箱（padding の内側）に背景色を持たずに置く（BX-363C。以前は枠と背景をここで描き、背景と中身が padding の上まで広がった）。
      */
     void drawSceneElement(OpList elements, BoxPaint box, String id, int color, int fallbackRadius, ItemProps partsEvents,
                           BorderSpec border, RenderMeta innerMeta, int transDur, AnimationSpec colorBgAnim) {
@@ -51,8 +51,8 @@ final class ControlPainter {
                     innerMeta.baseline(), innerMeta.originX(), innerMeta.originY(), innerMeta.roundedBorder());
         }
 
-        // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（M6f-5C）。
-        // 固有の大きさだけの要素は中身を持たない（M6f-7F。以前はホストが読む属性の写し HostSceneContent を載せ、MOD がフレームごとに描いた）
+        // 3D のビューポートは描画器が Scene3DWorld を引く番号（節の番号）、拡張の描き手を持つ要素は描き手と属性の写し（BX-363C）。
+        // 固有の大きさだけの要素は中身を持たない（BX-365F。以前はホストが読む属性の写し HostSceneContent を載せ、MOD がフレームごとに描いた）
         // 描き手は要素が持つ物の参照（箱の写し。目印の core.dom.element.HostDrawer）で、描く口（SceneDrawer）を描画の層へ渡す
         io.github.bulixengine.core.box.ReplacedInput replaced = box.replaced();
         var drawer = replaced != null && replaced.drawer() instanceof io.github.bulixengine.core.paint.model.SceneDrawer d ? d : null;
@@ -70,7 +70,7 @@ final class ControlPainter {
     void drawMediaElement(OpList elements, BoxPaint box, int color, int fallbackRadius, ItemProps partsEvents, BorderSpec border,
                           RenderMeta innerMeta, int transDur, AnimationSpec colorBgAnim) {
         Style st = box.style.typed();
-        // 中身の出どころは箱の組み立てが 1 度だけ選んだ値（img の srcset の候補・ホストの解決。寸法と透過の当たり判定も同じ値。M9-3B ②）。
+        // 中身の出どころは箱の組み立てが 1 度だけ選んだ値（img の srcset の候補・ホストの解決。寸法と透過の当たり判定も同じ値。BX-323B ②）。
         // 置換要素でない audio は src 属性
         io.github.bulixengine.core.box.ReplacedInput r = box.replaced();
         String src = r != null ? r.source() : box.values().attr("src", "");
@@ -79,7 +79,7 @@ final class ControlPainter {
         ElementType type = (box.def.mediaPlayer() && !poster) || gif ? ElementType.VIDEO : ElementType.IMAGE;
         ItemProps mediaEvents = partsEvents;
         if (type == ElementType.VIDEO) { // GIF は音の無い繰り返しの動画として扱う。video / audio は属性で決める
-            // 要素の再生の状態（GIF の img は持たない）がホストの再生の鍵（M6f-7H-2）
+            // 要素の再生の状態（GIF の img は持たない）がホストの再生の鍵（BX-367B）
             mediaEvents = partsEvents.copy().content(VideoContent.of(gif || box.values().has("loop"), gif || box.values().has("muted"),
                     gif ? null : box.values().media()));
         }
@@ -97,25 +97,25 @@ final class ControlPainter {
         }
 
         // SVG は固有サイズ（viewBox）の縦横比で、描く大きさのビットマップにしてから置く。文書は箱の組み立てがビューの画像の読み方から
-        // 引いて写したもの（寸法と同じ文書。M9-3B ②）。届くまでは何も描かない
+        // 引いて写したもの（寸法と同じ文書。BX-323B ②）。届くまでは何も描かない
         ItemProps imageEvents = mediaEvents;
         if ((box.def.role() == ElementRole.IMG || poster) && SvgImage.looksLikeSvg(src)) {
             SvgImage svg = r != null ? r.svg() : null;
-            // 置く大きさは固有の大きさを既定の物の大きさ（内容の箱）で補ったもの（CSS Images 3 §5.3。比だけなら箱に収める。M9-3B ②）
+            // 置く大きさは固有の大きさを既定の物の大きさ（内容の箱）で補ったもの（CSS Images 3 §5.3。比だけなら箱に収める。BX-323B ②）
             float[] natural = svg == null ? null : LayerTileSize.defaultSize(Float.NaN, Float.NaN, LayerTileSize.of(svg), innerW, innerH);
             RasterImage raster = svg == null ? null
                     : RasterPainting.svgImage(svg.snapshot(), natural[0], natural[1], fitMode, innerW, innerH, color, decor.devicePixelRatio());
             src = "";
             imageEvents = mediaEvents.copy().content(raster);
         }
-        // image-orientation: none はファイルの画素を保存の向きのまま描く（既定の from-image は描画器が EXIF の向きに直す。M9-3B ②）
+        // image-orientation: none はファイルの画素を保存の向きのまま描く（既定の from-image は描画器が EXIF の向きに直す。BX-323B ②）
         if (type == ElementType.IMAGE && imageEvents == mediaEvents && !src.isEmpty()
                 && !io.github.bulixengine.core.box.ReplacedInput.fromImage(st, src)) {
             imageEvents = mediaEvents.copy().content(io.github.bulixengine.core.paint.model.StoredOrientation.INSTANCE);
         }
         ObjectPosition position = objectPosition(box);
         if (position != ObjectPosition.CENTER) imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).objectPosition(position);
-        // SVG は描く大きさの画素を持つので、画素を混ぜない指定は掛からない（M6f-13）
+        // SVG は描く大きさの画素を持つので、画素を混ぜない指定は掛からない（BX-397）
         if (st.inherited.imageRendering.nearest() && !(imageEvents.content() instanceof RasterImage)) {
             imageEvents = (imageEvents == mediaEvents ? mediaEvents.copy() : imageEvents).pixelated(true);
         }
@@ -141,7 +141,7 @@ final class ControlPainter {
         float innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
-        SvgSnapshot svg = box.values().svg(); // 箱の木が写した部分木と規則の宣言（M8-8 ②）
+        SvgSnapshot svg = box.values().svg(); // 箱の木が写した部分木と規則の宣言（BX-330 ②）
         RasterImage raster = RasterPainting.svgImage(svg, innerW, innerH, ImageFitMode.FILL, innerW, innerH, color, decor.devicePixelRatio());
         long svgKey = PaintSupport.partKey(box, io.github.bulixengine.core.paint.model.PaintParts.SVG);
         addElement(elements, ElementType.IMAGE, ImageFitMode.FILL, innerX, innerY, innerW, innerH, "", color, bgColor,
@@ -159,7 +159,7 @@ final class ControlPainter {
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
         // canvas の画素の大きさは箱の組み立てが width / height 属性から決めた固有の大きさ（既定 300×150）。内容ボックスへは object-fit で収める
         io.github.bulixengine.core.box.ReplacedInput r = box.replaced();
-        // 画素は箱の組み立てが要素の描く文脈から写したもの（M6f-7G-2。描画は DOM を読まない）
+        // 画素は箱の組み立てが要素の描く文脈から写したもの（BX-366B。描画は DOM を読まない）
         ItemProps canvasEvents = partsEvents.copy().content(r != null ? CanvasContent.of(r.width(), r.height()).with(r.canvas())
                 : new CanvasContent(CanvasContent.DEFAULT_WIDTH, CanvasContent.DEFAULT_HEIGHT));
         Style st = box.style.typed();
@@ -173,11 +173,11 @@ final class ControlPainter {
                                    ItemProps partsEvents, ItemProps passiveBorderEvents,
                                    BorderSpec border, RenderMeta baseMeta, RenderMeta innerMeta, float rOff,
                                    int transDur, AnimationSpec colorBgAnim) {
-        String label = box.values().text(); // 箱の木が写した今の値の選択肢の文字（M8-8 ②）
+        String label = box.values().text(); // 箱の木が写した今の値の選択肢の文字（BX-330 ②）
         String displayLabel = (label != null ? label : box.values().attrs().getOrDefault("value", "")).concat(" \u25be");
         float innerX = decor.bounds.px() + border.bwLeft(), innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight()), innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
-        float tb = box.textBaseline(); // 文字のベースラインはレイアウトが記録した値（M8-8 ⑤）
+        float tb = box.textBaseline(); // 文字のベースラインはレイアウトが記録した値（BX-330 ⑤）
         baseMeta = baseMeta.withBaseline(tb);
         innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
@@ -205,22 +205,22 @@ final class ControlPainter {
         float innerY = decor.bounds.py() + border.bwTop();
         float innerW = Math.max(0, box.w - border.bwLeft() - border.bwRight());
         float innerH = Math.max(0, box.h - border.bwTop() - border.bwBottom());
-        // 値と placeholder の文字のベースラインはレイアウトが記録した値（M8-8 ⑤。項目の上端から。描画は書体の指標から決め直さない）
+        // 値と placeholder の文字のベースラインはレイアウトが記録した値（BX-330 ⑤。項目の上端から。描画は書体の指標から決め直さない）
         float tb = box.textBaseline();
         baseMeta = baseMeta.withBaseline(tb);
         innerMeta = innerMeta.withBaseline(tb - border.bwTop());
 
-        ControlKind kind = box.def.control(); // 部品の種類は要素の定義（input の型の変種。M9-3C）
+        ControlKind kind = box.def.control(); // 部品の種類は要素の定義（input の型の変種。BX-323C）
         switch (kind) {
             case RADIO, CHECKBOX -> NativeControls.drawToggle(elements, decor.bounds, box, kind == ControlKind.RADIO, color,
                     partsEvents, passiveBorderEvents, border, baseMeta, transDur, colorBgAnim);
             case RANGE -> NativeControls.drawRange(elements, decor.bounds, box, color, true, partsEvents, border, baseMeta, transDur, colorBgAnim);
             case COLOR -> {
-                int swatchColor = box.values().color(); // 値の色は要素の写しが HTML の規則で解いた（M9-3B ②）
+                int swatchColor = box.values().color(); // 値の色は要素の写しが HTML の規則で解いた（BX-323B ②）
                 drawBorderedControl(elements, id, box, innerX, innerY, innerW, innerH, val, color, swatchColor, fallbackRadius, field(partsEvents, TextBlock.FIELD), passiveBorderEvents, border, baseMeta, innerMeta, rOff, transDur, colorBgAnim);
             }
             default -> {
-                TextOverflow overflow = box.style.typed().box.textOverflow; // 欄は overflow の値に依らず入らない文字を切る（M8-16 ㉒）
+                TextOverflow overflow = box.style.typed().box.textOverflow; // 欄は overflow の値に依らず入らない文字を切る（BX-345 ㉒）
                 String mark = overflow != null ? overflow.mark() : null;
                 ItemProps valueEvents = field(partsEvents, TextBlock.FIELD);
                 if (mark != null) valueEvents.text(valueEvents.text().withOverflow(mark));
@@ -234,8 +234,8 @@ final class ControlPainter {
                     if (phLang != null || mark != null) {
                         phEvents.text(TextProps.font(400, false, 0f, null, io.github.bulixengine.core.text.model.FontStyle.NORMAL_STRETCH, phLang).withOverflow(mark));
                     }
-                    // UA の既定の色（#aaa）。LIMITATION(制約): ::placeholder の color は描画に届いていない（M2c で箱の木が
-                    // ::placeholder の算出スタイルを持たなくなってから既定の色だけ。4c-1a で読まない口を消した）
+                    // UA の既定の色（#aaa）。LIMITATION(制約): ::placeholder の color は描画に届いていない（BX-176 で箱の木が
+                    // ::placeholder の算出スタイルを持たなくなってから既定の色だけ。BX-202 で読まない口を消した）
                     int placeholderColor = DEFAULT_PLACEHOLDER_COLOR;
                     long phKey = PaintSupport.partKey(box, PaintKeys.PART_PLACEHOLDER);
                     addElement(elements, ElementType.TEXT, phX, innerY, innerW, innerH, placeholderText, placeholderColor, 0x00000000, phEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE, innerMeta, phKey);
@@ -292,7 +292,7 @@ final class ControlPainter {
                         partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows));
     }
 
-    /** 箱の {@code object-position} を解いた置き場所（M9-3B ②）。 */
+    /** 箱の {@code object-position} を解いた置き場所（BX-323B ②）。 */
     private ObjectPosition objectPosition(BoxPaint box) {
         return ObjectPosition.of(box.style.typed().visual.objectPosition);
     }

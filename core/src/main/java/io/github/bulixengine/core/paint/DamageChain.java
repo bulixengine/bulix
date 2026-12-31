@@ -7,7 +7,7 @@ import io.github.bulixengine.core.paint.scene.Transform2D;
 import java.util.Arrays;
 
 /**
- * 描き直す範囲（{@link SceneDamage}）の、祖先の変形とフィルターの広がりの鎖（外側が先。M9-2I で {@code SceneDamage} から分けた部品）。
+ * 描き直す範囲（{@link SceneDamage}）の、祖先の変形とフィルターの広がりの鎖（外側が先。BX-313I で {@code SceneDamage} から分けた部品）。
  * 箱の座標の矩形を内側から外へ写して範囲に足す。回転・せん断は原点のまわりの外接円（向きの取り違えに依らない保守的な範囲）。
  * 1 回の比較の間だけ使い、積んだ数（{@link #n}）を覚えて戻す。スレッドセーフではない。
  */

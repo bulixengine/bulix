@@ -1,4 +1,4 @@
-# image-rendering の画素の取り方の、Chrome 159 の結果（M6f-13）。生成物（node scripts/image-rendering.mjs）。
+# image-rendering の画素の取り方の、Chrome 159 の結果（BX-397）。生成物（node scripts/image-rendering.mjs）。
 # 名前 <TAB> 画面の細かさ <TAB> 64 × 64 の枠の中の要素（IMG は 5 × 4 の画像）<TAB> 左から右への画素が取った画像の列・上から下への画素が取った行（. は絵が無い・? は混ざった色）
 # value の行: 値 <TAB> 書いた後の style の値と算出値
 img pixelated 1	1	<img src="IMG" style="image-rendering:pixelated;width:1px;height:1px">	2 1

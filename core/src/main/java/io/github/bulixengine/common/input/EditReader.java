@@ -11,7 +11,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 中身を文書の流れに組む編集の対象（編集の根と {@code <textarea>}。M8-16 ⑳）の、今の平文とキャレットの場所を読む口。どちらも行はレイアウトが組んだものなので、
+ * 中身を文書の流れに組む編集の対象（編集の根と {@code <textarea>}。BX-345 ⑳）の、今の平文とキャレットの場所を読む口。どちらも行はレイアウトが組んだものなので、
  * 同じ {@link EditText} と {@link EditLines} が答える。覚えるのは最後に読んだ対象 1 つの分だけで、フォーカスが離れたら捨てる。
  */
 final class EditReader {

@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 import java.util.function.IntFunction;
 
 /**
- * 試験の窓の系（計画書 §3.8 M6c ①）: OS の窓の代わりに、積んだ出来事を {@link #pollEvents()} で配り、{@link #waitEvents} は待たずに
+ * 試験の窓の系（計画書 §3.8 BX-259 ①）: OS の窓の代わりに、積んだ出来事を {@link #pollEvents()} で配り、{@link #waitEvents} は待たずに
  * 時計 {@link Clock.Manual} を進める。描画先は CPU（{@link PresentTarget#software}）で、出した画素を窓ごとに覚える。窓は画面の倍率
  * {@link #screenScale} を掛けた画素で開く（OS が窓を倍率で拡げて開くのと同じ）。
  */
@@ -34,7 +34,7 @@ public final class FakeWindowSystem implements WindowSystem {
     public IntFunction<String> keyNames = code -> null;
     /** 眠るたびに呼ぶ（試験が利用者の操作を差し込む）。 */
     public Runnable onWait = () -> {};
-    /** 窓が画素を出すたびに呼ぶ（M6f-7W。出した画素を全て見る試験）。 */
+    /** 窓が画素を出すたびに呼ぶ（BX-365I。出した画素を全て見る試験）。 */
     public Consumer<FakeWindow> onPresent = w -> {};
 
     public FakeWindowSystem(Clock.Manual clock) {
@@ -92,18 +92,18 @@ public final class FakeWindowSystem implements WindowSystem {
         int presents;
         int[] lastPixels;
         int lastW, lastH;
-        /** 窓へ渡されたポインタの形と、その回数（M6c ②）。 */
+        /** 窓へ渡されたポインタの形と、その回数（BX-259 ②）。 */
         CursorShape cursor;
         int cursorCalls;
-        /** ポインタの捕捉（P6c）: 捕捉できる窓か、捕捉しているか。 */
+        /** ポインタの捕捉（BX-213J）: 捕捉できる窓か、捕捉しているか。 */
         boolean canLock = true, locked;
         /** 窓へ渡された IME のキャレットの矩形（画素。null は IME を切った）と、その回数。 */
         float[] caret;
         int caretCalls;
-        /** 頁から窓への求め（M6c ②）と、それを行ったスレッド。 */
+        /** 頁から窓への求め（BX-259 ②）と、それを行ったスレッド。 */
         final List<Command> performed = new ArrayList<>();
         final List<Thread> performedOn = new ArrayList<>();
-        /** ドラッグ入出力の記録（M6f-3G）。 */
+        /** ドラッグ入出力の記録（BX-361G）。 */
         boolean supportOutgoingDrag = true;
         DragData startedDrag;
         int startDragCount;
@@ -116,7 +116,7 @@ public final class FakeWindowSystem implements WindowSystem {
             this.scale = scale;
             this.pixelW = Math.round(spec.width() * scale);
             this.pixelH = Math.round(spec.height() * scale);
-            // 描画器はエンジンが作り、受け手が開いた後に窓の倍率へ合わせる（M6f-7A）
+            // 描画器はエンジンが作り、受け手が開いた後に窓の倍率へ合わせる（BX-365A）
             this.target = PresentTarget.software((argb, w, h) -> {
                 presents++;
                 lastPixels = argb.clone();

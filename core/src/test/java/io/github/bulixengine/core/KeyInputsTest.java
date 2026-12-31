@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 記憶の鍵の入力が、理由の無いまま増えないこと（M9-9E）: 鍵の型の欄を反射で集め、{@code key-inputs.txt} の表と 1 つずつ照らす。欄を足す・名前を変える・
+ * 記憶の鍵の入力が、理由の無いまま増えないこと（BX-399E）: 鍵の型の欄を反射で集め、{@code key-inputs.txt} の表と 1 つずつ照らす。欄を足す・名前を変える・
  * 型を足すと、表に「何を決めるか・ほかの入力から引けない理由」を書くまで落ちる。1 つの整数に詰めた印も 1 つずつ数える（{@link PackedFlags}）。
  *
  * <p>欄を比べているかは {@code ChunkKeyFieldsTest} と {@link KeyEqualsFieldsTest}、比べるべき値が鍵にあるかは {@code ContainerStyleSweepTest} が見る。</p>

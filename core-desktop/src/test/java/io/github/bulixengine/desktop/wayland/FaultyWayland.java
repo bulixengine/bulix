@@ -23,7 +23,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * 失敗を注入できる、偽の Wayland（M6a-14。コンポジタ・libwayland・EGL・キーボードの配列。どの OS でも動く）: 物・ファイル記述子・写したメモリ・
+ * 失敗を注入できる、偽の Wayland（BX-389。コンポジタ・libwayland・EGL・キーボードの配列。どの OS でも動く）: 物・ファイル記述子・写したメモリ・
  * コンテキストを数え、窓を開くのに要る出来事（グローバル・席の能力・窓の大きさ）を返す。入力とドラッグの出来事は {@link #emit} で出す。接続の
  * 呼び出しを 1 つ失敗させると、本物と同じく、その後は切れたままになる。
  */

@@ -13,7 +13,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 /**
- * 要素と文書の断片（と文書）の ParentNode の口は 1 つの実装を共有する（M6a-7 B1。子の操作は {@link TreeOps}、タグ名・クラス名・セレクタの
+ * 要素と文書の断片（と文書）の ParentNode の口は 1 つの実装を共有する（BX-357 B1。子の操作は {@link TreeOps}、タグ名・クラス名・セレクタの
  * 検索は {@link HtmlCollections}）。同じ手順を要素と断片の両方に掛けて結果が一致すること、タグ名・クラス名のコレクションは後の変更を映し
  * （ライブ）、{@code querySelectorAll} は検索した時点の一覧のままであることを確かめる。
  */

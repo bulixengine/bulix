@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 1 つの書体の面で文字の並びを字形の並びにする成形（M8-6 ③）: cmap で字形にし、GSUB（{@link Gsub}）で置き換え・合字・文脈を掛け、
+ * 1 つの書体の面で文字の並びを字形の並びにする成形（BX-308 ③）: cmap で字形にし、GSUB（{@link Gsub}）で置き換え・合字・文脈を掛け、
  * 送り幅に詰め（{@link KerningTable}）を足し、GPOS のマーク（{@link GposMarks}）を付ける。掛ける機能は Chrome（HarfBuzz の既定の成形）と
  * 同じ {@code ccmp locl rlig liga clig calt rclt}（縦書きの正立は {@code vert}）と {@code mark mkmk}、それを
  * {@code font-variant-ligatures}・{@code font-feature-settings} の値（{@link io.github.bulixengine.core.text.model.FontStyle#features}）が
@@ -28,7 +28,7 @@ public final class OtShaper {
     public record Shaped(int[] glyphs, int[] clusters, float[] advances, float[] kerns, float[] dx, float[] dy, int length) {}
 
     /**
-     * 解いた機能の要求に掛ける lookup の並びと、それが当たるために並びに要る字形（M8-13）。どの lookup も最初の字を Coverage で照らすので、
+     * 解いた機能の要求に掛ける lookup の並びと、それが当たるために並びに要る字形（BX-336）。どの lookup も最初の字を Coverage で照らすので、
      * 最初の字の集合（{@link OtLayout#firstGlyphs}）に当たる字が並びに無い lookup は当たらない。2 字以上を照らす lookup（合字・文脈の
      * 形式 3 ほか）は、もう 1 字の集合（{@link OtLayout#secondGlyphs}）にも当たる字が並びに無ければ当たらない。
      * <ul>
@@ -82,7 +82,7 @@ public final class OtShaper {
     /**
      * 面 {@code face} の GSUB・GPOS の読み口と、解いた機能の要求（{@link Request}）ごとの {@link Plan} の記憶（面ごと。計画書 §2.3 の L1。
      * 値は面の表と鍵だけで決まるので、並行して引いても同じ値になる）。鍵は作者の {@code font-feature-settings} の組み合わせで増え得るので、
-     * {@link #LIMIT} 件を超えたら空にして数え直す（M8-8 ③。以前は文字列の鍵で上限が無く、手前に直前の 1 件の {@code volatile} の層があった）。
+     * {@link #LIMIT} 件を超えたら空にして数え直す（BX-330 ③。以前は文字列の鍵で上限が無く、手前に直前の 1 件の {@code volatile} の層があった）。
      */
     static final class FaceLayout {
         static final FaceLayout NONE = new FaceLayout(null, null);

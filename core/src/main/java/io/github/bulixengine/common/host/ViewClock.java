@@ -3,7 +3,7 @@ package io.github.bulixengine.common.host;
 import io.github.bulixengine.core.kernel.Clock;
 
 /**
- * 公開の {@code View} の時刻の扱い（M6f-9）: 渡された時刻の検査・{@code manualTime()} のビューの時計の歩み・今の時刻・眠る長さへの変換。
+ * 公開の {@code View} の時刻の扱い（BX-373）: 渡された時刻の検査・{@code manualTime()} のビューの時計の歩み・今の時刻・眠る長さへの変換。
  *
  * @param manual {@code manualTime()} のビューの時計（フレームの時刻へ進める）。実時計のビューは null
  */

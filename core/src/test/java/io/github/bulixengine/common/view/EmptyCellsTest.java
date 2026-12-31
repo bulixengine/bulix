@@ -12,7 +12,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** R9: {@code empty-cells: hide}（CSS 2.2 §17.6.1.1）。空の分離枠線セルは背景も枠線も描かない。 */
+/** BX-024: {@code empty-cells: hide}（CSS 2.2 §17.6.1.1）。空の分離枠線セルは背景も枠線も描かない。 */
 public class EmptyCellsTest {
 
     private static final String CELLS = "<tr><td id=e style='height:20px;width:30px;background:red;border:2px solid blue'> </td>"

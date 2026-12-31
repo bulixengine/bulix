@@ -10,7 +10,7 @@ import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 
 /**
- * ホストの場所を借りて描く面（M9-8。{@link io.github.bulixengine.platform.gpu.HostGpu}）。ホストの文脈・装置の上に作った面 {@link #real} を包み、GPU に触る
+ * ホストの場所を借りて描く面（BX-398。{@link io.github.bulixengine.platform.gpu.HostGpu}）。ホストの文脈・装置の上に作った面 {@link #real} を包み、GPU に触る
  * 仕事を全てホストの番（{@link HostPlace}）の中で動かす。描く命令は装置 {@link LentDevice} が溜め、フレームの終わりに 1 度の番でまとめて流す。
  *
  * <p>溜めるのは、描画器が走査の途中でホストのコード（描き手・書体・画像の出所）を呼ぶため: 呼ばれたホストは自分の文脈で自由に描いてよく、エンジンの

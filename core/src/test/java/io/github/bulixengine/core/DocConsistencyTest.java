@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 文書と実装のずれを機械的に見つける（ENGINE_REARCHITECTURE_PLAN A4）。
+ * 文書と実装のずれを機械的に見つける（ENGINE_REARCHITECTURE_PLAN BX-088）。
  *
  * <p>2026-11-17 の点検で、{@code core/README.md} が存在しないクラス（{@code api.ui.React}・{@code useState}）を例示し、
  * 設計書が存在しないファイル（{@code core/MEASUREMENT.md}・{@code STANDALONE_RENDERING.md}）へリンクし、性能値が文書ごとに
@@ -52,7 +52,7 @@ class DocConsistencyTest {
 
     /**
      * 検査する文書: リポジトリ直下・docs/ の全体（計画書と ARCHIVE を含む）・追跡している core 配下の README。MOD の文書（mod/ 直下と
-     * その下の docs）は MOD の {@code ModDocLinksTest} が同じ規則（{@link DocLinks}）で見る（M6a-2）。
+     * その下の docs）は MOD の {@code ModDocLinksTest} が同じ規則（{@link DocLinks}）で見る（BX-339）。
      * {@code docs/plan/archive/} は過去の計画の原文（当時のパス・消えた型へのリンクをそのまま残す読み物）なので見ない。{@code docs/report/} は
      * 追跡しない置き場（{@code .gitignore}）なので見ない。
      */
@@ -274,7 +274,7 @@ class DocConsistencyTest {
 
     /**
      * README に書いた常時回す WPT のスモークの組の数が、生成物の一覧（{@code wpt/smoke/smoke.tsv}。{@code WptSmokeSelect}）の行の数と
-     * 一致する（M8-3。以前は 300 組の部分集合の合格数を書き、組の一覧〈{@code reftests/manifest.tsv}〉と照らしていた。組は削除した）。
+     * 一致する（BX-324。以前は 300 組の部分集合の合格数を書き、組の一覧〈{@code reftests/manifest.tsv}〉と照らしていた。組は削除した）。
      */
     @Test
     void readmeSmokeCountMatchesTheSmokeList() throws IOException {
@@ -289,7 +289,7 @@ class DocConsistencyTest {
 
     private static final Pattern TIER_COUNT = Pattern.compile("WPT tier 1 .*?\\*\\*([\\d,]+) of ([\\d,]+) tests pass \\((\\d+)%\\)\\*\\*");
 
-    /** README に書いた WPT の段 1 の合格数が、生成物の要約（{@code wpt/tiers/summary.tsv}。{@code WptTierRun}）の段 1 の計と一致する（M6g ①）。 */
+    /** README に書いた WPT の段 1 の合格数が、生成物の要約（{@code wpt/tiers/summary.tsv}。{@code WptTierRun}）の段 1 の計と一致する（BX-263 ①）。 */
     @Test
     void readmeTierCountsMatchTheTierSummary() throws IOException {
         String[] total = Files.readAllLines(ROOT.resolve("core/src/test/resources/wpt/tiers/summary.tsv"), StandardCharsets.UTF_8).stream()
@@ -304,7 +304,7 @@ class DocConsistencyTest {
     private static final Path PARSING = ROOT.resolve("core/src/test/resources/wpt/parsing");
     private static final Pattern PARSING_COUNT = Pattern.compile("([\\d,]+) of ([\\d,]+) cases extracted from WPT's `css/\\*/parsing/`");
 
-    /** README に書いた構文と算出値のテスト（機能拡張の P7c）の合格数が、{@code WptParsingRatchetTest} の一覧と表の実数と一致する。 */
+    /** README に書いた構文と算出値のテスト（BX-214C）の合格数が、{@code WptParsingRatchetTest} の一覧と表の実数と一致する。 */
     @Test
     void readmeParsingCountsMatchTheRatchetList() throws IOException {
         long passing = entries(PARSING.resolve("parsing-passing.txt")).size();

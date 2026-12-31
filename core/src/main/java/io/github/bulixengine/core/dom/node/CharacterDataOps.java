@@ -4,7 +4,7 @@ import io.github.bulixengine.web.DOMException;
 
 /**
  * {@code CharacterData} の文字の操作（DOM Standard §4.10 の「データを置き換える」）。{@link HtmlText}・{@link HtmlDocument.HtmlComment} が
- * 共有する（M6f-3A）。範囲の境界点を直し、変更の記録（{@code characterData}）と文書の変更の知らせを 1 度ずつ出す。
+ * 共有する（BX-361A）。範囲の境界点を直し、変更の記録（{@code characterData}）と文書の変更の知らせを 1 度ずつ出す。
  */
 final class CharacterDataOps {
     private CharacterDataOps() {}

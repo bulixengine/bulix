@@ -14,7 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * M9-3B ②: 画像としての SVG の文書（{@code mask-image}・{@code background-image} の {@code url(*.svg)}・{@code <img src="*.svg">}・
+ * BX-323B ②: 画像としての SVG の文書（{@code mask-image}・{@code background-image} の {@code url(*.svg)}・{@code <img src="*.svg">}・
  * {@code <video poster>}）は、箱の組み立てがビューの画像の読み方（{@code ImageProvider#svg}。ファイル・クラスパス・取得した {@code http(s)}）から
  * 1 度だけ引いて箱へ写し、寸法と描画が同じ文書を読む。以前は寸法が {@code data:} の SVG だけを、描画が文脈の差し込み口（MOD の資源）だけを
  * 引き、単体のビューと WPT の道具ではファイルの SVG のマスクが掛からず（要素がそのまま見えた）、背景の SVG は描かれなかった。

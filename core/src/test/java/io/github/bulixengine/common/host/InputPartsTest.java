@@ -18,7 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-3b: 入力の部品のうち、{@code <select>} の一覧（{@link SelectController}）と入力の行き先（{@link InputFocus}。フォーカスの移動）を、ビューと {@link UiInput} だけで確かめる。スタンドアロンのビューと MOD の画面が同じ部品を使う。
+ * BX-246B: 入力の部品のうち、{@code <select>} の一覧（{@link SelectController}）と入力の行き先（{@link InputFocus}。フォーカスの移動）を、ビューと {@link UiInput} だけで確かめる。スタンドアロンのビューと MOD の画面が同じ部品を使う。
  */
 class InputPartsTest {
     private static final String HTML = "<html><body style='margin:0'>"

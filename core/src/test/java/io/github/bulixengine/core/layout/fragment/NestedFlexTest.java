@@ -9,13 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2a 判定基準 2: 入れ子 Flex（row と column を交互に、各段で stretch・flex-grow による pass 2 が連鎖する文書）で、
+ * BX-170 判定基準 2: 入れ子 Flex（row と column を交互に、各段で stretch・flex-grow による pass 2 が連鎖する文書）で、
  * 再測定が深さに対して指数的に増えないこと・内在サイズの計算が変わった箱あたり 1 回以下・pass 1 と pass 2 がスロット内で
  * 互いを追い出さないこと。
  *
- * <p>M2b-2 で {@code align-content: normal}（＝stretch）を入れたので、折り返す row の容器が親の column に伸ばされると行が伸び、
+ * <p>BX-182 で {@code align-content: normal}（＝stretch）を入れたので、折り返す row の容器が親の column に伸ばされると行が伸び、
  * 短い項目は「内容の行の高さ」と「伸びた行の高さ」の 2 つの stretch の制約で測られる（仮測定と合わせて 1 フレームに最大 3 回。
- * 仕様どおりの 3 つの異なる制約）。上限はそれに合わせて箱あたり 3 回・平均 1.75 回にした（M2a は 2 回・1.5 回。実測は深さ 3〜8 で
+ * 仕様どおりの 3 つの異なる制約）。上限はそれに合わせて箱あたり 3 回・平均 1.75 回にした（BX-170 は 2 回・1.5 回。実測は深さ 3〜8 で
  * 平均 1.33〜1.59 回・最大 3 回で深さに依らず一定、追い出し 0）。</p>
  */
 class NestedFlexTest {
@@ -86,7 +86,7 @@ class NestedFlexTest {
 
     /**
      * 高さの確定した column の容器の、基準の大きさが確定し最小が内容を見ない項目（{@code flex: 1; min-height: 0}）は、内容の高さを読まない
-     * ので仮測定せず、伸縮の後の高さで 1 度だけ組む（M8-22 ⑤。`surface_test.html` の grid は補間する幅のたびに 2 度組まれていた）。最小が
+     * ので仮測定せず、伸縮の後の高さで 1 度だけ組む（BX-354 ⑤。`surface_test.html` の grid は補間する幅のたびに 2 度組まれていた）。最小が
      * 内容を見る項目（{@code overflow: visible} で {@code min-height: auto}）は従来どおり仮測定する。
      */
     @Test

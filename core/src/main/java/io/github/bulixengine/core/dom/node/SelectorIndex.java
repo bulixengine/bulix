@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
 /**
- * セレクタ照合の足切りに使う、節ごとの索引（M5-1。計画書 §3.7）。
+ * セレクタ照合の足切りに使う、節ごとの索引（BX-198。計画書 §3.7）。
  *
  * <ul>
  *   <li><b>class のハッシュ</b>（{@link HtmlNode#classHashes}）: class 属性の語の {@link String#hashCode}。照合は整数の比較で
@@ -15,7 +15,7 @@ package io.github.bulixengine.core.dom.node;
  * <p>どれも属性の変化（{@link AttributeMap} が id / class の変化を知らせる）と子の並びへの追加のたびにその場で保つので、
  * 節の番号（{@link NodeIds}）の有無に依らず、切り離された木・仮想の節でも正しい。</p>
  *
- * <p>名前は辞書に振らない（M5-6）。以前はプロセス共有で解放の無い辞書 {@code AtomTable} の番号を使ったので、連番の id・class を
+ * <p>名前は辞書に振らない（BX-238）。以前はプロセス共有で解放の無い辞書 {@code AtomTable} の番号を使ったので、連番の id・class を
  * 付け替え続けるアプリで辞書が上限（約 419 万）に当たった。Bloom は名前のハッシュだけで決まるので、セレクタの側も名前の登録の順に
  * 依らず要るビットを求められる。</p>
  */

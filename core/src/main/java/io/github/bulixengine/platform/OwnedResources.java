@@ -5,7 +5,7 @@ import java.util.Objects;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 1 つの持ち主（装置・描画器・窓・ビュー）が開いた物の一覧（M6a-10）。持ち主は開いた物を {@link #own} でここへ渡し、終わるときに {@link #close} を
+ * 1 つの持ち主（装置・描画器・窓・ビュー）が開いた物の一覧（BX-382）。持ち主は開いた物を {@link #own} でここへ渡し、終わるときに {@link #close} を
  * 1 度呼ぶ。閉じる順と失敗の扱いを持ち主ごとに書かないので、組み立ての途中で失敗したとき（{@link #closeAfter}）も、普通に終わるときも、同じ経路を
  * 通る:
  *

@@ -7,7 +7,7 @@ import io.github.bulixengine.platform.gpu.TextureDesc;
 import java.util.function.Consumer;
 
 /**
- * 描画器の部品 1 つが作ったテクスチャの持ち主（M6a-14）: 作ったらすぐ自分の物にし、部品の表（層の配列・画像の表）は使うために指すだけにする。
+ * 描画器の部品 1 つが作ったテクスチャの持ち主（BX-389）: 作ったらすぐ自分の物にし、部品の表（層の配列・画像の表）は使うために指すだけにする。
  * 途中で失敗して表に載らなかった物も、{@link #releaseAll} か {@link #close} で必ず閉じる。{@link OwnedResources} と違い、{@link #releaseAll} の後も
  * 続けて使える（描画器を閉じずに、大きさ・書体の変更や失敗したフレームの後で中身だけを捨てる）。
  */

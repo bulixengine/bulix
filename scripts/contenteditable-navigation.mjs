@@ -1,5 +1,5 @@
 // contenteditable の移動・選択の文字列・範囲の削除を、実機の Chrome のキー入力（CDP）で取り、
-// core/src/test/resources/contenteditable/chrome-navigation.txt の形で標準出力へ書く（M6f-11）。
+// core/src/test/resources/contenteditable/chrome-navigation.txt の形で標準出力へ書く（BX-375）。
 //   node scripts/contenteditable-navigation.mjs [chrome の場所] > core/src/test/resources/contenteditable/chrome-navigation.txt
 // 利用者のクリップボードには触れない（コピーの文字列は Selection.toString() で取る。Chrome はどちらも同じ走査で作る）。
 import { spawn } from 'node:child_process';
@@ -162,7 +162,7 @@ try {
   return { browser, out };
   };
   const [rich, plain] = await Promise.all(['true', 'plaintext-only'].map(capture)); // 頁を分けて並べて取る
-  console.log('# contenteditable の移動・選択の文字列・削除の Chrome の実測（M6f-11。scripts/contenteditable-navigation.mjs が書く）');
+  console.log('# contenteditable の移動・選択の文字列・削除の Chrome の実測（BX-375。scripts/contenteditable-navigation.mjs が書く）');
   console.log('# Browser: ' + rich.browser);
   console.log('# Format: mode<TAB>id<TAB>html<TAB>start<TAB>kind<TAB>op<TAB>result（html の改行は \\n。result の文字列は JSON）');
   console.log([...rich.out, ...plain.out].join('\n'));

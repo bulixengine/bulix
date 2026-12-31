@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** {@link FontFace#fitChars}（M5-5 で旧 {@code TextShaperTest} から移した。描画の省略の切り詰めが使う）。 */
+/** {@link FontFace#fitChars}（BX-223 で旧 {@code TextShaperTest} から移した。描画の省略の切り詰めが使う）。 */
 class FontFaceFitCharsTest {
 
     @Test

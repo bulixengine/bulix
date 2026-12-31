@@ -14,7 +14,7 @@ import java.util.Map;
 import static io.github.bulixengine.cssgen.PropertySpec.ValueType.*;
 
 /**
- * CSS プロパティの知識の唯一の出所（M7-1。計画書 §1.3 決定 CQ）。プロパティを足すときに手で直すのはこの表だけで、ビルド
+ * CSS プロパティの知識の唯一の出所（BX-316。計画書 §1.3 決定 CQ）。プロパティを足すときに手で直すのはこの表だけで、ビルド
  * （{@code :core:generateCssSources}）が登録表 {@code PropertyTable}・名前の定数 {@code CssProperty}・添字の定数 {@code CssPropertyIndex}・
  * 型付きスタイル群（{@code InheritedStyle} ほか）・{@code StyleProperties}・{@code StyleDiff}・公開の型付き API（{@code ui.css} の
  * {@code Keyword} と {@code Css}）を生成する。
@@ -57,7 +57,7 @@ final class PropertySpecs {
             "mask", "-webkit-mask", "-webkit-mask-image", "-webkit-mask-position", "-webkit-mask-size", "-webkit-mask-repeat",
             "-webkit-mask-origin", "-webkit-mask-clip", "-webkit-mask-composite", "-webkit-mask-mode", "-webkit-clip-path", "-webkit-backdrop-filter", "-webkit-app-region",
             "transition", "animation",
-            // 論理のショートハンドは論理のロングハンドへ分ける（物理へ写すのは算出の前。M7-3a）。border-inline は辺のショートハンドへ
+            // 論理のショートハンドは論理のロングハンドへ分ける（物理へ写すのは算出の前。BX-318A）。border-inline は辺のショートハンドへ
             "margin-inline", "margin-block", "padding-inline", "padding-block", "inset-inline", "inset-block",
             "border-inline", "border-block",
             "border-inline-start", "border-inline-end", "border-block-start", "border-block-end",
@@ -146,7 +146,7 @@ final class PropertySpecs {
                             + " | / <'border-image-width'>? / <'border-image-outset'> ]? || <'border-image-repeat'>");
         }
         // border はロングハンドではなく辺ごとのショートハンドへ展開し（辺のショートハンドがさらに展開する）、border-image を初期値に戻す
-        // （CSS Backgrounds 3 §4.4。M8-4 ②）
+        // （CSS Backgrounds 3 §4.4。BX-325 ②）
         shorthand("border", "ShorthandExpanders::border",
                 "border-top", "border-right", "border-bottom", "border-left", "border-width", "border-style", "border-color", "border-image")
                 .apiFn(BORDER_TRIO, BORDER_TRIO_VALUE).apiFn("None v", "v").syntax(BORDER_LINE);
@@ -234,7 +234,7 @@ final class PropertySpecs {
         paint("column-rule-color", "currentcolor", COLOR).animatable().syntax("<color>");
         keyword("column-rule-style", "BorderStyle", "NONE").apiKeywords("BorderStyle", alternatives(LINE_STYLE)).syntax("<line-style>");
         layout("column-rule-width", "medium", LENGTH).animatable().syntax("<line-width>");
-        // 断片化の制御（CSS Fragmentation 3。M8-7）: 段組の列の境で効く
+        // 断片化の制御（CSS Fragmentation 3。BX-309）: 段組の列の境で効く
         keyword("break-before", "PropertyKeywords.BreakBetween", "AUTO").api(Api.OTHER).syntax("auto | avoid | always | all | avoid-page | page | left | right | recto | verso | avoid-column | column | avoid-region | region");
         keyword("break-after", "PropertyKeywords.BreakBetween", "AUTO").api(Api.OTHER).syntax("auto | avoid | always | all | avoid-page | page | left | right | recto | verso | avoid-column | column | avoid-region | region");
         layout("orphans", "2", INTEGER).inherited().api(Api.OTHER).syntax("<integer [1,∞]>");
@@ -245,7 +245,7 @@ final class PropertySpecs {
 
         section("grid", Api.FLEX_GRID, Group.FLEX_GRID);
         // grid-column / grid-row / grid-area は展開せず、グリッドのレイアウトがロングハンド → ショートハンドの順に直接読む
-        // 値は群の型付きの値（M8-9 ①）: トラックの並び GridTrackList・領域 GridAreas・線の指定 GridLines
+        // 値は群の型付きの値（BX-310 ①）: トラックの並び GridTrackList・領域 GridAreas・線の指定 GridLines
         for (String p : List.of("grid-template-columns", "grid-template-rows", "grid-template-areas")) {
             PropertySpec s = layout(p, "none", LIST).animatable();
             if (p.equals("grid-template-areas")) s.opaque().typed("css.GridAreas").syntax("none | <string>+");
@@ -291,11 +291,11 @@ final class PropertySpecs {
                 .apiKeywords("FontWeight", "normal", "bold", "bolder", "lighter")
                 .apiFn("FontWeight v", "v").apiFn("int v", "CssValues.weight(v)").syntax("normal | bold | bolder | lighter | <number [1,1000]>");
         keyword("font-style", "CssKeywords.FontStyle", "NORMAL").inherited();
-        // 面の幅（CSS Fonts 4 §2.3。照合が幅の違う面を選ぶ。M8-6 ③）
+        // 面の幅（CSS Fonts 4 §2.3。照合が幅の違う面を選ぶ。BX-308 ③）
         layout("font-stretch", "normal", OTHER).inherited().stored(Storage.TEXT)
                 .syntax("normal | ultra-condensed | extra-condensed | condensed | semi-condensed | semi-expanded | expanded | extra-expanded"
                         + " | ultra-expanded | <percentage [0,∞]>");
-        // 合字と OpenType の機能（CSS Fonts 4 §6.4・§7.1。成形の鍵 FontStyle#features。M8-6 ③）
+        // 合字と OpenType の機能（CSS Fonts 4 §6.4・§7.1。成形の鍵 FontStyle#features。BX-308 ③）
         layout("font-variant-ligatures", "normal", OTHER).inherited().stored(Storage.TEXT)
                 .syntax("normal | none | [ common-ligatures | no-common-ligatures ] || [ discretionary-ligatures | no-discretionary-ligatures ]"
                         + " || [ historical-ligatures | no-historical-ligatures ] || [ contextual | no-contextual ]");
@@ -321,7 +321,7 @@ final class PropertySpecs {
         keyword("text-justify", "PropertyKeywords.TextJustify", "AUTO").inherited().syntax("auto | none | inter-word | inter-character | ruby | distribute");
         // tab の幅（空白の幅の倍数か長さ。CSS Text 3 §4.2）
         layout("tab-size", "8", OTHER).inherited().typed("css.TabSize").apiFn("int v", "CssValues.integer(v)").apiFn("Value<Length> v", "v").syntax("<number [0,∞]> | <length [0,∞]>");
-        // 空白の畳み方・折り返すか・行の長さの揃え方と、2 つずつを組にするショートハンド（CSS Text 4 §3・§6。M8-16 ⑲）
+        // 空白の畳み方・折り返すか・行の長さの揃え方と、2 つずつを組にするショートハンド（CSS Text 4 §3・§6。BX-345 ⑲）
         keyword("white-space-collapse", "PropertyKeywords.WhiteSpaceCollapse", "COLLAPSE").inherited().syntax("collapse | preserve | preserve-breaks | break-spaces");
         keyword("text-wrap-mode", "PropertyKeywords.TextWrapMode", "WRAP").inherited().syntax("wrap | nowrap");
         keyword("text-wrap-style", "PropertyKeywords.TextWrapStyle", "AUTO").inherited().syntax("auto | balance | stable | pretty | avoid-orphans");
@@ -333,17 +333,17 @@ final class PropertySpecs {
                 .apiFn("WhiteSpace v", "v");
         keyword("text-transform", "CssKeywords.TextTransform", "NONE").inherited();
         keyword("word-break", "PropertyKeywords.WordBreak", "NORMAL").inherited().syntax("normal | break-all | keep-all | manual | auto-phrase | break-word");
-        // 折り返しの厳しさ（CSS Text 3 §5.3。M8-16）。auto は strict と同じ（小書きの仮名・長音の手前で割らない）
+        // 折り返しの厳しさ（CSS Text 3 §5.3。BX-345）。auto は strict と同じ（小書きの仮名・長音の手前で割らない）
         keyword("line-break", "PropertyKeywords.LineBreak", "AUTO").inherited().syntax("auto | loose | normal | strict | anywhere");
         keyword("overflow-wrap", "CssKeywords.OverflowWrap", "NORMAL").inherited().syntax("normal | break-word | anywhere");
-        // word-wrap は overflow-wrap の旧い別名（CSS Text 3 §5.5「互換のため別名として扱う」。M8-16 ⑰。以前は読まず、宣言が効かなかった）
+        // word-wrap は overflow-wrap の旧い別名（CSS Text 3 §5.5「互換のため別名として扱う」。BX-345 ⑰。以前は読まず、宣言が効かなかった）
         shorthand("word-wrap", "v -> Map.of(\"overflow-wrap\", v)", "overflow-wrap").syntax("<'overflow-wrap'>");
-        // ハイフンで語を割るか（CSS Text 3 §5.4。M8-6 ②）。auto は辞書を持たないので manual と同じく &shy; の位置だけで割る
+        // ハイフンで語を割るか（CSS Text 3 §5.4。BX-308 ②）。auto は辞書を持たないので manual と同じく &shy; の位置だけで割る
         keyword("hyphens", "PropertyKeywords.Hyphens", "MANUAL").inherited().syntax("none | manual | auto");
         // ハイフンで割った行の末に描く文字列（CSS Text 4 §5.5）。auto は書体に U+2010 があればそれ、無ければ U+002D
         layout("hyphenate-character", "auto", OTHER).inherited().syntax("auto | <string>");
         keyword("direction", "PropertyKeywords.Direction", "LTR").inherited().syntax("ltr | rtl");
-        // 双方向の埋め込み（CSS Writing Modes 4 §2.2）。all は書き換えない（CSS Cascade 5 §3.2。M7-3b）。並べ替えは行レベルの Bidi（M8-6 ①。InlineBidi）
+        // 双方向の埋め込み（CSS Writing Modes 4 §2.2）。all は書き換えない（CSS Cascade 5 §3.2。BX-318B）。並べ替えは行レベルの Bidi（BX-308 ①。InlineBidi）
         keyword("unicode-bidi", "PropertyKeywords.UnicodeBidi", "NORMAL").group(Group.RARE)
                 .syntax("normal | embed | isolate | bidi-override | isolate-override | plaintext");
         layout("vertical-align", "baseline", LENGTH_PERCENTAGE).animatable().syntax("[ first | last ] || [ baseline | text-bottom | alphabetic | ideographic | middle | central | mathematical | text-top ] || [ <length-percentage> | sub | super | top | center | bottom ]");
@@ -374,7 +374,7 @@ final class PropertySpecs {
         shorthand("contain-intrinsic-size", "ShorthandExpanders::containIntrinsicSize",
                 "contain-intrinsic-width", "contain-intrinsic-height").syntax("[ auto? [ none | <length [0,∞]> ] ]{1,2}");
 
-        // will-change（CSS Will Change 1。M3g-11）: 名前を挙げたプロパティが初期値でない値を取るときの重ねの文脈・流れの外の子孫の包含
+        // will-change（CSS Will Change 1。BX-297）: 名前を挙げたプロパティが初期値でない値を取るときの重ねの文脈・流れの外の子孫の包含
         // ブロックを作り、描画器が層にしてよい印。包含ブロックはレイアウトが読む
         layout("will-change", "auto", LIST).opaque().validator("WillChange::accepts", "WillChange::normalize")
                 .syntax("auto | [ scroll-position | contents | <custom-ident except will-change none all auto> ]#");
@@ -471,7 +471,7 @@ final class PropertySpecs {
                 "no-drop", "zoom-in", "zoom-out", "vertical-text", "all-scroll").syntax("[ [ <url> | image-set( <any>+ ) | -webkit-image-set( <any>+ ) | light-dark( <any>+ ) ] [ <number> <number> ]? , ]* [ auto | default | none | context-menu | help | pointer | progress | wait | cell | crosshair | text | vertical-text | alias | copy | move | no-drop | not-allowed | grab | grabbing | e-resize | n-resize | ne-resize | nw-resize | s-resize | se-resize | sw-resize | w-resize | ew-resize | ns-resize | nesw-resize | nwse-resize | col-resize | row-resize | all-scroll | zoom-in | zoom-out ]");
         paintKeyword("pointer-events", "CssKeywords.PointerEvents", "AUTO").inherited().api(Api.OTHER);
         paintKeyword("user-select", "PropertyKeywords.UserSelect", "AUTO").api(Api.OTHER).syntax("auto | text | none | contain | all");
-        paintKeyword("app-region", "CssKeywords.AppRegion", "NONE").api(Api.OTHER); // 窓のドラッグ領域（M6c ②）
+        paintKeyword("app-region", "CssKeywords.AppRegion", "NONE").api(Api.OTHER); // 窓のドラッグ領域（BX-259 ②）
         paintAlias("-webkit-app-region", "app-region");
         // CSSOM View §13: プログラムからのスクロールを減速して進めるか
         paintKeyword("scroll-behavior", "PropertyKeywords.ScrollBehavior", "AUTO").api(Api.OTHER).syntax("auto | smooth");
@@ -503,7 +503,7 @@ final class PropertySpecs {
     }
 
     /**
-     * 論理プロパティ（CSS Logical 1。M7-3a・決定 CS）。物理の対（{@code like}）と同じ値の型・文法・補間・無効化を持ち、算出値は持たない。
+     * 論理プロパティ（CSS Logical 1。BX-318A・決定 CS）。物理の対（{@code like}）と同じ値の型・文法・補間・無効化を持ち、算出値は持たない。
      * カスケードは宣言の順のまま論理の宣言として重ね、算出の前に要素の {@code writing-mode}・{@code direction} で物理へ写す
      * （{@code LogicalProperties}）。添字は登録の末尾にまとめる（作業表は論理の宣言を別の小さな配列に持つ）。
      */

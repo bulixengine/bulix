@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 利用者が欄に入れた値（{@link FieldInput#write}・{@link io.github.bulixengine.common.view.DomEdits#value}）は DOM へだけ書き、描画はシーンから作り直す（M3b-4c-2b-1 で表示項目の列への書き戻し〔出力のその場書き換え〕を削除した）。
+ * 利用者が欄に入れた値（{@link FieldInput#write}・{@link io.github.bulixengine.common.view.DomEdits#value}）は DOM へだけ書き、描画はシーンから作り直す（BX-224 で表示項目の列への書き戻し〔出力のその場書き換え〕を削除した）。
  *
  * <ul>
  *   <li>値を書くと再描画を予約し、次のフレームの欄の文字・プレースホルダ・range の位置・select の表示が新しい値になる。値はシーンの写しにも入る。</li>

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ③ を Vulkan で: ぼかした影は形を 2 次元でガウスぼかしした絵（シェーダーの {@code blurredRR} は CPU の
+ * BX-322 ③ を Vulkan で: ぼかした影は形を 2 次元でガウスぼかしした絵（シェーダーの {@code blurredRR} は CPU の
  * {@link SoftShapes#blurredRoundRect} と同じ式）。直角の角の頂点は 1/4 の濃さで、角丸・楕円の角・内側の影も CPU と同じ（OpenGL は {@code GlShadowBlurTest}。
  * 式そのものは {@code BlurredRoundRectTest}）。
  */
@@ -22,7 +22,7 @@ class VkShadowBlurTest {
 
     private static void requireGpu() {
         try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            // 作れれば良い（CPU で動く lavapipe でも描く。M6a-8）
+            // 作れれば良い（CPU で動く lavapipe でも描く。BX-372）
         } catch (Throwable t) {
             Assumptions.abort("Vulkan を使えない: " + t);
         }

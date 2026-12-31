@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
 /**
- * マウス・ポインターのイベントに載せるポインターの状態（不変。M6f-9）。公開の {@code PointerState} の決めていない項目を、ビューが知っている値で
+ * マウス・ポインターのイベントに載せるポインターの状態（不変。BX-373）。公開の {@code PointerState} の決めていない項目を、ビューが知っている値で
  * 埋めたもの。
  *
  * @param modifiers 押している修飾キー（1 Shift・2 Ctrl・4 Alt・8 Meta）

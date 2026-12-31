@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 窓のポインタの形・ドラッグ領域・IME（計画書 §3.8 M6c ②）を、OS の窓なしで確かめる: 試験の窓の系 {@link FakeWindowSystem} と
+ * 窓のポインタの形・ドラッグ領域・IME（計画書 §3.8 BX-259 ②）を、OS の窓なしで確かめる: 試験の窓の系 {@link FakeWindowSystem} と
  * {@link Clock.Manual} で、CSS の {@code cursor} が窓の形に、{@code app-region} が OS の当たり判定の答えに、IME の出来事が欄の値に、
  * フォーカス中の欄のキャレットが IME の候補の位置になることを見る。形とドラッグ領域は描いた（確定した）フレームから答える。
  */
@@ -171,7 +171,7 @@ class WindowChromeTest {
         }
     }
 
-    /** 変換の途中で頁がフォーカスを移したら、窓は IME を 1 度切って残った変換を終わらせ、次の欄のために付け直す（M6a-17。不具合 22）。 */
+    /** 変換の途中で頁がフォーカスを移したら、窓は IME を 1 度切って残った変換を終わらせ、次の欄のために付け直す（BX-392。不具合 22）。 */
     @Test
     void aStrandedCompositionTurnsTheImeOffOnce() {
         String two = "<html><body style=\"margin:0\"><input id=\"a\"><input id=\"b\"></body></html>";
@@ -199,7 +199,7 @@ class WindowChromeTest {
         }
     }
 
-    /** 編集する所の無い時に始まった変換は、後で欄へフォーカスが移っても入らない。窓は IME を 1 度切って終わらせ、その欄のために付け直す（M6a-19。不具合 25）。 */
+    /** 編集する所の無い時に始まった変換は、後で欄へフォーカスが移っても入らない。窓は IME を 1 度切って終わらせ、その欄のために付け直す（BX-394。不具合 25）。 */
     @Test
     void aCompositionStartedOnAButtonNeverReachesTheNextField() {
         String page = "<html><body style=\"margin:0\"><button id=\"a\">x</button><input id=\"b\" value=\"DRAFT\"></body></html>";

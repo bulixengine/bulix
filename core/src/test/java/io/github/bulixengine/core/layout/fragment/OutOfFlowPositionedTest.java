@@ -9,7 +9,7 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /**
- * 流れの外に出る箱の判定は {@link BoxNode#outOfFlowPositioned} の 1 か所（M6a-7 B2。以前は配置の {@code OutOfFlow#is} と行の中の場面の
+ * 流れの外に出る箱の判定は {@link BoxNode#outOfFlowPositioned} の 1 か所（BX-357 B2。以前は配置の {@code OutOfFlow#is} と行の中の場面の
  * 組み立て {@code SceneInlineBuilder} が同じ判定を別々に持っていた）。{@code absolute}・{@code fixed} だけが流れの外で、{@code relative}・
  * {@code sticky}・{@code static} は流れの中。{@code display: none} の印と文字の箱は位置の指定があっても流れの外に数えない。
  */

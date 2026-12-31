@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * レイアウトの入力の箱から最新の箱への対応（M3d-2）。{@link SceneEmitter} の 1 回の構築の間だけ使う作業領域で、記憶ではない。
+ * レイアウトの入力の箱から最新の箱への対応（BX-278）。{@link SceneEmitter} の 1 回の構築の間だけ使う作業領域で、記憶ではない。
  *
  * <p>描画だけが変わったフレームでは、レイアウトは前回の断片を返す（断片の箱はレイアウトの入力の箱）が、層は最新の箱の値を読む。2 つの木は同じ形
  * （{@link BoxNode#flow}）なので、分岐した所から並べてたどれば対応が分かる。前は構築の初めに分岐した所を全てたどっていたので、文書全体の継承する
@@ -63,7 +63,7 @@ final class LatestBoxes {
 
     /** 断片の塊 {@code fc} の子が来た箱の塊（flex・grid の区画は行が塊をまたぐ）のどれかが最新の木で分岐しているか（子のどれかの最新の箱が違う）。 */
     boolean diverged(FlowChunk fc) {
-        for (int i = 0, n = fc.outerCount(); i < n; i++) expand(fc.outer(i)); // display: contents の箱を開かないと、中の塊の分岐が分からない（M8-24）
+        for (int i = 0, n = fc.outerCount(); i < n; i++) expand(fc.outer(i)); // display: contents の箱を開かないと、中の塊の分岐が分からない（BX-369）
         for (int i = 0, n = fc.sourceCount(); i < n; i++) if (diverged.contains(fc.source(i))) return true;
         return false;
     }

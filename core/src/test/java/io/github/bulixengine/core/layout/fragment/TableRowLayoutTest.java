@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-9 ④: 行の高さが決まった後のセル（{@code TableFlow#relayoutCells}・{@link ConstraintSpace#CELL_CONTENT}）。セルの断片は中身の高さで、
+ * BX-310 ④: 行の高さが決まった後のセル（{@code TableFlow#relayoutCells}・{@link ConstraintSpace#CELL_CONTENT}）。セルの断片は中身の高さで、
  * 指定の高さと行の高さは表が足し、縦揃えは中身の高さで決まる。位置指定の子と置換要素の 2 件を除き、直す前のコードでは落ちる（その 2 件は
  * 整形し直す規則の番人。途中の版で WPT contain-layout-013・percent-height-replaced-in-percent-cell-003 を落とした）。
  */

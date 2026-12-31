@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * ホストの番の契約を、Vulkan の偽物（{@link FaultyVk}）で確かめる（M9-8。筋書きは {@link HostTurnContract}）。Vulkan のどの関数も（キューへ出す・装置を
+ * ホストの番の契約を、Vulkan の偽物（{@link FaultyVk}）で確かめる（BX-398。筋書きは {@link HostTurnContract}）。Vulkan のどの関数も（キューへ出す・装置を
  * 待つのも）番の中でだけ呼び、ホストの装置とインスタンスは壊さない。
  */
 class VkHostTurnTest {

@@ -8,7 +8,7 @@ import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
 
 /**
- * 1 つの窓の面（{@link VkSwapchain}）の、絵をスワップチェーンの画像へ写す命令の枠（M9-6 ②）。枠ごとにコマンドプール・フェンス・画像を受け取った
+ * 1 つの窓の面（{@link VkSwapchain}）の、絵をスワップチェーンの画像へ写す命令の枠（BX-371 ②）。枠ごとにコマンドプール・フェンス・画像を受け取った
  * 合図・帯の画素のバッファを持ち、フレームの記録の面（{@link VkDevice} のリング）とは分ける。
  *
  * <p>枠は {@link #SLOTS} 個を順に使い、待つのは同じ枠の前の写し（2 つ前の提示）だけ。直前の提示も、そのフレームの描画も待たない。以前はフレームの

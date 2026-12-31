@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 失敗を注入できる GStreamer（M6a-14。どの OS でも走る）。参照 1 つを 1 つの物として数え、入れた包みを 1 つの標本にして返す管を持つ。
+ * 失敗を注入できる GStreamer（BX-389。どの OS でも走る）。参照 1 つを 1 つの物として数え、入れた包みを 1 つの標本にして返す管を持つ。
  * 物を作る関数の失敗は 0、戻り値で知らせる関数の失敗は戻り値、それ以外は済ませてから投げる。
  */
 final class FaultyGStreamer extends FaultyNative {

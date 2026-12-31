@@ -7,7 +7,7 @@ import io.github.bulixengine.core.text.BidiText;
 import io.github.bulixengine.core.text.model.BidiFormat;
 
 /**
- * インライン整形の文脈（IFC）全体の双方向の段（UAX #9 の段落。CSS Writing Modes 3 §2.4。M8-6 ①）。1 回の整形の間だけの不変の値で、
+ * インライン整形の文脈（IFC）全体の双方向の段（UAX #9 の段落。CSS Writing Modes 3 §2.4。BX-308 ①）。1 回の整形の間だけの不変の値で、
  * 行を組む側（{@link InlineLineBuilder}）が行の片・原子・空白に段を付け、行を閉じるときに {@link BidiLine} が並べ替える。
  *
  * <p>段落の文字列は、組む区間の外も含めた内容を項目の列（{@link InlineItems}）の順に並べたもの: 文字の節はその文字、インライン水準の原子は U+FFFC（中立）、
@@ -103,7 +103,7 @@ final class InlineBidi {
     /**
      * 段落の区切り（保った改行・{@code <br>}）をまたいで続く埋め込み・上書き・分離。UAX #9 は段落の終わりで書式文字の効き目を切る（X8）が、
      * CSS の要素の {@code unicode-bidi} は要素の内容の全体に効く（CSS Writing Modes 3 §2.4）ので、段を求める文字列では区切りの前で開いている
-     * 書式文字を閉じ、後ろで開き直す（M8-16 ⑬。以前は {@code pre-wrap} の {@code bidi-override} が 2 段落目から効かなかった）。段は元の
+     * 書式文字を閉じ、後ろで開き直す（BX-345 ⑬。以前は {@code pre-wrap} の {@code bidi-override} が 2 段落目から効かなかった）。段は元の
      * 文字列の位置へ写して返す（項目の位置・行の片の位置は元の文字列のまま）。
      */
     private static final class Reopen {

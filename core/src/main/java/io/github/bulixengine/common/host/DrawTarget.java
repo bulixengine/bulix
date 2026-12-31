@@ -8,7 +8,7 @@ import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.paint.RenderFrame;
 
 /**
- * 1 つの描画先が前に描いたもの（描画のスレッドだけが読み書きする。M6f-7B）: フレームの値（確定したフレームが同じ実体で、その補間も止まって
+ * 1 つの描画先が前に描いたもの（描画のスレッドだけが読み書きする。BX-365B）: フレームの値（確定したフレームが同じ実体で、その補間も止まって
  * いれば描かない）・描いた時刻・除いた要素（変われば同じフレームでも描き直す）・見た描き直しの求めの回数。
  */
 final class DrawTarget {
@@ -18,7 +18,7 @@ final class DrawTarget {
     long redraws;
     long fonts;
 
-    /** フレーム {@code shown} を {@code backend} で準備して描く（掛かった時間はビューの計測器へ。M6f-4C）。 */
+    /** フレーム {@code shown} を {@code backend} で準備して描く（掛かった時間はビューの計測器へ。BX-362C）。 */
     static PreparedFrame paint(RenderBackend backend, RenderFrame shown, StageProfiler profiler) {
         long t0 = profiler.begin(PipelineStage.PAINT);
         try {

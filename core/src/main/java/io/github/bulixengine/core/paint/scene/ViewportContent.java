@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.scene;
 
 /**
- * ビューポートの中身の層の判定（M8-23 ④。{@link ScrollLayering#eligible} の文書の根の箱の分）: 文書の根の箱の中身（ビューポートに留まる層を除く全部）を
+ * ビューポートの中身の層の判定（BX-356 ④。{@link ScrollLayering#eligible} の文書の根の箱の分）: 文書の根の箱の中身（ビューポートに留まる層を除く全部）を
  * 内側のスクロールの箱と同じ 1 層にできるか。値で決める（シーンだけを読む。走査器 {@code WalkSupport#mayScrollAsOneNode} と層割りと描き直す範囲が
  * 同じ値を使う）。
  *

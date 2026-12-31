@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 要素の定義の登録表（M9-3C・決定 DM。旧 {@code ElementTraits}・{@code ReplacedElements}・{@code BoxRole} の名前の判定を 1 つの不変の表へ
+ * 要素の定義の登録表（BX-323C・決定 DM。旧 {@code ElementTraits}・{@code ReplacedElements}・{@code BoxRole} の名前の判定を 1 つの不変の表へ
  * 集めた）の振る舞いと、「要素の名前の列挙を表の外へ書かない」ラチェット。
  */
 class ElementDefinitionTest {
@@ -59,7 +59,7 @@ class ElementDefinitionTest {
         assertFalse(def("button", null).valueControl(), "button は value 同期の対象外");
         assertEquals(ReplacedContent.GAUGE, def("progress", null).replaced());
         assertEquals(ElementPart.GAUGE, def("meter", null).part());
-        assertEquals(ElementRole.METER, def("meter", null).role(), "meter は progress と別の定義（M9-3C）");
+        assertEquals(ElementRole.METER, def("meter", null).role(), "meter は progress と別の定義（BX-323C）");
     }
 
     @Test
@@ -74,7 +74,7 @@ class ElementDefinitionTest {
         assertTrue(def("button", null).atomic(), "button はインライン水準なら原子");
         for (String t : List.of("img", "input", "select", "progress")) assertTrue(def(t, null).atomic(), t);
         for (String t : List.of("span", "div", "textarea", "a")) assertFalse(def(t, null).atomic(), t);
-        // viewport-3d は標準の要素でなく公式の 3D 拡張の定義（M6f-5C）
+        // viewport-3d は標準の要素でなく公式の 3D 拡張の定義（BX-363C）
         assertNull(StandardElements.get("viewport-3d", null), "viewport-3d は標準の表に無い");
         var d = io.github.bulixengine.core.dom.element.Scene3DElement.DEFINITION;
         assertTrue(d.atomic());
@@ -158,7 +158,7 @@ class ElementDefinitionTest {
         assertEquals(List.of(), offenders, "フォーム部品の列挙は要素の定義（StandardElements）に書く");
     }
 
-    /** レイアウト・描画は要素の名前を文字列で比べない（要素の定義の欄を読む。M9-3C）。 */
+    /** レイアウト・描画は要素の名前を文字列で比べない（要素の定義の欄を読む。BX-323C）。 */
     @Test
     void layoutAndPaintDoNotCompareElementNames() throws IOException {
         List<String> offenders = new ArrayList<>();
@@ -181,7 +181,7 @@ class ElementDefinitionTest {
     }
 
     /**
-     * 部品のタグ名を文字列で比べるファイルの数の上限（S2 のラチェット）。残りは構文解析（HTML のツリー構築は仕様がタグ名で書かれている）だけ。
+     * 部品のタグ名を文字列で比べるファイルの数の上限（BX-130 のラチェット）。残りは構文解析（HTML のツリー構築は仕様がタグ名で書かれている）だけ。
      * 構文解析はパッケージ {@code core/dom/parser} を 1 つと数える。
      */
     private static final int MAX_FILES_COMPARING_TAG_NAMES = 1;

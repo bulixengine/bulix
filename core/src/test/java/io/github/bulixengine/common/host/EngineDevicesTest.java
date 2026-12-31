@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * エンジンの GPU の装置（M6f-4C）: 同じエンジンの GPU のビューは 1 つの装置を分け合い、ビューを閉じても装置は残り、エンジンを閉じると
+ * エンジンの GPU の装置（BX-362C）: 同じエンジンの GPU のビューは 1 つの装置を分け合い、ビューを閉じても装置は残り、エンジンを閉じると
  * 子のビューの後に壊す。GL（core-lwjgl）で確かめる。Vulkan は {@code :core-vulkan} の {@code VkSharedDeviceTest}。
  */
 class EngineDevicesTest {

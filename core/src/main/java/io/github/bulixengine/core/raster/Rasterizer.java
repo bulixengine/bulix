@@ -53,7 +53,7 @@ public final class Rasterizer {
     /**
      * 辺の列 {@code edges}（{@code [ax, ay, bx, by, ...]} を {@code count} 本。向きを持つ。閉じた輪の辺を全部並べたもの）を塗った被覆率。
      * {@code [0, clipW) × [0, clipH)} の外は切る。何も塗られなければ {@code null}。輪に分けずに辺だけを持つ図形（{@code clip-path} の
-     * 多角形・パス。M9-3B ②）もこの入口で塗る。
+     * 多角形・パス。BX-323B ②）もこの入口で塗る。
      */
     public static Coverage fillEdges(double[] edges, int count, boolean evenOdd, int clipW, int clipH) {
         if (count <= 0 || clipW <= 0 || clipH <= 0) return null;

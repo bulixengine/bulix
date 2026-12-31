@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 開始時のスタイルと継いだ値の遷移（M9-4 ④）。
+ * 開始時のスタイルと継いだ値の遷移（BX-329 ④）。
  *
  * <p>直す前: {@code @starting-style} は要素だけが持ち、{@code ::before} は終点へ飛んだ。閉じた {@code details} の中身は、箱を作らないと決める前に
  * 補間の記録へ渡され、閉じている間に始まりのスタイルからの遷移を始めた（開いたときには終わっている・別の時計で始まって止まる）。論理の側は

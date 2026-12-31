@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 文字の編集（打鍵・コピーと切り取りと貼り付け・取り消し・変換・文字のドラッグ）の途中で頁のコードが頁を変える、全ての組み合わせ（M6a-15。{@link HandlerMatrix}）。 */
+/** 文字の編集（打鍵・コピーと切り取りと貼り付け・取り消し・変換・文字のドラッグ）の途中で頁のコードが頁を変える、全ての組み合わせ（BX-390。{@link HandlerMatrix}）。 */
 class EditingChangeMatrixTest {
     private static final List<Op> OPS = new ArrayList<>();
 

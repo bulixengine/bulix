@@ -11,7 +11,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-2B: 流れの外の層を描く順の親へ振り分け（{@code OofRouter}）、子の並びの文書の順の位置へ差し込む（{@code OofOrder}）費用が、子と流れの外の箱の
+ * BX-313B: 流れの外の層を描く順の親へ振り分け（{@code OofRouter}）、子の並びの文書の順の位置へ差し込む（{@code OofOrder}）費用が、子と流れの外の箱の
  * 数に比例する（計画書 §4.2）。修正前は、共通の包含ブロックの下の兄弟 N 個がそれぞれ 1 つの項を受けると、子ごとに全ての項を比べて全ての項の数の
  * 枠を確保し（4,000 個で初回の描画まで 99 MB）、項の無い場合も流れの外の層ごとに子の並びを先頭から探した（4,000 個でシーンの組み立て 430 ms）。
  *
@@ -62,7 +62,7 @@ class OofRouteCostTest {
                 } finally {
                     view.close();
                 }
-                System.out.println("M9-2B " + shape + " n=" + n + " visits=" + visits[k] + " slots=" + slots[k]);
+                System.out.println("BX-313B " + shape + " n=" + n + " visits=" + visits[k] + " slots=" + slots[k]);
                 assertTrue(visits[k] <= (long) PER_CHILD * n, shape + " n=" + n + ": 比べた回数 " + visits[k]);
                 assertTrue(slots[k] <= (long) PER_CHILD * n, shape + " n=" + n + ": 確保した枠 " + slots[k]);
             }

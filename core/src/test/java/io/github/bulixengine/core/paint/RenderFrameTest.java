@@ -18,7 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 描画器の口のフレームの値（M3b-4c-2a。{@link RenderFrame}・{@link PreparedFrame}・{@link RenderBackend#prepare}）。
+ * 描画器の口のフレームの値（BX-205。{@link RenderFrame}・{@link PreparedFrame}・{@link RenderBackend#prepare}）。
  *
  * <ul>
  *   <li>重ね描きは列の後ろに描き、シーンから組んだ部分の長さは列の長さ（重ね描きを列に足してシーンの部分を推定しない）。</li>

@@ -7,7 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * 1 つのエンジンの実体（{@link io.github.bulixengine.host.BulixEngine} が持ち、{@link EnginePlatform#createEngine} が作る）。
- * モジュールの外へ出さない起動用の橋（M6f-7H-4）。
+ * モジュールの外へ出さない起動用の橋（BX-367D）。
  */
 @ApiStatus.Internal
 public interface EngineInstance {

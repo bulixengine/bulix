@@ -9,7 +9,7 @@ import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontStyle;
 
 /**
- * ベースラインの規則の 1 か所（M8-6 ④。CSS Inline 3 §4・CSS Box Alignment 3 §9・決定 DA）。
+ * ベースラインの規則の 1 か所（BX-308 ④。CSS Inline 3 §4・CSS Box Alignment 3 §9・決定 DA）。
  *
  * <ul>
  *   <li><b>文字の並び</b>: 主なベースラインの種類（{@link #central}）・半分の行間（{@link #leadingAbove}）・行に揃えるベースライン
@@ -37,7 +37,7 @@ final class Baselines {
 
     /**
      * 書字方向 {@code wm} の行で、スタイル {@code st} の箱の主なベースライン（{@code dominant-baseline: auto}）が中央か（CSS Inline 3 §4.2.1・
-     * CSS Writing Modes 4 §4.2: 縦書きで {@code text-orientation} が sideways でなければ中央、それ以外はアルファベット。M8-2b）。
+     * CSS Writing Modes 4 §4.2: 縦書きで {@code text-orientation} が sideways でなければ中央、それ以外はアルファベット。BX-307B）。
      */
     static boolean central(Style st, int wm) {
         return WritingModes.usesUpright(wm, st);
@@ -72,9 +72,9 @@ final class Baselines {
     }
 
     /**
-     * フォームの部品の文字のベースライン（border-box の上端から。M8-8 ⑤）: 内容ボックスの上端 {@code insetTop} から、行の高さ {@code lineH} の
+     * フォームの部品の文字のベースライン（border-box の上端から。BX-330 ⑤）: 内容ボックスの上端 {@code insetTop} から、行の高さ {@code lineH} の
      * 並びのベースライン。1 行の部品（input・select）が使い、内容ボックスの高さを行の高さにする（Chrome の内側の編集の箱と同じく縦の中央）。
-     * 描画と編集の重ね描きは断片に記録したこの値を読み、書体の指標から縦の位置を決め直さない（textarea の中身は、ふつうの行に組む。M8-16 ⑳）。
+     * 描画と編集の重ね描きは断片に記録したこの値を読み、書体の指標から縦の位置を決め直さない（textarea の中身は、ふつうの行に組む。BX-345 ⑳）。
      */
     static float controlText(FontFace face, FontStyle fs, float insetTop, float lineH) {
         return insetTop + runBaseline(face, fs, lineH);
@@ -85,7 +85,7 @@ final class Baselines {
     /**
      * 行の上端から、行に置く項目のベースラインまで（CSS 2.2 §10.8・CSS Inline 3 §4.4）。{@code align} は {@link VerticalAlign} の揃え、
      * {@code raise} は項目の持ち上げ量（上が正。top / bottom なら揃えの部分木の根のベースラインから）、{@code above}・{@code height} は
-     * top / bottom で行の上端・下端へ寄せるまとまり（揃えの部分木〔CSS 2.2 §10.8.1。M8-6 ②〕か項目自身）の上端から根のベースラインまでと高さ、
+     * top / bottom で行の上端・下端へ寄せるまとまり（揃えの部分木〔CSS 2.2 §10.8.1。BX-308 ②〕か項目自身）の上端から根のベースラインまでと高さ、
      * {@code lineH}・{@code lineBase} は行の高さと行のベースライン。文字の片・インライン要素の箱・原子が同じ式で置かれる。
      */
     static float baselineY(byte align, float raise, float above, float height, float lineH, float lineBase) {
@@ -150,7 +150,7 @@ final class Baselines {
                 if (ch.collapseThrough || renderedLegend(box, ch)) continue;
                 float b = first ? ch.firstBaseline : ch.lastBaseline;
                 // 最後の組では、ブロック水準のスクロールコンテナの子は中身の行に依らず下の margin の縁（inline-block 自身がスクロールコンテナの
-                // ときと同じ規則を子へ。直交する子は従来どおり飛ぶ。Blink・Gecko と同じ。M8-16 ⑮。WPT CSS2/linebox の baseline-block-with-overflow-001）
+                // ときと同じ規則を子へ。直交する子は従来どおり飛ぶ。Blink・Gecko と同じ。BX-345 ⑮。WPT CSS2/linebox の baseline-block-with-overflow-001）
                 if (!first && scrollerEdge(box, ch)) b = ch.height + ch.bottomPos() - ch.bottomNeg();
                 if (!Float.isNaN(b)) {
                     return pack(insetTop + flow.y(k, i) + b, ch.box == null ? central : (ch.baselineKinds & bit) != 0);

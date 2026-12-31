@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * スクロールコンテナの中のアンカーへの追従（CSS Anchor Positioning 1 §3.3・§6.5。計画書 §3.2 の G8。M3b-2 で {@link DisplayScene} へ移行）。
+ * スクロールコンテナの中のアンカーへの追従（CSS Anchor Positioning 1 §3.3・§6.5。計画書 §3.2 の G8。BX-196 で {@link DisplayScene} へ移行）。
  */
 public final class SceneAnchorFollow {
     private SceneAnchorFollow() { }
@@ -49,7 +49,7 @@ public final class SceneAnchorFollow {
     }
 
     /**
-     * シーンにアンカーに合わせて置いた箱があるか（位置の基準だけの流れの外の層は数えない。M8-23 ④: ビューポートに留まる fixed の層は位置の基準を
+     * シーンにアンカーに合わせて置いた箱があるか（位置の基準だけの流れの外の層は数えない。BX-356 ④: ビューポートに留まる fixed の層は位置の基準を
      * 持つので、根の印 {@code anchoredBelow} だけで見ると、文書の途中に fixed のある文書のスクロールが全て全面になった）。印の付いた道だけを下りる。
      */
     public static boolean anchored(DisplayScene scene) {

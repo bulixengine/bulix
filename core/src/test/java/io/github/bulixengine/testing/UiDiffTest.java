@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
-/** {@link UiDiff}（P8f-8a）: 前後の版を同じ台本で流し、層ごとに最初の差を報告する。 */
+/** {@link UiDiff}（BX-384B）: 前後の版を同じ台本で流し、層ごとに最初の差を報告する。 */
 class UiDiffTest {
 
     /** 通知はクリックの 250 ms 後（ReplayScenario の頁と同じ配線）。 */

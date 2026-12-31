@@ -14,7 +14,7 @@ import io.github.bulixengine.web.Window;
 import java.util.List;
 
 /**
- * ビュー内ドラッグ＆ドロップの見本（M6f-3F）: 並べ替え可能なリストとファイルの置き場。
+ * ビュー内ドラッグ＆ドロップの見本（BX-361F）: 並べ替え可能なリストとファイルの置き場。
  * <pre>
  * ./gradlew :core-desktop:runDragDrop
  * </pre>

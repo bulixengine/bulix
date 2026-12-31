@@ -18,7 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 字句から読むセレクタの解析（M7-4a）。CSS Syntax 3 の字句（注釈・エスケープ・{@code An+B} の字句の規則）・CSSOM の {@code selectorText}
+ * 字句から読むセレクタの解析（BX-312A）。CSS Syntax 3 の字句（注釈・エスケープ・{@code An+B} の字句の規則）・CSSOM の {@code selectorText}
  * の直列化・Selectors 4 の有効性（寛容なリスト・{@code :has()} の入れ子・擬似要素の後ろ）・DOM の {@code SyntaxError} を外から見る。
  */
 class SelectorTokenParserTest {

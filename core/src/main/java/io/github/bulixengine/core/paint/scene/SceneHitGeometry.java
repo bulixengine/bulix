@@ -7,7 +7,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 
 
 /**
- * {@link SceneHitTest} の幾何・要素別当たり判定（ホイールの的の選び方を含む）・局所座標変換（M3b-3）。
+ * {@link SceneHitTest} の幾何・要素別当たり判定（ホイールの的の選び方を含む）・局所座標変換（BX-197）。
  */
 final class SceneHitGeometry {
     private SceneHitGeometry() { }
@@ -30,12 +30,12 @@ final class SceneHitGeometry {
     }
 
     /**
-     * 層 {@code l} 自身の当たり（候補を選ぶ所: 入力に固有の {@code pointer-events}・{@code visibility}・不透明か・{@code inert} はここだけで見る。M9-2D）。
+     * 層 {@code l} 自身の当たり（候補を選ぶ所: 入力に固有の {@code pointer-events}・{@code visibility}・不透明か・{@code inert} はここだけで見る。BX-313D）。
      * ホイールの的を集める問いでは、スクロールできる箱を集めて null を返す（走査を止めない）。
      */
     static SceneHit hitSelf(SceneLayer l, float lx, float ly, float originX, float originY,
                             double px, double py, HitScratch s) {
-        if (l.def().role() == ElementRole.SCENE) { // 3D の板の中が先（P6c）
+        if (l.def().role() == ElementRole.SCENE) { // 3D の板の中が先（BX-213J）
             SceneHit in = PanelHits.through(l, lx, ly, px, py, s);
             if (in != null) return in;
         }
@@ -49,7 +49,7 @@ final class SceneHitGeometry {
         if (!l.source().takesPointer() || l.source().isEmptyCellHidden()) return null;
         if (l.isText()) {
             DrawOps runs = l.ops();
-            if (l.runsFromSelf()) { // 断片は層自身から（M3b-5b）
+            if (l.runsFromSelf()) { // 断片は層自身から（BX-173B）
                 originX = lx;
                 originY = ly;
             }
@@ -91,7 +91,7 @@ final class SceneHitGeometry {
         }
         double localX = px - lx, localY = py - hitY;
         if (localX < 0 || localX > l.w || localY < 0 || localY > hitH) return null;
-        // 角丸の角の外は当たらない（CSS Backgrounds 3 §5.3。描く形と同じ。M9-1 ⑥）
+        // 角丸の角の外は当たらない（CSS Backgrounds 3 §5.3。描く形と同じ。BX-322 ⑥）
         if (l.corners() != null && l.corners().signedDistance((float) (px - lx), (float) (py - ly)) > 0f) return null;
         if (!isInteractiveOrOpaque(l)) return null;
         if (s.ctx.accept() != null && !s.ctx.accept().test(l)) return null;
@@ -99,7 +99,7 @@ final class SceneHitGeometry {
     }
 
     /**
-     * 利用者がスクロールできる箱（シーンの印 {@link SceneLayer#wantsScrollbars}。ビューポート〔文書の根の箱〕も同じ印。M8-23。以前は {@code html}・{@code body} を
+     * 利用者がスクロールできる箱（シーンの印 {@link SceneLayer#wantsScrollbars}。ビューポート〔文書の根の箱〕も同じ印。BX-356。以前は {@code html}・{@code body} を
      * 名前で常に的にしていた）で点を含むなら的に足す。
      */
     private static void addScrollTarget(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
@@ -140,20 +140,20 @@ final class SceneHitGeometry {
 
     static boolean withinChildClip(SceneLayer l, float lx, float ly, double px, double py) {
         ElementRole role = l.def().role();
-        if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return true; // 描画と同じ（ビューポートの縁は描画先の縁。M8-23）
+        if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return true; // 描画と同じ（ビューポートの縁は描画先の縁。BX-356）
         if (clippedOut(l, lx, ly, px, py)) return false;
         if (l.clipsX() && (px < lx + l.bL() || px > lx + l.w - l.bR())) return false;
         if (l.clipsY() && (py < ly + l.bT() || py > ly + l.h - l.bB())) return false;
-        // 両方向を切る箱は内側の角丸の外の子を描かない（描画と同じ式。M9-1 ⑥）
+        // 両方向を切る箱は内側の角丸の外の子を描かない（描画と同じ式。BX-322 ⑥）
         return !(l.clipsX() && l.clipsY() && InnerCorners.outsideCurve(l, px - lx, py - ly));
     }
 
-    /** 層 {@code l}（位置 {@code (lx, ly)}）の {@code clip-path}・古い {@code clip} の外の点か（自分にも子孫にも当たらない。CSS Masking 1 §5.1。M9-1 ⑥）。 */
+    /** 層 {@code l}（位置 {@code (lx, ly)}）の {@code clip-path}・古い {@code clip} の外の点か（自分にも子孫にも当たらない。CSS Masking 1 §5.1。BX-322 ⑥）。 */
     static boolean clippedOut(SceneLayer l, float lx, float ly, double px, double py) {
         return l.clip() != null && l.clip().signedDistance((float) (px - lx), (float) (py - ly)) > 0f;
     }
 
-    /** 点 {@code (px, py)} を層 {@code l}（位置 {@code (lx, ly)}）の今の姿勢の逆で戻す（姿勢は変形の木 {@link TransformTree#local} の 1 つ。M3d-4）。 */
+    /** 点 {@code (px, py)} を層 {@code l}（位置 {@code (lx, ly)}）の今の姿勢の逆で戻す（姿勢は変形の木 {@link TransformTree#local} の 1 つ。BX-280）。 */
     static void toLayerSpace(SceneLayer l, float lx, float ly, double px, double py, HitScratch s) {
         float[] pose = s.pose;
         if (!s.dyn.transform.local(l, pose, s.poseScratch())) {
@@ -194,7 +194,7 @@ final class SceneHitGeometry {
                 if (number > 0 && !c.unbuiltBelow && !(number >= c.nodeLo && number <= c.nodeHi)) continue; // 番号を含まない部分木へ下りない
                 for (SceneLayer child : c.layers) {
                     if (number > 0 && !child.children.unbuiltBelow && !(number >= child.nodeLo() && number <= child.nodeHi())) continue;
-                    if (child.def().role() == ElementRole.SCENE_PANEL) { // 点を板の面へ写す（P6c）
+                    if (child.def().role() == ElementRole.SCENE_PANEL) { // 点を板の面へ写す（BX-213J）
                         SceneHit in = PanelHits.localCoords(child, target, number, s);
                         if (in != null) return in;
                         continue;

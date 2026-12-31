@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@code <textarea>} の折り返した行の上の、点の当たり・キーの移動・打った後のスクロールを、実機の Chrome で測った表（{@code contenteditable/chrome-textarea.txt}。
- * {@code scripts/textarea-keys.mjs} が書く）と、公開 API だけで照合する（M8-16 ⑳）。
+ * {@code scripts/textarea-keys.mjs} が書く）と、公開 API だけで照合する（BX-345 ⑳）。
  */
 class TextareaChromeParityTest {
     private static final Path TABLE = Path.of("core/src/test/resources/contenteditable/chrome-textarea.txt");

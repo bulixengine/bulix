@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * SVG の中の要素 1 つの値（提示属性・規則と {@code style} 属性の宣言・継承する値）と、その値を数にする口（M9-9B で {@link SvgRenderer} から
+ * SVG の中の要素 1 つの値（提示属性・規則と {@code style} 属性の宣言・継承する値）と、その値を数にする口（BX-399B で {@link SvgRenderer} から
  * 分けた）。SVG の中の要素は文書のスタイルの算出を通らず、描き手がこの小さなカスケードで値を決める。{@code <use>} の中身は使った所から継ぐので、
  * 値は木の位置だけでは決まらず、描くときに解く。
  *
@@ -151,7 +151,7 @@ final class SvgStyle {
     /**
      * 宣言を 1 つ当てる（後から当てたものが勝つ）。{@code var()} が解けない宣言は算出時に無効で、宣言が無いのと同じ（CSS Variables 1 §3.1）。
      * {@code mask} の短縮形は文書の宣言と同じ展開器で 8 つのロングハンドに開き（{@link MaskShorthand}。書かなかった項目は初期値に戻る）、
-     * 読めなければ当てない（M9-3B ②）。
+     * 読めなければ当てない（BX-323B ②）。
      */
     private void declare(String k, String declared) {
         String v = tree.context.substitute(declared, custom::get);

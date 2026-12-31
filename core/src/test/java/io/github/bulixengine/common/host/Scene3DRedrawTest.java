@@ -47,7 +47,7 @@ class Scene3DRedrawTest {
         Scene3DWorld w = view.world();
         try (RenderBackend be = backendFactory.get()) {
             be.getClass(); // 生成の失敗はここで例外
-            // ワールドは渡さない: フレームの値がワールドの写しを持つ（M4-5b）
+            // ワールドは渡さない: フレームの値がワールドの写しを持つ（BX-248B）
 
             assertTrue(v.frame(1000, be, true));
             int first = Arrays.hashCode(be.pixmap().pixels());

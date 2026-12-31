@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * イベント（{@code Event}・{@code EventTarget}）の契約（ENGINE_REARCHITECTURE_PLAN T4）。公開 API だけを使い、利用者が自分で書く
+ * イベント（{@code Event}・{@code EventTarget}）の契約（ENGINE_REARCHITECTURE_PLAN BX-135）。公開 API だけを使い、利用者が自分で書く
  * {@code Event}・{@code AbortSignal} の実装と、面への入力から来るイベントの両方で、WHATWG DOM §2.7〜2.9 の約束を確かめる。
  */
 class EventContractTest {
@@ -192,7 +192,7 @@ class EventContractTest {
     }
 
     /**
-     * エンジンのイベント（{@code Window#newEvent}）の配送を列で比べる（M6f-3B）: Window → 文書 → … → 対象の捕捉、対象、対象 → … → Window の
+     * エンジンのイベント（{@code Window#newEvent}）の配送を列で比べる（BX-361B）: Window → 文書 → … → 対象の捕捉、対象、対象 → … → Window の
      * 泡立ち。{@code once} は 1 回、{@link AbortController} の中止と {@code removeEventListener} は配送の途中でも後のリスナーを止める
      * （DOM §2.7 の removed の印）。
      */

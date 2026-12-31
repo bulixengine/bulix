@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import io.github.bulixengine.core.css.CssSyntax.Declaration;
 
 /**
- * {@code style} 属性の字句を解いた宣言の組（M3f-2。計画書 §1.16 の 3）。値は字句だけで決まる不変の値で、節は属性の値と一緒に
+ * {@code style} 属性の字句を解いた宣言の組（BX-285。計画書 §1.16 の 3）。値は字句だけで決まる不変の値で、節は属性の値と一緒に
  * 持つ（{@link io.github.bulixengine.core.dom.node.HtmlNode#inlineStyle()}）。組は解いた字句 {@link #source} を持ち、節の属性の値の
  * 文字列が同じ実体（{@code ==}）の間だけ使う（属性を書き換えると別の文字列になる）。以前は節の属性の版（書き換えのたびに進む数）で
  * 使い回すかを決めていた。宣言の値と展開は文書のシートの宣言の記憶（§2.3 の L1）から引くので、同じ値を書いた要素が共有する。
@@ -40,7 +40,7 @@ record InlineDeclarations(String source, CompiledDeclarations normal, CompiledDe
 
     /**
      * {@code text} を解く（{@code memo} は値と展開の記憶。無ければ null）。宣言は解くときに 1 回だけ確かめて前処理する
-     * （{@link CompiledDeclarations.Builder}。M7-5）。
+     * （{@link CompiledDeclarations.Builder}。BX-327）。
      */
     static InlineDeclarations parse(String text, DeclarationMemo memo) {
         CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(memo, null);

@@ -8,9 +8,9 @@ import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 
 /**
- * {@link GlDevice} のテクスチャと描画先（計画書 §3.8 M6c ③ で {@link GlDevice} から分けた）: GL のテクスチャか、MSAA・深度の
+ * {@link GlDevice} のテクスチャと描画先（計画書 §3.8 BX-259 ③ で {@link GlDevice} から分けた）: GL のテクスチャか、MSAA・深度の
  * レンダーバッファと、描画先にするときのフレームバッファ（色だけと、深度つき）を持つ。GL の名前は {@link #names} が持ち、装置がその持ち主に
- * なる: このテクスチャを閉じても、装置を閉じても、同じ 1 つの一覧を 1 度だけ閉じる（M6a-14）。
+ * なる: このテクスチャを閉じても、装置を閉じても、同じ 1 つの一覧を 1 度だけ閉じる（BX-389）。
  */
 final class GlTexture implements GpuTexture {
     private final GlApi gl;
@@ -20,9 +20,9 @@ final class GlTexture implements GpuTexture {
     final int id, rboId;
     final int w, h, samples, levels;
     final TextureFormat format;
-    /** GL のテクスチャの実体（ほかの装置と分け合うことがある。M9-7・M9-12）。レンダーバッファとホストのテクスチャなら null。 */
+    /** GL のテクスチャの実体（ほかの装置と分け合うことがある。BX-396・BX-403）。レンダーバッファとホストのテクスチャなら null。 */
     private final GlImage image;
-    /** 使う範囲（M9-2H。{@link GpuTexture#use}。下端の原点の側に置く: GL の行 0 から {@code uh} 行）。 */
+    /** 使う範囲（BX-313H。{@link GpuTexture#use}。下端の原点の側に置く: GL の行 0 から {@code uh} 行）。 */
     int uw, uh;
     private int fbo;
     private int depthFbo;

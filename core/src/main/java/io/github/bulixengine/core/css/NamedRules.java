@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.Map;
 
 /**
- * 値が名前で指す規則（{@code @keyframes}・{@code @position-try}）の中の値を、名指した要素の算出の段で解く（M9-9A。色と {@code var()} は M9-9B）。
+ * 値が名前で指す規則（{@code @keyframes}・{@code @position-try}）の中の値を、名指した要素の算出の段で解く（BX-399A。色と {@code var()} は BX-399B）。
  * 規則は文書に 1 つで、{@code em}・{@code vw} などの基準も、{@code currentcolor}・{@code var()} の指す値も要素ごとに違うので、規則を読むときには
  * 解けない。
  *

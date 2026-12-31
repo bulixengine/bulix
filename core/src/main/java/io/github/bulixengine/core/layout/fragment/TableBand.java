@@ -12,7 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 表の行の帯の要約（M8-22。決定 DO）: 帯の行の箱だけから決まる格子の位置（{@code rowspan}・{@code colspan} を帯の中で解いた行と列）と、
+ * 表の行の帯の要約（BX-354。決定 DO）: 帯の行の箱だけから決まる格子の位置（{@code rowspan}・{@code colspan} を帯の中で解いた行と列）と、
  * 列幅への寄与（セルごとの最小・最大、1 列のセルの列ごとの最大・幅の指定・割合）。不変。
  *
  * <p>帯の要約は帯の断片（{@link FlowChunk#facts} の {@link Out}）に残り、次のフレームは同じ箱の塊の帯の要約を引き直さずに使う
@@ -187,7 +187,7 @@ final class TableBand {
      * 帯の外で決まる全体の結果（帯の断片の鍵の値。値等価）: 列の線の位置・間隔・行の横の位置と幅・向き・% の基準・表の高さが確定したか・
      * 枠線を重ねる表のセルの使う枠線・余った高さを配った行の高さ（配らなければ null）。
      *
-     * <p>行の幅 {@code rowW} は、潰れた列（{@code visibility: collapse}）のある表では列の線の位置から決まらないので持つ。書字方向は入れない（M9-9E）:
+     * <p>行の幅 {@code rowW} は、潰れた列（{@code visibility: collapse}）のある表では列の線の位置から決まらないので持つ。書字方向は入れない（BX-399E）:
      * 行の箱が置かれた流れの書字方向を持ち（{@code BoxNode} の文脈の符号）、帯は箱の塊を {@code ==} で比べる。</p>
      */
     static final class Input {

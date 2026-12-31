@@ -17,7 +17,7 @@ import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * {@link BulixEngine} の実体（計画書 §2.5 の M6f-2）: 作業スレッドの池・画素の資源の総予算・動画の復号の口と、開いているビューを持つ。
+ * {@link BulixEngine} の実体（計画書 §2.5 の BX-360）: 作業スレッドの池・画素の資源の総予算・動画の復号の口と、開いているビューを持つ。
  * ビューは自分の文脈（翻訳・資源・書体・{@code @font-face} の登録簿）にこのエンジンの池を差し込むので、並列の区間はエンジンの池で動き、
  * プロセスの既定の池（global の文脈。MOD と単体の試験）を変えない。
  *
@@ -50,7 +50,7 @@ public final class EngineRuntime implements EngineInstance {
         return createView(spec, false);
     }
 
-    /** 窓に出すビュー（{@code View.Builder#openWindow}。M6f-7W）か、自分の描画器へ描くビューを作って一覧に入れる。 */
+    /** 窓に出すビュー（{@code View.Builder#openWindow}。BX-365I）か、自分の描画器へ描くビューを作って一覧に入れる。 */
     EngineSurface createView(ViewSpec spec, boolean windowed) {
         synchronized (this) {
             if (closed) throw new IllegalStateException("エンジンは閉じている");
@@ -98,7 +98,7 @@ public final class EngineRuntime implements EngineInstance {
     }
 
     /**
-     * 閉じる（M6f-7H-1）: 子のビューの論理の側の仕事の中から呼んだら、親と子の状態を何も変えずに {@link IllegalStateException} で断る。
+     * 閉じる（BX-367A）: 子のビューの論理の側の仕事の中から呼んだら、親と子の状態を何も変えずに {@link IllegalStateException} で断る。
      * それ以外は閉じた印を立て（以後 {@link #createView} を断る）、開いているビューを作った順に閉じ（1 つが投げても残りを閉じる）、全てが一覧から
      * 抜けたら装置と作業スレッドを止める。閉じ終えていないビュー（待つ間に割り込まれた）が残れば装置を止めずに投げ、呼び直すと続きを閉じる。
      */

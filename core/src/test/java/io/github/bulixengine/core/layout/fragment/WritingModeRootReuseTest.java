@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 書字方向の根（置かれた流れと書字方向の違う箱）の決め方と使い回し（M9-9E）。鍵は塊の書字方向を持たない: 子の箱が置かれた流れの書字方向を持ち、塊は箱を
+ * 書字方向の根（置かれた流れと書字方向の違う箱）の決め方と使い回し（BX-399E）。鍵は塊の書字方向を持たない: 子の箱が置かれた流れの書字方向を持ち、塊は箱を
  * {@code ==} で比べるので、書字方向は必ず箱から決まる。それが成り立たなかった所は、どれも実際の不具合だった（57〜60）。
  */
 class WritingModeRootReuseTest {

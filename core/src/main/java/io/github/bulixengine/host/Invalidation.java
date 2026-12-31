@@ -17,7 +17,7 @@ public interface Invalidation {
     void layout(ElementHandle element);
 
     /**
-     * ホストが渡した書体の中身を差し替えた（同じ名前のまま字形や幅が変わる。例: ゲームの資源の切り替え。M6f-7B）。次のフレームで全ての文字を
+     * ホストが渡した書体の中身を差し替えた（同じ名前のまま字形や幅が変わる。例: ゲームの資源の切り替え。BX-365B）。次のフレームで全ての文字を
      * 測り直して組み直し、ビューと追加の出力の全てが全面を描き直す。{@code @font-face} の読み込みと OS の書体はエンジンが自分で知るので要らない。
      * どのスレッドから呼んでもよい。
      */
@@ -26,7 +26,7 @@ public interface Invalidation {
 
     /**
      * ホストの画像の出所（{@code View.Builder#images}・拡張のスキーム {@code ExtensionResources#register}）の答えが変わった（非同期の取得が
-     * 届いた・中身を差し替えた。M6f-7G）。次のフレームで、画像を引く要素（{@code <img>}・ポスターの {@code <video>}・背景とマスクの画像）の
+     * 届いた・中身を差し替えた。BX-366）。次のフレームで、画像を引く要素（{@code <img>}・ポスターの {@code <video>}・背景とマスクの画像）の
      * 固有の大きさを引き直して組み直し、描き直す。文字は測り直さない。どのスレッドから呼んでもよく、閉じたビューでは何もしない。
      */
     @org.jetbrains.annotations.ApiStatus.AvailableSince("2.0")

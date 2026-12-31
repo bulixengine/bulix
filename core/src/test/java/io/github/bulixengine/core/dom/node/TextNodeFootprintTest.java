@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
-/** A16②: テキストの節は属性の表・子の並びを共有の空のものにし、書くときだけ作る。 */
+/** BX-136②: テキストの節は属性の表・子の並びを共有の空のものにし、書くときだけ作る。 */
 class TextNodeFootprintTest {
 
     @Test

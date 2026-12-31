@@ -115,7 +115,7 @@ class SurfaceResourcesTest {
     }
 
     /**
-     * エンジンが描く SVG（{@code <img>} の SVG）は描いた画素を項目の中身で渡すので、差し込みに問い合わせない（M9-3B ②）。以前は項目の文字に
+     * エンジンが描く SVG（{@code <img>} の SVG）は描いた画素を項目の中身で渡すので、差し込みに問い合わせない（BX-323B ②）。以前は項目の文字に
      * 内部の鍵 {@code raster:…} を書き、差し込みがその鍵を URL として受け取った（答えようのない問い合わせ）。
      */
     @Test
@@ -163,7 +163,7 @@ class SurfaceResourcesTest {
         }
     }
 
-    /** ローカルのファイルの画像は {@code localImages} で渡したディレクトリの下だけ読む。既定では読まない（M6g ⑥・決定 BO）。 */
+    /** ローカルのファイルの画像は {@code localImages} で渡したディレクトリの下だけ読む。既定では読まない（BX-263 ⑥・決定 BO）。 */
     @Test
     void localImagesAreReadOnlyBelowTheGivenDirectory(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
         Path root = Files.createDirectories(dir.resolve("root"));

@@ -1,4 +1,4 @@
-// image-rendering の画素の取り方（どの画素が、画像のどの画素になるか）を実機の Chrome で測り、表に書く（M6f-13）。ImageRenderingChromeParityTest が読む。
+// image-rendering の画素の取り方（どの画素が、画像のどの画素になるか）を実機の Chrome で測り、表に書く（BX-397）。ImageRenderingChromeParityTest が読む。
 // 使い方: node scripts/image-rendering.mjs [chrome の場所] [表の場所]
 import { writeFileSync } from 'node:fs';
 import { chromePages } from './chrome.mjs';
@@ -66,7 +66,7 @@ await chromePages(chrome, 1, async tab => {
   }
   for (const v of VALUES) out.push(['value', v, await tab.js(`(() => { const d = document.createElement('div'); d.style.imageRendering = ${JSON.stringify(v)}; document.body.append(d); return (d.style.imageRendering || '-') + ' ' + getComputedStyle(d).imageRendering; })()`)].join('\t'));
 });
-writeFileSync(table, `# image-rendering の画素の取り方の、Chrome ${version} の結果（M6f-13）。生成物（node scripts/image-rendering.mjs）。
+writeFileSync(table, `# image-rendering の画素の取り方の、Chrome ${version} の結果（BX-397）。生成物（node scripts/image-rendering.mjs）。
 # 名前 <TAB> 画面の細かさ <TAB> 64 × 64 の枠の中の要素（IMG は 5 × 4 の画像）<TAB> 左から右への画素が取った画像の列・上から下への画素が取った行（. は絵が無い・? は混ざった色）
 # value の行: 値 <TAB> 書いた後の style の値と算出値
 ` + out.join('\n') + '\n');

@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * フィルターの段の分け方は {@link FilterStage#of} の 1 か所（M6a-7 B4。以前は CPU の {@code LayerFx} と GPU の {@code GpuEffects} が同じ
+ * フィルターの段の分け方は {@link FilterStage#of} の 1 か所（BX-357 B4。以前は CPU の {@code LayerFx} と GPU の {@code GpuEffects} が同じ
  * 分け方を 1 つずつ持っていた）。色の行列と不透明度の連続は 1 段に畳み（行列は先に書いたものから掛ける）、ぼかしと影はそれぞれ 1 段で、
  * 影を挟んだ色は影の前後の 2 段に分かれる。CPU・GL・Vulkan の画素は {@code FilterAndBlendTest}・{@code ColorFilterPixelTest}・
  * {@code GpuBaselineTest} が見る。

@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 編集 1 回の DOM の書き手（M6a-9）。編集が編集の根の中の DOM を変える口はここだけで、変更を {@link EditHistory.Unit} へ 1 つずつ記録する。取り消しは
+ * 編集 1 回の DOM の書き手（BX-381）。編集が編集の根の中の DOM を変える口はここだけで、変更を {@link EditHistory.Unit} へ 1 つずつ記録する。取り消しは
  * その記録を逆に辿るだけなので、挿入・削除・分割の規則ごとに戻し方を書かない。
  */
 final class EditTree {

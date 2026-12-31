@@ -11,7 +11,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M7-6 ②: {@code currentcolor} は算出値でも語のまま（CSS Color 4 §4.3）で、使うときに要素の {@code color} で解く。色の欄の差分
+ * BX-328 ②: {@code currentcolor} は算出値でも語のまま（CSS Color 4 §4.3）で、使うときに要素の {@code color} で解く。色の欄の差分
  * （{@code StyleDiff}）は {@code equals} と同じく色空間の値 {@code colorSpaces} の違いも拾う。
  */
 class CurrentColorAndColorDiffTest {

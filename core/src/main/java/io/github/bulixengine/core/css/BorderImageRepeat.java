@@ -8,7 +8,7 @@ import java.util.Locale;
 
 /**
  * {@code border-image-repeat} の算出値（{@code [ stretch | repeat | round | space ]{1,2}}。CSS Backgrounds 3 §6.5）を 1 回だけ読んだ値
- * （M9-3B）。1 つ目が横（上・中央・下の区画）、2 つ目が縦（左・中央・右の区画）で、1 つなら両方に同じ値。
+ * （BX-323B）。1 つ目が横（上・中央・下の区画）、2 つ目が縦（左・中央・右の区画）で、1 つなら両方に同じ値。
  *
  * <p>何が壊れていたか: 以前は読まずに全ての区画を伸ばしたので、辺の画像は 1 枚に引き伸ばされた（WPT の
  * css3-border-image-repeat-repeat）。</p>

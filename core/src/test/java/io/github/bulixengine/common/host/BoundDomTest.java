@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 状態の値（{@code View#state()}）が文書へ写ること（M6a-10）: 書いた値は DOM の変更として規則・観測者・レイアウトへ届き、束縛は節に付いて、後から足した・
+ * 状態の値（{@code View#state()}）が文書へ写ること（BX-382）: 書いた値は DOM の変更として規則・観測者・レイアウトへ届き、束縛は節に付いて、後から足した・
  * 動かした・差し替えた節でも働く。書き込む側が知らせずに DOM を変える口と、節ごとの控えの表が無いことを、外から見た結果で確かめる。
  */
 class BoundDomTest {

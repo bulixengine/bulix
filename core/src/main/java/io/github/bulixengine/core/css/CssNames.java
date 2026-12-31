@@ -16,7 +16,7 @@ import java.util.Locale;
 
 /**
  * CSS の中の名前（{@code url()}・{@code src()}・{@code image-set()} の文字列・{@code @import}・{@code @font-face} の {@code src}）を、その CSS の
- * 名前から数えて、頁から見た名前にする（CSS Values 4 §4.5.1。M7-10）。ホストは今までどおり、頁から見た名前だけを受け取る。
+ * 名前から数えて、頁から見た名前にする（CSS Values 4 §4.5.1。BX-409）。ホストは今までどおり、頁から見た名前だけを受け取る。
  *
  * <p>そのまま通す名前: {@code #} で始まる（文書の中を指す）・空・{@code https:}・{@code data:}・名前空間つき（最初の {@code /} より前に {@code :} が
  * ある）。{@code /} で始まる名前は、CSS の名前が {@code https://…} の形のときだけ、その出所からの名前にする。</p>

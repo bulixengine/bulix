@@ -7,7 +7,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * 2 色ずつ 1 つの整数の区画で計算する画素の式（SWAR。M3g-6。計画書 §1.20 決定 CO ④）が、色ごとに計算する式とビットで一致する: src-over
+ * 2 色ずつ 1 つの整数の区画で計算する画素の式（SWAR。BX-304。計画書 §1.20 決定 CO ④）が、色ごとに計算する式とビットで一致する: src-over
  * （{@link SoftShapes#over}。255 で割る丸めと 255 での頭打ちを含む）・4 色の双一次（{@link Blur#bilinear}）・不透明度の掛け算
  * （{@link SoftShapes#scale256} と {@link SoftShapes#scalePremul}）・2 色の混ぜ（{@link SoftShapes#mix256} と {@link SoftShapes#joinPremul}）。
  */

@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 
 /**
  * form の検証・送信・リセット（HTML §4.10.20.3・§4.10.21・§4.10.22）。どの部品が form のものか・無効か・送信ボタンかは {@link FormRules} に、送る値と
- * 初めの値への戻し方は部品の種類ごとの口（{@link HtmlElementKinds.Control}）に聞く（M6a-13）。
+ * 初めの値への戻し方は部品の種類ごとの口（{@link HtmlElementKinds.Control}）に聞く（BX-388）。
  */
 public final class FormController {
 

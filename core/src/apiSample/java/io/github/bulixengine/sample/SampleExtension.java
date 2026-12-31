@@ -10,7 +10,7 @@ import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.Element;
 
 /**
- * 外部の利用者が公開の面（{@code extension}・{@code host}・{@code web}）だけで書く拡張のサンプル（M6f-5A・5B）。このファイルは公開の
+ * 外部の利用者が公開の面（{@code extension}・{@code host}・{@code web}）だけで書く拡張のサンプル（BX-363A・BX-363B）。このファイルは公開の
  * パッケージと JDK しか参照しない。エンジン内部のパッケージに触れずに、独自タグ・振る舞い・既定のスタイル・ホストの値を差し込める。
  *
  * <p>使い方: {@code View.Builder#extension(new SampleExtension())} でビューに入れる（クラスパスにあるだけでは効かない）。文書では

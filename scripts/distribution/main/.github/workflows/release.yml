@@ -1,6 +1,6 @@
 name: release
 
-# 配布用の枝 main の CI（決定 CC・M6a）。この枝は scripts/MakeDistribution.java が dev のコミットから生成し、試験を持たない（全件の試験は
+# 配布用の枝 main の CI（決定 CC・BX-251）。この枝は scripts/MakeDistribution.java が dev のコミットから生成し、試験を持たない（全件の試験は
 # 元の dev のコミットで緑にしてある）。
 #   - main の push: コンパイル・javadoc・POM の確かめ
 #   - 版のタグ（v…）の push: 同じ確かめの後、maven-central の環境の承認を待ち、署名つきの bundle を Central Portal へ送る。公開はしない

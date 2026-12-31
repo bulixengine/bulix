@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
 /**
- * 長さの単位を px に換算する基準（M9-9A）。要素ごとに 1 つに決まり、算出の段（{@link ValueComputer}）が組んで {@link LengthUnits} へ渡す。
+ * 長さの単位を px に換算する基準（BX-399A）。要素ごとに 1 つに決まり、算出の段（{@link ValueComputer}）が組んで {@link LengthUnits} へ渡す。
  * {@code %} の基準は箱の寸法で、スタイルの段では揃わないので、ここには無い。
  *
  * @param viewportW         ビューポートの幅（px）。{@code vw} の基準。分からなければ NaN（換算も NaN）
@@ -13,7 +13,7 @@ package io.github.bulixengine.core.css;
  * @param containerW        問い合わせコンテナの幅（px）。無ければ NaN（その軸の {@code cq*} は小ビューポートの単位に戻る）
  * @param containerH        問い合わせコンテナの高さ（px）。同上
  * @param glyphs            {@code ch}・{@code ex} を書体の指標から決める源。無ければ 0.5em
- * @param vertical          要素の書字方向が縦か（{@code vi}・{@code vb} の軸。M8-4 ①）
+ * @param vertical          要素の書字方向が縦か（{@code vi}・{@code vb} の軸。BX-325 ①）
  * @param containerVertical 問い合わせコンテナの書字方向が縦か（{@code cqi}・{@code cqb} の軸。コンテナが無ければ要素の向き）
  */
 public record UnitBasis(float viewportW, float viewportH, double fontSize, float rootFontSize, float lineHeight, float rootLineHeight,

@@ -50,7 +50,7 @@ public final class Pixmap {
     }
 
     /**
-     * 同じ画素を、名前 {@code content} の書き換えない面として見る面（画素は写さない。M9-7）。名前が等しい面は画素も等しい約束なので、GPU の
+     * 同じ画素を、名前 {@code content} の書き換えない面として見る面（画素は写さない。BX-396）。名前が等しい面は画素も等しい約束なので、GPU の
      * テクスチャをビューの間で分け合う鍵になる（復号し直して別の面になっても、名前が同じなら送り直さない）。以後この画素を書き換えない。
      */
     public Pixmap named(ImageContent content) {
@@ -73,7 +73,7 @@ public final class Pixmap {
 
     /**
      * この面から {@code make} で作る面（切り出し・向きの直し。{@code part} が作り方の名前）。1 度だけ作ってこの面が持ち、この面と一緒に手放す
-     * （M9-7。以前はプロセスに 1 つの表と描画器ごとの表が別々に写しを持った）。元が名前を持てば、作った面も名前を持つ。元を書き換えたら
+     * （BX-396。以前はプロセスに 1 つの表と描画器ごとの表が別々に写しを持った）。元が名前を持てば、作った面も名前を持つ。元を書き換えたら
      * （{@link #markChanged}）作り直す。どのスレッドからでもよい。
      */
     public synchronized Pixmap derived(Object part, UnaryOperator<Pixmap> make) {

@@ -2,7 +2,7 @@ package io.github.bulixengine.core.raster.canvas;
 
 import io.github.bulixengine.core.raster.*;
 
-/** {@link CanvasRenderingContext2D} の {@code save} / {@code restore} で戻す状態。本体から分けた（M5-9）。 */
+/** {@link CanvasRenderingContext2D} の {@code save} / {@code restore} で戻す状態。本体から分けた（BX-242）。 */
 final class CanvasState implements Cloneable {
     Matrix2D transform = Matrix2D.IDENTITY;
     Paint fillStyle = Paint.solid(0xFF000000);

@@ -1,4 +1,4 @@
-# 行の中の float と、横の文字の位置の、Chrome 159 の結果（M8-16。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs floats）。
+# 行の中の float と、横の文字の位置の、Chrome 159 の結果（BX-345。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs floats）。
 # 行: HTML（JSON の文字列） => #id と行ごとの x,y,幅,高さ、%id とスクロールの範囲の幅,高さ、文字の続きごとの左上（文書の順。空白は飛ばす）
 # head <style>body{margin:0;width:200px;font:10px/10px Ahem}.l{float:left;width:30px;height:15px}.r{float:right;width:30px;height:15px}.w{width:80px}.h{height:25px}.n{white-space:nowrap}.b{display:inline-block;width:40px;height:30px}.s{float:left}</style>
 "<div id=d style=\"width:100px\">aaaa<i id=f class=\"l \" style=\"\"></i>bbb</div>" => #d 0,0,100,10 "aaaa" 30,0 #f 0,0,30,15 "bbb" 70,0

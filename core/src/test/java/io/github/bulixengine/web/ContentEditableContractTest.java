@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@code contenteditable}・{@link AbstractRange}・{@link StaticRange}・{@link InputEvent#getTargetRanges()} の
- * 公開 API 契約の試験（M6f-3E）。公開 API だけを使う。
+ * 公開 API 契約の試験（BX-361E）。公開 API だけを使う。
  */
 class ContentEditableContractTest {
 

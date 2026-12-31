@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.scene;
 
 /**
- * 層が子を組んだスクロールの窓（M3d-1。計画書 §1.12 決定 BI・§2.3 の L4a）。不変の値で、組んでいないチャンクを下に持つ子の並び
+ * 層が子を組んだスクロールの窓（BX-271。計画書 §1.12 決定 BI・§2.3 の L4a）。不変の値で、組んでいないチャンクを下に持つ子の並び
  * （{@link SceneChildren#window}）だけが持つ。
  *
  * <p>{@link #top}・{@link #bottom} は層の border-box の座標の縦の範囲（見える範囲に先読みの帯を足したもの。無限なら窓なし）で、子のチャンクの

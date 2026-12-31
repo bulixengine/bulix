@@ -11,7 +11,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * {@link BulixEngine} の裏でエンジンとビューを作る実装の口（起動用の橋。{@link java.util.ServiceLoader} で実装へつなぐ）。公開の型は実装の
  * パッケージを参照しないので、実装（エンジン本体）がこれを提供する。利用者が直接触ることは無い。モジュールの外へ出さない接続用の
- * パッケージ {@code internal} に置く（M6f-7H-4。公開の型の本体だけが参照し、署名には出さない。参照してよい組は {@code PublicApiLeakTest} の表）。
+ * パッケージ {@code internal} に置く（BX-367D。公開の型の本体だけが参照し、署名には出さない。参照してよい組は {@code PublicApiLeakTest} の表）。
  */
 @ApiStatus.Internal
 public interface EnginePlatform {
@@ -21,7 +21,7 @@ public interface EnginePlatform {
 
     /**
      * {@link View.Builder#openWindow(java.util.function.Consumer)} の実体: エンジン {@code engine} に {@code spec} のビューを作って窓に出し、
-     * 最初の文書の後・初めて描く前・入力の前に論理の側で {@code setup} を 1 度呼び、窓を閉じるまで戻らない（M6f-7W）。
+     * 最初の文書の後・初めて描く前・入力の前に論理の側で {@code setup} を 1 度呼び、窓を閉じるまで戻らない（BX-365I）。
      */
     void openWindow(EngineInstance engine, ViewSpec spec, java.util.function.Consumer<? super View> setup);
 

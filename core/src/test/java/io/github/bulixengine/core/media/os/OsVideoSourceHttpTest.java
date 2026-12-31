@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** HTTP の動画の入力の組み立て（{@link OsVideoSource#overHttp}）: 続きを裏で取り、途中の失敗で動画を終わりにしない（7H-7D の V-5）。 */
+/** HTTP の動画の入力の組み立て（{@link OsVideoSource#overHttp}）: 続きを裏で取り、途中の失敗で動画を終わりにしない（BX-368 の実機の操作の  V-5）。 */
 class OsVideoSourceHttpTest {
     private static final int CHUNK = 4096;
 

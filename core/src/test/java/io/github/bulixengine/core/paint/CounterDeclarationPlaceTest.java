@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * カウンタと引用符の深さは、宣言をどこに書いても（規則・{@code style} 属性・{@code var()}）同じに数える（M9-9B・不具合 49）。最初から開いた頁と、
+ * カウンタと引用符の深さは、宣言をどこに書いても（規則・{@code style} 属性・{@code var()}）同じに数える（BX-399B・不具合 49）。最初から開いた頁と、
  * 後から宣言を足した頁の両方で見る。
  */
 class CounterDeclarationPlaceTest {

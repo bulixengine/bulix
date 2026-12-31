@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.model;
 
 /**
- * 字形をホストが描く書体（拡張の {@code HostFont}。M6f-7F）の、描画の側の口。書体の解決がこの書体を返した文書の文字の項目は、描画器が
+ * 字形をホストが描く書体（拡張の {@code HostFont}。BX-365F）の、描画の側の口。書体の解決がこの書体を返した文書の文字の項目は、描画器が
  * 輪郭の書体で描かずにここへ聞き、返った中身を項目の矩形へ貼る（{@link SceneDrawer} と同じ貼り方）。以前は MOD がフレームごとに
  * 項目の値を集めて描き置いていた（{@code HostTextures}・{@code HostContent}）。
  */

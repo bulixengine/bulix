@@ -1,4 +1,4 @@
-# RealDocumentFramesTest（T2）: SOFTWARE の画素のハッシュ（書体の描画が OS で違うので OS ごと）。
+# RealDocumentFramesTest（BX-133）: SOFTWARE の画素のハッシュ（書体の描画が OS で違うので OS ごと）。
 # fonts 5556652e-538
 showcase.html/open	889d8e7f
 showcase.html/hover0a	889d8e7f

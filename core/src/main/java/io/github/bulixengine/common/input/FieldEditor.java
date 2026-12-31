@@ -92,7 +92,7 @@ final class FieldEditor implements TargetEditor {
             return stands() && (!result.changed() || fields.beginTextEdit(field, result.data(), result.inputType()));
         }
 
-        /** 値の変わらない結果なら、選択だけを動かす。値も選択も {@code input} を送る前に書き、受け手が直せばそれが残る（M6f-10）。 */
+        /** 値の変わらない結果なら、選択だけを動かす。値も選択も {@code input} を送る前に書き、受け手が直せばそれが残る（BX-374）。 */
         @Override
         public boolean make() {
             if (!stands()) return false;

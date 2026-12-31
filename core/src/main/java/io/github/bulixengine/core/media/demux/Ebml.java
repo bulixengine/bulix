@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media.demux;
 import java.io.IOException;
 
 /**
- * EBML（Matroska・WebM の入れ物の符号）の 1 つの要素の見出しを読む使い回しの入れ物（計画書 §3.8 M6i ②）。
+ * EBML（Matroska・WebM の入れ物の符号）の 1 つの要素の見出しを読む使い回しの入れ物（計画書 §3.8 BX-216 ②）。
  * ID は印のビットを含めたまま、大きさは印を外した値で持つ（全て 1 の大きさは「分からない」= {@link #UNKNOWN_SIZE}）。
  */
 final class Ebml {

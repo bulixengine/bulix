@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 登録表の中身 {@code PropertyTable}・名前の定数 {@code CssProperty}・添字の定数 {@code CssPropertyIndex} を生成する（M7-1）。
+ * 登録表の中身 {@code PropertyTable}・名前の定数 {@code CssProperty}・添字の定数 {@code CssPropertyIndex} を生成する（BX-316）。
  * 添字は登録の順の通し番号で、{@code ComputedStyle.CssPropertyId} が {@code PropertyRegistry.all()} の順に振る番号と同じ
  * （{@code IdInitOrderTest} が別 JVM で確かめる）。定数はコンパイル時の定数なので、{@code switch} の枝にも使える。
  */
@@ -42,12 +42,12 @@ final class RegistryGen {
         return b.append('"').toString();
     }
 
-    /** 登録表の部品 1 つが持つプロパティの数（1 件が 2〜3 行。プロパティが増えても 1 ファイル 1,000 行に届かないよう部品を足す。M7-6）。 */
+    /** 登録表の部品 1 つが持つプロパティの数（1 件が 2〜3 行。プロパティが増えても 1 ファイル 1,000 行に届かないよう部品を足す。BX-328）。 */
     static final int TABLE_PART_SIZE = 100;
 
     /**
      * 登録表 {@code PropertyTable}（展開の順と、部品を順に呼ぶ {@code properties()}）と、登録の順に {@link #TABLE_PART_SIZE} 件ずつの
-     * 部品 {@code PropertyTablePart0}… を {@code out} へ足す（M7-6。以前は 1 つのクラスに全件を並べ、301 件で 956 行だった）。
+     * 部品 {@code PropertyTablePart0}… を {@code out} へ足す（BX-328。以前は 1 つのクラスに全件を並べ、301 件で 956 行だった）。
      */
     private static void table(List<PropertySpec> specs, Map<String, String> out) {
         int parts = Math.max(1, (specs.size() + TABLE_PART_SIZE - 1) / TABLE_PART_SIZE);
@@ -131,7 +131,7 @@ final class RegistryGen {
     }
 
     /**
-     * プロパティどうしの関係の表 {@code PropertyRelations}（M7-3b で {@code PropertyTable} から分けた。生成物も 1 ファイル 1,000 行まで）:
+     * プロパティどうしの関係の表 {@code PropertyRelations}（BX-318B で {@code PropertyTable} から分けた。生成物も 1 ファイル 1,000 行まで）:
      * 論理プロパティの物理への写像と、描画の側が補間するチャネル。
      */
     private static String relations(List<PropertySpec> specs) {
@@ -139,7 +139,7 @@ final class RegistryGen {
         s.append("import io.github.bulixengine.core.css.model.AnimationSpec;\n\n");
         s.append("/** プロパティどうしの関係（論理プロパティの写像・描画のチャネル）。宣言の出所は {@code core/src/cssgen} の {@code PropertySpecs}。 */\n");
         s.append("final class PropertyRelations {\n    private PropertyRelations() {}\n\n");
-        s.append("    /** 論理プロパティの物理への写像（添字 {@code CssPropertyIndex.LOGICAL_FIRST} からの位置。ショートハンドは null。M7-3a）。 */\n");
+        s.append("    /** 論理プロパティの物理への写像（添字 {@code CssPropertyIndex.LOGICAL_FIRST} からの位置。ショートハンドは null。BX-318A）。 */\n");
         s.append("    static LogicalProperties.Mapping[] logicalMappings() {\n");
         s.append("        LogicalProperties.Mapping[] m = new LogicalProperties.Mapping[CssPropertyIndex.COUNT - CssPropertyIndex.LOGICAL_FIRST];\n");
         for (PropertySpec sp : specs) {
@@ -148,7 +148,7 @@ final class RegistryGen {
              .append(sp.logical).append(";\n");
         }
         s.append("        return m;\n    }\n\n");
-        // 描画の側が補間するチャネルの表（M7-3b）。ショートハンドはロングハンドのチャネルの和（background は背景色）
+        // 描画の側が補間するチャネルの表（BX-318B）。ショートハンドはロングハンドのチャネルの和（background は背景色）
         Map<String, PropertySpec> byName = new java.util.HashMap<>();
         for (PropertySpec sp : specs) byName.put(sp.name, sp);
         List<String> names = new java.util.ArrayList<>(), bits = new java.util.ArrayList<>();
@@ -222,7 +222,7 @@ final class RegistryGen {
                 break;
             }
         }
-        s.append("    /** 論理プロパティ（CSS Logical 1）の最初の添字。ここから {@link #COUNT} の手前までが論理のプロパティ（M7-3a）。 */\n");
+        s.append("    /** 論理プロパティ（CSS Logical 1）の最初の添字。ここから {@link #COUNT} の手前までが論理のプロパティ（BX-318A）。 */\n");
         s.append("    public static final int LOGICAL_FIRST = ").append(first).append(";\n");
         return s.append("}\n").toString();
     }

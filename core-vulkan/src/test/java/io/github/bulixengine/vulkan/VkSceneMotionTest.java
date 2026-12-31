@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** P6d: 骨で動く形と主ライトの影を Vulkan で描く（{@link SceneMotionCheck}）。 */
+/** BX-213K: 骨で動く形と主ライトの影を Vulkan で描く（{@link SceneMotionCheck}）。 */
 class VkSceneMotionTest {
     private static void with(int width, Consumer<GpuRenderBackend> check) {
         GpuRenderBackend b;

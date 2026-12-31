@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint;
 import io.github.bulixengine.core.raster.Matrix2D;
 
 /**
- * 項目の姿勢（親の行列に自分の平行移動・変形を掛けた行列）の算術と、前回の姿勢を使い回してよいかの判定（K4e）。
+ * 項目の姿勢（親の行列に自分の平行移動・変形を掛けた行列）の算術と、前回の姿勢を使い回してよいかの判定（BX-156D）。
  * 状態は掛け算の作業用の配列だけで、{@link SceneWalker} の 1 インスタンスが 1 つ持つ。
  */
 final class PoseMath {
@@ -18,7 +18,7 @@ final class PoseMath {
 
     /**
      * {@code base · T(原点 + 移動) · R · skewX · S · T(-原点)}。途中の行列を作らずに、{@link Matrix2D#multiply} と同じ式・同じ順で掛ける
-     * （結果はビット単位で同じ。動く項目ごとに毎フレーム 4〜6 個の行列を作っていた。B12）。
+     * （結果はビット単位で同じ。動く項目ごとに毎フレーム 4〜6 個の行列を作っていた。BX-100）。
      */
     Matrix2D transformed(Matrix2D prev, Matrix2D base, AnimatedValues anim, double lx, double ly, double tx, double ty) {
         m[0] = base.a(); m[1] = base.b(); m[2] = base.c(); m[3] = base.d(); m[4] = base.e(); m[5] = base.f();

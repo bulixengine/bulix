@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * カウンタの実体と範囲（CSS Lists 3 §4。M8-16 ⑧）: 同じ宣言に同じ名前が並ぶときの扱い、自分か前の兄弟が作った実体の置き換え、
+ * カウンタの実体と範囲（CSS Lists 3 §4。BX-345 ⑧）: 同じ宣言に同じ名前が並ぶときの扱い、自分か前の兄弟が作った実体の置き換え、
  * {@code display: contents} の要素、int の範囲、作者が増減する {@code list-item}。期待値は WPT（CSS2/lists の counter-increment-0xx・
  * css-lists の counter-set-001・counters-005・counter-*-display-contents・counter-reset-increment-overflow-underflow・
  * li-list-item-counter-001）と Blink・Gecko の表示に合わせる。
@@ -155,7 +155,7 @@ class CounterScopeTest {
                 "reversed の既定の増分 -1 を作者の -3 が置き換える");
     }
 
-    /** {@code contain: style} の中の増減・設定は外へ出ない（CSS Containment 2 §3.4。M8-16 ㉑）。引用符の深さも同じ。 */
+    /** {@code contain: style} の中の増減・設定は外へ出ない（CSS Containment 2 §3.4。BX-345 ㉑）。引用符の深さも同じ。 */
     @Test
     void styleContainmentKeepsCountersAndQuotesInside() {
         SpikeView v = view(".i{counter-increment:n} .s::before{content:counter(n)} .o::before{content:open-quote}",

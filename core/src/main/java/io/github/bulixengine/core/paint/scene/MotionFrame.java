@@ -8,7 +8,7 @@ import io.github.bulixengine.core.paint.model.PaintItem;
 import java.util.Arrays;
 
 /**
- * property tree の動いている値（M3d-5・M3d-6。計画書 §3.5a）: 節ごとの、補間の書き手（{@code StyleAnimator}。M9-4 ⑦）がスタイルの変化から作り
+ * property tree の動いている値（BX-281・BX-282。計画書 §3.5a）: 節ごとの、補間の書き手（{@code StyleAnimator}。BX-329 ⑦）がスタイルの変化から作り
  * 補間の表（{@code MotionTable}）に載せた不変の曲線
  * （{@link MotionCurve}）。動いている（遅延の間を含む）か、終わった後も目標と違う値に止まる（キーフレームの
  * {@code animation-fill-mode: forwards}）節だけを持ち、ほかの節は層の静的な値のまま。
@@ -47,7 +47,7 @@ public final class MotionFrame {
 
     /**
      * 箱 {@code b} の層の鍵（無ければ 0）。疑似要素の {@code ::before}・{@code ::after} の箱は持ち主の要素（{@link BoxNode#node}）の番号と
-     * 種類で引く。中の文字・マーカー・表の匿名の箱は自分の補間を持たないので 0（M8-8 ②: 以前はシーンが作った仮の節の ID の終わりと
+     * 種類で引く。中の文字・マーカー・表の匿名の箱は自分の補間を持たないので 0（BX-330 ②: 以前はシーンが作った仮の節の ID の終わりと
      * {@code node.parent()} で持ち主と種類を読んでいた）。
      */
     public static int keyOf(BoxNode b) {
@@ -106,7 +106,7 @@ public final class MotionFrame {
     }
 
     /**
-     * 部品 {@code el} が引く曲線（無ければ null）: 文字は継いだ色を持つ祖先（文字色の遷移かキーフレームを宣言した最も近い箱。M9-4 ②）の曲線、
+     * 部品 {@code el} が引く曲線（無ければ null）: 文字は継いだ色を持つ祖先（文字色の遷移かキーフレームを宣言した最も近い箱。BX-329 ②）の曲線、
      * 補間を宣言した部品は自分の節の曲線。
      */
     public MotionCurve itemCurve(PaintItem el) {
@@ -130,7 +130,7 @@ public final class MotionFrame {
     }
 
     /**
-     * 時刻 {@code since} に動いていて、{@code now} には止まった曲線だけの値（無ければ {@link #NONE}。M9-2K）。走査器は前に描いたフレームの値から
+     * 時刻 {@code since} に動いていて、{@code now} には止まった曲線だけの値（無ければ {@link #NONE}。BX-313K）。走査器は前に描いたフレームの値から
      * これを作り、論理の側が終わった曲線を捨てた後のフレームでも、終わった後の姿勢の範囲を求める節を引く。
      */
     public MotionFrame endedBetween(double since, double now) {

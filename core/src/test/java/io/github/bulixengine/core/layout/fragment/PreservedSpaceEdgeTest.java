@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * 保った空白の行の端（CSS Text 3 §4.1.3・§5。M8-16 ⑬）:
+ * 保った空白の行の端（CSS Text 3 §4.1.3・§5。BX-345 ⑬）:
  * <ul>
  *   <li>文字の頭の保った空白の後ろも折り返しの機会（UAX #14 の LB18 {@code SP ÷}。LB2 が止めるのは文字の頭そのものだけ）。以前は
  *       字の分類が空白をさかのぼって文字の頭に着くと「割らない」を返し、{@code pre-wrap} の {@code "   X"} が 1 語になって行からはみ出した。</li>

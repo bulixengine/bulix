@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M9-9A 手順 1: 長さと色が、どの単位・どの文脈でも正しく解かれ、基準（ビューの大きさ・字の大きさ・コンテナほか）の変化に付いていくかを、
+ * BX-399A 手順 1: 長さと色が、どの単位・どの文脈でも正しく解かれ、基準（ビューの大きさ・字の大きさ・コンテナほか）の変化に付いていくかを、
  * 絵で見る（決定: 値は基準の揃った最初の段で px に落とし、使い回しの鍵に理由を残す）。
  * <ul>
  *   <li>{@link #everyUnitMatchesThePixelPage}: 同じ長さを {@code vw}・{@code em}・{@code calc()} ほかで書いた頁が、px で書いた頁と同じ絵か

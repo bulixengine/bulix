@@ -19,15 +19,15 @@ import io.github.bulixengine.platform.gpu.FaultyGpuDevice;
 import org.junit.jupiter.api.Test;
 
 /**
- * GPU の描画器を作る・描く・大きさを変える・閉じる間の、装置と面の全ての呼び出しを 1 つずつ失敗させる（M6a-14。偽物は {@link FaultyGpuDevice}）。
- * 自前の面と、ホストの場所を借りる面（M9-8）の両方で回す。どの位置で失敗しても、次のフレームは描け、閉じれば描画器の部品が作った物は残らず、どれも 1 度だけ消え、面も 1 度だけ閉じる。
+ * GPU の描画器を作る・描く・大きさを変える・閉じる間の、装置と面の全ての呼び出しを 1 つずつ失敗させる（BX-389。偽物は {@link FaultyGpuDevice}）。
+ * 自前の面と、ホストの場所を借りる面（BX-398）の両方で回す。どの位置で失敗しても、次のフレームは描け、閉じれば描画器の部品が作った物は残らず、どれも 1 度だけ消え、面も 1 度だけ閉じる。
  */
 class GpuRendererFailureInjectionTest {
     private static final int W = 160, H = 120;
 
     private abstract static class Drawing extends Faults.Scene {
         final FaultyGpuDevice device = new FaultyGpuDevice(faults);
-        /** ホストの場所を借りる面（命令を溜めて、番の中で流す。M9-8）を通すか。 */
+        /** ホストの場所を借りる面（命令を溜めて、番の中で流す。BX-398）を通すか。 */
         final boolean lent;
         StandaloneHost host;
         GpuRenderBackend backend;
@@ -105,7 +105,7 @@ class GpuRendererFailureInjectionTest {
             if (!lent) backend.present(); // 借りる面には表示する窓が無い
             backend.rectTrees(false).rectTrees(true);
             frame();
-            for (String id : new String[]{"a", "b"}) { // 描く範囲を全て覆う画像（貼るだけの命令。始めは透ける画像、次は不透明な画像。M9-13F）
+            for (String id : new String[]{"a", "b"}) { // 描く範囲を全て覆う画像（貼るだけの命令。始めは透ける画像、次は不透明な画像。BX-405F）
                 style(id, "position", "absolute");
                 style(id, "inset", "0");
                 style(id, "width", "100vw");

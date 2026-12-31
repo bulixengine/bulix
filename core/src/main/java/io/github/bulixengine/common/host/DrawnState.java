@@ -3,7 +3,7 @@ package io.github.bulixengine.common.host;
 import io.github.bulixengine.core.paint.RenderFrame;
 
 /**
- * どれかの描画先（ビューの描画器か追加の出力）が描き終えた、いちばん新しい見た目（M6f-11）。描画のスレッドが書き、起床の判定
+ * どれかの描画先（ビューの描画器か追加の出力）が描き終えた、いちばん新しい見た目（BX-375）。描画のスレッドが書き、起床の判定
  * （公開の {@code View#untilNextFrameMs}）がどのスレッドからでも読む。描画先ごとの値は {@link DrawTarget}。
  */
 final class DrawnState {

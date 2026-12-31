@@ -1,4 +1,4 @@
-// <textarea> の折り返した行の上の、点の当たり・キーの移動・スクロールを、実機の Chrome で測って表へ書く（M8-16 ⑳。TextareaChromeParityTest が読む）。
+// <textarea> の折り返した行の上の、点の当たり・キーの移動・スクロールを、実機の Chrome で測って表へ書く（BX-345 ⑳。TextareaChromeParityTest が読む）。
 //   node scripts/textarea-keys.mjs [chrome の場所]   … 表は core/src/test/resources/contenteditable/chrome-textarea.txt
 //
 // 1 行は「形の名前・属性・中身（JSON）・操作・結果」。書体は 1 字が 1em 四方の Ahem。操作は、

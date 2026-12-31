@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 単一の 1 層メモ化（Engine v3 M2a。計画書 §2.1-4・§3.3 A-4）。1 ビュー（{@link LayoutSession}）に閉じる。
+ * 単一の 1 層メモ化（Engine v3 BX-170。計画書 §2.1-4・§3.3 A-4）。1 ビュー（{@link LayoutSession}）に閉じる。
  *
  * <ul>
  *   <li><b>レイアウト</b>: {@code (BoxNode ==, ConstraintSpace 値等価) → LayoutFragment}。スロットは<b>前回の断片の木そのもの</b>:
@@ -19,14 +19,14 @@ import java.util.WeakHashMap;
  *       そこから引くので、pass 1 と pass 2 が互いを追い出さない（旧 {@code TentativeSlots} の可変欄の退避・復元は無い）。</li>
  *   <li><b>内在サイズ</b>: {@code (BoxNode ==, MinMaxContext 値等価) → MinMaxSizes}。値が鍵を参照しないので、箱を弱参照の鍵にした表で持つ
  *       （{@link BoxNode} は {@code equals} を定義しないので同一性で引ける）。文脈は箱に効く欄だけに粗くしてから引き（{@link MinMaxContext#forBox}）、
- *       1 つの箱に {@link #MIN_MAX_CONTEXTS} 個まで（直交フローの根を含む箱が文脈なしと文脈ありで測られても互いを追い出さない。M8-1）。</li>
- *   <li><b>語の測定</b>: {@code (文字の BoxNode ==) → TextWords}。内在サイズと同じ弱参照の表で、行の幅が変わって組み直す節だけが持つ（M9-5）。</li>
+ *       1 つの箱に {@link #MIN_MAX_CONTEXTS} 個まで（直交フローの根を含む箱が文脈なしと文脈ありで測られても互いを追い出さない。BX-320）。</li>
+ *   <li><b>語の測定</b>: {@code (文字の BoxNode ==) → TextWords}。内在サイズと同じ弱参照の表で、行の幅が変わって組み直す節だけが持つ（BX-355）。</li>
  * </ul>
  */
 public final class LayoutCache {
     /** 1 つの子に覚える断片の最大数（flex の 2 パス × 親の 2 パス）。 */
     public static final int SLOTS = 4;
-    /** 1 つの箱に覚える内在サイズの文脈の最大数（M8-1）。 */
+    /** 1 つの箱に覚える内在サイズの文脈の最大数（BX-320）。 */
     static final int MIN_MAX_CONTEXTS = 2;
 
     /** 1 つの箱の内在サイズ（文脈ごと。新しいものが先頭の短い連結）。 */
@@ -59,7 +59,7 @@ public final class LayoutCache {
         public int minMaxComputes() { return minMaxComputes; }
         /** 1 回の整形の間に使ったスロットを追い出した回数（pass 1 と pass 2 の相互駆逐）。 */
         public int slotEvictions() { return slotEvictions; }
-        /** 前回の子の断片を探して比べた回数（{@link PriorChildren}。子の数に比例する。M8-12）。 */
+        /** 前回の子の断片を探して比べた回数（{@link PriorChildren}。子の数に比例する。BX-335）。 */
         public int priorVisits() { return priorVisits; }
 
         void reset() {
@@ -186,7 +186,7 @@ public final class LayoutCache {
             return null;
         }
 
-        /** 前回のフレームの断片 {@code f} を、この整形でも使ったものとして残す（要約から戻した flex の pass 1 の断片。M8-22）。 */
+        /** 前回のフレームの断片 {@code f} を、この整形でも使ったものとして残す（要約から戻した flex の pass 1 の断片。BX-354）。 */
         void keep(LayoutFragment f) {
             for (int i = 0; i < n; i++) {
                 if (items[i] == f) {

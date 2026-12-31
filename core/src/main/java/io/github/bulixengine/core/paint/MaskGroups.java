@@ -12,11 +12,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * マスクの層を挟んだグループの鎖の作り手（{@link SceneWalker} の部品。1 回の走査の間だけ状態を持つ。M9-9C で走査から分けた）: マスク画像の項目の鎖
+ * マスクの層を挟んだグループの鎖の作り手（{@link SceneWalker} の部品。1 回の走査の間だけ状態を持つ。BX-399C で走査から分けた）: マスク画像の項目の鎖
  * （{@link #maskChain}）と、{@code background-clip: text} の背景とその文字の鎖（{@link #clipTextChain}）。
  */
 final class MaskGroups {
-    /** 開いている {@code background-clip: text} の層（背景の並び 1 つ分）・その親の錨・層とマスクの鎖・マスクの文字を描き始めたか（M9-3B ②）。 */
+    /** 開いている {@code background-clip: text} の層（背景の並び 1 つ分）・その親の錨・層とマスクの鎖・マスクの文字を描き始めたか（BX-323B ②）。 */
     private Group clipText;
     private WalkAnchor clipTextParent;
     private List<Group> clipTextChain, clipTextMaskChain;
@@ -35,7 +35,7 @@ final class MaskGroups {
     void closeClipText() { clipText = null; }
 
     /**
-     * {@code background-clip: text} の項目（{@link DrawOps#CLIP_TEXT}）の鎖（M9-3B ②）: 背景の項目は祖先のグループの鎖の後ろに文字の形で切る層を
+     * {@code background-clip: text} の項目（{@link DrawOps#CLIP_TEXT}）の鎖（BX-323B ②）: 背景の項目は祖先のグループの鎖の後ろに文字の形で切る層を
      * 足し（続けて並ぶ背景は同じ層、マスクの文字の後の背景は次の層）、マスクの文字はその層のマスクの層に描く。組み立てが背景の並びの直後に
      * 同じ親の錨で文字を差し込む（{@code ItemComposer#composeAll}）。切る層が無い（背景を描かなかった）文字は描かない（null）。
      */
@@ -64,9 +64,9 @@ final class MaskGroups {
     }
 
     /**
-     * マスク画像を描く項目の鎖: 祖先のグループの鎖の、マスクを持つ箱（項目の親の錨 {@code owner}）のグループの後ろにマスクの層を挟む（M3b-4.19）。
+     * マスク画像を描く項目の鎖: 祖先のグループの鎖の、マスクを持つ箱（項目の親の錨 {@code owner}）のグループの後ろにマスクの層を挟む（BX-230）。
      * 層の中身は錨の子孫なので、ほかの項目の鎖は親子の鎖のまま。{@code mask-composite} が {@code add} でないマスクの層（鍵 {@code key} の
-     * 項目の層）は、マスクの層の中の層にまとめ、閉じるときに層の全体を演算で下の層の結果へ重ねる（M9-3B ②。層は下から順に描く）。
+     * 項目の層）は、マスクの層の中の層にまとめ、閉じるときに層の全体を演算で下の層の結果へ重ねる（BX-323B ②。層は下から順に描く）。
      */
     static List<Group> maskChain(WalkPoses poses, WalkAnchor owner, List<Group> base, long key) {
         if (owner == null) return base;

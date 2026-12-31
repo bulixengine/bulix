@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.Locale;
 
 /**
- * 補間の端の型付きの値（M9-4 ③ の 1）: 算出値の字句を、プロパティの型（{@link PropertyRegistry} の宣言）に沿って 1 度だけ読んだ値。色は ARGB、
+ * 補間の端の型付きの値（BX-329 ③ の 1）: 算出値の字句を、プロパティの型（{@link PropertyRegistry} の宣言）に沿って 1 度だけ読んだ値。色は ARGB、
  * 数・整数は数、長さは数と単位（{@code thin}・{@code medium}・{@code thick} の枠の幅は px）、それ以外（影・変形・図形などの複合値）は字句のまま
  * {@link CompoundInterpolator} が補間する。
  *
@@ -146,7 +146,7 @@ public final class MotionValue {
         }
         if (!a.calcOperand() || !b.calcOperand()) return null;
         // 単位が違う（px と %、calc() を含む）ときは calc() で混ぜる。解くのは長さの解決の段。単位の無い 0 は calc() の中では数なので
-        // 長さの 0 と書く（M9-4 ③。以前は「数 + 長さ」の型の合わない式になり、値ごと捨てられた）
+        // 長さの 0 と書く（BX-329 ③。以前は「数 + 長さ」の型の合わない式になり、値ごと捨てられた）
         return "calc((" + a.lengthZero() + ") * " + format(1 - t) + " + (" + b.lengthZero() + ") * " + format(t) + ")";
     }
 

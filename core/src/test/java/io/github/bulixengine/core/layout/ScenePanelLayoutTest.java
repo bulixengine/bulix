@@ -12,7 +12,7 @@ import io.github.bulixengine.extension.scene3d.Panel3D;
 import io.github.bulixengine.extension.scene3d.Scene;
 import org.junit.jupiter.api.Test;
 
-/** P6c: 3D の板の中身はふつうの箱として組み、2D には描かず当てない。窓の大きさ・位置・スクロールに依らない。 */
+/** BX-213J: 3D の板の中身はふつうの箱として組み、2D には描かず当てない。窓の大きさ・位置・スクロールに依らない。 */
 class ScenePanelLayoutTest {
     private static final String PAGE = "<body style='margin:0'><viewport-3d id='s' style='display:block;width:200px;height:100px;border:3px solid red;padding:7px'>"
             + "</viewport-3d><p id='after' style='margin:0'>after</p></body>";

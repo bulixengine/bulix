@@ -22,7 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-/** ブロックのゲーム（P6e の目標の場面）: 台本どおりに遊べて、塊の形をどこでどの順に組んでも同じ世界になる。 */
+/** ブロックのゲーム（BX-213L の目標の場面）: 台本どおりに遊べて、塊の形をどこでどの順に組んでも同じ世界になる。 */
 class VoxelGameTest {
     private static final int W = 480, H = 270;
 

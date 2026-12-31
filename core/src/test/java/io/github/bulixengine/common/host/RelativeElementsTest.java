@@ -12,8 +12,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * ビューの列は親相対のまま公開し、絶対位置は項目・節ごとに解く（M3b-4b-4b で列全体を絶対座標へ直す {@code elements()} と
- * {@code AbsoluteItems} を削除した）。要素の位置はシーンから引く（M3b-4c-2b-1 で列から ID を引く {@code elementById}・{@code toAbsolute}・
+ * ビューの列は親相対のまま公開し、絶対位置は項目・節ごとに解く（BX-210 で列全体を絶対座標へ直す {@code elements()} と
+ * {@code AbsoluteItems} を削除した）。要素の位置はシーンから引く（BX-224 で列から ID を引く {@code elementById}・{@code toAbsolute}・
  * {@code nodeItemAbsolute} を削除し、{@code EngineView#locate} にした）。
  */
 class RelativeElementsTest {
@@ -71,7 +71,7 @@ class RelativeElementsTest {
             for (String gone : List.of("elements", "absoluteRenderCache", "elementById", "toAbsolute", "nodeItemAbsolute", "setRenderCache", "renderCache")) {
                 assertFalse(names.contains(gone), "列から引く口・列を書き換える口は戻さない: " + gone);
             }
-            // 列を読む入口はその場で組む relativeElements の 1 つだけ（M3b-4c-2b-2a。スタンドアロンのビューの items() も削除した）
+            // 列を読む入口はその場で組む relativeElements の 1 つだけ（BX-225。スタンドアロンのビューの items() も削除した）
             assertFalse(Arrays.stream(StandaloneHost.class.getMethods()).anyMatch(m -> m.getName().equals("items")), "StandaloneHost#items は戻さない");
         }
     }

@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 /** エンジン再設計 Milestone 2 の番人（機械的ゲート）。コメント行は数えない。 */
-class Milestone2GateTest {
+class StyleHotPathGuardTest {
 
     private static final Path MAIN = Path.of("core/src/main/java/io/github/bulixengine");
 

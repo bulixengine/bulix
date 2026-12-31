@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * 交互に測った本エンジンと Chrome の試行を組にして比べる（計画書 M6g-0）。
+ * 交互に測った本エンジンと Chrome の試行を組にして比べる（計画書 BX-331）。
  *
  * <ul>
  *   <li>組（同じ場面・同じ反復の番号の core と chrome）ごとに、仕事の値（{@link TrialRecord.Work}）を照合する。文書の要約・寸法・倍率・書体・
@@ -22,10 +22,10 @@ import java.util.TreeMap;
  *       1 px を超える差は印だけ付ける（弱い食い違い。書体の整形の差で起きうる）。</li>
  *   <li>比は両側で名前と定義（{@link Segment#kind}）が同じ区間だけで、組ごとに「本エンジン / Chrome」を取り、その中央値を示す
  *       （中央値どうしの比ではない）。片側に無い区間は、その側が書いた理由を添えて外す。</li>
- *   <li>寸法と倍率はページから見える値を場面の定義とも照合する（M6g-1。片側が倍率をページに渡さなければ外れる）。反映された入力の数の差が
+ *   <li>寸法と倍率はページから見える値を場面の定義とも照合する（BX-353。片側が倍率をページに渡さなければ外れる）。反映された入力の数の差が
  *       {@link DisplayCheck#REFLECT_SLACK} を超える組も外す。</li>
  *   <li>時間とは別の照合の走り（{@link CheckRecord}）で、両側の矩形と升の色を場面の許容で比べる（{@link DisplayCheck}）。違えばその場面の組を
- *       全て外し、照合の記録が片側でも無ければ「未判定」とする（M6g-1）。</li>
+ *       全て外し、照合の記録が片側でも無ければ「未判定」とする（BX-353）。</li>
  *   <li>有効な組が 3 未満か、先手の入れ替えが無い場面は「未判定」とする。一覧にあるのに記録の無い場面は「未実行」に並べる。記録の版
  *       （{@link TrialRecord#SCHEMA}）が違う記録は数えない。</li>
  * </ul>
@@ -168,7 +168,7 @@ public final class PairSummary {
             }
             Segment a = p[0].segments.get(name), b = p[1].segments.get(name);
             if (!a.kind.equals(b.kind)) return "区間の定義が違う（core " + a.kind + " / chrome " + b.kind + "）";
-            // 割る側の代表値が 0（時計の刻みより短い）なら比は無限になる。測れていないので比べない（M6g-1。隔離しない頁の 100 µs 刻み）
+            // 割る側の代表値が 0（時計の刻みより短い）なら比は無限になる。測れていないので比べない（BX-353。隔離しない頁の 100 µs 刻み）
             if (central(b) == 0 && central(a) != 0) return p[1].side + ": 代表値が 0（時計の刻みより短い）";
         }
         return null;
@@ -293,7 +293,7 @@ public final class PairSummary {
         }
         sb.append("\n## 入力 1 つあたりの和（両側の描いたフレームの数が違う場面。組ごとの「平均 × 回数 ÷ 入力の数」の比の中央値）\n\n")
           .append("1 フレームの比は、片側だけが動かないフレームを多く描く（Chrome のホイールは届いた 2 フレーム後に 1 度だけ動かし、残りのフレームは動かさない）と、")
-          .append("違う仕事のフレームを比べる。同じ入力の列に掛かった時間の和で比べる（M9-2K ①）。\n\n")
+          .append("違う仕事のフレームを比べる。同じ入力の列に掛かった時間の和で比べる（BX-313K ①）。\n\n")
           .append("| 場面 | 描いたフレーム core / chrome | cpu | draw |\n| :-- | --: | --: | --: |\n");
         for (Row r : res.rows()) {
             if (!r.comparable() || intMedian(r.core(), t -> t.work.updated).equals(intMedian(r.chrome(), t -> t.work.updated))) continue;
@@ -301,7 +301,7 @@ public final class PairSummary {
               .append(intMedian(r.chrome(), t -> t.work.updated)).append(" | ").append(perInput(r, Names.CPU)).append(" | ")
               .append(perInput(r, Names.DRAW)).append(" |\n");
         }
-        sb.append("\n## 仕事の量（描いたフレームあたりの中央値の、反復の中央値。M8-14）\n\n")
+        sb.append("\n## 仕事の量（描いたフレームあたりの中央値の、反復の中央値。BX-349）\n\n")
           .append("解き直した数は本エンジンが節（要素と文字の節）、Chrome が UpdateLayoutTree の elementCount。組み直した数は本エンジンが整形の記憶が外れて")
           .append("組んだ箱、Chrome が Layout の dirtyObjects（組み直しの印が付いた LayoutObject。印の無い子を制約の変化で組み直した分は数えない）。")
           .append("解き直した数は同じ物差しで照らせる。組み直した数は Chrome の方が狭い数え方なので、印の始まりが同じかだけを見る（比は取らない）。\n\n")

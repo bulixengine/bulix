@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 規則の変更と走っている補間（M7-9）: シートを読み直すと {@code @keyframes} の実体が替わり、名前も中身も同じアニメーションが初めへ戻っていた
+ * 規則の変更と走っている補間（BX-370）: シートを読み直すと {@code @keyframes} の実体が替わり、名前も中身も同じアニメーションが初めへ戻っていた
  * （x が 161.6 → 0）。同じ名前の間は、中身が替わっても開始時刻を保つ（CSS Animations 1 §3。Chrome・Firefox と同じ）。
  */
 class RuleChangeMotionTest {

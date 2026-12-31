@@ -17,7 +17,7 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * SVG の要素のマスクの層（M9-3B ②。{@link SvgMaskLayers}）・部分木の外の参照（{@link SvgOutsideRefs}）・CSS の幾何のプロパティ（{@link SvgShapes}）を
+ * SVG の要素のマスクの層（BX-323B ②。{@link SvgMaskLayers}）・部分木の外の参照（{@link SvgOutsideRefs}）・CSS の幾何のプロパティ（{@link SvgShapes}）を
  * 画素で確かめる。期待値は CSS Masking 1 §7 と SVG 2 §10 の意味による（WPT の {@code mask-image-3i}・{@code mask-repeat-*-svg}・
  * {@code mask-position-1a-svg}・{@code mask-clip-2}・{@code mask-origin-3}・{@code mask-composite-2d}・{@code bad-mask-image-svg-2} と同じ形）。
  */

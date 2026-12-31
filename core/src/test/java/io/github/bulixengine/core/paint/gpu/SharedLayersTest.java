@@ -16,7 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 作業用の層を、同じホストの場所の描画器が分け合う（M9-12。{@link GpuLayerPool}）。絵が 1 枚だけで描いたものと同じことは、GL と Vulkan の実物で
+ * 作業用の層を、同じホストの場所の描画器が分け合う（BX-403。{@link GpuLayerPool}）。絵が 1 枚だけで描いたものと同じことは、GL と Vulkan の実物で
  * {@code SharedPlaceCheck} が見る。
  *
  * <p>何が無駄だったか: 命令は 1 本の列に並ぶのに、描画器ごとに層を持ち、同じ頁を 4 枚・12 枚並べると 20.8 MB が 82.1 MB・244.1 MB になった。</p>

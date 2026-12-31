@@ -10,7 +10,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ⑦（GL の無い環境で、描画器が RHI へ出した命令を見る）: 重ならない兄弟の不透明度の層は 1 枚にまとめて描き、親へは 1 つのパスで
+ * BX-322 ⑦（GL の無い環境で、描画器が RHI へ出した命令を見る）: 重ならない兄弟の不透明度の層は 1 枚にまとめて描き、親へは 1 つのパスで
  * 重ねるので、パスの数は兄弟の数に依らない（以前は層ごとに消す・描く・重ねるパスを替え、数に比例した）。重なる兄弟は 1 枚に混ぜず、層を
  * 分ける。画素が 1 枚ずつ重ねたときと同じことは GL の {@code GpuLayerBatchTest} が見る。
  */

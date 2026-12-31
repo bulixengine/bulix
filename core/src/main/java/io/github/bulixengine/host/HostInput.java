@@ -86,7 +86,7 @@ public sealed interface HostInput {
         return new Wheel(notchesX, notchesY, state);
     }
 
-    /** キー（{@link HostInput#key}）。入力の型は全て、項目が後の版で増えうるので record にしない（M6f-9・M6f-10）。 */
+    /** キー（{@link HostInput#key}）。入力の型は全て、項目が後の版で増えうるので record にしない（BX-373・BX-374）。 */
     final class Key implements HostInput {
         private final boolean down;
         private final String key;
@@ -397,37 +397,37 @@ public sealed interface HostInput {
         return new CompositionEnd(data);
     }
 
-    /** 外からビューへドラッグが入った（{@code dragenter}。M6f-3G）。 */
+    /** 外からビューへドラッグが入った（{@code dragenter}。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     static DragEnter dragEnter(double x, double y, int modifiers, DragData data) {
         return new DragEnter(x, y, modifiers, data);
     }
 
-    /** 外から入ったドラッグがビューの上を動いた（{@code dragover}。M6f-3G）。 */
+    /** 外から入ったドラッグがビューの上を動いた（{@code dragover}。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     static DragOver dragOver(double x, double y, int modifiers, DragData data) {
         return new DragOver(x, y, modifiers, data);
     }
 
-    /** 外から入ったドラッグがビューから出た（{@code dragleave}。M6f-3G）。 */
+    /** 外から入ったドラッグがビューから出た（{@code dragleave}。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     static DragLeave dragLeave() {
         return DragLeave.INSTANCE;
     }
 
-    /** 外から入ったドラッグがビューの上で落とされた（{@code drop}。M6f-3G）。 */
+    /** 外から入ったドラッグがビューの上で落とされた（{@code drop}。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     static DragDrop dragDrop(double x, double y, int modifiers, DragData data) {
         return new DragDrop(x, y, modifiers, data);
     }
 
-    /** ビューから外へ渡したドラッグが終わった（{@code dragend} の {@code dropEffect} を決める。M6f-3G）。 */
+    /** ビューから外へ渡したドラッグが終わった（{@code dragend} の {@code dropEffect} を決める。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     static DragComplete dragComplete(DropEffect effect) {
         return new DragComplete(effect);
     }
 
-    /** 外からビューへ入ったドラッグ（保護段階。{@code data} の中身は読まない。M6f-3G）。 */
+    /** 外からビューへ入ったドラッグ（保護段階。{@code data} の中身は読まない。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     final class DragEnter implements HostInput {
         private final double x;
@@ -468,7 +468,7 @@ public sealed interface HostInput {
         }
     }
 
-    /** 外から入ったドラッグの移動（保護段階。{@code data} の中身は読まない。M6f-3G）。 */
+    /** 外から入ったドラッグの移動（保護段階。{@code data} の中身は読まない。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     final class DragOver implements HostInput {
         private final double x;
@@ -509,7 +509,7 @@ public sealed interface HostInput {
         }
     }
 
-    /** 外から入ったドラッグがビューから出た（M6f-3G）。 */
+    /** 外から入ったドラッグがビューから出た（BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     final class DragLeave implements HostInput {
         private static final DragLeave INSTANCE = new DragLeave();
@@ -522,7 +522,7 @@ public sealed interface HostInput {
         }
     }
 
-    /** 外から入ったドラッグのドロップ（受け入れる場合のみ {@code data} の中身を読む。M6f-3G）。 */
+    /** 外から入ったドラッグのドロップ（受け入れる場合のみ {@code data} の中身を読む。BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     final class DragDrop implements HostInput {
         private final double x;
@@ -563,7 +563,7 @@ public sealed interface HostInput {
         }
     }
 
-    /** ビューから外へ渡したドラッグの完了通知（M6f-3G）。 */
+    /** ビューから外へ渡したドラッグの完了通知（BX-361G）。 */
     @ApiStatus.AvailableSince("2.0")
     final class DragComplete implements HostInput {
         private final DropEffect effect;

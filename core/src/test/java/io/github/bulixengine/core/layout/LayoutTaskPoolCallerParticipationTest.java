@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * B11: 並列区間を始めた呼び出し側のスレッドも仕事を取る（以前は {@code ForkJoinPool.invoke} で待つだけだった）。
+ * BX-099: 並列区間を始めた呼び出し側のスレッドも仕事を取る（以前は {@code ForkJoinPool.invoke} で待つだけだった）。
  * どの番号も 1 回だけ実行されること・呼び出し側が実際に加わること・入れ子で再び配らないこと・例外が呼び出し側へ伝わることを、
  * 本番の入口 {@link LayoutTaskPool#forEachIndex}（ソフトウェア描画のタイル）で確かめる。
  */

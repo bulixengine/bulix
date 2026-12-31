@@ -12,7 +12,7 @@ import java.util.List;
  * {@code backdrop-filter} は箱の後ろの画素を加工して箱の形に貼る（箱自身の描画の前）ので、レイヤーに描く必要は無く、
  * 錨の位置で先に済ませる。
  *
- * <p>レイヤーの中身は錨の子孫の項目（走査が渡す親の錨で引く。M3b-4.19 で列の範囲〔錨から何個〕を持たなくなった）、マスクの画像を描く項目は
+ * <p>レイヤーの中身は錨の子孫の項目（走査が渡す親の錨で引く。BX-230 で列の範囲〔錨から何個〕を持たなくなった）、マスクの画像を描く項目は
  * 走査が渡す印（{@code SceneTraversal.Visitor#item} の {@code mask}）で分ける。</p>
  *
  * @param opacity       算出値の {@code opacity}（アニメーション・トランジション中は描画側が錨の値で置き換える）
@@ -25,7 +25,7 @@ import java.util.List;
  *                      決まる）・{@link #MASK_DRAWN}（マスクの項目がある。描画側はそれらを箱の中身ではなくマスク用の描画先に描く）
  * @param maskLuminance {@code mask-mode: luminance}（マスクの輝度で透かす。既定はアルファ）
  * @param maskComposites マスクの層ごとの {@code mask-composite} の演算（先頭が一番上の層。全て {@code add} なら空）。空でなければ、走査は
- *                      {@code add} でない層の項目をマスクの層の中の別の層（{@link #composite} を持つ）にまとめる（M9-3B ②）
+ *                      {@code add} でない層の項目をマスクの層の中の別の層（{@link #composite} を持つ）にまとめる（BX-323B ②）
  * @param composite     マスクの層の中の 1 つのマスクの層をまとめた層なら、下の層の結果へ重ねる演算（層の全体に掛ける。CPU が描く）。でなければ null
  * @param backdrop      {@code backdrop-filter} の操作の列
  * @param backdropShape {@code backdrop-filter} を貼る形（箱の角丸の矩形）。{@code backdrop} が空なら null
@@ -46,13 +46,13 @@ public record LayerSpec(float opacity, List<FilterOp> filters, BlendMode blend, 
     }
 
     /**
-     * {@code background-clip: text} の背景の並びをまとめる層（M9-3B ②）: 効果はマスクだけで、マスクは子孫の文字（走査器が層の後ろに足す
+     * {@code background-clip: text} の背景の並びをまとめる層（BX-323B ②）: 効果はマスクだけで、マスクは子孫の文字（走査器が層の後ろに足す
      * マスクの層）。箱そのものは層にしない（重ねの文脈を作らない）。
      */
     public static final LayerSpec CLIP_TEXT = new LayerSpec(1f, List.of(), BlendMode.NORMAL, false, null, LayerSpec.MASK_DRAWN, false, List.of(), null,
             List.of(), null);
 
-    /** マスクの層の中の 1 つのマスクの層をまとめ、演算 {@code op} で下の層の結果へ重ねる層の指定（M9-3B ②）。 */
+    /** マスクの層の中の 1 つのマスクの層をまとめ、演算 {@code op} で下の層の結果へ重ねる層の指定（BX-323B ②）。 */
     public static LayerSpec maskLayer(CompositeOp op) {
         return new LayerSpec(1f, List.of(), BlendMode.NORMAL, false, null, MASK_NONE, false, List.of(), op, List.of(), null);
     }

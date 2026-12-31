@@ -5,7 +5,7 @@ import java.util.Base64;
 
 /**
  * border-image（9-slice）の見本。CPU の試験（{@code BorderImageTest}）と GL の試験（:core-gl の {@code LwjglGlRenderBackendTest}）が同じ絵を
- * 描く（M6f-7H-4 で GL の試験を :core-gl へ移したので、試験のクラスから補助へ出した）。
+ * 描く（BX-367D で GL の試験を :core-gl へ移したので、試験のクラスから補助へ出した）。
  */
 public final class BorderImageSamples {
     private BorderImageSamples() {}

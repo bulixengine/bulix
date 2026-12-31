@@ -204,7 +204,7 @@ def css_properties(probed, unread_ok):
     for n in sorted(unreg, key=lambda n: ((P[n].get('groups') or ['?'])[0], n)):
         groups.setdefault((P[n].get('groups') or ['?'])[0], []).append(n)
     lines.append(f'### 3.3 未登録の標準プロパティ（{len(unreg)} 件、仕様の群ごと）\n')
-    lines.append('`PropertyRegistry` に無いもの（論理プロパティは M7-3a で登録した。`overflow-inline` などの残りの論理プロパティは'
+    lines.append('`PropertyRegistry` に無いもの（論理プロパティは BX-318A で登録した。`overflow-inline` などの残りの論理プロパティは'
                  '写さないので ✖）。SVG の提示属性は SVG の描画器の中でだけ効く（部分）。種類・部品・段は、足すときに通る道の見込み。\n')
     rows = []
     for g, names in sorted(groups.items(), key=lambda kv: -len(kv[1])):
@@ -538,7 +538,7 @@ def parts_section():
     out.append(f'### 2.11 描画の語彙の点検（`ElementType`、{len(C.DRAW_VOCAB)} 種）\n')
     out.append(f'描画の命令の種類は全て §2.1 の画素の単位（塗り・字形）に割れる。部品の種類の命令は {len(comp)} 種。'
                'フォーム部品とリンクは要素定義の部品の関数（`NativeControls`・`ControlPainter`）が `RECT` と箱に相対の図形（`ItemFigure`。'
-               '角丸の塗りと線）・欄の並べ方を持つ `TEXT`（`TextBlock`）を出し、描画器は部品を知らない（M9-3C ②）。`<progress>` と `<button>` は'
+               '角丸の塗りと線）・欄の並べ方を持つ `TEXT`（`TextBlock`）を出し、描画器は部品を知らない（BX-323C ②）。`<progress>` と `<button>` は'
                'UA スタイルの箱で画素まで一致する（検証の組は `RECT` の行）。\n')
     out.append(table('| 種類 | 部品 | 描くときの単位 | 余りか | 検証の組 |',
                      [f"| `{n}` | {fac(p)} | {C.draw_units(p)} | {'余り' if c else '—'} | {ids(C.DRAW_VERIFIED.get(n, ''))} |"

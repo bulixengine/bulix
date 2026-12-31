@@ -9,7 +9,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.Arrays;
 
 /**
- * float（Engine v3 M2b-1）。float の除外領域（{@link Space}）と配置。
+ * float（Engine v3 BX-181）。float の除外領域（{@link Space}）と配置。
  *
  * <p>同じ容器の中の float を左右に積み（入らなければ下へ）、{@code clear} で後ろの箱を下げ、インラインの行が float を避ける。
  * 除外領域は同じ BFC の中で共有する（CSS 2.2 §9.5）: 親は独立した整形コンテキストを作らないブロックの子へ、その子の上端より下に掛かる
@@ -22,11 +22,11 @@ final class Floats {
 
     /**
      * 置いた float の margin-box の矩形の、文書の順の不変の並び（容器の内容ボックス基準）。葉は矩形を詰めた配列、節は 2 つの並びを位置だけずらして
-     * つないだもので、float を足す・子の並びを受け取る・原点を動かすのに矩形を写さない（M8-24。以前は 1 つ足すごとに全部を写し、float を持つ行の
+     * つないだもので、float を足す・子の並びを受け取る・原点を動かすのに矩形を写さない（BX-369。以前は 1 つ足すごとに全部を写し、float を持つ行の
      * 並びが行の数の二乗で重くなった）。節は上端と下端の最大を持ち、見る所より上で終わった並びは中を見ない: 上から積む流れでは、今の位置に掛かる
      * 矩形だけをたどる。
      *
-     * <p>将来の鍵（機能計画 P5h の {@code shape-outside}）: 行が避ける形は margin-box の矩形では決まらないので、値の等しさ（{@link #equals}）に形を足す。</p>
+     * <p>将来の鍵（機能の候補の {@code shape-outside}）: 行が避ける形は margin-box の矩形では決まらないので、値の等しさ（{@link #equals}）に形を足す。</p>
      */
     static final class Space {
         static final Space EMPTY = new Space(new float[0]);
@@ -213,7 +213,7 @@ final class Floats {
 
         /**
          * 帯 {@code [y0, y1)} に掛かる float で {@code lr}（{左端, 右端}）を狭める。幅の無い float は横を塞がず、{@code clear} と後の float の上端
-         * だけに効く（Chrome と同じ。M8-16 ⑱）。
+         * だけに効く（Chrome と同じ。BX-345 ⑱）。
          */
         private void band(float ox, float oy, float y0, float y1, float[] lr) {
             for (Space p = this; p.end() + oy > y0; p = p.left) {
@@ -234,7 +234,7 @@ final class Floats {
 
         /**
          * {@code clear} の後に箱の上端が来られる位置（その側の float の下端の最大。無ければ -∞）。{@code inline-start}・{@code inline-end} は
-         * 包含ブロックの向き {@code rtl} で行の左・右へ写す（M8-2。CSS Logical 1 §2.3）。
+         * 包含ブロックの向き {@code rtl} で行の左・右へ写す（BX-307。CSS Logical 1 §2.3）。
          */
         float clearance(Clear c, boolean rtl) {
             if (c == null || c == Clear.NONE) return Float.NEGATIVE_INFINITY;
@@ -286,7 +286,7 @@ final class Floats {
     }
 
     /**
-     * 行の右（line-right）へ寄る float か。{@code inline-start}・{@code inline-end} は包含ブロックの向き {@code rtl} で写す（M8-2。rtl の
+     * 行の右（line-right）へ寄る float か。{@code inline-start}・{@code inline-end} は包含ブロックの向き {@code rtl} で写す（BX-307。rtl の
      * {@code inline-start} は右）。縦書きの流れでは行の左右は物理の上下（{@code left} は行の左。CSS Writing Modes 4 §6.4）。
      */
     static boolean right(Style st, boolean rtl) {
@@ -295,7 +295,7 @@ final class Floats {
     }
 
     /**
-     * 断片化の器の切れ目（M8-7 ⑨。CSS Fragmentation 3 §4.4。float を置く流れの座標）: 最初の切れ目 {@code first}、そこから器の高さ {@code next} ごと。
+     * 断片化の器の切れ目（BX-309 ⑨。CSS Fragmentation 3 §4.4。float を置く流れの座標）: 最初の切れ目 {@code first}、そこから器の高さ {@code next} ごと。
      * {@code start} は今の器の上端（箱が器の先頭になければ負の無限）。器をまたぐ分けない float（{@code break-inside: avoid} か、最初の分けない中身が
      * またぐ）は、器の先頭でなければ次の器の上端へ送る。横の行は送った位置の float を避けて組み直す（行の再開の入力を作らず、箱の組みで行が決まる）。
      */

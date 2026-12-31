@@ -4,7 +4,7 @@ import java.util.Objects;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 出ている {@code title} のツールチップ（{@link ViewInput#tooltip}。M6f-3D）。エンジンは重ね描きで描くので、自前で描くホストはこれを読んで
+ * 出ている {@code title} のツールチップ（{@link ViewInput#tooltip}。BX-361D）。エンジンは重ね描きで描くので、自前で描くホストはこれを読んで
  * 同じ文字を出してよい。
  *
  * @param text 文字（{@code title} の値。改行は行の区切り）

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * 背景を読む効果（{@code backdrop-filter}）のあるシーンを変える手順（M9-2I。計画書 §3.5）。CPU（{@code BackdropDamageTest}）・GL
+ * 背景を読む効果（{@code backdrop-filter}）のあるシーンを変える手順（BX-313I。計画書 §3.5）。CPU（{@code BackdropDamageTest}）・GL
  * （{@code GlBackdropDamageTest}）・Vulkan（{@code :core-vulkan} の {@code VkBackdropDamageTest}）が、差分で描いた画素を毎フレーム全面で描いた
  * 画素と比べ（{@link PartialRepaintCheck#script}）、温まった後に全面にしないことを確かめる。
  *

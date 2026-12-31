@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Win32 OLE の {@link Win32DropTarget}・{@link Win32DragSource} の vtable 直接呼び出し試験（M6f-3G）。
+ * Win32 OLE の {@link Win32DropTarget}・{@link Win32DragSource} の vtable 直接呼び出し試験（BX-361G）。
  */
 class Win32DragAndDropTest {
     private Win32WindowSystem system;

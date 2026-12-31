@@ -38,7 +38,7 @@ public class VoidwaveSiteTest {
         return TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, width, height, java.util.Map.of(), scrollState, FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState()));
     }
 
-    /** 一番長いスクロールできる範囲（シーンの層の値。M3b-4.29 から描画項目に範囲を載せない）。 */
+    /** 一番長いスクロールできる範囲（シーンの層の値。BX-208 から描画項目に範囲を載せない）。 */
     private static double longestScroll(String html, int width, int height) {
         Document doc = DocumentLoader.parseDocument(html, "", width, height);
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, width, height, Map.of(), new ScrollState(), FontResolver.FALLBACK,

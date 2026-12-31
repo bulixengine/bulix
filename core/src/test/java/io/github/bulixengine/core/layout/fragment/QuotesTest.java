@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-1: 引用符（{@code quotes}・{@code open-quote} / {@code close-quote}。CSS Generated Content 3 §2.1）。{@code <q>} の引用符は UA の規則
+ * BX-181: 引用符（{@code quotes}・{@code open-quote} / {@code close-quote}。CSS Generated Content 3 §2.1）。{@code <q>} の引用符は UA の規則
  * （HTML §15.3.4）で出る。UA のスタイルシートには置かず {@code StyleResolver} が補う（置くと全ての文書で疑似要素のカスケードを解くことになり、
  * 確保が数倍に増えた。{@code costGate} で検出）ので、規則の無い文書と、作者が同じ規則を書いた文書（文書順に数える道）の両方で確かめる。
  */
@@ -55,7 +55,7 @@ class QuotesTest {
 
     @Test
     void depthCarriesAcrossElementsInDocumentOrder() {
-        // M8-16 ⑪（WPT CSS2/generated-content/content-159）: span1::before が開いた引用符の中の span2 は 2 段目。以前は祖先の q の数で
+        // BX-345 ⑪（WPT CSS2/generated-content/content-159）: span1::before が開いた引用符の中の span2 は 2 段目。以前は祖先の q の数で
         // 近似し（q でない span は 0 段）、span2 も 1 段目の " を出した
         String css = "div{quotes:'\"' '\"' \"'\" \"'\"} .s::before{content:open-quote} .s::after{content:close-quote} #s2::after{content:no-close-quote}";
         assertEquals("\"'\"", text(new SpikeView("<html><head><style>body{width:600px}" + css + "</style></head><body><div id=d>"

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-5: コンテナ問い合わせの 2 段（{@link FragmentPipeline}・{@code ContainerScope}。CSS Conditional 5 §2）。整形した後で容器の内容
+ * BX-179: コンテナ問い合わせの 2 段（{@link FragmentPipeline}・{@code ContainerScope}。CSS Conditional 5 §2）。整形した後で容器の内容
  * ボックスの寸法を測り、前と違えば容器の部分木を解き直して整形し直す。期待値は手で求めた数。
  */
 class ContainerQueryTest {

@@ -13,7 +13,7 @@ import io.github.bulixengine.core.paint.model.ItemContent;
 import java.util.Objects;
 
 /**
- * {@link SceneLayer} 自身の描画の中身（行に置かれた断片と描画命令）を詰めた不変の列（M3b-4c-1b。計画書 §1.5 決定 O・§3.4）。
+ * {@link SceneLayer} 自身の描画の中身（行に置かれた断片と描画命令）を詰めた不変の列（BX-203。計画書 §1.5 決定 O・§3.4）。
  *
  * <p>先頭に行に置かれた断片（文字の語・インライン要素の行ごとの箱。以前の {@code SceneRun[]}）を 1 つ {@value #RUN_WORDS} 語で並べ、
  * 続けて描画命令を並べる。断片は層を作るときに（{@link #ofRuns}）、命令は {@code SceneEmitter} が層の命令を作るときに足す
@@ -24,15 +24,15 @@ import java.util.Objects;
  * 1 つの欄を共有する）に詰める。読む側は使い回す {@link Cursor} で 1 つずつ読み、読むたびにオブジェクトを作らない。</p>
  *
  * <p>座標は層自身か、{@link #BASE_ORIGIN_PARENT} なら層の原点の節からの float（丸める前）。命令はフレームの文脈（祖先のクリップ・
- * 親の錨の ID・スクロール量）を持たない。描画 ID の綴りも持たない（M3b-4.30e）: 命令の同一性は鍵だけで、ID は読む側が渡す持ち主の節の鍵と
+ * 親の錨の ID・スクロール量）を持たない。描画 ID の綴りも持たない（BX-209E）: 命令の同一性は鍵だけで、ID は読む側が渡す持ち主の節の鍵と
  * 鍵の部品の番号から組む（{@link io.github.bulixengine.core.paint.model.PaintParts}。文書の外の木の節は ID 全体の文字列の鍵）。
  * 文字の命令のメタは箱ごとに 1 つを共有し、行ごとに違うベースライン・行の高さだけを命令の語に持つ（{@link Cursor#hasLine()}）。</p>
  *
- * <p><b>節の錨は描く命令に数えない</b>（M3b-4.30a）: 箱の錨・文字の影の層の錨・スクロールの中身とつまみの節（{@link ElementType#NODE} で足したもの）は
+ * <p><b>節の錨は描く命令に数えない</b>（BX-209A）: 箱の錨・文字の影の層の錨・スクロールの中身とつまみの節（{@link ElementType#NODE} で足したもの）は
  * 命令の間に描く順のまま置く錨の記録で、{@link #count()} に数えず、{@link Cursor#next()} は飛ばす。走査（{@code ItemComposer}）は
  * {@link Cursor#nextEntry()} で錨も読み、使い回す錨（{@code WalkAnchor}）へ直接写す（描く項目にしない）。塗る範囲と補間の長さは錨も含めて読む。</p>
  *
- * <p>メタ（付帯情報を含む）は列の末尾の表に、層の中で語の違うものを 1 つずつ語で持つ（M3b-4c-1c。{@link MetaWords}。M3b-4.30d から付帯情報も
+ * <p>メタ（付帯情報を含む）は列の末尾の表に、層の中で語の違うものを 1 つずつ語で持つ（BX-204。{@link MetaWords}。BX-209D から付帯情報も
  * オブジェクトでなく語）。表は 個数・各メタの位置・各メタの語の順。
  * 命令はメタの番号を持つ。層の持ち主の節の番号（最初に節の番号の鍵を持った命令の節の番号）は列に 1 つだけ持ち、鍵が持ち主の節の番号と
  * 部品の番号から組める命令は部品の番号の 1 語だけを持つ（{@link #KEY_SHORT}）。</p>
@@ -55,7 +55,7 @@ public final class DrawOps {
     /** 文字色のアニメーションを祖先から継ぐ（組み立てで祖先から解く）。 */
     public static final int INHERIT_TEXT_COLOR_ANIM = 0x10;
     /**
-     * {@code background-clip: text} の項目（M9-3B ②）: マスクでない項目は文字の形で切る背景（色・層のタイル）、マスクの項目はその形を作る子孫の
+     * {@code background-clip: text} の項目（BX-323B ②）: マスクでない項目は文字の形で切る背景（色・層のタイル）、マスクの項目はその形を作る子孫の
      * 文字。走査器は続けて並ぶ背景の項目を 1 つの層にまとめ、組み立てが並びの直後に差し込んだ文字をその層のマスクにする（箱は重ねの文脈を作らず、
      * 子孫の背景・枠や位置指定の子は切らない）。
      */
@@ -66,7 +66,7 @@ public final class DrawOps {
     static final int HAS_TEXT = 1 << 1;        // 参照。無ければ ""
     static final int HAS_COLOR = 1 << 2;
     static final int HAS_BG = 1 << 3;
-    static final int HAS_CONTENT = 1 << 4;     // 置換の中身の指定 ItemContent の参照。無ければ null（M9-3B ②）
+    static final int HAS_CONTENT = 1 << 4;     // 置換の中身の指定 ItemContent の参照。無ければ null（BX-323B ②）
     static final int HAS_RADIUS = 1 << 5;
     static final int HAS_OPACITY = 1 << 6;     // 無ければ 1
     static final int HAS_TX = 1 << 7;
@@ -132,7 +132,7 @@ public final class DrawOps {
         return new DrawOps(d, refs.toArray(), 0, 0, n, d.length, 0);
     }
 
-    /** 断片を書く。語 5 は 0〜1 ビットが辺の有無、2〜4 ビットが書字方向（M8-2）、5 ビットから上が {@code ::first-line} の参照 + 1。 */
+    /** 断片を書く。語 5 は 0〜1 ビットが辺の有無、2〜4 ビットが書字方向（BX-307）、5 ビットから上が {@code ::first-line} の参照 + 1。 */
     static void writeRun(int[] d, int p, float x, float y, float w, float h, float baseline, boolean start, boolean end,
                                  int writingMode, int firstLineRef, int textRef) {
         d[p] = Float.floatToRawIntBits(x);
@@ -174,7 +174,7 @@ public final class DrawOps {
     /** 断片が分割したインラインの箱の始まりの辺を持つか。 */
     public boolean runStartEdge(int i) { return (data[i * RUN_WORDS + 5] & RUN_START) != 0; }
     public boolean runEndEdge(int i) { return (data[i * RUN_WORDS + 5] & RUN_END) != 0; }
-    /** 断片を置いた行の書字方向（{@code WritingModes} の定数。M8-2）。 */
+    /** 断片を置いた行の書字方向（{@code WritingModes} の定数。BX-307）。 */
     public int runWritingMode(int i) { return (data[i * RUN_WORDS + 5] >>> 2) & 0x7; }
 
     /** 文字の語の断片か（インライン要素の行ごとの箱は偽）。 */
@@ -206,7 +206,7 @@ public final class DrawOps {
     }
 
     /**
-     * 命令 1 つが矩形の外へ塗る余白（CSS px。M3b-4c-2b-2c。描き直す範囲〔{@code SceneDamage}〕と層の包含矩形が同じ規則で広げる）:
+     * 命令 1 つが矩形の外へ塗る余白（CSS px。BX-227。描き直す範囲〔{@code SceneDamage}〕と層の包含矩形が同じ規則で広げる）:
      * 影のぼかし、文字は字形が行の箱からはみ出す分として書体の高さ（無ければ矩形の高さ）。
      */
     public static float inkPad(float fontHeight, float shadowBlur, boolean hasText, float h) {
@@ -222,7 +222,7 @@ public final class DrawOps {
     }
 
     /**
-     * 断片と命令が塗る範囲（余白込み）の外接矩形を {@code b}（minX・minY・maxX・maxY）に足す（M3b-4c-2b-2c。層の包含矩形を塗る範囲にする）。
+     * 断片と命令が塗る範囲（余白込み）の外接矩形を {@code b}（minX・minY・maxX・maxY）に足す（BX-227。層の包含矩形を塗る範囲にする）。
      * 層自身からの命令はそのまま、原点の節からの断片・命令（{@link #BASE_ORIGIN_PARENT}）は {@code (dx, dy)} だけずらす。
      * メタのオブジェクトを戻さず語から読む。{@code cursor} は使い回す読み手（null なら作る。層を作るエミッタが 1 つ持つ）。
      */
@@ -294,7 +294,7 @@ public final class DrawOps {
     }
 
     /**
-     * 箱の錨（{@link #ANCHOR}）の姿勢（不透明度・平行移動・拡大・回転）の値を除いて {@link #sameAs} か（M3g-11。保つ層の中身の画素が同じかを
+     * 箱の錨（{@link #ANCHOR}）の姿勢（不透明度・平行移動・拡大・回転）の値を除いて {@link #sameAs} か（BX-297。保つ層の中身の画素が同じかを
      * {@code LayerDamage} が見る。層の姿勢は重ねるときに掛けるので中身に入らない）。語の並びが同じ（姿勢の欄の有無も同じ）列だけを比べ、姿勢が
      * 単位から変わって欄が増えた列は違うと答える（メタの表が語の位置を持つので。初めて動いたときに 1 度描き直すだけ）。費用は自分の命令の語の数。
      */
@@ -324,7 +324,7 @@ public final class DrawOps {
     }
 
     /**
-     * 命令 {@code [from, to)} を {@code (dx, dy)} だけ動かした列（座標を自分で持つ重ね描きの列だけに使う。M9-6 ①）。矩形 {@code port}
+     * 命令 {@code [from, to)} を {@code (dx, dy)} だけ動かした列（座標を自分で持つ重ね描きの列だけに使う。BX-371 ①）。矩形 {@code port}
      * {@code {x, y, w, h}}（null なら見ない）と交わらなくなった命令は {@link #NOWHERE} へ置く（描かない。語の数を変えないので、ほかの命令の位置は動かない）。
      */
     public DrawOps moved(int from, int to, float dx, float dy, float[] port) {
@@ -381,8 +381,8 @@ public final class DrawOps {
         private long ownerKey;
 
         /**
-         * 不変の列を読む。メタはオブジェクトに戻さず語の位置だけを持つ（M3b-4.29。描く項目へは {@link #load} で語から写し、余白は
-         * {@link #inkPad}。M3b-4.30d からメタを値に戻す口は無い）。
+         * 不変の列を読む。メタはオブジェクトに戻さず語の位置だけを持つ（BX-208。描く項目へは {@link #load} で語から写し、余白は
+         * {@link #inkPad}。BX-209D からメタを値に戻す口は無い）。
          */
         public Cursor reset(DrawOps ops) {
             reset(ops.data, ops.refs, ops.entries, ops.runs);
@@ -499,7 +499,7 @@ public final class DrawOps {
         public String text() { return text; }
         public int color() { return color; }
         public int bgColor() { return bgColor; }
-        /** 置換の中身の指定（無ければ null。M9-3B ②）。 */
+        /** 置換の中身の指定（無ければ null。BX-323B ②）。 */
         public ItemContent content() { return content; }
         public int radius() { return radius; }
         public float opacity() { return opacity; }
@@ -529,7 +529,7 @@ public final class DrawOps {
         }
 
         /**
-         * 今の命令の欄とメタを描く項目 {@code o} へ写す（M3b-4.29。メタ・ID のオブジェクトを作らない）。矩形・クリップ・持ち主の節の鍵などの毎フレームの
+         * 今の命令の欄とメタを描く項目 {@code o} へ写す（BX-208。メタ・ID のオブジェクトを作らない）。矩形・クリップ・持ち主の節の鍵などの毎フレームの
          * 文脈は組み立てが {@link OpItem#place} で書く。行の値を持つ命令はメタのベースラインを上書きする。
          */
         public void load(OpItem o) {

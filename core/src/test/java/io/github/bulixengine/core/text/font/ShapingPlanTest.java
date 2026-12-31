@@ -15,7 +15,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 成形の要求ごとの「当たるために並びに要る字形」（{@link OtShaper.Plan}）と lookup の要約（{@link GlyphDigest}）の試験（M8-13）。
+ * 成形の要求ごとの「当たるために並びに要る字形」（{@link OtShaper.Plan}）と lookup の要約（{@link GlyphDigest}）の試験（BX-336）。
  * 成形は、どの lookup も当たらない並び（{@link OtShaper#untouched}）を成形せずに cmap の字形と字ごとの送り幅で測る。その判定が
  * 「成形しても変わらない」の必要条件だけを使っていること（判定が真なら、判定を通さない成形 {@link OtShaper#shapeWith} の結果が
  * 字ごとの経路と同じ {@link OutlineFontFace#sameAsCmap}）を、試験の書体（liga・calt・ss01・mark・vert）と OS の書体で確かめる。

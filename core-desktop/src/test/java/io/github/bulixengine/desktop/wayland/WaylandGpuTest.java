@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Wayland の窓の GPU の描画先（M6j ③）: 窓 Wayland × 描画 {SOFTWARE, GL（EGL）, VULKAN（{@code VK_KHR_wayland_surface}）} が同じ頁を描き、
+ * Wayland の窓の GPU の描画先（BX-258 ③）: 窓 Wayland × 描画 {SOFTWARE, GL（EGL）, VULKAN（{@code VK_KHR_wayland_surface}）} が同じ頁を描き、
  * GPU の窓の面は自前の枠の題の棒を上の帯に、中身をその下に持ち、コンポジタの大きさを追い、題の棒だけの描き直しも出せる。描く拍は
  * {@code wl_surface.frame} の知らせで合わせる。ヘッドレスの Weston（画面も GPU も無い: Mesa の llvmpipe と lavapipe が {@code wl_shm} で渡す）で回す。
  * 窓の面の画素は表へ出す直前に写し取って見る（GL は既定の framebuffer、Vulkan はスワップチェーンの画像）。
@@ -93,12 +93,12 @@ class WaylandGpuTest {
         int[] gl = drawn.get(WindowSpec.Render.GPU), vk = drawn.get(WindowSpec.Render.VULKAN);
         int worst = 0;
         for (int i = 0; i < vk.length; i++) worst = Math.max(worst, maxDiff(vk[i], gl[i]));
-        if (worst > 1) bad.add("VULKAN と GPU（GL）の最大差 " + worst); // G3 の 3 者一致（Vulkan と GL は 1 以内）
+        if (worst > 1) bad.add("VULKAN と GPU（GL）の最大差 " + worst); // BX-077 の 3 者一致（Vulkan と GL は 1 以内）
         assertEquals(List.of(), bad);
     }
 
     /**
-     * GLFW も LWJGL も使わずに作ったコンテキスト（EGL）をホストの物として渡しても、同じ口で同じ画素を描く（M9-8。{@code HostGpu.openGl}。Windows の
+     * GLFW も LWJGL も使わずに作ったコンテキスト（EGL）をホストの物として渡しても、同じ口で同じ画素を描く（BX-398。{@code HostGpu.openGl}。Windows の
      * WGL は {@code Win32GlTest}）。コンテキストは切り替わらず、LWJGL の能力もスレッドに残らない。
      */
     @Test

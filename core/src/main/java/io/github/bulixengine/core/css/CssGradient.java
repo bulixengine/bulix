@@ -14,10 +14,10 @@ import java.util.function.DoubleToIntFunction;
 
 /**
  * 背景・マスクの層のグラデーション（CSS Images 3 / 4 の {@code linear-gradient()}・{@code radial-gradient()}・{@code conic-gradient()} と
- * {@code repeating-*}、色の補間のヒント、{@code in <色空間>}）を、宣言を読むときに 1 回だけ型にした値（M9-3B ②。{@link ImageLayers} が層ごとに持つ）。
+ * {@code repeating-*}、色の補間のヒント、{@code in <色空間>}）を、宣言を読むときに 1 回だけ型にした値（BX-323B ②。{@link ImageLayers} が層ごとに持つ）。
  * 停止点の位置・放射の大きさは {@link CompiledLength}（{@code calc()} も 1 つの値。円錐の角度は 360° を 100% にした割合）、中心は
- * {@link LayerPositions.Position}、色は書いた色空間のままの値（{@code none} の成分も残す。M9-3B の 5）と素の {@code currentcolor} の印（色の関数の中の
- * {@code currentcolor} は算出で置き換えてから来る。M7-6）。描画は箱の寸法で位置を解くだけで、字句を読まない。
+ * {@link LayerPositions.Position}、色は書いた色空間のままの値（{@code none} の成分も残す。BX-323B の 5）と素の {@code currentcolor} の印（色の関数の中の
+ * {@code currentcolor} は算出で置き換えてから来る。BX-328）。描画は箱の寸法で位置を解くだけで、字句を読まない。
  *
  * <p>何が壊れていたか: 以前は描画が層の書き方を {@code currentcolor} を要素の色に置き換えた文字列にしてから読み（プロセスに 1 つの表
  * {@code Gradients#PARSE_CACHE} に覚えた）、停止点の位置・半径・中心を描くたびに文字列から {@code parseDim} で読み直していた。要素の色が

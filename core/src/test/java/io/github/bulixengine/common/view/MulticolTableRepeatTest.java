@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7 ⑨: 段組の列で分けた表の見出しと脚注の繰り返し（{@code TableRepeat}。Chrome の LayoutNG と同じ条件: 最初の {@code thead} / {@code tfoot} が
+ * BX-309 ⑨: 段組の列で分けた表の見出しと脚注の繰り返し（{@code TableRepeat}。Chrome の LayoutNG と同じ条件: 最初の {@code thead} / {@code tfoot} が
  * {@code break-inside: avoid} で、高さが列の高さの 1/4 以下）。見出しは続く断片の頭に置いて中身を下げ、脚注は続く断片の中身の後ろに置く
  * （表の中は脚注の分だけ上で区切る）。WPT css-break table/repeated-section/*.tentative（Firefox は列で繰り返さないので段の分母の外）。
  */

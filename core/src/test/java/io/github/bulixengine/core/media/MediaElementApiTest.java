@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 要素の再生の Java の口（HTMLMediaElement の {@code play}・{@code pause}・{@code currentTime}・{@code playbackRate}・{@code duration}・
- * {@code ended}。計画書 §3.8 M6i ⑤）: ページが書いた操作は要素が今の {@code src} ごとに持つ {@link MediaPlayback} に溜まり（M6f-7H-2）、
+ * {@code ended}。計画書 §3.8 BX-216 ⑤）: ページが書いた操作は要素が今の {@code src} ごとに持つ {@link MediaPlayback} に溜まり（BX-367B）、
  * ホストが描く拍に {@link MediaPlayback#sync} で再生へ写し、再生の様子を書き戻す。偽の流れで写した操作を記録して確かめる。
  */
 class MediaElementApiTest {
@@ -80,7 +80,7 @@ class MediaElementApiTest {
 
             ((HTMLMediaElement) v).pause();
             assertTrue(((HTMLMediaElement) v).isPaused());
-            assertFalse(((HTMLMediaElement) w).isPaused(), "同じ src の要素は再生を分け合わない（M6f-7H-2）");
+            assertFalse(((HTMLMediaElement) w).isPaused(), "同じ src の要素は再生を分け合わない（BX-367B）");
             ((HTMLMediaElement) v).setPlaybackRate(2);
             ((HTMLMediaElement) v).setCurrentTime(3.5);
             assertEquals(3.5, ((HTMLMediaElement) v).getCurrentTime(), "代入した位置をすぐに返す");
@@ -106,7 +106,7 @@ class MediaElementApiTest {
             assertEquals(2.0, ((HTMLMediaElement) v).getPlaybackRate(), "正でない・数でない速さは無視する");
 
             Element d = host.document().getElementById("d");
-            assertFalse(d instanceof HTMLMediaElement, "動画でない要素は再生の操作を持たない（M6f-3A: HTMLMediaElement の型だけにある）");
+            assertFalse(d instanceof HTMLMediaElement, "動画でない要素は再生の操作を持たない（BX-361A: HTMLMediaElement の型だけにある）");
             assertTrue(v instanceof HTMLVideoElement);
             p.close();
         }
@@ -128,7 +128,7 @@ class MediaElementApiTest {
     }
 
     /**
-     * 要素は今の {@code src} ごとに 1 つの再生の状態を持つ（M6f-7H-2）: 同じ {@code src} の間は同じ実体、{@code src} を替えると止めていない・
+     * 要素は今の {@code src} ごとに 1 つの再生の状態を持つ（BX-367B）: 同じ {@code src} の間は同じ実体、{@code src} を替えると止めていない・
      * 先頭・等速の新しい実体で、戻しても前の状態は使わない。{@code src} の無い要素は持たない。
      */
     @Test
@@ -153,7 +153,7 @@ class MediaElementApiTest {
         }
     }
 
-    /** ホストが開き直した再生（要素を外して戻した・上限で閉じた後）は、今の位置から続ける（M6f-7H-2）。 */
+    /** ホストが開き直した再生（要素を外して戻した・上限で閉じた後）は、今の位置から続ける（BX-367B）。 */
     @Test
     void aReopenedPlayerContinuesFromThePosition() {
         Recorder r = new Recorder();

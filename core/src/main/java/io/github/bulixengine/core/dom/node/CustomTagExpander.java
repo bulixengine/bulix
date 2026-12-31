@@ -8,8 +8,8 @@ import java.util.Map;
 /**
  * ホストが登録したカスタムタグ（{@link TagMacro}）を、パース後の DOM の部分木差し替えで素の HTML 要素に展開する。
  * エンジン本体は具体的なタグ名を持たない。マクロは面ごとの文脈の語彙（{@code HostVocabulary#tagMacros}。拡張の
- * {@code ElementSpec#expand} を明示して登録したもの。M6f-5A）が持ち、文書はそれを {@link HtmlDocument#tagMacros} に控えて
- * {@code innerHTML}・{@code outerHTML} の断片にも使う（M6f-7E。以前は断片の解析をプロセスに 1 つの static の口で差し替えていた）。
+ * {@code ElementSpec#expand} を明示して登録したもの。BX-363A）が持ち、文書はそれを {@link HtmlDocument#tagMacros} に控えて
+ * {@code innerHTML}・{@code outerHTML} の断片にも使う（BX-365E。以前は断片の解析をプロセスに 1 つの static の口で差し替えていた）。
  *
  * 以前は HTML 文字列に対する正規表現置換で、パースより前に行われていた。
  * そのため属性値の中の {@code >} や入れ子で壊れ、生成した HTML を再度パースし直していた。

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 寸法の封じ込めが効かない表示型（{@code display: inline} など）に変わった問い合わせコンテナ（CSS Conditional 5 §5.1: 寸法の問いは不明〔偽〕。M7-9 の
+ * 寸法の封じ込めが効かない表示型（{@code display: inline} など）に変わった問い合わせコンテナ（CSS Conditional 5 §5.1: 寸法の問いは不明〔偽〕。BX-370 の
  * 無作為の試験が見つけた）: 前に測った寸法が残り、{@code @container} が真のままだった。
  */
 class ContainerDisplayChangeTest {

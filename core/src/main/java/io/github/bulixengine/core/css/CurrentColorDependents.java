@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 文字色（{@code color}）が補間で動いている間、{@code currentcolor} を使う値をその時刻の色で書き直す（M9-4 ④）。文字色の補間は描画の側のチャネル
+ * 文字色（{@code color}）が補間で動いている間、{@code currentcolor} を使う値をその時刻の色で書き直す（BX-329 ④）。文字色の補間は描画の側のチャネル
  * （{@code MotionCurve}）が持つので、論理の側の算出値の {@code currentcolor} は目標の色で解かれ、枠・縁取り・影・文字の装飾・色の関数
  * （{@code color-mix()}・相対色・{@code light-dark()}）は始めから終点の色だった（CSS Color 4 §4.3: 使う値は今の文字色）。
  *

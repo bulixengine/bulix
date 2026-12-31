@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** セレクタの結合子の照合の費用と、{@code #id} で始まる問い（M7-9）。 */
+/** セレクタの結合子の照合の費用と、{@code #id} で始まる問い（BX-370）。 */
 class SelectorChainTest {
 
     /** 子孫結合子の並びの照合は、祖先を 1 度だけ上る（以前は組み合わせを全て試し、深さの 4 乗で増えた）。 */

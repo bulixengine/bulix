@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-4 ①: 単位の表は {@link CssUnits}、数式の木は {@link CssMath} の 1 つずつ。再現: 単位の表が 7 か所に写してあり、写しごとに違った
+ * BX-325 ①: 単位の表は {@link CssUnits}、数式の木は {@link CssMath} の 1 つずつ。再現: 単位の表が 7 か所に写してあり、写しごとに違った
  * （補間が {@code grad} を {@code rad} と読み、メディアクエリが単位の無い長さを px と読み、{@code vi}・{@code vb}・{@code cqi}・{@code cqb} を
  * 書字方向に依らず横・縦と読み、コンテナクエリが縦書きのコンテナの {@code inline-size} を幅と読んだ）。数式の読み手は 4 系統あり、入れ子の
  * 深さに上限が無かった。
@@ -54,7 +54,7 @@ class UnitsAndMathTest {
         assertEquals(CssUnits.Axis.WIDTH, CssUnits.physical(CssUnits.Axis.BLOCK, true));
     }
 
-    /** 割合の字句は {@code %} の前の数（M9-3B ②。単位の名前の照合を CssUnits の 1 か所に置く）。数でない・Java だけの字句は NaN。 */
+    /** 割合の字句は {@code %} の前の数（BX-323B ②。単位の名前の照合を CssUnits の 1 か所に置く）。数でない・Java だけの字句は NaN。 */
     @Test
     void percentReadsTheNumberBeforeTheSign() {
         assertEquals(50.0, CssUnits.percent("50%"), 1e-9);

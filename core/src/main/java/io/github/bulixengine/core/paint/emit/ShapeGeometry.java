@@ -138,7 +138,7 @@ public final class ShapeGeometry {
 
     /**
      * 画像の置き方: 貼る位置 {@code (px0,py0)}・大きさ・局所 1 単位あたりの画像の画素数・1 方向の標本の数・描く範囲。標本の数 {@code taps} は、1 なら双一次の
-     * 1 回、2 以上なら縮小の平均、{@link #NEAREST} なら混ぜずに最も近い画素（{@code image-rendering}。M6f-13）。CPU とシェーダーが同じ値を読む。
+     * 1 回、2 以上なら縮小の平均、{@link #NEAREST} なら混ぜずに最も近い画素（{@code image-rendering}。BX-397）。CPU とシェーダーが同じ値を読む。
      */
     public record Image(float px0, float py0, float plW, float plH, float sx, float sy, int taps,
                  float bx0, float by0, float bx1, float by1) {
@@ -158,7 +158,7 @@ public final class ShapeGeometry {
     }
 
     /**
-     * 敷き詰めの格子 {@code t}（M9-3B ②）で箱 {@code (x0, y0, w, h)} に敷く画像: 最初のタイルに画像を伸ばして貼る置き方で、描く範囲は並べる軸では
+     * 敷き詰めの格子 {@code t}（BX-323B ②）で箱 {@code (x0, y0, w, h)} に敷く画像: 最初のタイルに画像を伸ばして貼る置き方で、描く範囲は並べる軸では
      * 箱を 1 画素ぶん広げたもの（タイルが箱を覆う）、並べない軸では最初のタイルとの交わり。タイルの大きさが 0 以下なら null。
      */
     public static Image tiled(float x0, float y0, float w, float h, Tiling t, int pmW, int pmH, float scale, boolean pixelated) {

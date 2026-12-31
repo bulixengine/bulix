@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-12: 前回の子の断片を引く作業域 {@link PriorChildren}。
+ * BX-335: 前回の子の断片を引く作業域 {@link PriorChildren}。
  *
  * <ul>
  *   <li>同じ鍵（節と疑似要素）の断片は出現順に渡し、一度渡した断片を二度渡さない（表の匿名の箱は持ち主の節を共有する）。</li>
@@ -73,12 +73,12 @@ class PriorChildrenTest {
             + " #g>div{position:absolute;width:2px;height:2px}</style></head><body><div id=g></div></body></html>";
 
     @Test
-    void gridItemVisitsGrowLinearly() { // grid も塊ごとの候補の表で引く（M8-22。PriorChildren を通らないので比べた回数は数えない）
+    void gridItemVisitsGrowLinearly() { // grid も塊ごとの候補の表で引く（BX-354。PriorChildren を通らないので比べた回数は数えない）
         assertLinear(GRID, "grid", false);
     }
 
     @Test
-    void flexItemVisitsGrowLinearly() { // flex は塊ごとの区画の候補の表で引く（M8-22。PriorChildren を通らないので比べた回数は数えない）
+    void flexItemVisitsGrowLinearly() { // flex は塊ごとの区画の候補の表で引く（BX-354。PriorChildren を通らないので比べた回数は数えない）
         assertLinear(FLEX, "flex", false);
     }
 

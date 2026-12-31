@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/** 描画器の部品に共通の、開いた物の閉じ方（M6a-14）。 */
+/** 描画器の部品に共通の、開いた物の閉じ方（BX-389）。 */
 final class GpuOwnership {
     private GpuOwnership() { }
 

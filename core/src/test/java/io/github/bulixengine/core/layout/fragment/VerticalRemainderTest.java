@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-2b: 縦書きの残り。行の主なベースライン（縦書きは中央）、直交する根を通る % の寄与、書字方向の違うサブグリッドの軸の共有と線の名前
+ * BX-307B: 縦書きの残り。行の主なベースライン（縦書きは中央）、直交する根を通る % の寄与、書字方向の違うサブグリッドの軸の共有と線の名前
  * （{@code repeat()} の展開・見つからない名前の暗黙の線・containment）、グリッドの項目の % の高さ（行を決める間は auto）、包含ブロックの
  * 論理の枠でのアンカー位置指定。期待値は物理の座標（{@link SpikeView#find}）で、手で求めた数（WPT の同じ形の試験に合わせた）。
  */

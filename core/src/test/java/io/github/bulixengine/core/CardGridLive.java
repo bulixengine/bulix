@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code latency:card-grid-N:scrolllive} の場面（M3b-4.27。デモの {@code CatalogApp} で測った形をゲートに固定する）: ポインタをカードの格子の上に
+ * {@code latency:card-grid-N:scrolllive} の場面（BX-237。デモの {@code CatalogApp} で測った形をゲートに固定する）: ポインタをカードの格子の上に
  * 置いたまま毎フレーム 1 段スクロールし（下を通るカードが変わるのでホバーの補間が始まり終わる）、{@value #TICK_FRAMES} フレーム（16 ms で約 1 秒）
  * ごとに 10 枚の価格を書き換え、前の 6 枚の影を戻して別の 6 枚に影を付ける（デモの毎秒の更新と {@code .flash}。{@code box-shadow} の補間は
  * 再スタイルで進むので、その間はシーンを組み直す）。書き換える札は格子の全体に散らす（デモと同じく、ほとんどは見えないカード）。

@@ -1,11 +1,11 @@
-// Chrome 側の共通の部品（計画書 M6g-0・M6g-1）: 場面の写しの読み込み、文書の配信、Chrome の起動と CDP、ページの中の入力の規則、PNG の升の色。
+// Chrome 側の共通の部品（計画書 BX-331・BX-353）: 場面の写しの読み込み、文書の配信、Chrome の起動と CDP、ページの中の入力の規則、PNG の升の色。
 // 時間の試行（chrome-trial.js）と表示の照合（chrome-check.js）が使う。入力の規則は本エンジン側の TrialDriver と同じ。
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process'), os = require('os'), crypto = require('crypto'),
   zlib = require('zlib');
 
 const CHROME = process.env.CHROME_BIN || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-// 本エンジンと同じ重ねるスクロールバー（M6g-1）。古典的な 15px のバーはスクロールする箱の中身の幅を縮め、折り返し・矩形・hover の位置が
+// 本エンジンと同じ重ねるスクロールバー（BX-353）。古典的な 15px のバーはスクロールする箱の中身の幅を縮め、折り返し・矩形・hover の位置が
 // 本エンジンと違った（varied-list の行の折り返しが変わる）。CHROME_FLAGS で足せる（記録の env.flags に残る）
 const FLAGS = ['--enable-features=OverlayScrollbar', ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split(/\s+/).filter(Boolean) : [])];
 
@@ -55,7 +55,7 @@ function pageCommon(catalog, S) {
     if (['SCROLL', 'WHEEL', 'QUERY'].includes(S.input)) d.scroller = d.target;
     if (S.input === 'CHILD') { d.parent = pick(doc, S.targets[0]); d.anchor = pick(doc, S.targets[1]); }
     const wheelAt = S.input === 'WHEEL' ? center(d.scroller) : null;
-    // ホイールの前にポインタを回す位置へ置く（本エンジンの TrialDriver#prepare の mouseMove と同じ。M6g-1: CDP のホイールはポインタを
+    // ホイールの前にポインタを回す位置へ置く（本エンジンの TrialDriver#prepare の mouseMove と同じ。BX-353: CDP のホイールはポインタを
     // 動かさないので、Chrome だけ下の行が :hover にならず、照合で varied-list の行の色が違った）。d.pointer はその約束
     d.pointer = wheelAt ? send({ type: 'move', x: wheelAt[0], y: wheelAt[1] }) : null;
     d.apply = k => {

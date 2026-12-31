@@ -6,7 +6,7 @@ import io.github.bulixengine.core.text.model.WhiteSpace;
 import java.util.List;
 
 /**
- * IFC の内容を 1 回辿って {@link InlineItems} を作る（M8-6 ②。Chrome の {@code InlineItemsBuilder} に当たる）。木を辿る規則はここ 1 か所:
+ * IFC の内容を 1 回辿って {@link InlineItems} を作る（BX-308 ②。Chrome の {@code InlineItemsBuilder} に当たる）。木を辿る規則はここ 1 か所:
  * 文字の節は {@link InlineItems#TEXT}、{@code display: contents} は項目を作らず中身を続け、流れの外の箱・float・行を割る箱・{@code <br>}・
  * {@code <wbr>}・原子の順に見分け、残りのインライン要素は開始と終了の対で中身を包む。状態を持たない（並べる先は作る途中の列）。
  */

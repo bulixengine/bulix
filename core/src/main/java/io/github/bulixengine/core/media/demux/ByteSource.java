@@ -4,7 +4,7 @@ import java.io.Closeable;
 import java.io.IOException;
 
 /**
- * 分離器が読む、位置を指して読める入力（計画書 §3.8 M6i ②）。メモリ・HTTP の範囲取得（{@link HttpByteSource}）がある。
+ * 分離器が読む、位置を指して読める入力（計画書 §3.8 BX-216 ②）。メモリ・HTTP の範囲取得（{@link HttpByteSource}）がある。
  * 呼び出しは {@link MediaReader} が 1 本のスレッドから行う（{@link ReadAheadSource} で包む入力だけは、裏のスレッドからも同時に読まれる）。
  */
 public interface ByteSource extends Closeable {

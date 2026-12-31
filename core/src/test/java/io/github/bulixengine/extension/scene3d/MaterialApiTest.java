@@ -10,7 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
-/** P6f・P6g: 材質の設定の口。どの設定も、変えた物だけが変わり、他の設定を消さない。描いた色は {@code SceneMaterialCheck}。 */
+/** BX-213M・BX-213N: 材質の設定の口。どの設定も、変えた物だけが変わり、他の設定を消さない。描いた色は {@code SceneMaterialCheck}。 */
 class MaterialApiTest {
     /** 設定 1 つ: 読み方・変え方・初めの値・別の値。 */
     private record Setting<T>(Function<Material, T> get, BiConsumer<Material, T> set, T initial, T other) {

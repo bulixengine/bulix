@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 多段の勾配の表（M3g-4 ③。{@link GradientRamp}。M9-3B ② から 1 つの命令）: 比べる相手は、シェーダーの式を倍精度の角度で解いた色
+ * 多段の勾配の表（BX-302 ③。{@link GradientRamp}。BX-323B ② から 1 つの命令）: 比べる相手は、シェーダーの式を倍精度の角度で解いた色
  * （{@link ShaderGradientEmulator}。テスト専用の参照）で、以前の描画器の経路ではない（運用ルール 6）。ほかに、7 次の {@code float} の atan2 の
  * 精度・多段の勾配が 1 つの命令であること（別の背景の層は別）・画素を塗るときに確保しないこと。
  */
@@ -181,7 +181,7 @@ class GradientRampTest {
     }
 
     /**
-     * 敷き詰め（M9-3B ②。{@link Tiling}）: 表は畳んだ位置で引き、シェーダーの式（{@link ShaderGradientEmulator}）と同じ色
+     * 敷き詰め（BX-323B ②。{@link Tiling}）: 表は畳んだ位置で引き、シェーダーの式（{@link ShaderGradientEmulator}）と同じ色
      * （円錐の色の切り替わりの線は {@link #rampMatchesTheShader} と同じく 0.05% まで）、最初のタイルの同じ位置と同じ画素、タイルの間の隙間は塗らない。座標のずれ（描く項目の基準）は格子にも同じだけ足す。列・行で一定の近道は隙間のある軸では使わない。
      */
     @Test
@@ -223,7 +223,7 @@ class GradientRampTest {
 
     /**
      * 同じ色の並びを違う停止点の書き方で書いた勾配は同じ画素（WPT の {@code css-images/gradient-move-stops}）。表が区間の連なり全体の範囲を升に分けて
-     * 補っていた間は、最後の区間の有無で升の境目がずれ、同じ区間の同じ位置の色が丸めで 1 違った（M3g-4 で入れ、M3g の完了ゲートで直した）。
+     * 補っていた間は、最後の区間の有無で升の境目がずれ、同じ区間の同じ位置の色が丸めで 1 違った（BX-302 で入れ、BX-293 の完了ゲートで直した）。
      */
     @Test
     void theSameColorsWrittenWithDifferentStopsPaintTheSamePixels() {
@@ -278,7 +278,7 @@ class GradientRampTest {
         assertTrue(worst <= 3, "被覆率を掛けた色の差 " + worst);
     }
 
-    /** 多段の勾配は 1 つの命令（M9-3B ② で描く項目も 1 つ。以前は区間ごとに項目を作り、CPU の描画器が束ね直した）。別の背景の層は別の命令。 */
+    /** 多段の勾配は 1 つの命令（BX-323B ② で描く項目も 1 つ。以前は区間ごとに項目を作り、CPU の描画器が束ね直した）。別の背景の層は別の命令。 */
     @Test
     void multiStopGradientIsOneOp() {
         Map<Unit, PaintCostProbe.Cost> conic = PaintCostProbe.measure(PaintCostProbe.doc(

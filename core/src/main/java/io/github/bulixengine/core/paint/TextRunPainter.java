@@ -22,7 +22,7 @@ import java.util.List;
 import static io.github.bulixengine.core.paint.PaintSupport.addLineElement;
 
 /**
- * 文字の箱の行（語の断片・部品の中の行）を文字の項目にする（M2c ②。旧 {@code DisplayListBuilder} から取り出した）。{@code text-shadow}・
+ * 文字の箱の行（語の断片・部品の中の行）を文字の項目にする（BX-176 ②。旧 {@code DisplayListBuilder} から取り出した）。{@code text-shadow}・
  * {@code ::first-line}・縦書きの正立の字を扱う。部品の ID の通し番号・ビューポート・マスク中の影の抑止は {@link BoxItemPainter} と共有する。
  */
 final class TextRunPainter {
@@ -36,7 +36,7 @@ final class TextRunPainter {
      * 文字 1 行（断片）を足す。{@code text-shadow} があれば、後ろに書いた影から先に（下に）、ずらした影色の文字を出してから本体を出す。
      * ぼかしのある影は、錨（NODE）に {@code blur} のレイヤーを載せ、その中に影の文字を置く（ぼかしの σ は半径の半分）。
      * 影はクリックを受けず、色のアニメーション・トランジションも受けない。{@code wm} は断片を置いた行の書字方向で、縦書きなら
-     * {@link #addVerticalTextRuns} が字を縦に並べる（M8-2）。
+     * {@link #addVerticalTextRuns} が字を縦に並べる（BX-307）。
      */
     private void addTextRun(OpList elements, BoxPaint box, io.github.bulixengine.core.css.ComputedStyle effStyle,
                             String id, float x, float y, float w, float h, String text, int color, int bgColor,
@@ -53,7 +53,7 @@ final class TextRunPainter {
 
     /**
      * 縦書きの行の文字（物理の縦長の矩形 {@code (x, y, w, h)}。幅 {@code w} が行の太さ）を、寝かせる字の並び（ラテン文字など）と正立させる字
-     * （かな・漢字・全角など。1 字ずつ）に分けて出す（M8-2。レイアウトは同じ規則で測った論理の座標で組み、出口が物理の矩形へ写した）。
+     * （かな・漢字・全角など。1 字ずつ）に分けて出す（BX-307。レイアウトは同じ規則で測った論理の座標で組み、出口が物理の矩形へ写した）。
      * 寝かせる字は自分の中心まわりに 90°（{@code sideways-lr} は -90°）回した横書きの矩形で出し、ベースラインは行の上（line-over。
      * 右、{@code sideways-lr} は左）から。正立させる字は回さず、行の太さの中央に置いて字の箱を縦の送りの中央に寄せる。字は行の左
      * （上。{@code sideways-lr} は下）から並べ、各片の送りは書体で測って矩形の長さに合うよう等倍して配る。
@@ -103,9 +103,9 @@ final class TextRunPainter {
             String seg = runs.get(i);
             if (upright.get(i)) {
                 float hw = Math.max(0f, face.advance(seg, font));
-                // ベースラインは書体の縦の原点（VORG・vmtx。無い書体は書体が字の箱を送りの中央に寄せた値。M8-8 ⑤）
+                // ベースラインは書体の縦の原点（VORG・vmtx。無い書体は書体が字の箱を送りの中央に寄せた値。BX-330 ⑤）
                 float base = face.verticalOrigin(seg, font) * scale;
-                // 正立させる字は縦書きの字形（vert。句読点・括弧の向き。vrt2 は欧文を横倒しの字形にするので掛けない〔HarfBuzz と同じ〕。M8-6 ③）で描く
+                // 正立させる字は縦書きの字形（vert。句読点・括弧の向き。vrt2 は欧文を横倒しの字形にするので掛けない〔HarfBuzz と同じ〕。BX-308 ③）で描く
                 ItemProps upEvents = events.copy();
                 TextProps curText = events.text() != null ? events.text() : TextProps.DEFAULT;
                 upEvents.text(curText.withFeatures(io.github.bulixengine.core.text.model.FontFeatures.vertical(curText.features())));
@@ -195,7 +195,7 @@ final class TextRunPainter {
 
     /**
      * 文字の箱 {@code box} の断片（{@link SceneRun}）を文字の項目にする。断片の座標は原点の節からなので、原点の節の左上 {@code (opX, opY)} を
-     * 足す（層の記憶は 0。M3b-4a からその命令に {@link io.github.bulixengine.core.paint.scene.DrawOps#BASE_ORIGIN_PARENT} の印を付ける）。
+     * 足す（層の記憶は 0。BX-190 からその命令に {@link io.github.bulixengine.core.paint.scene.DrawOps#BASE_ORIGIN_PARENT} の印を付ける）。
      */
     void drawTextNodeElement(OpList elements, BoxPaint box, float opX, float opY, String id, int color, int bgColor,
                              ClipRect normalizedClip, float fontHVal, float ox, float oy, ItemProps partsEvents,
@@ -204,9 +204,9 @@ final class TextRunPainter {
         if (runs.runCount() == 0) return;
         ItemProps baseTextEvents = null;
         List<BoxDecorations.Shadow> baseTextShadows = null;
-        RenderMeta baseTextMeta = null; // 箱の文字で共有するメタ（行の値は命令ごと。M3b-4c-1b）
+        RenderMeta baseTextMeta = null; // 箱の文字で共有するメタ（行の値は命令ごと。BX-203）
         long savedBase = elements.saveOrigin();
-        if (!box.runsFromSelf()) elements.baseOriginParent(); // 断片は原点の節の座標（M3b-4a）。ブロックの文字の層は層自身から（M3b-5b）
+        if (!box.runsFromSelf()) elements.baseOriginParent(); // 断片は原点の節の座標（BX-190）。ブロックの文字の層は層自身から（BX-173B）
         try {
             for (int ri = 0, rn = runs.runCount(); ri < rn; ri++) {
                 String runText = runs.runText(ri);

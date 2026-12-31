@@ -22,7 +22,7 @@ class StyleTableHotPathTest {
     };
 
     private static boolean naive(StyleTable raw) {
-        for (Map.Entry<String, String> e : raw.toMap().entrySet()) { // --* は使った宣言の側で数える（M8-24）
+        for (Map.Entry<String, String> e : raw.toMap().entrySet()) { // --* は使った宣言の側で数える（BX-369）
             if (!e.getKey().startsWith("--") && ViewportUnits.inValue(e.getValue())) return true;
         }
         return false;
@@ -116,7 +116,7 @@ class StyleTableHotPathTest {
 
         StyleTable childA = CascadeState.start(parentWithVpCustom.typed(), null);
         assertFalse(childA.isEmpty(), "親の --* を共有して始まる");
-        assertNull(childA.get("color"), "継承するロングハンドは表に写さない（群を組むときに親から型付きで写す。M5-8a）");
+        assertNull(childA.get("color"), "継承するロングハンドは表に写さない（群を組むときに親から型付きで写す。BX-240A）");
         assertFalse(ViewportUnits.inTable(childA), "親の --vp を継いだだけでは数えない");
         childA.put("--vp", "8vw");
         assertFalse(ViewportUnits.inTable(childA), "書き換えても、使っていなければ数えない");

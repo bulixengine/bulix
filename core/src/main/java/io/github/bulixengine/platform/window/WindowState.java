@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 
 /**
- * 窓の状態（計画書 §3.8 M6c ②）: 表示の状態と、窓が前面で入力を受けているか。頁へは {@code WindowControls} の受け手で届く。
+ * 窓の状態（計画書 §3.8 BX-259 ②）: 表示の状態と、窓が前面で入力を受けているか。頁へは {@code WindowControls} の受け手で届く。
  *
  * @param displayState 通常・最小化・最大化（名前は Web の Additional Windowing Controls の {@code display-state} にそろえた）
  * @param focused      窓が前面で入力を受けているか（OS の窓の活性）

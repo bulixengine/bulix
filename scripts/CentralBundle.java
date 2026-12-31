@@ -24,7 +24,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Maven Central（Central Portal）へ送る bundle を作り、送る（M6a。旧 OSSRH の設定を置き換えた）。JDK だけで動く。
+ * Maven Central（Central Portal）へ送る bundle を作り、送る（BX-251。旧 OSSRH の設定を置き換えた）。JDK だけで動く。
  *
  * <pre>
  *   java scripts/CentralBundle.java bundle &lt;Maven の置き場所&gt; &lt;版&gt; &lt;bundle.zip&gt;

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M7-4c: flex・grid の項目のブロック化（CSS Display 3 §2.7）・{@code display: contents} の中のリスト項目の番号・希少な入力の
+ * BX-312C: flex・grid の項目のブロック化（CSS Display 3 §2.7）・{@code display: contents} の中のリスト項目の番号・希少な入力の
  * {@link BoxExtras}。
  *
  * <p>ブロック化の前は、項目の種類を自分の算出値だけで決めていたので、{@code display: table-cell} の項目は匿名の表 1 つに包まれて
@@ -98,7 +98,7 @@ class BlockificationAndExtrasTest {
         inc = v.frame();
         assertEquals(List.of("10. ", "11. "), markers(inc, "c", "d"));
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
-        ((HtmlElement) v.byId("w")).setAttribute("style", "display:block"); // contents をやめても、間に一覧が無いので同じ番号の続き（M8-16 ㉑）
+        ((HtmlElement) v.byId("w")).setAttribute("style", "display:block"); // contents をやめても、間に一覧が無いので同じ番号の続き（BX-345 ㉑）
         inc = v.frame();
         assertEquals(List.of("1. ", "2. ", "3. ", "10. ", "11. "), markers(inc, "a", "n", "b", "c", "d"));
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));

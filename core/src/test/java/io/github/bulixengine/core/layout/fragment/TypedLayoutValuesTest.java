@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.model.FontFace;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-8 ④（§1.5 ⑧）: レイアウトは {@code border-spacing}・{@code tab-size}・{@code text-wrap} を文字列から読み直さず、群の型付きの値
+ * BX-330 ④（§1.5 ⑧）: レイアウトは {@code border-spacing}・{@code tab-size}・{@code text-wrap} を文字列から読み直さず、群の型付きの値
  * （{@code BorderSpacing}・{@code TabSize}・{@code TextWrap}）を読む。読み直しの写しは空白で切るので式が割れていた。
  */
 class TypedLayoutValuesTest {

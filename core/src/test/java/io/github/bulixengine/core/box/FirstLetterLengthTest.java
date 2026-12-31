@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M8-16: {@code ::first-letter} に入る文字の長さ（CSS Pseudo 4 §3.2.1）。期待値は仕様の規則から決めた（WPT の
+ * BX-345: {@code ::first-letter} に入る文字の長さ（CSS Pseudo 4 §3.2.1）。期待値は仕様の規則から決めた（WPT の
  * {@code first-letter-punctuation-*}・{@code first-letter-trailing-punctuation} の参照と同じ切れ目）。
  */
 class FirstLetterLengthTest {

@@ -3,9 +3,9 @@ package io.github.bulixengine.core.paint;
 
 
 /**
- * 描く前に準備したフレーム（M3b-4c-2a。{@link RenderBackend#prepare} が返し、{@link RenderBackend#render(PreparedFrame)} が受け取る）。
+ * 描く前に準備したフレーム（BX-205。{@link RenderBackend#prepare} が返し、{@link RenderBackend#render(PreparedFrame)} が受け取る）。
  * 前に描いたフレームから描き直す範囲と、描き直しが要るかを持つ。描き直しが要らなければ描かずに前の画素を使ってよい（前の画素を持ち続ける描画先）。
- * 表示項目の列は持たない（M3b-4.24b。走査器が描くときにシーンをたどる）。
+ * 表示項目の列は持たない（BX-206B。走査器が描くときにシーンをたどる）。
  *
  * <p>描画器は最後に準備した値だけを信じる: 別の描画器の値・前に準備した値・2 度目の {@code render} は全面を描く（比べる相手は準備で 1 度だけ進める）。</p>
  */

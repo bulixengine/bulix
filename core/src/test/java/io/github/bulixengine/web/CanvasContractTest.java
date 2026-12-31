@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 標準の {@code <canvas>} と 2D の描く文脈の契約（M6f-7G-2。公開 API だけで書く。{@code WebContractTestsUsePublicApiTest} の番人の対象）:
+ * 標準の {@code <canvas>} と 2D の描く文脈の契約（BX-366B。公開 API だけで書く。{@code WebContractTestsUsePublicApiTest} の番人の対象）:
  * ホスト無しで描いた画素がフレームに出る、描くまでフレームを作らない、大きさの属性で中身と状態が初めに戻る、色の直列化とグラデーション、
  * 文字はビューの書体で測る（同じ書体の {@code <span>} と同じ幅）、DPR、2 つのビューの分離。以前の {@code <canvas>} はホスト
  * （MOD の {@code Canvas2DContext}）が画像の口に画素を渡さない限り何も描かず、公開の Web API も無かった。

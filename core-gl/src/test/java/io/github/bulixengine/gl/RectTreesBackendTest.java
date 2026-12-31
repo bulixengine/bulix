@@ -38,7 +38,7 @@ class RectTreesBackendTest {
         return render(html, w, h, dpr, trees, stats, RectStream.ALL_OPS);
     }
 
-    /** 矩形の木に載せる図形の種類を {@code ops} に絞って描く（描画器ごとの設定。M4-2b）。 */
+    /** 矩形の木に載せる図形の種類を {@code ops} に絞って描く（描画器ごとの設定。BX-245B）。 */
     private static int[] render(String html, int w, int h, float dpr, boolean trees, long[] stats, int ops) {
         // 比べるのは図形の種類ごとの GPU と CPU の描き方。層を保つと、ぼかしの層を縮めて持つ（決定 CM）分だけ CPU の経路（層を保たない）と
         // ずれるので保たない（保つ層の画素は GpuRetainedLayersTest・RealDocumentFramesTest が見る）
@@ -211,7 +211,7 @@ class RectTreesBackendTest {
         long[] on = new long[4], off = new long[4];
         int[] a = render(html, 900, 700, 1f, true, on);
         // 基準は図形を全部 CPU で描く版（図形の種類 0）。矩形の木を切ると、祖先の切り抜きの中のフィルターのグループも CPU の層に変わる
-        // （覆い率の層を塗る口が無い。M9-1 ①）ので、比べたい図形の種類の外の差が混ざる
+        // （覆い率の層を塗る口が無い。BX-322 ①）ので、比べたい図形の種類の外の差が混ざる
         int[] b = render(html, 900, 700, 1f, true, off, 0);
         System.out.println("RECT-TREES showcase: rects on trees=" + on[2] + ", draws legacy-path " + on[0] + " + tree " + on[1]
                 + " (all-legacy draws " + off[0] + ", shapes " + off[3] + ", glyphs/images n/a), rejects[pose,grid,corner,cap]=" + java.util.Arrays.toString(REJ) + " clip=" + REJ[4] + ", maxDiff=" + maxDiff(a, b));
@@ -226,7 +226,7 @@ class RectTreesBackendTest {
             }
             System.out.println("RECT-TREES op" + bit + " only: worst " + w + ", pixels>2 " + n);
             // 残りは CPU が描く。GPU と CPU の層を重ねるたびの 8 bit の丸めで、影のぼかしなどで少数の画素が 3〜4 になりうる（全種類のときの上限と同じ）。
-            // M3g-4 で CPU のぼかし（σ ≥ 12 は縮めた格子）と勾配の表が倍精度の基準から最大 3 ずれてよくなり、勾配だけを GPU にしたとき 151 → 219 画素
+            // BX-302 で CPU のぼかし（σ ≥ 12 は縮めた格子）と勾配の表が倍精度の基準から最大 3 ずれてよくなり、勾配だけを GPU にしたとき 151 → 219 画素
             assertTrue(w <= 4 && n <= 300, "図形の種類 " + bit + " だけを GPU にした差: worst " + w + ", pixels>2 " + n);
         }
         int worst = 0, wi = -1, bad = 0;
@@ -277,7 +277,7 @@ class RectTreesBackendTest {
     }
 
     /**
-     * M3b-4.31: 矩形の木の切り替えは描画器ごとの設定（以前はプロセス共有の {@code GL_RECT_TREES}）。切った描画器と既定の描画器を同時に持って
+     * BX-241: 矩形の木の切り替えは描画器ごとの設定（以前はプロセス共有の {@code GL_RECT_TREES}）。切った描画器と既定の描画器を同時に持って
      * 交互に描いても、互いに漏れない。切った側は図形を全て CPU の画素へ描き、絵は既定の側と小さな差の内で同じ。
      */
     @Test

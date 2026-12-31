@@ -14,13 +14,13 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * :core の公開 API（{@code api/} と M6f-1 で決めた面のパッケージ、宣言の表から生成する型付き API）が実装（core・common ほか）に
+ * :core の公開 API（{@code api/} と BX-359 で決めた面のパッケージ、宣言の表から生成する型付き API）が実装（core・common ほか）に
  * 依存しないことを守る番人（ソースの字句。署名の型は {@link PublicApiLeakTest} が反射で、本体の参照はクラスファイルで見る）。
- * 以前は MOD の {@code ApiBoundaryTest} が MOD と :core の api を 1 つにして見ていた（M6a-2 で :core の側をここへ移した。MOD の api は
+ * 以前は MOD の {@code ApiBoundaryTest} が MOD と :core の api を 1 つにして見ていた（BX-339 で :core の側をここへ移した。MOD の api は
  * MOD の {@code ApiBoundaryTest} が見る）。下流は api だけを見てビルドするので、ここが漏れると内部の変更が全て破壊的変更になる。
  */
 class CoreApiBoundaryTest {
-    /** 手書きと宣言の表からの生成物のソースの根。その下の公開のパッケージ（{@link PublicFaces#PACKAGES}。M6f-1）を全て見る。 */
+    /** 手書きと宣言の表からの生成物のソースの根。その下の公開のパッケージ（{@link PublicFaces#PACKAGES}。BX-359）を全て見る。 */
     private static final List<Path> SOURCE_ROOTS = List.of(ApiSignatureTest.SOURCE_ROOT, ApiSignatureTest.GENERATED_ROOT);
 
     /** api/ から参照してはいけないパッケージ（import でも完全修飾名でも禁止）。 */
@@ -28,7 +28,7 @@ class CoreApiBoundaryTest {
             EngineNameRatchetTest.MOD_NAMESPACE, // MOD
             "io.github.bulixengine.common.",
             "io.github.bulixengine.core.",
-            "io.github.bulixengine.internal.", // M6f-1 で決めた外へ出さない面（起動用の橋。呼ぶ側と型の組だけ許す）
+            "io.github.bulixengine.internal.", // BX-359 で決めた外へ出さない面（起動用の橋。呼ぶ側と型の組だけ許す）
     };
 
     @Test
@@ -66,7 +66,7 @@ class CoreApiBoundaryTest {
 
     /**
      * 起動用の橋のパッケージ {@code internal} の名指し: 呼ぶ側 {@code rel}（{@code host/View.java}）に {@link PublicApiLeakTest#BRIDGE_REFERENCES}
-     * が許した最上位の型だけを通す（M6f-7H-4。パッケージ全体の import {@code internal.*} は許さない）。
+     * が許した最上位の型だけを通す（BX-367D。パッケージ全体の import {@code internal.*} は許さない）。
      */
     static List<String> bridgeViolations(String rel, String content) {
         List<String> out = new ArrayList<>();

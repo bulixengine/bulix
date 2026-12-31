@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * {@code <line-width>} の算出値（CSS Backgrounds 3 §3.2: {@code <length [0,∞]> | thin | medium | thick}。{@code thin}・{@code medium}・
- * {@code thick} は 1px・3px・5px）。{@code -webkit-text-stroke-width} が持つ（M8-8 ④）。語の px の表（{@link #keywordPx}）は、枠・輪郭・段の線の算出（{@link ValueComputer}）と補間
+ * {@code thick} は 1px・3px・5px）。{@code -webkit-text-stroke-width} が持つ（BX-330 ④）。語の px の表（{@link #keywordPx}）は、枠・輪郭・段の線の算出（{@link ValueComputer}）と補間
  * （{@link MotionValue}）も読む。
  *
  * <p>何が壊れていたか: 以前は文字列のまま持ち、描画が字を描くたびに {@code TextStroke} が {@code rem}・{@code em}・{@code px} だけの写しの

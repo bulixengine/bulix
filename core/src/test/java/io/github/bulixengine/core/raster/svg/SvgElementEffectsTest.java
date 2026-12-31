@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * SVG の要素に掛けた {@code clip-path}（基本図形と {@code <clipPath>}）と {@code mask}（{@code <mask>}）を画素で確かめる（M9-3B ②。
+ * SVG の要素に掛けた {@code clip-path}（基本図形と {@code <clipPath>}）と {@code mask}（{@code <mask>}）を画素で確かめる（BX-323B ②。
  * {@link SvgEffects}）。期待値は CSS Masking 1 §5〜§7 の意味による（WPT の {@code clip-path-svg-content}・{@code clip-path-shape-svg-*}・
  * {@code svg-clip-path-*}・{@code mask-nested-clip-path-*}・{@code mask-image-3h} と同じ形）。
  */

@@ -9,12 +9,12 @@ import io.github.bulixengine.core.text.model.WordBreak;
  * 文字を行分割クラスに分け、LB7〜LB31 の規則で「この 2 文字の間で折り返してよいか」を決める。
  * 以前は空白・ハイフン・和文だけを候補にしていたので、{@code /} や {@code —}、{@code (} の手前など
  * Chrome が折り返す位置で折り返せなかった。クラスは ASCII をこのクラスの表、それより上を Unicode の全表
- * {@link LineBreakClasses}（LineBreak.txt から生成。M8-16）で引く。
+ * {@link LineBreakClasses}（LineBreak.txt から生成。BX-345）で引く。
  *
  * 実装した規則: LB7 / 8 / 8a / 9（結合文字）/ 11〜19 / 21 / 23〜25 / 28〜30a / 31。
  * タイ語・ラオ語・クメール語・ビルマ語などの複雑な文脈の字（LB1 の SA）は辞書による分かち書きを持たない代わりに、SA の字どうしの間
  * （結合文字の手前を除く）を機会にする（CSS Text 3 §5.1 の「解析できないなら何らかの代わりの割り方」。以前は英字と同じに扱い、
- * 長い段落が行からはみ出した。M8-16 ⑰）。他のクラスとの間は英字（AL）として扱う。
+ * 長い段落が行からはみ出した。BX-345 ⑰）。他のクラスとの間は英字（AL）として扱う。
  * LIMITATION: ハングルの音節の連結（LB26 / 27）は持たない（字母は英字と同じ扱いで語の内側では折り返さない）。
  *
  * {@code word-break: keep-all} では表意文字・仮名・ハングルを英字として扱い、語の内側で折り返さない。
@@ -65,7 +65,7 @@ public final class LineBreaker {
         while (true) {
             if (scan <= 0) {
                 // 文字の頭（sot）まで空白だけ: LB2 が止めるのは頭そのものだけで、空白の後ろは LB18 で割れる（保った空白の文字の頭。
-                // M8-16 ⑬。以前は割らず、pre-wrap の "   X" が 1 語になってはみ出した）。結合文字だけなら割らない
+                // BX-345 ⑬。以前は割らず、pre-wrap の "   X" が 1 語になってはみ出した）。結合文字だけなら割らない
                 if (spaceCount == 0) return false;
                 base = null;
                 break;
@@ -170,7 +170,7 @@ public final class LineBreaker {
 
     /**
      * {@code line-break: anywhere} で {@code cur} が {@code prev} と同じ書記素のまとまりか（結合文字・ZWJ・異体字の選択子。ZWJ の後ろは
-     * 絵文字だけが続く〔UAX #29 GB11〕。{@code X&zwj;X} の ZWJ の後ろは割れる。M8-16 ⑰）。
+     * 絵文字だけが続く〔UAX #29 GB11〕。{@code X&zwj;X} の ZWJ の後ろは割れる。BX-345 ⑰）。
      */
     private static boolean continuesCluster(int prev, int cur) {
         if (prev == 0x200D) return Character.isExtendedPictographic(cur);

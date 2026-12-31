@@ -8,7 +8,7 @@ import io.github.bulixengine.core.paint.scene.SceneLayer;
 import io.github.bulixengine.core.raster.Matrix2D;
 
 /**
- * 保つ層ごとの描き直す範囲（M3g-2。計画書 §1.20 決定 CJ ③）: 走査器が、補間・外の事情で変わる項目の範囲を、項目の属する保つ層の画素の座標
+ * 保つ層ごとの描き直す範囲（BX-299。計画書 §1.20 決定 CJ ③）: 走査器が、補間・外の事情で変わる項目の範囲を、項目の属する保つ層の画素の座標
  * （{@link Painter#retained} の局所の姿勢で写した画素）へ振り分けたもの。層の部分木がシーンの違いで変わった（層割りの同じ位置の層が前の走査と
  * 別の実体）なら、その層は全面。根の段の範囲は {@link SceneDamage.Rects}（CSS px）が持つ。
  *
@@ -30,7 +30,7 @@ public final class LayerDamage {
      * 層割り {@code now} の範囲を空にして始める。前の走査の層割り {@code prev}（無ければ null）と保つ層の鍵の列が同じなら、同じ位置の層の
      * 実体が違う層（部分木がシーンの違いで変わった）と画素にする倍率が違う層（補間が途中から始まり直した）を全面にする。鍵の列が違えば
      * 全部を全面にする（層を出入りした中身が根の段と層の間を移る。描画側も全てを描き直す）。シーンの違い {@code scene}（null は同じフレームの
-     * 描き直し）で層の部分木の中のコンテナがスクロールした層も全面にする（M9-2F。中身の画素が動く。スクロールの中身の層は自分のスクロールを
+     * 描き直し）で層の部分木の中のコンテナがスクロールした層も全面にする（BX-313F。中身の画素が動く。スクロールの中身の層は自分のスクロールを
      * 重ねる位置で表すので数えない）。
      */
     void reset(Layerization now, Layerization prev, SceneDamage.Rects scene) {
@@ -58,7 +58,7 @@ public final class LayerDamage {
 
     /**
      * スクロールの中身の層 {@code i}（今の層割り {@code now}。前の層は {@code a}）の中身の違いを、シーンの違い {@code scene} がコンテナごとに
-     * 比べたもの（{@link SceneDamage.Rects#content}。M9-2K）: コンテナの位置と大きさが同じで、中身を比べられたときだけ。それ以外は null（層の全部）。
+     * 比べたもの（{@link SceneDamage.Rects#content}。BX-313K）: コンテナの位置と大きさが同じで、中身を比べられたときだけ。それ以外は null（層の全部）。
      * 中身の層はコンテナの子だけを持ち、コンテナ自身の描画と効果と切り取りは層の外で掛かる。
      */
     private static SceneDamage.Rects changedContent(SceneLayer a, Layerization now, int i, SceneDamage.Rects scene) {
@@ -94,7 +94,7 @@ public final class LayerDamage {
     }
 
     /**
-     * 作り直した層 {@code b} の中身の画素が前の層 {@code a} と同じか（M3g-11）: 子のチャンクが同じ実体（{@code ==}。部分木ごと使い回した）で同じ
+     * 作り直した層 {@code b} の中身の画素が前の層 {@code a} と同じか（BX-297）: 子のチャンクが同じ実体（{@code ==}。部分木ごと使い回した）で同じ
      * 位置、自分の描画命令が箱の錨の姿勢（変形・不透明度。重ねるときに掛ける）を除いて同じ（{@link DrawOps#samePaintIgnoringPose}）、大きさと層の
      * 効果（不透明度を除く）が同じ。変形・位置・不透明度だけを変えたスタイルの変化（利用者の Java の口が {@code will-change} の層を動かす）は
      * 中身を描き直さず重ね直すだけ。比べるのは構造の入力の {@code ==} と自分の命令の語だけ（部分木を下りない）。
@@ -103,7 +103,7 @@ public final class LayerDamage {
         if (a == b) return true;
         if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h || a.clip() != null || b.clip() != null) return false;
         if (!sameChunks(a.children, b.children) || !sameEffects(a.effects(), b.effects())) return false;
-        if (!LayerFrames.sameClip(a.corners(), b.corners())) return false; // 子を切る内側の角丸（自分を描かない層でも中身が変わる。M9-1 ⑥）
+        if (!LayerFrames.sameClip(a.corners(), b.corners())) return false; // 子を切る内側の角丸（自分を描かない層でも中身が変わる。BX-322 ⑥）
         return a.ops().samePaintIgnoringPose(b.ops()) && a.values() == b.values();
     }
 
@@ -119,7 +119,7 @@ public final class LayerDamage {
         LayerEffects x = a != null ? a : PLAIN, y = b != null ? b : PLAIN;
         return x.filters().equals(y.filters()) && x.blendMode() == y.blendMode() && x.isolate() == y.isolate() && x.masked() == y.masked()
                 && x.luminanceMask() == y.luminanceMask() && x.maskComposites().equals(y.maskComposites()) && x.backdropFilters().equals(y.backdropFilters())
-                && LayerFrames.sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録・図形は値で（M9-1 ⑥）
+                && LayerFrames.sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録・図形は値で（BX-322 ⑥）
     }
 
     private static final LayerEffects PLAIN = new LayerEffects(1f, null, null, false, false, false, null, null, null);
@@ -134,7 +134,7 @@ public final class LayerDamage {
 
     /**
      * 前の走査と保つ層の鍵の列が違うか: 前の走査の層の位置は今の層割りの位置ではない。残る層は全面で、抜けた層の範囲は描画側が根の段で描き直す
-     * （{@code RetainedLayers}。M9-2F）ので、前の走査の層の中の項目の範囲は振り分けない。
+     * （{@code RetainedLayers}。BX-313F）ので、前の走査の層の中の項目の範囲は振り分けない。
      */
     public boolean renewed() { return renewed; }
 

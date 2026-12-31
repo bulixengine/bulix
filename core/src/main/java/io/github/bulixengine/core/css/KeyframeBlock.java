@@ -12,7 +12,7 @@ import java.util.Objects;
  * キーフレームのブロック 1 つ。{@code percent} は 0〜100。{@code from} は 0、{@code to} は 100。{@code declarations} は宣言順を保つ（論理の側の
  * 補間 {@code StyleAnimator} が読む字句）。
  *
- * <p>描画の側のチャネル（不透明度・変形・文字色・背景色）の値は、規則を読むときに 1 度だけ型付きで読んで持つ（M9-4 ③。{@link #of}）。描画は
+ * <p>描画の側のチャネル（不透明度・変形・文字色・背景色）の値は、規則を読むときに 1 度だけ型付きで読んで持つ（BX-329 ③。{@link #of}）。描画は
  * これを読み、字句を読み直さない（以前は描画の {@code BoxAnimation} が描く文書を組むたびに不透明度の数・色・{@code background} の展開を字句から
  * 読み、変形は {@code KeyframeTransforms} が要素ごとに関数の列を読み直した）。</p>
  *
@@ -99,7 +99,7 @@ public record KeyframeBlock(float percent, EasingFunction easing, Map<String, St
     }
 
     /**
-     * 同じ段か: 進行度・緩急・宣言（順も。後のショートハンドは前のロングハンドを消す）で比べる。ほかの欄は宣言から決まる（M7-9。シートを読み
+     * 同じ段か: 進行度・緩急・宣言（順も。後のショートハンドは前のロングハンドを消す）で比べる。ほかの欄は宣言から決まる（BX-370。シートを読み
      * 直したときに、中身の同じ {@code @keyframes} を替わったものと数えない）。
      */
     @Override

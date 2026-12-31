@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 診断: 照合の結果（{@link MatchedRules}）を、カスケード（{@link StyleResolver#cascade}）が重ねる順の宣言の組の列に開く（M6f-4C。
+ * 診断: 照合の結果（{@link MatchedRules}）を、カスケード（{@link StyleResolver#cascade}）が重ねる順の宣言の組の列に開く（BX-362C。
  * 公開の口は {@code Inspector.of(view).element(handle)} の一致した規則と勝った宣言）。呼んだときだけ動き、フレームの組み立ては読まない。
  *
  * <p>列の順はカスケードの {@code apply} の順と同じなので、ある名前の宣言は列の後ろのものが勝つ。ショートハンドは先に重ねた

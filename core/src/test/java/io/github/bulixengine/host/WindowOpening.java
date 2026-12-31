@@ -7,7 +7,7 @@ import io.github.bulixengine.internal.ViewSpec;
 import java.util.function.Consumer;
 
 /**
- * 試験の口: {@link View.Builder#openWindow(Consumer)} を、窓の系と時計を差し込んだ開き方 {@code opener} で開く（M6f-7W）。ビューの仕様の組み立て・
+ * 試験の口: {@link View.Builder#openWindow(Consumer)} を、窓の系と時計を差し込んだ開き方 {@code opener} で開く（BX-365I）。ビューの仕様の組み立て・
  * 併用できない指定の拒否・専用のエンジンの片付けは公開の口と同じ道を通る。
  */
 public final class WindowOpening {

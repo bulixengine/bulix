@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-1: インライン要素の行ごとの箱（{@link LineFragment.Span}。背景・枠線を描く断片。旧 {@code LineBuilder} の開いた箱の移植）。
+ * BX-181: インライン要素の行ごとの箱（{@link LineFragment.Span}。背景・枠線を描く断片。旧 {@code LineBuilder} の開いた箱の移植）。
  * 横は開始端（左の margin・border・padding）と終了端の間、縦は自分の書体の内容領域に上下の padding と border を足した範囲
  * （CSS 2.2 §10.6.1）。行をまたぐ箱は最初の行だけが開始端・最後の行だけが終了端を持ち（{@code box-decoration-break: slice}）、
  * 中身を置く前に折り返した箱は開始端ごと次の行へ移る。直後に閉じる箱の終了端は最後の語と一緒に行に入る。

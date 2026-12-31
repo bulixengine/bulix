@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.Map;
 
 /**
- * テストの道具: 層ごとに決めた姿勢に止まる、property tree の動いている値（{@link MotionFrame}。M3d-5・M3d-6）を作る。曲線は時刻 0 から
+ * テストの道具: 層ごとに決めた姿勢に止まる、property tree の動いている値（{@link MotionFrame}。BX-281・BX-282）を作る。曲線は時刻 0 から
  * {@link #ACTIVE_MS} の間「動いている」（遅延の間。カリングで飛ばさない節になる）が、値は渡した姿勢のまま変わらない。
  */
 public final class TestMotion {

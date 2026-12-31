@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code will-change}（M3g-11。CSS Will Change 1 §3.1）の効果: 挙げたプロパティが初期値でない値で重ねの文脈を作るなら重ねの文脈を作り、
+ * {@code will-change}（BX-297。CSS Will Change 1 §3.1）の効果: 挙げたプロパティが初期値でない値で重ねの文脈を作るなら重ねの文脈を作り、
  * 流れの外の子孫の包含ブロックを作るなら包含ブロックを作る（{@code z-index} は位置指定の箱か flex・grid の項目だけ、{@code position} は
  * {@code absolute} だけ）。ほかの名前は何もしない。構文と算出値は WPT の {@code css-will-change/parsing}（{@code WptParsingRatchetTest}）、
  * 層にする理由は {@code LayerizationTest}・{@code RetainedLayersTest}。
@@ -81,7 +81,7 @@ class WillChangeTest {
 
     /**
      * インラインの中に位置指定のブロックだけがある（WPT の {@code will-change-stacking-context-opacity-2}）: ブロックで分けた匿名の塊が行を持たず、
-     * シーンを組むときに落ちた（M3g-11 で見つけた。{@code will-change} に依らない）。位置指定の箱は描く。
+     * シーンを組むときに落ちた（BX-297 で見つけた。{@code will-change} に依らない）。位置指定の箱は描く。
      */
     @Test
     void anInlineHoldingOnlyAPositionedBlockBuildsItsScene() {

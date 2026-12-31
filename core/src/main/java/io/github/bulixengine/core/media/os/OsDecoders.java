@@ -8,8 +8,8 @@ import java.io.IOException;
 import java.util.Locale;
 
 /**
- * トラックを解く OS のデコーダを開く（計画書 §3.8 M6i ③）: Windows は Media Foundation、Linux は GStreamer。macOS（VideoToolbox）は
- * GA の後（機能拡張の P3g）で、それまでと、OS にデコーダが無い形式は null（「この環境では再生できない」）。
+ * トラックを解く OS のデコーダを開く（計画書 §3.8 BX-216 ③）: Windows は Media Foundation、Linux は GStreamer。macOS（VideoToolbox）は
+ * GA の後（機能の候補の macOS のホスト）で、それまでと、OS にデコーダが無い形式は null（「この環境では再生できない」）。
  */
 final class OsDecoders {
     private OsDecoders() {}

@@ -4,7 +4,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * スクロールバー 1 本の溝とつまみの位置（層の左上を {@code (x, y)} に置いた座標）。描く側（{@code WalkSupport#scrollbarOps}）・描き直す範囲
- * （{@code SceneDamage}）・当たり判定（{@link SceneHitTest}）が、同じ式の値を読む（M9-5。以前は 3 か所に式があった）。
+ * （{@code SceneDamage}）・当たり判定（{@link SceneHitTest}）が、同じ式の値を読む（BX-355。以前は 3 か所に式があった）。
  *
  * @param thumb     つまみの始めの端（溝の長い方の軸の座標）
  * @param size      つまみの長さ

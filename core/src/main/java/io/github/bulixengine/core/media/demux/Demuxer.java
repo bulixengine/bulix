@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 入れ物を分けて、圧縮された包みを時刻の順に返す（計画書 §3.8 M6i ②。MP4・WebM・MP3）。開くのは {@link Demuxers#open}。
+ * 入れ物を分けて、圧縮された包みを時刻の順に返す（計画書 §3.8 BX-216 ②。MP4・WebM・MP3）。開くのは {@link Demuxers#open}。
  * 外から来る入力を解くので、投げるのは {@link IOException}（{@link MediaFormatException} を含む）だけで、資源は
  * {@link DemuxLimits} を越えない。1 本のスレッドから使う。
  */

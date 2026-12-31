@@ -17,7 +17,7 @@ import java.util.Base64;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M9-3B ②（計画書 §1.8 の P1）: {@code <img>} の画像の候補（{@code srcset}・{@code sizes}）は箱の組み立ての 1 か所で、実際の DPR と
+ * BX-323B ②（計画書 §1.8 の 重さ「高」の不具合）: {@code <img>} の画像の候補（{@code srcset}・{@code sizes}）は箱の組み立ての 1 か所で、実際の DPR と
  * ビューポートから選ぶ。寸法（固有の大きさ）と描く画像が同じ候補を読む。以前は寸法が DPR 1 で、描画だけが実際の DPR で選び、DPR 2 の
  * {@code srcset="lo 1x, hi 2x"} で寸法は {@code lo}、描画は {@code hi} を使った。
  */

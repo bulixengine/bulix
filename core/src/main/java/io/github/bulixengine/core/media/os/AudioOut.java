@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media.os;
 import java.nio.ByteBuffer;
 
 /**
- * 溜まった音（{@link AudioQueue}）を再生の時刻に合わせてホストへ渡す口（計画書 §3.8 M6i ③⑤）。時刻より {@link DemuxFeed#LEAD_MICROS} 先までを
+ * 溜まった音（{@link AudioQueue}）を再生の時刻に合わせてホストへ渡す口（計画書 §3.8 BX-216 ③⑤）。時刻より {@link DemuxFeed#LEAD_MICROS} 先までを
  * 渡し、読まれないまま {@link DemuxFeed#LATE_AUDIO_MICROS} 遅れた音は捨てる。速さが 1 倍でなければ {@link TimeStretch} で実時間の長さにし、
  * 伸ばす前に溜まっている分だけ先の音まで渡して、ホストの列の深さ（実時間）を 1 倍のときと同じにする。
  * 呼ぶのは音を読む側だけ（{@code VideoPlayer} のロックで直列）。

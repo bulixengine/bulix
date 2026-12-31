@@ -15,7 +15,7 @@ import java.util.function.Function;
 
 /**
  * {@code transition-*}・{@code animation-*} のロングハンド 1 つの値: カンマで並べた項目を、宣言の値を作るときに 1 回だけ読んだ不変の列
- * （M9-3B の 2）。項目の型はプロパティごとの読み手（{@link #times} ほか）が決め、短い列は繰り返す（CSS Transitions 1 §2・CSS Animations 1 §3）。
+ * （BX-323B の 2）。項目の型はプロパティごとの読み手（{@link #times} ほか）が決め、短い列は繰り返す（CSS Transitions 1 §2・CSS Animations 1 §3）。
  *
  * <p>何が壊れていたか: 以前は一括指定と各ロングハンドを文字列のまま持ち、再スタイル・曲線の始動・描く項目の組み立てがそれぞれフレームごとに
  * 字句を読み直した。一括指定をロングハンドへ展開しないので、後に書いた {@code transition: none} が先の {@code transition-duration} を消さず、

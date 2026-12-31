@@ -19,7 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * {@link LentDevice} の 1 フレーム（M9-8）: 描画器の命令を順のまま詰めて溜め（数は {@link #words}、物は {@link #things}、定数は {@link #constants}、
+ * {@link LentDevice} の 1 フレーム（BX-398）: 描画器の命令を順のまま詰めて溜め（数は {@link #words}、物は {@link #things}、定数は {@link #constants}、
  * 送る画素は {@link StagedPixels}）、{@link #end} がホストの番の中で、包んだ装置の 1 フレームとして流す。1 件を 1 オブジェクトにせず、フレームごとに
  * 使い回す。
  *

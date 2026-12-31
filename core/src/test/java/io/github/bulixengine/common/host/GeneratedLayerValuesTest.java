@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-8 ②: 生成した箱（疑似要素・マーカー・その中の文字・表の匿名の箱）の層は DOM の節を持たず（{@code SceneLayer#node} が null）、
+ * BX-330 ②: 生成した箱（疑似要素・マーカー・その中の文字・表の匿名の箱）の層は DOM の節を持たず（{@code SceneLayer#node} が null）、
  * 鍵（{@code SceneLayer#key()}）と要素の名前（{@code SceneLayer#tag}）を値として持つ。当たり判定は持ち主の要素を返し（DOM のイベントの
  * 対象と同じ）、項目の ID は持ち主の鍵と種類から決まる（以前はシーンが持ち主の下に仮の節を作って繋ぎ、作るたびに文書の番号を振った）。
  */

@@ -26,14 +26,14 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * WHATWG のツリー構築（W7）。期待値はブラウザの実測（Edge 155 の {@code DOMParser} と innerHTML）。
+ * WHATWG のツリー構築（BX-012）。期待値はブラウザの実測（Edge 155 の {@code DOMParser} と innerHTML）。
  *
  * 文脈が {@code doc} のケースは文書として（{@code <!DOCTYPE html>} を前置した no-quirks）、
  * それ以外はその要素の innerHTML として解析した木を、属性を書いた順・空要素に終了タグなし・
  * テキストはそのまま（U+00A0 だけ {@code &nbsp;}）で書き出して比べる。
  * パーサが振る id（{@code gen_N} / {@code txt_N}）と textarea の {@code value} は比べない。
  *
- * 書式要素の再構築と adoption agency（R9）は {@code <p><b>x</p>y} などで固定する。コメントはノードにしないので、
+ * 書式要素の再構築と adoption agency（BX-024）は {@code <p><b>x</p>y} などで固定する。コメントはノードにしないので、
  * ブラウザの木から取り除いた形を期待値にする。
  */
 public class HtmlTreeConstructionTest {

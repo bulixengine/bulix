@@ -4,7 +4,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 文書のフォーカスの移動（HTML §6.6.4 の focus update steps。{@link HtmlDocument#setFocusedElement} と {@code dialog.showModal()}・{@code inert} が通る 1 本の道。
- * M6a-16）。離れる側の受け手が動く間は、どこにもフォーカスが無い（Chrome と同じ）。受け手が済んだ後は、始める前と同じ条件を、もう 1 度確かめてから移す。
+ * BX-391）。離れる側の受け手が動く間は、どこにもフォーカスが無い（Chrome と同じ）。受け手が済んだ後は、始める前と同じ条件を、もう 1 度確かめてから移す。
  */
 final class FocusOps {
     private FocusOps() {}

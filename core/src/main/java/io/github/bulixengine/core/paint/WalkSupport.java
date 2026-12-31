@@ -25,7 +25,7 @@ import java.util.Set;
 import static io.github.bulixengine.core.paint.PaintSupport.addElement;
 
 /**
- * 走査（{@link SceneTraversal}）の静的な補助（M3b-4.24b。以前の一時アダプタの補助 {@code SceneAdapterSupport} を引き継いだ）: 包含ブロック・
+ * 走査（{@link SceneTraversal}）の静的な補助（BX-206B。以前の一時アダプタの補助 {@code SceneAdapterSupport} を引き継いだ）: 包含ブロック・
  * 子のクリップ・層の指定・中身を 1 つの節にまとめるか・保持層にできるか・スクロールバーの命令。
  */
 final class WalkSupport {
@@ -41,7 +41,7 @@ final class WalkSupport {
     static WalkBox containingBlock(WalkBox box) {
         boolean fixed = box.layer.isFixed();
         for (WalkBox cur = box.paintParent(); cur != null; cur = cur.paintParent()) {
-            // 包含ブロックを作るかは当たり判定と同じ規則（ClipScope#containsOof。M9-2D。値はスタイルの事実 StyleFacts#containsFixed。M8-4 ④）
+            // 包含ブロックを作るかは当たり判定と同じ規則（ClipScope#containsOof。BX-313D。値はスタイルの事実 StyleFacts#containsFixed。BX-325 ④）
             if (ClipScope.containsOof(cur.layer, fixed)) return cur;
         }
         return null;
@@ -51,7 +51,7 @@ final class WalkSupport {
      * 箱の命令の原点にする祖先の節: 親の錨の持ち主（箱の錨ならその箱、中身の節ならスクロールするコンテナ）。親の錨が無ければ null（絶対座標）。
      * 親の錨は自分の錨を出す最も近い祖先だが、インラインの箱は中のブロック・float・負の z-index の子孫より後に描くので、その段ではインラインを
      * 飛ばした外側の錨になる（{@link SceneTraversal}。以前は塗る祖先を上へたどって錨を出す最初の箱を原点にしていて、まだ描いていない
-     * インラインの箱を親に指し、中のブロックを画面の原点から描いた。M8-7 ⑥）。
+     * インラインの箱を親に指し、中のブロックを画面の原点から描いた。BX-309 ⑥）。
      */
     static WalkBox originNodeBox(SceneTraversal.AnchorSlot pref) {
         if (pref instanceof WalkBox b) return b;
@@ -97,7 +97,7 @@ final class WalkSupport {
 
     /**
      * 中身を 1 つの節にまとめたブロックのコンテナ {@code box} の、流れの段（ブロック・float・インライン）に分かれる中身を、ブロックの段でまとめて
-     * 描くか（M9-2K。値は層割りの中身の層の候補と同じ {@link ScrollLayering#flowsAsOne}。間に描かれる流れの箱がコンテナの切り取りに重ならない
+     * 描くか（BX-313K。値は層割りの中身の層の候補と同じ {@link ScrollLayering#flowsAsOne}。間に描かれる流れの箱がコンテナの切り取りに重ならない
      * ので、まとめても絵は同じ）。1 度の走査で 1 度だけ求める。
      */
     static boolean flowsAsOne(WalkBox box) {
@@ -124,7 +124,7 @@ final class WalkSupport {
     /**
      * 中身を 1 つの節にまとめる候補か（子孫を見ない前提の条件だけ。実際にスクロールするコンテナだけ。{@link #scrollsNow}）。節の鍵の無い箱は
      * まとめない（中身の節の鍵の無い錨はビューポートの中身。{@link ScrollLayering#contentKey}）。DOM の節の無い箱（疑似要素）は、スクロール量を
-     * 持てないので候補にしない（M9-9B・不具合 39）。ビューポート（文書の根の箱。M8-23 ④）は中身を
+     * 持てないので候補にしない（BX-399B・不具合 39）。ビューポート（文書の根の箱。BX-356 ④）は中身を
      * 層にできるときだけ（{@link ScrollLayering#eligible}。値で決まり、子孫を見る判定も含む: {@link SceneTraversal} は子孫をたどらない）。
      */
     static boolean mayScrollAsOneNode(WalkBox box, Set<HtmlNode> followedScrollers) {
@@ -135,7 +135,7 @@ final class WalkSupport {
     }
 
     /**
-     * 実際にスクロールするコンテナか（M3b-4.25b。計画書 §1.4 の 13・決定 Y）: どちらかの軸にスクロールの範囲（中身の到達範囲が箱より大きい）があり、
+     * 実際にスクロールするコンテナか（BX-235B。計画書 §1.4 の 13・決定 Y）: どちらかの軸にスクロールの範囲（中身の到達範囲が箱より大きい）があり、
      * その軸を利用者がスクロールできる（{@code overflow: scroll / auto}）か、今その軸にスクロールしている（スクリプトで動かした
      * {@code overflow: hidden}）。切り抜くだけのコンテナ（範囲が無い・{@code hidden} / {@code clip} で動いていない）は、保持層の候補にも、中身を
      * 1 つの節にまとめる対象にもしない（今のスクロール量で組むので、どちらでも描く画素は同じ）。
@@ -192,7 +192,7 @@ final class WalkSupport {
 
     static ClipRect computeChildClipRect(WalkBox box, ClipRect parentClip) {
         ElementRole role = box.def.role();
-        // ビューポート（文書の根の箱）の切り抜きは描画先の縁と同じなので作らない。html・body は他の箱と同じ（伝えた要素の使用値は visible。M8-23）
+        // ビューポート（文書の根の箱）の切り抜きは描画先の縁と同じなので作らない。html・body は他の箱と同じ（伝えた要素の使用値は visible。BX-356）
         if (role == ElementRole.DOCUMENT || role == ElementRole.TEXT) return parentClip;
         boolean clipX = box.layer.clipsX(), clipY = box.layer.clipsY();
         if (!clipX && !clipY) return parentClip;
@@ -202,7 +202,7 @@ final class WalkSupport {
         float maxY = clipY ? box.y() + box.h() - box.bB() : UNCLIPPED;
         float rx0 = 0f, rx1 = 0f, rx2 = 0f, rx3 = 0f, ry0 = 0f, ry1 = 0f, ry2 = 0f, ry3 = 0f;
         boolean elliptical = false;
-        if (clipX && clipY && box.layer.corners() != null) { // 内側の角丸はシーンが読んだ角丸から（当たり判定と同じ式。M9-1 ⑥）
+        if (clipX && clipY && box.layer.corners() != null) { // 内側の角丸はシーンが読んだ角丸から（当たり判定と同じ式。BX-322 ⑥）
             float[] r = new float[8];
             elliptical = InnerCorners.of(box.layer, r);
             rx0 = r[0];
@@ -237,7 +237,7 @@ final class WalkSupport {
         boolean rel = boxHasOwnNode(box);
         float lx = rel ? box.x() - Math.round(box.x()) : box.x();
         float ly = rel ? box.y() - Math.round(box.y()) : box.y();
-        // 切り抜きの図形と背景のフィルターの形は、シーンが箱の左上を原点に 1 度だけ読んだもの（SceneLayerProps）を描く位置へずらす（M9-1 ④。
+        // 切り抜きの図形と背景のフィルターの形は、シーンが箱の左上を原点に 1 度だけ読んだもの（SceneLayerProps）を描く位置へずらす（BX-322 ④。
         // 以前は毎フレーム clip-path の値の文字列を読み直した）
         ClipShape clip = box.layer.clip() != null && !box.layer.cutsRect() ? translated(box.layer.clip(), lx, ly) : null;
         List<FilterOp> backdrop = fx.backdropFilters();
@@ -282,7 +282,7 @@ final class WalkSupport {
 
     /**
      * 中身の節の命令（{@code scratch} は原点からの座標で集める）。節のクリップはコンテナの子のクリップ {@code clip}（中身の保つ層を重ねるときに
-     * 掛ける切り取り。M9-2F。節は描かないので、ほかには効かない）。
+     * 掛ける切り取り。BX-313F。節は描かないので、ほかには効かない）。
      */
     static void contentNodeOps(OpList scratch, WalkBox box, ClipRect clip) {
         scratch.beginFinal();
@@ -291,7 +291,7 @@ final class WalkSupport {
     }
 
     /**
-     * 枠線を重ねる表の辺の片（{@link SceneLayer#tableBorders}。M8-9 ④）を {@code scratch} へ出す。{@code near} のビューポートの近くの帯だけを描く。
+     * 枠線を重ねる表の辺の片（{@link SceneLayer#tableBorders}。BX-310 ④）を {@code scratch} へ出す。{@code near} のビューポートの近くの帯だけを描く。
      * 片の鍵は表の節の枠線の片の番号（通し番号。領域を越えると折り返す）。出したら true。
      */
     static boolean tableBorderOps(OpList scratch, WalkBox box, ClipRect clipRect, io.github.bulixengine.core.paint.scene.ScrollTree near) {
@@ -384,7 +384,7 @@ final class WalkSupport {
 
     /**
      * 子 {@code child} のクリップ（{@link ClipScope#of}）: 流れの子は流れのクリップ、絶対配置の子は包含ブロックの子のクリップ（包含ブロックが無ければ
-     * null）、Top Layer の子は null（祖先の切り抜きを受けない）。古い {@code clip} を持つ子は、自分と子孫を切る矩形を足す（M9-3B の 5）。
+     * null）、Top Layer の子は null（祖先の切り抜きを受けない）。古い {@code clip} を持つ子は、自分と子孫を切る矩形を足す（BX-323B の 5）。
      */
     static ClipRect clipForChild(WalkBox child, ClipRect flowClip) {
         ClipRect given = inheritedClip(child, flowClip);
@@ -395,7 +395,7 @@ final class WalkSupport {
     }
 
     private static ClipRect inheritedClip(WalkBox child, ClipRect flowClip) {
-        ClipScope.Source from = ClipScope.of(child.layer); // 出どころは当たり判定と同じ規則（M9-2D）
+        ClipScope.Source from = ClipScope.of(child.layer); // 出どころは当たり判定と同じ規則（BX-313D）
         if (from == ClipScope.Source.FLOW) return flowClip;
         if (from == ClipScope.Source.VIEWPORT) return null;
         WalkBox cb = containingBlock(child);

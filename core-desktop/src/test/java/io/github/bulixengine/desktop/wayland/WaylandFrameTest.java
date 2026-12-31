@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * 自前の枠（M6j ②）: コンポジタが枠を描かない（ヘッドレスの Weston・GNOME・WSLg）とき、枠つきの窓の面は題の棒と中身を合成した 1 枚に
+ * 自前の枠（BX-258 ②）: コンポジタが枠を描かない（ヘッドレスの Weston・GNOME・WSLg）とき、枠つきの窓の面は題の棒と中身を合成した 1 枚に
  * なり、題の棒のボタン・題の棒と頁の {@code app-region: drag} の押下・縁の押下が窓の操作になる。ヘッドレスの Weston には
  * 席が無いので、ポインタは窓の口（{@link WaylandWindow#pointerEntered} ほか。座標は窓の面）へ直に渡し、窓が行ったこと（{@link Grab}）を
  * 見る（席があれば {@code xdg_toplevel.move/resize/show_window_menu} を送る）。

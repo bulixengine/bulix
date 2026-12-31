@@ -25,8 +25,8 @@ import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@link VkDevice} が描くのに使う物: プログラム（{@link VkProgram}。同じ組の装置で分け合う。M9-12）と、装置ごとのレンダーパス・記述子・サンプラー。
- * 構造体は {@link VkStack} に置く（計画書 §3.8 M6c ⑤ で LWJGL から FFM へ移した）。
+ * {@link VkDevice} が描くのに使う物: プログラム（{@link VkProgram}。同じ組の装置で分け合う。BX-403）と、装置ごとのレンダーパス・記述子・サンプラー。
+ * 構造体は {@link VkStack} に置く（計画書 §3.8 BX-259 ⑤ で LWJGL から FFM へ移した）。
  */
 final class VkPipelines implements AutoCloseable {
     private static final int MAX_CACHED_SETS = 4096;

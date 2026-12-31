@@ -16,7 +16,7 @@ import io.github.bulixengine.platform.window.WindowSpec;
 import org.junit.jupiter.api.Test;
 
 /**
- * Wayland の窓の系・窓・描画先・席の入力・ドラッグを開く・使う・閉じる間の呼び出しを 1 つずつ失敗させる（M6a-14。偽のコンポジタ
+ * Wayland の窓の系・窓・描画先・席の入力・ドラッグを開く・使う・閉じる間の呼び出しを 1 つずつ失敗させる（BX-389。偽のコンポジタ
  * {@link FaultyWayland} なので、どの OS でも動く）。どの位置で失敗しても、残る物 0・壊した回数は各 1 で、物を残して接続を切らず、前の GL の
  * コンテキストへ戻る。
  */

@@ -3,7 +3,7 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-/** {@link File} の順序付き一覧（File API §5 Interface FileList。M6f-3F）。 */
+/** {@link File} の順序付き一覧（File API §5 Interface FileList。BX-361F）。 */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface FileList extends Iterable<File> {

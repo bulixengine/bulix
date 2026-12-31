@@ -5,7 +5,7 @@ import io.github.bulixengine.core.paint.port.LayerStore;
 import io.github.bulixengine.core.paint.scene.Layerization;
 
 /**
- * 保つ層の置き場が層割りを保てなかった理由と、再び試す入力（M9-2E。計画書 §3.5 M9-2E・§2.3 の L4b）: CPU と GPU の置き場が共有する簿記
+ * 保つ層の置き場が層割りを保てなかった理由と、再び試す入力（BX-313E。計画書 §3.5 BX-313E・§2.3 の L4b）: CPU と GPU の置き場が共有する簿記
  * {@link RetainedLayers} の 1 層のメモ（直近の 1 件だけ）。置き場は前のフレームの拒否を覚えず、{@link LayerStore#GIVE_UP} の理由と範囲と
  * 入力を答えるだけ（{@link LayerStore#refusal}・{@link LayerStore#inputs}）。以前は置き場ごとに層割りの形の鍵だけを覚え、鍵が同じ間は
  * 背景が不透明になっても、変形や切り抜きが変わっても試さなかった。

@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ホストの画像の出所（{@code View.Builder#images}・拡張のスキーム）の契約（M6f-7G-1）: 答えはビューごと（同じ名前を 2 つのビューが別々の
+ * ホストの画像の出所（{@code View.Builder#images}・拡張のスキーム）の契約（BX-366A）: 答えはビューごと（同じ名前を 2 つのビューが別々の
  * 画像に解く）、非同期の取得は {@code null} を返して届いたら {@code invalidate().images()} で知らせる、ファイルの中身（{@link EncodedImage}）は
  * エンジンが復号する（ラスタの画像と SVG）、再読込・終了の後の遅い知らせは今の文書を変えない。以前は MOD が global の文脈へ画像の固有サイズの
  * 解決と SVG の取得元を入れ、全てのビューが同じ名前を同じ資源に解き、届いたら全てのビューを組み直していた。

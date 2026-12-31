@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** P6f: 画像の 1 段の画素（変えない・書き換えた升目だけが別の配列）と、縮小した段。 */
+/** BX-213M: 画像の 1 段の画素（変えない・書き換えた升目だけが別の配列）と、縮小した段。 */
 class TexelGridTest {
     private static int[] random(Random r, int n) {
         int[] px = new int[n];

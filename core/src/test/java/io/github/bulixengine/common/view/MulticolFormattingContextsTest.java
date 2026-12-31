@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7 ③: 段組の列で flex・grid・表の容器を分ける（窓の方式のまま。項目・行・セルは組んだ位置で原子になり、同じ高さに並ぶものは上端の順に
+ * BX-309 ③: 段組の列で flex・grid・表の容器を分ける（窓の方式のまま。項目・行・セルは組んだ位置で原子になり、同じ高さに並ぶものは上端の順に
  * 詰める平行の流れ）。合わせて、区切った箱の断片が列の下端まで伸びること（CSS Fragmentation 3 §4.4。送った分だけ高さ auto の箱が伸びる）、
  * {@code break-inside: avoid} が好みであること（丸ごと収まらなければ分ける）、{@code overflow: clip} の箱を分けること、終わった箱から
  * はみ出す中身がその列の下端まで続くことを確かめる。期待は Chrome と Firefox がどちらも合格する WPT css-break の各テストの絵から。

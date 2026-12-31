@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * ある時点のスクロール量の不変の写し（M4-5a。論理と描画の境界で描画の側へ渡す値。{@code ScrollState#offsets()}）。0 でない量の節だけを持つ。
+ * ある時点のスクロール量の不変の写し（BX-248A。論理と描画の境界で描画の側へ渡す値。{@code ScrollState#offsets()}）。0 でない量の節だけを持つ。
  * 論理の側がスクロールを動かすと {@code ScrollState} は次の写しを作り、この写しは変わらない。描画器は前のフレームの写しを参照のまま覚えて
  * 今の写しと比べる（以前は描画器がフレームごとにライブの表を写していた）。
  *
@@ -22,7 +22,7 @@ public final class ScrollOffsets implements ScrollPositions {
 
     private final HtmlNode[] nodes;
     /**
-     * 節 {@code i} の番号（写しを作ったときの {@code HtmlNode#paintHandle}。文書の外の節は 0。M9-3D・決定 DN）。描画の側はこれでシーンの層を
+     * 節 {@code i} の番号（写しを作ったときの {@code HtmlNode#paintHandle}。文書の外の節は 0。BX-323D・決定 DN）。描画の側はこれでシーンの層を
      * 引き（{@link #number}）、節の中身を読まない。
      */
     private final int[] numbers;
@@ -111,7 +111,7 @@ public final class ScrollOffsets implements ScrollPositions {
         return nodes[i];
     }
 
-    /** {@code i} 番目の節の、写しを作ったときの番号（文書の外の節は 0。M9-3D）。 */
+    /** {@code i} 番目の節の、写しを作ったときの番号（文書の外の節は 0。BX-323D）。 */
     public int number(int i) {
         return numbers[i];
     }

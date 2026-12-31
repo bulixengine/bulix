@@ -28,7 +28,7 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
 /**
- * S7 ③: {@link InteractionState} が {@link HtmlNode} に持ち主欄や状態欄を書かず、
+ * BX-139 ③: {@link InteractionState} が {@link HtmlNode} に持ち主欄や状態欄を書かず、
  * 同一文書・同一ノードを複数ビューで共有しても状態所有権が衝突しないことを検証する。
  */
 class InteractionStateOwnershipTest {
@@ -88,7 +88,7 @@ class InteractionStateOwnershipTest {
         assertTrue(viewB.get(virtual).isActive());
     }
 
-    /** 文書から外した節は、どのビューの状態も失う（同じ文書の中で移すのも、外してから入れる。M6a-11）。番号を継いだ別の節にも現れない。 */
+    /** 文書から外した節は、どのビューの状態も失う（同じ文書の中で移すのも、外してから入れる。BX-386）。番号を継いだ別の節にも現れない。 */
     @Test
     void aNodeLosesTheStateOfEveryViewWhenItLeavesTheDocument() {
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id='a'><span id='s'><b id='in'>hi</b></span></div><ul id='u'></ul>");
@@ -192,7 +192,7 @@ class InteractionStateOwnershipTest {
             assertTrue(viewB.get(txt).isActive());
             assertFalse(viewB.get(txt).isHovered());
         }
-        // 再スタイルの記録はビューの台帳だけにあり、節の状態には印が残らない（M3f-1）
+        // 再スタイルの記録はビューの台帳だけにあり、節の状態には印が残らない（BX-284）
         viewA.changeLedger().freeze();
         viewB.changeLedger().freeze();
         assertFalse(viewA.changeLedger().hasPending());
@@ -211,7 +211,7 @@ class InteractionStateOwnershipTest {
         }
     }
 
-    /** 状態の印（状態を持たない節は印なし。経路を 1 本にした M2c-3 以降、組み立ては触れていない節の状態を作らない）。 */
+    /** 状態の印（状態を持たない節は印なし。経路を 1 本にした BX-188 以降、組み立ては触れていない節の状態を作らない）。 */
     private static boolean flag(InteractionState view, HtmlNode node, java.util.function.Predicate<StateFlags> bit) {
         StateFlags f = view.get(node);
         return f != null && bit.test(f);

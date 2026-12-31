@@ -41,7 +41,7 @@ public interface ImageProvider {
      * @param pixmap      事前乗算の画素（ファイルに保存された向きのまま）
      * @param cssW        固有の幅（CSS px。{@code srcset} の密度の画像などは画素の数と違う。保存された向きの幅）
      * @param orientation ファイルが持つ向き（EXIF の値 1〜8。{@link ExifOrientation}）。描画器が要素の {@code image-orientation} に従って
-     *                    画素を直す（{@code from-image} なら直し、{@code none} なら保存のまま。M9-3B ②）。向きを持たない画像は 1
+     *                    画素を直す（{@code from-image} なら直し、{@code none} なら保存のまま。BX-323B ②）。向きを持たない画像は 1
      */
     record Image(Pixmap pixmap, float cssW, float cssH, int orientation) {
         /** 向きを持たない画像。 */
@@ -77,21 +77,21 @@ public interface ImageProvider {
      * <p>返す {@link Image#pixmap()} を使い回して中身を書き換えるなら、そのたびに {@code Pixmap.markChanged()} を呼ぶ。
      */
     default Image load(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
-        return load(item.text(), boxW, boxH); // <canvas> の画素は箱が写して描き手が直に読む（M6f-7G-2。ここへは来ない）
+        return load(item.text(), boxW, boxH); // <canvas> の画素は箱が写して描き手が直に読む（BX-366B。ここへは来ない）
     }
 
     /**
      * 画像 {@code src} の固有の画素数 {@code [w, h]}（画素を復号せずに分かるときだけ。ラスタの画像は頭から読む）。分からない・読み込み中・
-     * SVG（寸法は SVG の文書から読む）なら null。レイアウトが {@code <img>} の固有の大きさに使う（M3f-8・決定 BZ）。既定は答えない。
+     * SVG（寸法は SVG の文書から読む）なら null。レイアウトが {@code <img>} の固有の大きさに使う（BX-290・決定 BZ）。既定は答えない。
      * 寸法は保存された向きのもので、ファイルが向き（EXIF）を持てば 3 つめにその値を置く（{@code [w, h, orientation]}。{@link #ORIENTATION}。
-     * 2 つなら向きは 1）。幅と高さを入れ替えるかは要素の {@code image-orientation} で読み手が決める（M9-3B ②）。
+     * 2 つなら向きは 1）。幅と高さを入れ替えるかは要素の {@code image-orientation} で読み手が決める（BX-323B ②）。
      */
     default int[] intrinsicSize(String src) {
         return null;
     }
 
     /**
-     * 画像としての SVG の文書 {@code src}（{@code <img src="*.svg">}・{@code url(*.svg)} の層。M9-3B ②）。箱の組み立てが 1 度だけ引いて
+     * 画像としての SVG の文書 {@code src}（{@code <img src="*.svg">}・{@code url(*.svg)} の層。BX-323B ②）。箱の組み立てが 1 度だけ引いて
      * 箱へ写し、寸法と描画が同じ文書を読む。読めない・読み込み中・SVG でなければ null。既定は {@code data:} の SVG だけ。
      */
     default SvgImage svg(String src) {
@@ -99,7 +99,7 @@ public interface ImageProvider {
     }
 
     /**
-     * 論理の側が {@code src} の画素を引く（文書の中の SVG が描く画像。M9-7）。まだ無ければ null で、届いたら箱を組み直す知らせが出る
+     * 論理の側が {@code src} の画素を引く（文書の中の SVG が描く画像。BX-396）。まだ無ければ null で、届いたら箱を組み直す知らせが出る
      * （{@link #load} の画像は描き直すだけ）。既定は {@link #load(String, int, int)}。
      */
     default Image pixels(String src) {
@@ -107,7 +107,7 @@ public interface ImageProvider {
     }
 
     /**
-     * {@code <img>} の要求（M6f-13）: 読み始めて、結果の読み口を返す。読めたかは頭（形式と寸法）で決め、画素の復号は待たない。箱の無い画像も読む。
+     * {@code <img>} の要求（BX-397）: 読み始めて、結果の読み口を返す。読めたかは頭（形式と寸法）で決め、画素の復号は待たない。箱の無い画像も読む。
      * 既定は、今分かる寸法だけで答える。
      */
     default ImageAnswer request(String src) {
@@ -143,10 +143,10 @@ public interface ImageProvider {
     /**
      * 既定の解決。次を引く: {@code data:} の SVG と PNG/JPEG/GIF・
      * クラスパス（{@code classpath:} か先頭 {@code /}）。ローカルのファイル（{@code file:}・絶対パス・相対パス）は読まない
-     * （{@link #standard(Path)} で基準のディレクトリを渡したときだけ。M6g ⑥・決定 BO）。HTTP は引かない（{@link #web()} を使う）。
+     * （{@link #standard(Path)} で基準のディレクトリを渡したときだけ。BX-263 ⑥・決定 BO）。HTTP は引かない（{@link #web()} を使う）。
      *
      * <p>面を持たない描画器・道具・試験の読み方で、呼ぶたびに別の置き場を持ち、引いたスレッドで復号する（ビューは {@link #view} で、
-     * エンジンの置き場と背景のスレッドを使う。経路は同じで、走らせる実行器だけが違う。M9-7）。</p>
+     * エンジンの置き場と背景のスレッドを使う。経路は同じで、走らせる実行器だけが違う。BX-396）。</p>
      */
     static ImageProvider standard() {
         return standard(null, ClasspathResources.ENGINE_ONLY);
@@ -180,13 +180,13 @@ public interface ImageProvider {
     }
 
     /**
-     * エンジンのビューの読み方（M9-7）: 画素はエンジンの置き場 {@code store} が持ち、背景のスレッドで読んで復号する。
+     * エンジンのビューの読み方（BX-396）: 画素はエンジンの置き場 {@code store} が持ち、背景のスレッドで読んで復号する。
      *
      * @param http      {@code http(s)://} の画像を引くか
-     * @param videos    {@code <video>} を復号の口で再生するか（{@code View.Builder#videos}。M6f-7G-3）。画像の取得をホストが自分の規則で受け持つ
+     * @param videos    {@code <video>} を復号の口で再生するか（{@code View.Builder#videos}。BX-366C）。画像の取得をホストが自分の規則で受け持つ
      *                  面（Minecraft の MOD）は {@code http} を切ってこれだけを立てる。遠くの GIF はエンジンが取得しないので、復号の口へ動画として渡す
      * @param directory null でなければ、その下のローカルのファイルも読む
-     * @param classpath クラスパスの資源を探す範囲（エンジン自身 → ビューの資源のクラスローダー。M6f-7H-6）
+     * @param classpath クラスパスの資源を探す範囲（エンジン自身 → ビューの資源のクラスローダー。BX-367F）
      */
     static Web view(ImageStore store, boolean http, boolean videos, Path directory, ClasspathResources classpath) {
         return new Web(new ImageFetcher(store, false, ImageFiles.under(directory, classpath),
@@ -241,7 +241,7 @@ public interface ImageProvider {
             return fetcher.arrivals() + delegate.videoSizes.get();
         }
 
-        /** 画素だけが届いた数（増えたら描き直す。M9-7）。 */
+        /** 画素だけが届いた数（増えたら描き直す。BX-396）。 */
         public int repaints() {
             return fetcher.repaints();
         }
@@ -258,7 +258,7 @@ public interface ImageProvider {
         }
 
         /**
-         * 描き直し続ける要る GIF・動画があるか（ビューアの起床の合図。M6a-6）: 取得待ちか再生中の動画（一時停止・終わり・失敗は数えない。
+         * 描き直し続ける要る GIF・動画があるか（ビューアの起床の合図。BX-351）: 取得待ちか再生中の動画（一時停止・終わり・失敗は数えない。
          * ページの操作をまだ写していない動画は数える）と、まだ動く GIF。今の文書で使われているかは {@link #retainMedia} で絞る。
          */
         public boolean hasAnimation() {
@@ -272,7 +272,7 @@ public interface ImageProvider {
 
         /**
          * 今の文書（確定したシーンの動画の命令。{@code SceneMedia#videos}）が使う再生の鍵 {@code keys}（{@code SceneVideo#key}: 要素の再生の
-         * 状態か、GIF の画像は中身の指定）に無い動画・GIF の再生を閉じて忘れる（M6a-6・M6f-7H-2。文書の差し替え・要素の削除・{@code src} の
+         * 状態か、GIF の画像は中身の指定）に無い動画・GIF の再生を閉じて忘れる（BX-351・BX-367B。文書の差し替え・要素の削除・{@code src} の
          * 変更で復号器と音の出口を放す。同じ URL でも別の要素・別の文書の再生は鍵が違うので閉じる）。{@code mutedKeys} は {@code muted} の
          * 要素の鍵（画面の外の要素の値。描かれる要素は描く拍にも知らせる）。描画のスレッドで呼ぶ。
          */
@@ -282,7 +282,7 @@ public interface ImageProvider {
 
         /**
          * 開いている再生の音を流す（ビューの描く拍ごとに、動画の箱が見えているかに依らず。頁を開いている間は画面の外の動画も鳴り、ページの
-         * 一時停止・位置の移動も届く。Chrome と同じ。7H-7D）。費用は開いている再生の数。描画のスレッドで、その拍の描画の前に呼ぶ。
+         * 一時停止・位置の移動も届く。Chrome と同じ。BX-368 の実機の操作）。費用は開いている再生の数。描画のスレッドで、その拍の描画の前に呼ぶ。
          */
         public void pumpMedia() {
             delegate.pumpMedia();
@@ -305,7 +305,7 @@ public interface ImageProvider {
         }
 
         /**
-         * 動画の音の出口（単体アプリ。M6i）。渡すと音を読み捨てず、動画ごとに 1 つ作った出口へ流す（{@code sinks} は初めて描いた動画の項目を
+         * 動画の音の出口（単体アプリ。BX-216）。渡すと音を読み捨てず、動画ごとに 1 つ作った出口へ流す（{@code sinks} は初めて描いた動画の項目を
          * 受け、音が要るときに呼ぶ作り手を返す）。null なら読み捨てる（既定）。再生中の動画は閉じる（次の描画で開き直す）。
          */
         public Web audio(AudioSinks sinks) {
@@ -367,7 +367,7 @@ public interface ImageProvider {
         /** 読んだ SVG の文書（読めなかったものは {@link #MISSING}。{@link #svg}）。 */
         private final Map<String, Object> svgs = new ConcurrentHashMap<>();
 
-        /** 画像の表（読む・復号する・画素を借りるのは全てここ。M9-7）。 */
+        /** 画像の表（読む・復号する・画素を借りるのは全てここ。BX-396）。 */
         final ImageFetcher fetcher;
         volatile java.util.function.DoubleSupplier clock = io.github.bulixengine.core.kernel.Clock.SYSTEM::now;
         /** GIF の再生の位置と表示中の 1 枚（ビューのもの。全フレームの画素は {@link #fetcher} から描くたびに借りる）。 */
@@ -384,7 +384,7 @@ public interface ImageProvider {
         private final java.util.Set<VideoPlayer> sized = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
         /**
          * 開いている再生と音の流し先。鍵は再生の鍵（要素の再生の状態 {@code MediaPlayback} の参照。GIF の画像は中身の指定の文字列。
-         * {@code SceneVideo#key}。M6f-7H-2）。
+         * {@code SceneVideo#key}。BX-367B）。
          */
         private final Map<Object, VideoPlayer> videos = new ConcurrentHashMap<>();
         private final Map<Object, VideoAudio> sounds = new ConcurrentHashMap<>();
@@ -454,9 +454,9 @@ public interface ImageProvider {
         /**
          * 動画（{@link Web} だけ）。復号の口へ渡すのは {@code http(s)} と、ホストがローカルのディレクトリを渡したときのその下の実在のファイル
          * （{@code file:} の URI。{@link LocalFiles} の線引き）と、エンジンが定めない形のホストの資源の名前（{@link MediaUrls#isHostName}。
-         * そのまま渡し、開くかはホストが決める。7H-7D）だけ。音の出口（{@link Web#audio}）があれば音を流し、無ければ読み捨てる。
-         * 口が再生できない環境なら「再生できない」の画を描く（M6e）。再生は要素の再生の状態ごとに 1 本（同じ URL の要素も別々に開く）で、
-         * ページの操作をそこから写す。要素の再生を持たない項目（GIF の画像）は中身の指定ごとに 1 本を分け合う（M6f-7H-2）。
+         * そのまま渡し、開くかはホストが決める。BX-368 の実機の操作）だけ。音の出口（{@link Web#audio}）があれば音を流し、無ければ読み捨てる。
+         * 口が再生できない環境なら「再生できない」の画を描く（BX-261）。再生は要素の再生の状態ごとに 1 本（同じ URL の要素も別々に開く）で、
+         * ページの操作をそこから写す。要素の再生を持たない項目（GIF の画像）は中身の指定ごとに 1 本を分け合う（BX-367B）。
          */
         private Image video(io.github.bulixengine.core.paint.model.PaintItem item, int boxW, int boxH) {
             String src = item.text();
@@ -497,7 +497,7 @@ public interface ImageProvider {
             return frame == null ? null : new Image(frame, v.width(), v.height());
         }
 
-        /** 開かずに断った動画: 要素の再生へ失敗を 1 度書いて知らせ、代わりの絵 {@code shown} を返す（M6f-13）。 */
+        /** 開かずに断った動画: 要素の再生へ失敗を 1 度書いて知らせ、代わりの絵 {@code shown} を返す（BX-397）。 */
         private Image refused(io.github.bulixengine.core.paint.model.PaintItem item, String problem, Image shown) {
             io.github.bulixengine.core.media.MediaPlayback playback = playback(item);
             if (playback != null && playback.outcome() == null) {
@@ -507,17 +507,17 @@ public interface ImageProvider {
             return shown;
         }
 
-        /** 動画の項目の要素の再生の状態（GIF の画像・要素の無い項目は null。M6f-7H-2）。 */
+        /** 動画の項目の要素の再生の状態（GIF の画像・要素の無い項目は null。BX-367B）。 */
         private static io.github.bulixengine.core.media.MediaPlayback playback(io.github.bulixengine.core.paint.model.PaintItem item) {
             return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v ? v.playback() : null;
         }
 
-        /** 動画の項目の音を鳴らさないか（{@code muted} 属性。M6f-7G-3）。 */
+        /** 動画の項目の音を鳴らさないか（{@code muted} 属性。BX-366C）。 */
         private static boolean muted(io.github.bulixengine.core.paint.model.PaintItem item) {
             return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v && v.muted();
         }
 
-        /** 動画の項目が最後まで進んだら頭から繰り返すか（{@code loop} 属性。GIF は常に。M9-3B ②）。 */
+        /** 動画の項目が最後まで進んだら頭から繰り返すか（{@code loop} 属性。GIF は常に。BX-323B ②）。 */
         private static boolean loops(io.github.bulixengine.core.paint.model.PaintItem item) {
             return item.content() instanceof io.github.bulixengine.core.paint.model.VideoContent v && v.loop();
         }
@@ -560,7 +560,7 @@ public interface ImageProvider {
             return SvgImage.looksLikeSvg(src) ? fromSvg(src, 0, 0) : fetcher.pixels(src);
         }
 
-        /** 固有の画素数（M3f-8。{@link ImageFetcher#size}）。復号の口が動画として開いた GIF は、映像の大きさ（開くまでは null）。 */
+        /** 固有の画素数（BX-290。{@link ImageFetcher#size}）。復号の口が動画として開いた GIF は、映像の大きさ（開くまでは null）。 */
         @Override
         public int[] intrinsicSize(String src) {
             if (src == null || src.isBlank() || SvgImage.looksLikeSvg(src)) return null;

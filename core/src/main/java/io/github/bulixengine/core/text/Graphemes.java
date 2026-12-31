@@ -3,7 +3,7 @@ package io.github.bulixengine.core.text;
 import java.text.BreakIterator;
 
 /**
- * 書記素クラスタ（UAX #29 の拡張書記素クラスタ）の境目（M8-6 ②）。{@code overflow-wrap}・{@code word-break: break-word} が語の中で割る位置と、
+ * 書記素クラスタ（UAX #29 の拡張書記素クラスタ）の境目（BX-308 ②）。{@code overflow-wrap}・{@code word-break: break-word} が語の中で割る位置と、
  * ハイフンの前で割る位置は、サロゲートの対・結合文字・ZWJ でつないだ絵文字・国旗の対・ハングルの字母を割らない。
  *
  * <p>判定は JDK の {@link BreakIterator#getCharacterInstance()}（JDK 20 から UAX #29 の拡張書記素クラスタ）。呼び出しごとに作る局所の値で、

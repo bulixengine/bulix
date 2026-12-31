@@ -20,7 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * フォームとフォーカスのイベントの受け手が、同じ操作を呼び直す・要素を移す・外すとき（M6a-15。どれも Chrome で測った結果）。利用者の操作との組み合わせの全ては
+ * フォームとフォーカスのイベントの受け手が、同じ操作を呼び直す・要素を移す・外すとき（BX-390。どれも Chrome で測った結果）。利用者の操作との組み合わせの全ては
  * {@link io.github.bulixengine.common.input.HandlerChangeMatrixTest}。
  */
 class HandlerReentranceTest {

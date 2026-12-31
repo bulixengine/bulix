@@ -10,7 +10,7 @@ import io.github.bulixengine.core.text.Graphemes;
 import java.util.List;
 
 /**
- * {@code text-overflow}（CSS Overflow 4 §4.1。M8-16 ㉒）: 行からあふれた中身のどこまでを見せ、代わりの文字列をどこに描くかを決める。
+ * {@code text-overflow}（CSS Overflow 4 §4.1。BX-345 ㉒）: 行からあふれた中身のどこまでを見せ、代わりの文字列をどこに描くかを決める。
  * レイアウトの片・原子・箱の分は変えず（キャレット・当たり・スクロールの範囲は元の並びのまま）、描く側が読む切り方（{@link LineCut}）だけを行に
  * 記録する。
  *

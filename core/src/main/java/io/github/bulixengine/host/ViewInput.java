@@ -10,7 +10,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ビューの入力の口（計画書 §2.5 の M6f-4。{@link View#input}）。全てどのスレッドからでもよい。
+ * ビューの入力の口（計画書 §2.5 の BX-362。{@link View#input}）。全てどのスレッドからでもよい。
  *
  * <p><b>即時の判定と処理の結果を分ける</b>: ゲームへの振り分け（押下を UI とゲームのどちらへ渡すか）は、論理の側を待たずに描いたフレームの
  * {@code frames().drawn()} の {@link FrameSnapshot#hitTest} と {@link #pointerCapture} で決める。入力を文書がどう処理したか
@@ -45,27 +45,27 @@ public interface ViewInput {
     /** フォーカスのある要素（論理の側が処理し終えた入力までの値。無ければ空）。 */
     Optional<FocusInfo> focus();
 
-    /** 出ている {@code title} のツールチップ（ポインターが同じ要素の上に留まると出る。出ていなければ空。M6f-3D）。 */
+    /** 出ている {@code title} のツールチップ（ポインターが同じ要素の上に留まると出る。出ていなければ空。BX-361D）。 */
     Optional<Tooltip> tooltip();
 
     /** フォーカスのあるテキスト欄の編集の状態（テキスト欄にフォーカスが無ければ空。キャレットは描いたフレームの座標）。 */
     Optional<EditState> edit();
 
-    /** 進行中のドラッグ＆ドロップの状態（ドラッグしていなければ空。M6f-3F）。 */
+    /** 進行中のドラッグ＆ドロップの状態（ドラッグしていなければ空。BX-361F）。 */
     Optional<DragState> drag();
 
     /** テキスト欄の Ctrl+C / X / V が使うクリップボードを差し替える（{@code null} でビューごとのメモリ内へ戻す）。 */
     void setClipboard(@Nullable Clipboard clipboard);
 
     /**
-     * ビューの中で始まったドラッグが外へ出たときに呼ぶ受け手を登録する（窓を持たないホスト向け。M6f-3G）。
+     * ビューの中で始まったドラッグが外へ出たときに呼ぶ受け手を登録する（窓を持たないホスト向け。BX-361G）。
      * 受け手が真を返したら外側のドラッグとして引き継いだものとみなし、完了時は {@link HostInput#dragComplete} を送る。
      */
     @ApiStatus.AvailableSince("2.0")
     void setExternalDragHandler(@Nullable Predicate<DragData> handler);
 
     /**
-     * 直近の外部ドラッグ入力（{@code dragEnter}・{@code dragOver}・{@code dragDrop}）で決まったドロップ効果（M6f-3G）。
+     * 直近の外部ドラッグ入力（{@code dragEnter}・{@code dragOver}・{@code dragDrop}）で決まったドロップ効果（BX-361G）。
      * 窓を持たないホストが OS や上位層へ効果を返すときに読む。
      */
     @ApiStatus.AvailableSince("2.0")

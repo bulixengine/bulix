@@ -29,7 +29,7 @@ import java.util.List;
  * RHI ({@link GpuDevice}) 上だけで動く API 非依存の GPU 描画バックエンド。
  * GL・GLFW・OS ウィンドウの型を一切持たず、コンテキスト制御と表示は {@link GpuSurface} を通じて行う。
  *
- * <p>フレームは自分で回す（M3b-4.28）: 自分の {@link SceneRasterizer} が走査器を回して項目を図形にし、図形・層をまず自分の画布
+ * <p>フレームは自分で回す（BX-207）: 自分の {@link SceneRasterizer} が走査器を回して項目を図形にし、図形・層をまず自分の画布
  * （{@link GpuCanvas}）へ渡す。画布が受け取らなかった図形だけを {@link SceneRasterizer} が CPU の画素へ描き、ここがその範囲を
  * 読んで重ねる（{@link #flushOverlay}）。向きは一方向で、CPU の描画器（{@code SoftwareRenderBackend}）を経ない。
  * このクラスは描画先・層のスタック（グループ・マスク・スクロールの保持層）・CPU の画素の重ね・読み戻しを持つ。
@@ -48,40 +48,40 @@ public final class GpuRenderBackend implements RenderBackend {
     private final OwnedResources drawn = new OwnedResources();
     final GpuSurface host;
     final GpuDevice device;
-    /** 装置で開く描く口（部品は借りる）と、ほかの描画器と分け合う物の置き場（M9-12）。 */
+    /** 装置で開く描く口（部品は借りる）と、ほかの描画器と分け合う物の置き場（BX-403）。 */
     final GpuPipelines pipelines;
     final GpuShared shared;
     /** フィルタの効果の段（{@link GpuEffects}）。 */
     final GpuEffects fx = new GpuEffects(this);
-    /** 重ならない兄弟の不透明度の層を 1 枚にまとめる（M9-1 ⑦）。 */
+    /** 重ならない兄弟の不透明度の層を 1 枚にまとめる（BX-322 ⑦）。 */
     final GpuLayerBatch batch = new GpuLayerBatch(this);
     /** 図形・字形・画像を GPU の命令にする画布（{@link SceneRasterizer} が図形を渡す先）。 */
     private final GpuCanvas canvas;
-    /** 描き直す範囲の鋏（M3e-7。走査が範囲を決めた時点で主の描画先を開く）。 */
+    /** 描き直す範囲の鋏（BX-275。走査が範囲を決めた時点で主の描画先を開く）。 */
     final GpuDamagePass damage = new GpuDamagePass(this);
-    /** スクロールの保持層（M3b-4b）と、層割りの保つ層のテクスチャ（M3g-10。走査と範囲の簿記は {@link SceneRasterizer} が持つ）。 */
+    /** スクロールの保持層（BX-189A）と、層割りの保つ層のテクスチャ（BX-296。走査と範囲の簿記は {@link SceneRasterizer} が持つ）。 */
     final GpuRetainedLayers retained;
-    /** 作業用の層と保つ層を面の予算へつなぐ勘定（M9-2J）。 */
+    /** 作業用の層と保つ層を面の予算へつなぐ勘定（BX-313J）。 */
     final GpuResources res = new GpuResources(this);
 
     /** 主の描画先（画面）の大きさ。 */
     int width;
     int height;
-    /** 今の描く先の大きさ（主の描画先・グループの層は画面、保つ層の中身を描く間は層の画素の大きさ。M3g-10）。 */
+    /** 今の描く先の大きさ（主の描画先・グループの層は画面、保つ層の中身を描く間は層の画素の大きさ。BX-296）。 */
     int viewW, viewH;
     private float dpr;
     private final PaintResources resources = new PaintResources();
-    /** 層の深さの上限と、矩形の木（{@link RectStream}）に載せる図形の種類（{@link RectStream#ALL_OPS}）。描画器ごとの設定（M4-2。以前はプロセス共有の {@code static volatile}）。 */
+    /** 層の深さの上限と、矩形の木（{@link RectStream}）に載せる図形の種類（{@link RectStream#ALL_OPS}）。描画器ごとの設定（BX-245。以前はプロセス共有の {@code static volatile}）。 */
     private int maxLayerDepth = DEFAULT_MAX_LAYER_DEPTH;
     int rectOps = RectStream.ALL_OPS;
-    /** 走査と図形への分解・画布が受け取らなかった図形の CPU の画素（M3b-4.28。CPU の描画器ではなく、この描画器が回す部品）。 */
+    /** 走査と図形への分解・画布が受け取らなかった図形の CPU の画素（BX-207。CPU の描画器ではなく、この描画器が回す部品）。 */
     SceneRasterizer cpu;
     RectStream rects;
 
     GpuPipeline fxBlendPipeline;
     GpuPipeline fxCopyPipeline;
 
-    /** 主の描画先（初めて描くときに作る。まだ描いていない・大きさを変えた・見せていない間に返したなら null。M9-12）。 */
+    /** 主の描画先（初めて描くときに作る。まだ描いていない・大きさを変えた・見せていない間に返したなら null。BX-403）。 */
     private GpuTexture mainTarget;
     /** 主の描画先に、描き終えた絵がある（途中で終わった初めのフレームの後は偽）。 */
     private boolean painted;
@@ -91,11 +91,11 @@ public final class GpuRenderBackend implements RenderBackend {
 
     private Pixmap readback;
     private Pixmap snapshotPm;
-    int clearPremul = 0; // 塗りの色（根が閉じた群のフレームは主の描画先を透明で消し、後から下へ敷く。GpuEffects#underlay。M9-1 ②）
+    int clearPremul = 0; // 塗りの色（根が閉じた群のフレームは主の描画先を透明で消し、後から下へ敷く。GpuEffects#underlay。BX-322 ②）
     private boolean readbackValid;
     private PreparedFrame lastPrepared; // 最後に準備したフレーム（render がこれでなければ CPU の準備をやり直す）
     private boolean closed;
-    /** 描き終えた前のフレームの塗りの色（符号なし）。描き終えていなければ -1（{@link #needsRepaint}。M3b-4b-4b）。 */
+    /** 描き終えた前のフレームの塗りの色（符号なし）。描き終えていなければ -1（{@link #needsRepaint}。BX-210）。 */
     private long paintedClear = -1L;
 
     GpuFrame activeFrame;
@@ -103,9 +103,9 @@ public final class GpuRenderBackend implements RenderBackend {
     boolean activeMainCleared; // 主の描画先をこのフレームで開いた（消した）か
 
     private long overlayFlushes, readbacks;
-    boolean boundedLayers = true, downsampledBlur = true; // 層の効果を描いた範囲に限る・大きなぼかしを縮小する（比較の基準用。描画器ごと。M3b-4.31）
+    boolean boundedLayers = true, downsampledBlur = true; // 層の効果を描いた範囲に限る・大きなぼかしを縮小する（比較の基準用。描画器ごと。BX-241）
 
-    // 層の管理（作業用の層の作成・再利用・予算・回収は置き場だけが決める。M9-2H）
+    // 層の管理（作業用の層の作成・再利用・予算・回収は置き場だけが決める。BX-313H）
     final ArrayList<Entry> layerStack = new ArrayList<>();
     final GpuWorkLayers work;
 
@@ -123,7 +123,7 @@ public final class GpuRenderBackend implements RenderBackend {
         GpuLayerSink.GroupExtras extras;
         final float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
         boolean unbounded;
-        /** {@code batched}: まとめた層のテクスチャへ描く層（{@link GpuLayerBatch#join}。M9-1 ⑦）。 */
+        /** {@code batched}: まとめた層のテクスチャへ描く層（{@link GpuLayerBatch#join}。BX-322 ⑦）。 */
         boolean cleared, batched;
         /** 描画器が開いた描く先（スクロールの保持層・保つ層）の印。グループの層は null。 */
         Object surface;
@@ -149,7 +149,7 @@ public final class GpuRenderBackend implements RenderBackend {
     }
 
     /**
-     * 層の記録（{@link Entry}）の使い回し（B12）。不透明度が動くアニメーションは毎フレーム層を開くので、層ごとの記録と既定の配列を
+     * 層の記録（{@link Entry}）の使い回し（BX-100）。不透明度が動くアニメーションは毎フレーム層を開くので、層ごとの記録と既定の配列を
      * 作らない。開くと {@link #obtainEntry}、閉じて使い終えたら {@link #releaseEntry}。
      */
     private final java.util.ArrayDeque<Entry> entryPool = new java.util.ArrayDeque<>();
@@ -180,7 +180,7 @@ public final class GpuRenderBackend implements RenderBackend {
             if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
             this.device = host.device();
             this.pipelines = new GpuPipelines(device, shared.programs());
-            // 作業用の層は、命令が 1 本の列に並ぶホストの場所でだけ分け合う（M9-12）
+            // 作業用の層は、命令が 1 本の列に並ぶホストの場所でだけ分け合う（BX-403）
             this.work = host instanceof LentSurface lent ? new GpuWorkLayers(shared.layers(), device, lent.layerPlace(), this::clearLayer)
                     : new GpuWorkLayers(GpuLayerPool.alone(), device, device, this::clearLayer);
             this.pixels = new GpuPixels(this);
@@ -278,7 +278,7 @@ public final class GpuRenderBackend implements RenderBackend {
     /** 3D の場面を GPU で描き、事前乗算 ARGB の画素へ読み戻す（照合・書き出し用）。 */
     public Pixmap renderScene3DPixmap(ViewportSnapshot view, int fboW, int fboH) { return canvas.renderScene3DPixmap(view, fboW, fboH); }
     @Override public float devicePixelRatio() { return dpr; }
-    /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の部品が求め、描くときは範囲だけ。M3e-7）。 */
+    /** 描く前の準備（前に描き終えた画素を今の入力でも使えるなら描き直し不要。範囲は CPU の部品が求め、描くときは範囲だけ。BX-275）。 */
     @Override public PreparedFrame prepare(RenderFrame f) {
         if (lastPrepared != null && lastPrepared.needsRepaint()) paintedClear = -1L; // 描き直しの要る準備を描かなかった: 範囲が抜けるので次は全面
         PreparedFrame c = cpu.prepare(f);
@@ -298,27 +298,27 @@ public final class GpuRenderBackend implements RenderBackend {
     public long gpuGlyphCount() { return canvas.gpuGlyphs; }
     public long gpuImageCount() { return canvas.gpuImages; }
     public long drawCallCount() { return rects != null ? rects.drawCalls() : 0; }
-    /** 貼るだけの命令で描いた画像の数と、不透明な画像に全て隠れるので描かなかった図形の数（M9-13F。試験と計測）。 */
+    /** 貼るだけの命令で描いた画像の数と、不透明な画像に全て隠れるので描かなかった図形の数（BX-405F。試験と計測）。 */
     public long copyCount() { return rects != null ? rects.copies() : 0; }
     public long hiddenShapeCount() { return rects != null ? rects.hidden() : 0; }
     public long cpuOverlayFlushCount() { return overlayFlushes; }
     public long readbackCount() { return readbacks; }
-    /** 層割りの保つ層をテクスチャで保つか（M3g-10。既定は保つ。切ると毎フレーム描き直す範囲を描く。比較の基準）。 */
+    /** 層割りの保つ層をテクスチャで保つか（BX-296。既定は保つ。切ると毎フレーム描き直す範囲を描く。比較の基準）。 */
     public GpuRenderBackend retainLayers(boolean on) { retained.enabled = on; return this; }
-    /** 保つ層のテクスチャのバイト（M3g-10。計測と試験）。 */
+    /** 保つ層のテクスチャのバイト（BX-296。計測と試験）。 */
     public long retainedLayerBytes() { return retained.heldBytes(); }
-    /** 保つ層を描く先へ写したフレームの数（M3g-10。試験）。 */
+    /** 保つ層を描く先へ写したフレームの数（BX-296。試験）。 */
     public long retainedComposites() { return retained.composites(); }
-    /** 保つ層の全部を描き直した回数と、層の画素をずらして使った回数（M9-2F。試験と計測）。 */
+    /** 保つ層の全部を描き直した回数と、層の画素をずらして使った回数（BX-313F。試験と計測）。 */
     public long retainedLayerRedraws() { return retained.fullRedraws; }
     public long retainedLayerShifts() { return retained.shifts; }
-    /** 根の段を全面で描き直したフレームの数（M9-2K。保つ層の出入りのフレームも範囲で描くかの試験）。 */
+    /** 根の段を全面で描き直したフレームの数（BX-313K。保つ層の出入りのフレームも範囲で描くかの試験）。 */
     public long fullFrames() { return cpu.fullFrames(); }
-    /** 作業用の層の数と、物理寸法の RGBA8 換算のバイト（使用中と空き。M6g-0 の監査・M9-2H）。 */
+    /** 作業用の層の数と、物理寸法の RGBA8 換算のバイト（使用中と空き。BX-331 の監査・BX-313H）。 */
     public long[] workLayers() { long[] st = work.stats(); return new long[]{st[0], st[1]}; }
-    /** 作業用の層の会計と数（{@link GpuLayerPool#stats} の並び。M9-2H の試験）。 */
+    /** 作業用の層の会計と数（{@link GpuLayerPool#stats} の並び。BX-313H の試験）。 */
     public long[] workLayerStats() { return work.stats(); }
-    /** 作業用の層の予算のバイトの上限（既定 {@link GpuLayerPool#DEFAULT_BUDGET}。面の予算が狭ければ毎フレームその空きまで。M9-2J）。 */
+    /** 作業用の層の予算のバイトの上限（既定 {@link GpuLayerPool#DEFAULT_BUDGET}。面の予算が狭ければ毎フレームその空きまで。BX-313J）。 */
     public GpuRenderBackend workLayerBudget(long bytes) { res.workCeiling(bytes); return this; }
     /** 作業用の層の物理寸法の刻み（既定 {@link GpuWorkLayers#DEFAULT_GRAIN}。1 は使う範囲どおりに確保する。比較の基準・刻みの実測用）。 */
     public GpuRenderBackend workLayerGrain(int px) { work.grain(px); return this; }
@@ -365,14 +365,14 @@ public final class GpuRenderBackend implements RenderBackend {
 
     @Override public io.github.bulixengine.core.paint.budget.ResourceAccount account() { return res.account; }
     @Override public void account(io.github.bulixengine.core.paint.budget.ResourceAccount a) { res.account(a); }
-    /** 予算の求めがあれば描かずに返す（M9-2J。描くスレッドで、フレームの外）。 */
+    /** 予算の求めがあれば描かずに返す（BX-313J。描くスレッドで、フレームの外）。 */
     @Override public void reclaim(boolean shown) { if (!closed && res.account.pending()) inside(() -> res.reclaim(shown)); }
     void dropRetained() { cpu.dropRetained(); }
     long retainedScratchBytes() { return cpu.retainedScratchBytes(); }
 
     // ------------------------------------------------------------------ フレーム実行
 
-    /** 準備したフレームを描く（前の画素が残り最後に準備した値なら範囲だけ。M3e-7。でなければ準備をやり直して全面。シーンは保持層にも使う）。 */
+    /** 準備したフレームを描く（前の画素が残り最後に準備した値なら範囲だけ。BX-275。でなければ準備をやり直して全面。シーンは保持層にも使う）。 */
     @Override
     public void render(PreparedFrame p) {
         if (closed) throw new IllegalStateException("closed");
@@ -410,7 +410,7 @@ public final class GpuRenderBackend implements RenderBackend {
         syncView();
         res.beginFrame();
         work.beginFrame();
-        canvas.beginFrame(c.frame().scene3d()); fx.beginFrame(c.frame().isolatesRoot()); batch.reset(); // 根が閉じた群のフレームか（M9-1 ②）
+        canvas.beginFrame(c.frame().scene3d()); fx.beginFrame(c.frame().isolatesRoot()); batch.reset(); // 根が閉じた群のフレームか（BX-322 ②）
         if (rects != null) rects.begin();
 
         activeMainCleared = false;
@@ -453,7 +453,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     /**
      * 主の描画先を、鋏（{@link GpuDamagePass#main}）の中だけ塗りの色で消して開く（{@link GpuDamagePass#open}。走査の頭）。保つ層が層割りを諦めて
-     * 走査をやり直すときは、捨てた走査が溜めたまま吐いていない図形と CPU の画素へ描いた分も捨てる（残すと消した描画先へ 2 度重ねる。M9-2H）。
+     * 走査をやり直すときは、捨てた走査が溜めたまま吐いていない図形と CPU の画素へ描いた分も捨てる（残すと消した描画先へ 2 度重ねる。BX-313H）。
      */
     void openMain() { canvas.skipPending(); cpu.clearDirty(); endPass(); activeMainCleared = false; ensurePass(); }
 
@@ -465,7 +465,7 @@ public final class GpuRenderBackend implements RenderBackend {
 
     /** 現在の描画ターゲット（main または最上層）に対する通常パスを開く（必要なら初回クリア）。 */
     GpuPass ensurePass() {
-        batch.settleIdle(); // 親へ描く前に、閉じた兄弟の層を重ねる（M9-1 ⑦）
+        batch.settleIdle(); // 親へ描く前に、閉じた兄弟の層を重ねる（BX-322 ⑦）
         if (activePass != null) return activePass;
         GpuTexture target = currentTarget();
         if (layerStack.isEmpty()) {
@@ -539,7 +539,7 @@ public final class GpuRenderBackend implements RenderBackend {
     void touchBounds(float x0, float y0, float x1, float y1) {
         if (layerStack.isEmpty()) return;
         Entry top = layerStack.get(layerStack.size() - 1);
-        if (top.batched) batch.reserve(top, x0, y0, x1, y1); // 前の兄弟と交われば層を移す（M9-1 ⑦）
+        if (top.batched) batch.reserve(top, x0, y0, x1, y1); // 前の兄弟と交われば層を移す（BX-322 ⑦）
         float[] b = top.bounds;
         if (x0 < b[0]) b[0] = x0;
         if (y0 < b[1]) b[1] = y0;
@@ -639,8 +639,8 @@ public final class GpuRenderBackend implements RenderBackend {
     void endGroup() {
         if (layerStack.isEmpty()) return;
         if (layerStack.get(layerStack.size() - 1).isMask) endMask();
-        if (!layerStack.get(layerStack.size() - 1).batched || cpuHasPixels()) flushAll(); // まとめた兄弟の図形は流れに残す（M9-1 ⑦）
-        if (batch.close()) return; // まとめに残す（親へは後でまとめて重ねる。M9-1 ⑦）
+        if (!layerStack.get(layerStack.size() - 1).batched || cpuHasPixels()) flushAll(); // まとめた兄弟の図形は流れに残す（BX-322 ⑦）
+        if (batch.close()) return; // まとめに残す（親へは後でまとめて重ねる。BX-322 ⑦）
         endPass();
         Entry e = layerStack.remove(layerStack.size() - 1);
         try {
@@ -714,9 +714,9 @@ public final class GpuRenderBackend implements RenderBackend {
 
     public void finish() { host.finish(); }
     public void present() { if (painted) host.present(mainTarget, width, height); }
-    /** 描いている面（GPU の時間の問い合わせ・ホストのフェンスの待ち・窓の手番は面へ直に。M6f-7A）。 */
+    /** 描いている面（GPU の時間の問い合わせ・ホストのフェンスの待ち・窓の手番は面へ直に。BX-365A）。 */
     public GpuSurface surface() { return host; }
-    /** GPU の時間はビューの計測器へ（M6f-7A: 面はエンジンの計測器を知らず、{@link GpuSurface#onGpuTime} で渡す）。 */
+    /** GPU の時間はビューの計測器へ（BX-365A: 面はエンジンの計測器を知らず、{@link GpuSurface#onGpuTime} で渡す）。 */
     @Override public void profiler(io.github.bulixengine.core.diag.StageProfiler p) { host.onGpuTime(ns -> p.record(io.github.bulixengine.core.diag.PipelineStage.GPU, ns)); }
 
     @Override

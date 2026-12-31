@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 揃えのショートハンド {@code place-content}・{@code place-items}・{@code place-self} の展開（CSS Box Alignment 3 §6。M7-2a で
+ * 揃えのショートハンド {@code place-content}・{@code place-items}・{@code place-self} の展開（CSS Box Alignment 3 §6。BX-317A で
  * {@link ShorthandExpanders} から分けた）。分けた値は {@code align-*}・{@code justify-*} の文法でそれぞれ確かめる（{@link Shorthands}）。
  */
 final class AlignShorthands {
@@ -17,7 +17,7 @@ final class AlignShorthands {
     /**
      * {@code place-*: <align> <justify>?}。値が 1 つなら両方に同じ値。どこまでが {@code align-*} の値かは、前から読んだ語がその文法に合い、
      * 残りが {@code justify-*} の文法に合う切れ目で決める（{@code safe flex-start}・{@code first baseline}・{@code legacy left} の
-     * 2 語の値。M8-4 ②で語の表をやめた）。{@code place-content} の 1 値の {@code <baseline-position>} は、{@code justify-content} を
+     * 2 語の値。BX-325 ②で語の表をやめた）。{@code place-content} の 1 値の {@code <baseline-position>} は、{@code justify-content} を
      * {@code start} にする（§6.1）。
      */
     static Map<String, ParsedValue> pair(String first, String second, ParsedValue value) {

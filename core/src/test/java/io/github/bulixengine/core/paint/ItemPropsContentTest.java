@@ -14,7 +14,7 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.RecordComponent;
 
 /**
- * 部品の付帯情報 {@link ItemProps} は属性の写しの表を持たず（M9-3B ② で {@code events} を消した）、置換の中身の指定（{@code ItemContent}）と
+ * 部品の付帯情報 {@link ItemProps} は属性の写しの表を持たず（BX-323B ② で {@code events} を消した）、置換の中身の指定（{@code ItemContent}）と
  * 型付きの指定を、写し・作業用の複製・初期化で正しく引き継ぐ・捨てる。
  */
 class ItemPropsContentTest {
@@ -50,7 +50,7 @@ class ItemPropsContentTest {
 
     /**
      * 全ての欄（画像の敷き詰め・中身の置き場所を含む）が新しい複製・作業用の複製の両方へ写り、写しを変えても元へ漏れず、{@code reset} で
-     * 既定へ戻る。写す欄は {@code copyFrom} の 1 か所だけなので（M6a-7 A1）、欄を足したらこの検査が写し忘れを落とす。
+     * 既定へ戻る。写す欄は {@code copyFrom} の 1 か所だけなので（BX-357 A1）、欄を足したらこの検査が写し忘れを落とす。
      */
     @Test
     void everyFieldSurvivesCopyAndCopyFromWithoutLeakingAndResetClearsIt() throws Exception {

@@ -21,7 +21,7 @@ import io.github.bulixengine.core.raster.svg.SvgSnapshot;
 import java.util.List;
 
 /**
- * 置換要素・部品の大きさを決める入力の写し（Engine v3 M2b-1）。不変の値で、{@link BoxNode#replaced} に載る。
+ * 置換要素・部品の大きさを決める入力の写し（Engine v3 BX-181）。不変の値で、{@link BoxNode#replaced} に載る。
  *
  * <p>置換要素の内在の大きさは属性（{@code canvas} の {@code width}・{@code img} の {@code src} / {@code srcset}・{@code input} の
  * {@code type} / {@code size}・{@code svg} の {@code viewBox}）や子（{@code select} の選択肢の文字）で決まり、スタイルには現れない。
@@ -29,32 +29,32 @@ import java.util.List;
  * そこで入力側（{@link BoxTreeCompiler}）がコンパイルのときに写しを作り、値が前回と同じなら前回の参照を使う（入力は不変・
  * 参照の同一性で照合。計画書 §2.1）。レイアウト（{@code ReplacedFlow}）はこの写しだけを読む。</p>
  *
- * @param def      要素の定義（置換の種類 {@link ElementDefinition#replaced} とホストの差し込み。箱を作るときに引いたもの。M9-3C）
+ * @param def      要素の定義（置換の種類 {@link ElementDefinition#replaced} とホストの差し込み。箱を作るときに引いたもの。BX-323C）
  * @param size     {@code input}・{@code select} の {@code size} 属性（無ければ -1。{@code multiple} の select は既定の表示の行数 4。HTML §4.10.7）
  * @param width    {@code canvas} / {@code svg} / {@code img} の固有の幅（CSS px。持たない・分からなければ NaN。SVG は {@code width} の絶対の長さが
- *                 無ければ持たない。M9-3B ②）
+ *                 無ければ持たない。BX-323B ②）
  * @param height   固有の高さ（持たない・分からなければ NaN）
  * @param ratio    固有の縦横比（幅 / 高さ。持たなければ NaN: 大きさも {@code viewBox} も無い {@code svg} は比も持たない。SVG は幅と高さが揃えば
  *                 その比、でなければ {@code viewBox} の比。CSS Images 3 §4.1）。固有の大きさの欠けた分はレイアウトが既定の大きさの決め方
  *                 （CSS Images 3 §5.2。比だけなら包含ブロックの幅）で補う
  * @param pending  大きさを外部の解決に待つ画像（リモート・SVG のファイルで、まだ読めていないもの）か
  * @param labels   {@code select} の選択肢の文字（他は空）
- * @param source   描く中身の出どころ（M9-3B ②）: {@code img} は {@code srcset}・{@code sizes} から実際の DPR とビューポートで選んだ候補
+ * @param source   描く中身の出どころ（BX-323B ②）: {@code img} は {@code srcset}・{@code sizes} から実際の DPR とビューポートで選んだ候補
  *                 （無ければ {@code src}）、ホストの要素はホストが解いた参照先、{@code video} は {@code src}。
  *                 他は空。寸法（{@link #width}）・描画・透過の当たり判定がこの 1 つを読む
  * @param density  {@link #source} の候補の密度（画像の画素数をこれで割って CSS px の固有の大きさにする。既定 1）
  * @param gif      動画の復号器で動かす遠くの GIF の {@code img} か（パスが {@code .gif} の http(s) の URL）
- * @param svg      {@link #source} が画像としての SVG なら、ビューの画像の読み方から引いた文書（寸法と描画が同じ文書を読む。M9-3B ②）。
+ * @param svg      {@link #source} が画像としての SVG なら、ビューの画像の読み方から引いた文書（寸法と描画が同じ文書を読む。BX-323B ②）。
  *                 他・読めない・読み込み中は null
  * @param poster   {@link #source} が動画の無い {@code video} のポスターの画像か（描画は動画でなく画像として描く）
  * @param orientation ラスタの画像のファイルが持つ向き（EXIF の値 1〜8。{@code ExifOrientation}。他は 1）。{@link #width}・{@link #height} は
  *                 保存された向きの寸法で、{@code image-orientation: from-image} の要素はレイアウトが 5〜8 の向きで幅と高さを入れ替える
- *                 （{@link #naturalWidth}。向きの指定は継承されるので、写しには入れない。M9-3B ②）
+ *                 （{@link #naturalWidth}。向きの指定は継承されるので、写しには入れない。BX-323B ②）
  * @param fills    ホストの場面の要素の幅が auto なら包含ブロックの幅いっぱいに広がるか（{@link #width} は最小の幅。拡張の固有の大きさ
- *                 {@code HostSize#fillsWidth}。M6f-5C）。他は偽
- * @param canvas   {@code canvas} の描く文脈から写した確定の画素（M6f-7G-2。描いていない・他は null。描くたびに要素が台帳の
+ *                 {@code HostSize#fillsWidth}。BX-363C）。他は偽
+ * @param canvas   {@code canvas} の描く文脈から写した確定の画素（BX-366B。描いていない・他は null。描くたびに要素が台帳の
  *                 {@link io.github.bulixengine.core.dom.node.ChangeKind#REPLACED} で知らせ、箱を作り直してここへ写す）
- * @param drawer   ホストの場面の要素の描き手（要素が持つ実体の参照。描画の側が呼ぶ。M6a-10）。描き手の無い・他の要素は null
+ * @param drawer   ホストの場面の要素の描き手（要素が持つ実体の参照。描画の側が呼ぶ。BX-382）。描き手の無い・他の要素は null
  */
 public record ReplacedInput(ElementDefinition def, int size, float width, float height, float ratio, boolean pending, List<String> labels,
                             String source, double density, boolean gif, SvgImage svg, boolean poster, int orientation,
@@ -68,7 +68,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
     /**
      * 画像 {@code url} をファイルの向きに直して使うか: {@code style} の {@code image-orientation} が {@code from-image}（初期値）か、画像が文書と
      * 別の出所（{@link ResourceUrls#isCrossOrigin}。{@code none} は効かない: 保存の向きは、読めないはずの画像の中身の情報になる。CSS Images 3
-     * §5.4）。寸法・背景・枠の画像・描画の全てがこの 1 つを読む（M9-3B の 3）。
+     * §5.4）。寸法・背景・枠の画像・描画の全てがこの 1 つを読む（BX-323B の 3）。
      */
     public static boolean fromImage(io.github.bulixengine.core.css.Style style, String url) {
         return style == null || style.inherited.imageOrientation != PropertyKeywords.ImageOrientation.NONE || ResourceUrls.isCrossOrigin(url);
@@ -110,7 +110,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
 
     /**
      * 値・選択肢の文字を 1 行で描く部品か（文字の入力欄・ボタンの入力・行の並びでない {@code select}。チェック類・range・色の入力・ゲージ・画像類は描かない）。
-     * レイアウトはこの部品の断片に文字のベースラインを記録する（M8-8 ⑤）。
+     * レイアウトはこの部品の断片に文字のベースラインを記録する（BX-330 ⑤）。
      */
     public boolean drawsTextLine() {
         return switch (def.replaced()) {
@@ -122,7 +122,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
 
     /**
      * {@link #of} の写しがビューポートの大きさか DPR に依るか（{@code img} の {@code srcset} は {@code sizes} と候補をビューポートと DPR で選ぶ）。
-     * DPR の変化でも、ビューは文書を組み直さずにこの要素だけを解き直す（M9-3B ②。以前は解き方ごと全体を組み直した）。
+     * DPR の変化でも、ビューは文書を組み直さずにこの要素だけを解き直す（BX-323B ②。以前は解き方ごと全体を組み直した）。
      */
     static boolean dependsOnViewport(HtmlNode n) {
         if (n == null || n.nodeType != NodeType.ELEMENT || n.definition().replaced() != ReplacedContent.IMAGE) return false;
@@ -132,7 +132,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
 
     /**
      * 置換要素なら写しを作る（{@code button} は中身を持つので作らない）。そうでなければ null。{@code dppx} は候補を選ぶ DPR。{@code images} は画像の固有の画素数
-     * {@code [w, h]} と SVG の文書を答える口（ビューの画像の読み方とホストの解決。M3f-8・M9-3B。null なら {@code data:} の SVG だけ）で、{@code img} の大きさに
+     * {@code [w, h]} と SVG の文書を答える口（ビューの画像の読み方とホストの解決。BX-290・BX-323B。null なら {@code data:} の SVG だけ）で、{@code img} の大きさに
      * 候補の密度で割って使う。{@code inline} は文書の中の {@code <svg>} の写し（ほかの要素は null）。
      */
     static ReplacedInput of(HtmlNode n, float viewportW, float viewportH, float dppx,
@@ -163,12 +163,12 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         } else if (kind == ReplacedContent.SVG) {
             // 文書の中の svg: 画像としての SVG と同じ固有の寸法と比。欠けた分は持たない（以前は viewBox の数か 300 x 150 で埋め、viewBox だけの
             // svg が包含ブロックの幅に広がらなかった）
-            SvgSize.Size d = inline.size(); // 描くときと同じ写しの大きさ（単位は要素の字とビューで解く。M9-9B）
+            SvgSize.Size d = inline.size(); // 描くときと同じ写しの大きさ（単位は要素の字とビューで解く。BX-399B）
             w = Double.isNaN(d.width()) ? Float.NaN : (float) Math.round(d.width());
             h = Double.isNaN(d.height()) ? Float.NaN : (float) Math.round(d.height());
             ratio = (float) inline.naturalRatio();
         } else if (kind == ReplacedContent.IMAGE) {
-            // 画像の候補を選ぶ唯一の所（寸法・描画・透過の当たり判定がこの値を読む。M9-3B ②）
+            // 画像の候補を選ぶ唯一の所（寸法・描画・透過の当たり判定がこの値を読む。BX-323B ②）
             ImageChoice sel = SourceSizes.forImg(n.getAttribute("src"), n.getAttribute("srcset"), n.getAttribute("sizes"), viewportW, viewportH, dppx);
             String src = sel != null ? sel.url() : n.getAttributeOr("src", "");
             density = sel != null && sel.density() > 0 ? sel.density() : 1;
@@ -199,7 +199,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             }
         }
         boolean fills = false;
-        if (kind == ReplacedContent.HOST_SCENE) { // 場面の固有の大きさは拡張が属性から決める（箱を作るときに 1 度だけ。属性が変われば作り直す。M6f-5C）
+        if (kind == ReplacedContent.HOST_SCENE) { // 場面の固有の大きさは拡張が属性から決める（箱を作るときに 1 度だけ。属性が変われば作り直す。BX-363C）
             io.github.bulixengine.core.dom.element.HostSize hs = def.host().sceneSize(java.util.Collections.unmodifiableMap(n.attributesCopy()));
             w = hs.width();
             h = hs.height();
@@ -234,7 +234,7 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
             return new Natural(svg, naturalLength(svg.naturalWidth(), density), naturalLength(svg.naturalHeight(), density),
                     (float) svg.naturalRatio(), true, ExifOrientation.NORMAL);
         }
-        int[] px = images != null && !src.isBlank() ? images.pixelSize(src) : null; // ラスタの画像: 頭から読んだ・取得して復号した画素数（M3f-8）
+        int[] px = images != null && !src.isBlank() ? images.pixelSize(src) : null; // ラスタの画像: 頭から読んだ・取得して復号した画素数（BX-290）
         if (px == null || px[0] <= 0 || px[1] <= 0) return Natural.UNKNOWN;
         return new Natural(null, (float) Math.max(1, Math.round(px[0] / density)), (float) Math.max(1, Math.round(px[1] / density)), Float.NaN, true,
                 px.length > 2 ? px[2] : ExifOrientation.NORMAL);

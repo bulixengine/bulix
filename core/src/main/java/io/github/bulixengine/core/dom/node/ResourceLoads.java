@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * 文書の {@code <img>} と {@code <video>}・{@code <audio>} の成否の知らせ（M6f-13。HTML §4.8.4.3・§4.8.11.5）。結果を決めるのは画像を読む側と再生を
+ * 文書の {@code <img>} と {@code <video>}・{@code <audio>} の成否の知らせ（BX-397。HTML §4.8.4.3・§4.8.11.5）。結果を決めるのは画像を読む側と再生を
  * 開く側で、ここは文書の側の順番だけを持つ: 選び直す {@code <img>} はマイクロタスクで 1 度にまとめ、結果を待つものは要求の順に並べ、届いた分のイベントを
  * {@link #deliver} が送る（ホストのフレームの初めか、画像が届いた知らせ）。
  *

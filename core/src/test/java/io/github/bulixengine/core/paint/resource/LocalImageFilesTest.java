@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 画像の {@code src} のローカルのファイルは、ホストが基準のディレクトリを渡したときだけ、その下に限って読む（M6g ⑥・決定 BO）。
+ * 画像の {@code src} のローカルのファイルは、ホストが基準のディレクトリを渡したときだけ、その下に限って読む（BX-263 ⑥・決定 BO）。
  * 以前の {@link ImageProvider#standard()} は外部の画像が無効でも {@code file:}・絶対パス・相対パスを無条件に読んだので、
  * 文書を書いた人がプレイヤーや利用者のファイルを画像として読ませられた。
  */
@@ -74,7 +74,7 @@ class LocalImageFilesTest {
         }
     }
 
-    /** 読む仕事は実行器へ渡し、聞いたスレッドでは読まない（M9-7）。先に終わっていれば、聞いたその場で画像を返す。 */
+    /** 読む仕事は実行器へ渡し、聞いたスレッドでは読まない（BX-396）。先に終わっていれば、聞いたその場で画像を返す。 */
     @Test
     void webReadsLocalFilesOnTheExecutor() throws IOException {
         Path root = root();
@@ -148,6 +148,6 @@ class LocalImageFilesTest {
         ImageProvider.Standard p = (ImageProvider.Standard) ImageProvider.standard(root());
         String src = "item:minecraft:beacon\u0000";
         assertNull(p.load(src, 16, 16));
-        assertTrue(p.remembers(src), "パスにできない名前も「無い」と覚える（B12）");
+        assertTrue(p.remembers(src), "パスにできない名前も「無い」と覚える（BX-100）");
     }
 }

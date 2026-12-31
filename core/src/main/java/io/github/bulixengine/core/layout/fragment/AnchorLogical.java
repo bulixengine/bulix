@@ -8,10 +8,10 @@ import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.core.css.model.PositionArea;
 
 /**
- * アンカー位置指定の入力を、包含ブロックの書字方向の論理の枠へ写す規則（M8-2b・M8-5 ④。CSS Anchor Positioning 1 と CSS Writing Modes 4 §6）。
+ * アンカー位置指定の入力を、包含ブロックの書字方向の論理の枠へ写す規則（BX-307B・BX-326 ④。CSS Anchor Positioning 1 と CSS Writing Modes 4 §6）。
  * 配置（{@link AnchorPlacement}）は包含ブロックの論理の座標（x は行の左から、y はブロックの始めから）で計算し、候補（{@link AnchorSpec}）の
  * 辺はこの枠の辺、寸法はインラインとブロックの寸法を持つ。型にした値（{@link AnchorFunction}・{@link PositionArea}・{@link PositionTryRule}）を
- * 読むだけで、文字列は読まない（M8-5 ④。旧は {@code anchor()} の文字列を割合の文字列へ書き換えていた）。
+ * 読むだけで、文字列は読まない（BX-326 ④。旧は {@code anchor()} の文字列を割合の文字列へ書き換えていた）。
  *
  * <ul>
  *   <li>{@code anchor()} の辺の語: 軸の始めからの割合へ。物理の語は包含ブロックの書字方向で、{@code start}・{@code end}・割合はインラインの

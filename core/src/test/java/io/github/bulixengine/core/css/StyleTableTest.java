@@ -11,7 +11,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * カスケード・算出の作業表（M5-8b で {@code Map} をやめ、型付きの値 {@link SpecifiedValue} の配列にした）が、名前の表と同じ読み書きの
+ * カスケード・算出の作業表（BX-240B で {@code Map} をやめ、型付きの値 {@link SpecifiedValue} の配列にした）が、名前の表と同じ読み書きの
  * 答えを返し、ショートハンドを書いたときはロングハンドへ展開して書くこと。
  */
 class StyleTableTest {

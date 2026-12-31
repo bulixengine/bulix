@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 論理プロパティ（CSS Logical 1）の第一級化（M7-3a・計画書 §1.3 決定 CS）を、文書を描いて外から見た値（{@code getComputedStyle}・
+ * 論理プロパティ（CSS Logical 1）の第一級化（BX-318A・計画書 §1.3 決定 CS）を、文書を描いて外から見た値（{@code getComputedStyle}・
  * {@code @supports}）で確かめる。論理の宣言は宣言の順のまま重ね、要素の確定した {@code writing-mode}・{@code direction} で物理へ写す。
  */
 class LogicalPropertiesTest {

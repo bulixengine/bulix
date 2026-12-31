@@ -21,8 +21,8 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import java.util.Map;
 
 /**
- * 要素 1 つの算出スタイルを解く（Engine v3 M2a）。{@link BoxTreeCompiler} は「この節を解き直すべきか」だけを決め、
- * 解き方はここに閉じる。M1 のカスケード（{@link StyleResolver}）をそのまま呼ぶ。
+ * 要素 1 つの算出スタイルを解く（Engine v3 BX-170）。{@link BoxTreeCompiler} は「この節を解き直すべきか」だけを決め、
+ * 解き方はここに閉じる。BX-160 のカスケード（{@link StyleResolver}）をそのまま呼ぶ。
  *
  * <p>ルート要素（{@code html}）の文字の大きさと行の高さ（{@code rem} / {@code rlh} の基準）は、ルート要素を解いたときに
  * この実例が覚える（1 ビューに閉じた状態。プロセス共有はしない）。</p>
@@ -30,7 +30,7 @@ import java.util.Map;
 public final class StyleSource {
     private final StyleSheet sheet;
     private final StateLookup lookup;
-    /** カスケードが読む問い合わせ先: 要素の状態は {@link #lookup}、コンテナ問い合わせはコンパイル中の祖先の列（M2b-5）。 */
+    /** カスケードが読む問い合わせ先: 要素の状態は {@link #lookup}、コンテナ問い合わせはコンパイル中の祖先の列（BX-179）。 */
     private final ContainerScope scope;
     private final Map<String, String> env;
     private final int viewportW, viewportH;
@@ -43,7 +43,7 @@ public final class StyleSource {
     /** 全体を作り直すフレームだけ持つ、作り直す前の要素の算出スタイル（トランジションの始まりの入力。{@link #history}）。 */
     private Map<HtmlNode, Style> history;
     /**
-     * 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（M3f-4。計画書 §2.3 の L2）: 鍵は
+     * 1 回の箱の木の組み立ての間だけ持つ、照合の結果が同じ要素の算出スタイルの共有（BX-289。計画書 §2.3 の L2）: 鍵は
      * {@link SharedStyleKey}（親の {@link Style} {@code ==}・照合の結果 {@link MatchedRules}・寸法の容器 {@code ==}）。
      * 組み立ての外と、組み立ての中でまだ何も解いていない間は null（前のフレームへ持ち越さない。環境・ビューポート・ルートの文字の大きさは
      * 組み立ての間は変わらない）。
@@ -53,16 +53,16 @@ public final class StyleSource {
     private boolean inPass;
     /**
      * 要素を解いた結果（{@link #resolve}）: 算出スタイルと、前のスタイルの無い要素の {@code @starting-style} の始まりのスタイル
-     * （M7-3b。無ければ null）。始まりのスタイルは呼び手が {@link #changed} へ渡す（M7-6。以前は直近の要素の 1 枠に覚えて暗黙に渡した）。
+     * （BX-318B。無ければ null）。始まりのスタイルは呼び手が {@link #changed} へ渡す（BX-328。以前は直近の要素の 1 枠に覚えて暗黙に渡した）。
      * {@code transitionsInherited} は要素が継ぐプロパティを遷移で動かしているか（{@link StyleAnimator#afterChangeParent}）: 呼び手は子を解き直す
-     * （遷移を始めたフレームの今の値は変化の前と同じなので、継ぐ値の変化として子へ届かない。子は親の遷移を除いた値で遷移を始める。M9-4 ④）。
+     * （遷移を始めたフレームの今の値は変化の前と同じなので、継ぐ値の変化として子へ届かない。子は親の遷移を除いた値で遷移を始める。BX-329 ④）。
      */
     public record Resolved(Style style, Style starting, boolean transitionsInherited) {}
 
     /**
      * 共有の鍵（{@link #sharing}）。1 回の組み立ての間だけの記憶なので、その間に変わらない入力は入れない。
      *
-     * <p>将来の鍵（M9-5 の算出値の共有）: フレームをまたいで持つなら、環境（{@link #env}）・ビューポートの大きさ・字を測る書体の解決も入れる。根の字の大きさと
+     * <p>将来の鍵（BX-355 の算出値の共有）: フレームをまたいで持つなら、環境（{@link #env}）・ビューポートの大きさ・字を測る書体の解決も入れる。根の字の大きさと
      * 根の行の高さは、親のスタイルの継承の群が持つので要らない。</p>
      */
     private record SharedStyleKey(Style parent, MatchedRules matched, ContainerBox container, String language) {
@@ -93,7 +93,7 @@ public final class StyleSource {
     }
 
     /**
-     * {@code glyphFonts} はビューが字を測る書体の解決（{@code ch}・{@code ex} の基準。M8-6 ②。null ならホストが入れた解決か 0.5em）。
+     * {@code glyphFonts} はビューが字を測る書体の解決（{@code ch}・{@code ex} の基準。BX-308 ②。null ならホストが入れた解決か 0.5em）。
      * 比べる側（ゼロから作る・増分）が同じ書体で解くよう、書体を渡さない口は置かない。
      */
     public StyleSource(StyleSheet sheet, StateLookup lookup, Map<String, String> env, int viewportW, int viewportH,
@@ -116,13 +116,13 @@ public final class StyleSource {
 
     public StyleSheet sheet() { return sheet; }
 
-    /** 診断: {@code node} に掛かる規則を、今の状態（ホバー・フォーカス・容器）で照らし直す（{@code Inspector}。フレームは読まない。M6f-4C）。 */
+    /** 診断: {@code node} に掛かる規則を、今の状態（ホバー・フォーカス・容器）で照らし直す（{@code Inspector}。フレームは読まない。BX-362C）。 */
     public io.github.bulixengine.core.css.MatchedRules matchedRules(HtmlNode node) {
         return StyleResolver.matchElement(node, sheet, scope);
     }
     public int viewportW() { return viewportW; }
     public int viewportH() { return viewportH; }
-    /** 画像の候補を選ぶ DPR（1 CSS px の画素数。M9-3B ②）。 */
+    /** 画像の候補を選ぶ DPR（1 CSS px の画素数。BX-323B ②）。 */
     public float devicePixelRatio() { return devicePixelRatio; }
 
     /** {@code before} から替わった、掛かる規則（シートと、構築した時の {@code @media} の有効・無効で比べる。{@link RestyleTargets}）。 */
@@ -141,11 +141,11 @@ public final class StyleSource {
      * （計画書 §3.4.2-5。旧 {@code RenderPipeline.animationValues} と同じ規則で、opacity・transform・色は描画の側）。動いている節は
      * 駆動側が毎フレーム {@link #appendAnimating} で台帳へ {@code STYLE} を足す（入口は台帳 1 本）。前のスタイルの無い要素の
      * {@code @starting-style} の始まりのスタイルも返す（呼び手が {@link #changed} へ渡す）。{@code rendered} が偽の要素（閉じた
-     * {@code details} の {@code summary} 以外の子。箱を作らない）は補間を始めず、走っている補間を捨てる（M9-4 ④。{@code display: none} と同じ。
+     * {@code details} の {@code summary} 以外の子。箱を作らない）は補間を始めず、走っている補間を捨てる（BX-329 ④。{@code display: none} と同じ。
      * 以前は描かない間に {@code @starting-style} からの遷移を始め、開いたときには終わっていた・別の時計の時刻で始まって止まった）。
      *
      * <p>{@code prior} は前回の箱のスタイル（無ければ null）。値の同じ群は前回の実体へ寄せる（{@link Style#shareEqualGroups}）。寄せた後の実体を
-     * {@link #sharing} に置くので、同じ規則の兄弟は寄せた後も 1 つの実体を分け合い、その子の鍵（親の {@code ==}）も当たる（M9-9A）。</p>
+     * {@link #sharing} に置くので、同じ規則の兄弟は寄せた後も 1 つの実体を分け合い、その子の鍵（親の {@code ==}）も当たる（BX-399A）。</p>
      */
     public Resolved resolve(HtmlNode node, Style parent, Style before, Style prior, boolean rendered) {
         if (before == null && history != null) before = history.get(node);
@@ -156,7 +156,7 @@ public final class StyleSource {
         MatchedRules matched = StyleResolver.matchElement(node, sheet, scope);
         ContainerBox container = scope.nearestSizeContainer(node.parent()); // cqw などの単位の基準
         String ownLang = io.github.bulixengine.core.css.ElementLanguage.own(node);
-        // hidden 属性は UA の規則（[hidden] { display: none }）が受け持ち、作者の CSS が上書きできる（M8-4 ⑤。以前はカスケードの後に
+        // hidden 属性は UA の規則（[hidden] { display: none }）が受け持ち、作者の CSS が上書きできる（BX-325 ⑤。以前はカスケードの後に
         // display: none を強制して作者の値を壊していた）。照合の結果が同じで親・容器・言語が同じ要素は、算出スタイルが同じ（宣言は規則と組の不変の前処理）。ルート要素は rem の基準を決めるので解く
         SharedStyleKey key = inPass && !isRoot && matched.shareable() ? new SharedStyleKey(p, matched, container, ownLang) : null;
         if (key != null && sharing == null) sharing = new java.util.HashMap<>();
@@ -167,7 +167,7 @@ public final class StyleSource {
             cs = computed(raw, p, isRoot, rootFont, rootLh, container, ownLang);
         }
         // 前のスタイルが無い（初めて・display: none だった）要素は、@starting-style の規則を加えて解いたスタイルを遷移の始まりにする
-        // （CSS Transitions 2 §3.2。M7-3b）。規則が無い・当たらない要素は解き直さない
+        // （CSS Transitions 2 §3.2。BX-318B）。規則が無い・当たらない要素は解き直さない
         Style start = null;
         if (rendered && sheet != null && sheet.usesStartingStyle() && (before == null || before.facts.displayNone) && !node.isPseudoNode()) {
             start = starting(node, matched, p, rootFont, rootLh, container, ownLang);
@@ -178,7 +178,7 @@ public final class StyleSource {
         if (anim != null && rendered && sheet != null && !node.isPseudoNode()) {
             double now = ((InteractionState) lookup).animationTimeMs();
             ComputedStyle target = cs != null ? cs : new ComputedStyle(shared);
-            // 遷移を始めるかは、親の遷移を除いた値から継いだスタイル（after-change style）で比べる（CSS Transitions 1 §3。M9-4 ④）。親が継ぐ値を
+            // 遷移を始めるかは、親の遷移を除いた値から継いだスタイル（after-change style）で比べる（CSS Transitions 1 §3。BX-329 ④）。親が継ぐ値を
             // 遷移で動かしている間に遷移を宣言した子だけ、親の目標のスタイルのもとで解き直す（動いている量に比例。決定 Y）
             Style parentAfter = TransitionStarts.declares(target.typed().visual) ? anim.afterChangeParent(node.parent()) : null;
             if (parentAfter != null) {
@@ -187,7 +187,7 @@ public final class StyleSource {
             anim.observe(node, before == null ? null : new ComputedStyle(before), target, sheet.keyframes, now);
             Map<String, String> values = anim.sample(node, now);
             // 文字色が動いている（自分か色を継いだ祖先の遷移・キーフレーム。描画の側のチャネル）間は、currentcolor を使う見える値をその時刻の色で
-            // 解く（M9-4 ④。以前は目標の色で解き、枠・影・色の関数は始めから終点の色だった）
+            // 解く（BX-329 ④。以前は目標の色で解き、枠・影・色の関数は始めから終点の色だった）
             io.github.bulixengine.core.css.StyleTable animated = null;
             Map<String, String> derived = Map.of();
             io.github.bulixengine.core.css.MotionTable.MovingColor moving = anim.tracksColor() && io.github.bulixengine.core.css.CurrentColorDependents.mayUse(target.typed())
@@ -251,7 +251,7 @@ public final class StyleSource {
 
     /**
      * 解き直した節 {@code node}（{@code pseudo} は {@link MotionTable#ELEMENT} ほかの疑似要素の種類）のスタイルが {@code before}（初めて・箱を
-     * 作っていなかったなら null）から {@code after}（箱を作らなくなったなら null）に変わったことを、補間の書き手へ渡す（M3d-6・M9-4 ⑦: 描画の
+     * 作っていなかったなら null）から {@code after}（箱を作らなくなったなら null）に変わったことを、補間の書き手へ渡す（BX-282・BX-329 ⑦: 描画の
      * 側のチャネルの曲線を、再スタイルで動かすプロパティと同じ書き手が同じ時刻 {@link InteractionState#animationTimeMs} に始める）。全体を作り直す
      * フレームは、作り直す前の値（{@link #history}）を旧い値にする。{@code starting} は {@link #resolve} が返した {@code @starting-style} の
      * 始まりのスタイル（無ければ null）。
@@ -259,13 +259,13 @@ public final class StyleSource {
     public void changed(HtmlNode node, int pseudo, Style before, Style after, Style starting) {
         if (!(lookup instanceof InteractionState is)) return;
         if (before == null && history != null && pseudo == MotionTable.ELEMENT) before = history.get(node);
-        // 初めて箱を作る要素は @starting-style のスタイルから補間を始める（M7-3b）
+        // 初めて箱を作る要素は @starting-style のスタイルから補間を始める（BX-318B）
         if (starting != null && after != null && (before == null || before.facts.displayNone)) before = starting;
         is.animator().observeChannels(node, pseudo, before, after, sheet != null ? sheet.keyframes : Map.of(), is.animationTimeMs());
     }
 
     /**
-     * 親の継承する値だけが変わった要素の算出スタイル（M5-10）。前回の算出スタイル {@code prev} の継承しない群を使い、継承する群だけを
+     * 親の継承する値だけが変わった要素の算出スタイル（BX-243）。前回の算出スタイル {@code prev} の継承しない群を使い、継承する群だけを
      * 新しい親 {@code parent} から作り直す。宣言が親の変化 {@code change} に依る・ルート要素なら null（{@link #element} で全部を解く）。
      */
     public Style reinherit(HtmlNode node, Style prev, Style parent, ParentChange change) {
@@ -281,7 +281,7 @@ public final class StyleSource {
     }
 
     /**
-     * 継ぎ直しでは足りず全部を解く要素か（M9-4 ④。継ぎ直すだけでは補間の持ち手が変化を見ない）: 遷移を宣言し、親が継ぐ値を遷移で動かしている
+     * 継ぎ直しでは足りず全部を解く要素か（BX-329 ④。継ぎ直すだけでは補間の持ち手が変化を見ない）: 遷移を宣言し、親が継ぐ値を遷移で動かしている
      * （親の遷移を除いた値で比べる。遷移を始めたフレームは継ぐ値が変わらない）か継ぎ直した値の変化で遷移を始める要素と、文字色が動いている
      * 祖先の色を継ぎ、currentcolor を使う値をその時刻の色で解く要素（どちらも動く要素とその子孫だけ。決定 Y）。
      */
@@ -295,8 +295,8 @@ public final class StyleSource {
     }
 
     /**
-     * {@code ::before}（{@code after} なら {@code ::after}）の算出スタイル（M1 のカスケードをそのまま呼ぶ。継承元は持ち主の要素）と、
-     * 前の箱の無い疑似要素の {@code @starting-style} の始まりのスタイル（M9-4 ④。要素の {@link #resolve} と同じ規則。無ければ null）。
+     * {@code ::before}（{@code after} なら {@code ::after}）の算出スタイル（BX-160 のカスケードをそのまま呼ぶ。継承元は持ち主の要素）と、
+     * 前の箱の無い疑似要素の {@code @starting-style} の始まりのスタイル（BX-329 ④。要素の {@link #resolve} と同じ規則。無ければ null）。
      * 箱を作らない（{@code content} が none / normal・{@code display: none}・規則が無い）なら null。
      */
     public Resolved pseudo(HtmlNode owner, Style ownerStyle, boolean after, Style before) {
@@ -322,15 +322,15 @@ public final class StyleSource {
         return new GeneratedContentStyles.Inputs(sheet, scope, env, rootFontSize, rootLineHeight, viewportW, viewportH, glyphFonts);
     }
 
-    /** 前の箱の無い疑似要素の {@code @starting-style} の始まりのスタイル（当たる規則が無ければ null。M9-4 ④）。 */
+    /** 前の箱の無い疑似要素の {@code @starting-style} の始まりのスタイル（当たる規則が無ければ null。BX-329 ④）。 */
     private Style startingPseudo(HtmlNode owner, Style ownerStyle, boolean after) {
         ComputedStyle s = GeneratedContentStyles.resolveStarting(owner, after, new ComputedStyle(ownerStyle), pseudoInputs());
         return s != null ? Style.of(s, ownerStyle) : null;
     }
 
     /**
-     * 疑似要素の遷移・キーフレーム（M9-4 ②。要素と同じ持ち手が動かす。以前は要素だけで、::before の width などは終点へ飛んだ）: 補間を
-     * 記録し、動いていれば今の値を重ねて解き直した {@code cs}。遷移は持ち主の遷移を除いて継いだスタイルで比べる（M9-4 ④）。
+     * 疑似要素の遷移・キーフレーム（BX-329 ②。要素と同じ持ち手が動かす。以前は要素だけで、::before の width などは終点へ飛んだ）: 補間を
+     * 記録し、動いていれば今の値を重ねて解き直した {@code cs}。遷移は持ち主の遷移を除いて継いだスタイルで比べる（BX-329 ④）。
      */
     private ComputedStyle animatePseudo(StyleAnimator anim, HtmlNode owner, Style ownerStyle, boolean after, Style before, ComputedStyle cs) {
         int kind = after ? MotionTable.AFTER : MotionTable.BEFORE;
@@ -360,7 +360,7 @@ public final class StyleSource {
 
     /**
      * ブロックコンテナ {@code owner} の {@code ::first-letter} のスタイル（継承元は最初の文字を持つ箱のスタイル {@code parentStyle}。規則が無い・
-     * 何も宣言しないなら null。M8-16）。
+     * 何も宣言しないなら null。BX-345）。
      */
     public Style firstLetter(HtmlNode owner, Style parentStyle) {
         if (!styled(owner, StyleResolver.PseudoType.FIRST_LETTER)) return null;
@@ -401,7 +401,7 @@ public final class StyleSource {
         return lookup instanceof InteractionState is ? is.changeLedger() : null;
     }
 
-    /** 文書から外れて戻った部分木 {@code subtree} の補間を捨てる（CSS Transitions 1 §3・CSS Animations 1 §3。戻った要素は前のスタイルの無い要素。M6a-11）。 */
+    /** 文書から外れて戻った部分木 {@code subtree} の補間を捨てる（CSS Transitions 1 §3・CSS Animations 1 §3。戻った要素は前のスタイルの無い要素。BX-386）。 */
     void forget(HtmlNode subtree) {
         StyleAnimator anim = animator();
         if (anim != null && !anim.idle()) forget(anim, subtree);
@@ -438,13 +438,13 @@ public final class StyleSource {
         return node.parent() != null && node.parent().parent() == null && node.is(io.github.bulixengine.core.dom.element.ElementRole.HTML);
     }
 
-    /** 箱の組み立ての途中の {@code <svg>} 要素 {@code node}（算出値 {@code style}）の木が、文書から受け取る値（M9-9B）。 */
+    /** 箱の組み立ての途中の {@code <svg>} 要素 {@code node}（算出値 {@code style}）の木が、文書から受け取る値（BX-399B）。 */
     SvgContext svgContext(HtmlNode node, Style style) {
         return SvgContext.of(style, viewportW, viewportH, scope.nearestSizeContainer(node.parent()), env, glyphFonts);
     }
 
     /**
-     * 参照される {@code <clipPath>}・{@code <mask>} の要素 {@code node} の木が、文書から受け取る値（M9-9B）。箱を作らない要素（SVG の中・
+     * 参照される {@code <clipPath>}・{@code <mask>} の要素 {@code node} の木が、文書から受け取る値（BX-399B）。箱を作らない要素（SVG の中・
      * {@code display: none} の中）なので、根から順に祖先を解く。
      *
      * <p>LIMITATION(制約): 祖先の遷移・アニメーションの途中の値ではなく、動き終えた後の値。SVG の中の祖先の提示属性は読まない。</p>

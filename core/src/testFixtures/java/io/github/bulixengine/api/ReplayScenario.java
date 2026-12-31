@@ -9,7 +9,7 @@ import java.util.List;
 import io.github.bulixengine.web.FrameRequestCallback;
 
 /**
- * 記録した入力の列を、{@link View.Builder#manualTime} の面で決まった時刻に流し直す見本（P8f-6。PX の比較実験で
+ * 記録した入力の列を、{@link View.Builder#manualTime} の面で決まった時刻に流し直す見本（BX-384A。PX の比較実験で
  * Chrome の {@code --deterministic-mode} と同じ頁・同じ入力の列を流したものの :core 版）。
  *
  * <p>1 枚に、hover で始まる遷移（transform・背景色）・回り続けるキーフレーム・クリックから 250 ms 後にタイマーで出す通知（不透明度の遷移）・

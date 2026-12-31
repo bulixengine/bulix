@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * テスト用の補助（M3b-3）: {@link DisplayScene} と {@link PropertyTrees} から箱の配置・寸法を辿る。
+ * テスト用の補助（BX-197）: {@link DisplayScene} と {@link PropertyTrees} から箱の配置・寸法を辿る。
  */
 public final class TestBoxes {
     private TestBoxes() { }
@@ -44,11 +44,11 @@ public final class TestBoxes {
         private final float originX, originY;
         private final PropertyTrees dynamic;
         private final float stickyDy;
-        /** 祖先の基準の層の子の原点（{@code OofBases}。M9-2C）。 */
+        /** 祖先の基準の層の子の原点（{@code OofBases}。BX-313C）。 */
         private final OofBases bases;
         private List<Box> kids;
 
-        /** 試験が読む層の要素の名前（節の名前。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}。M9-3C で層から名前を外した）。 */
+        /** 試験が読む層の要素の名前（節の名前。生成した箱は文字なら {@code #text}、表の匿名の箱は {@code div}、ほかは {@code span}。BX-323C で層から名前を外した）。 */
         private static String tagOf(SceneLayer layer) {
             if (layer.node() != null) return layer.node().tag;
             return layer.source().box.kind == io.github.bulixengine.core.box.BoxKind.TEXT ? "#text" : layer.source().box.anonymousTableBox() ? "div" : "span";
@@ -71,7 +71,7 @@ public final class TestBoxes {
             this.bases = bases;
         }
 
-        /** 子を置く（式は描画・当たり判定・CSSOM の問いと同じ {@link ScrollTree#place}。M3d-3）。 */
+        /** 子を置く（式は描画・当たり判定・CSSOM の問いと同じ {@link ScrollTree#place}。BX-279）。 */
         private Box createChild(SceneLayer c, float chunkOx, float chunkOy) {
             ScrollTree tree = dynamic.scroll;
             boolean origin = layer.isOrigin();
@@ -110,7 +110,7 @@ public final class TestBoxes {
                 for (int k = 0; k < sc.chunks.length; k++) {
                     SceneChunk c = sc.chunks[k];
                     float cx = sc.chunkX[k], cy = sc.chunkY[k];
-                    for (SceneLayer child : c.readLayers(false)) out.add(createChild(child, cx, cy)); // 窓の外は入力から組む（M3d-1）
+                    for (SceneLayer child : c.readLayers(false)) out.add(createChild(child, cx, cy)); // 窓の外は入力から組む（BX-271）
                 }
                 kids = out;
             }
@@ -138,7 +138,7 @@ public final class TestBoxes {
         public float scrollWidth() { return layer.scrollWidth(); }
         public float scrollHeight() { return layer.scrollHeight(); }
         public boolean isAbsolute() { return layer.isAbsolute(); }
-        /** 書字方向の根（座標の写し方が親の内容と違い、自分の書字方向で組んだ箱。M8-2）か。 */
+        /** 書字方向の根（座標の写し方が親の内容と違い、自分の書字方向で組んだ箱。BX-307）か。 */
         public boolean isWritingRoot() { return layer.source().box.orthogonal != 0; }
         public boolean displayNone() { return layer.displayNone(); }
         public int displayTraits() {

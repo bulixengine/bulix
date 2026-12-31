@@ -14,12 +14,12 @@ import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
 
 /**
- * {@code VK_KHR_swapchain} を用いたオンスクリーン提示（G3）。窓の系へ直接依存しないよう {@code VkSurfaceKHR} ハンドルを受け取り
+ * {@code VK_KHR_swapchain} を用いたオンスクリーン提示（BX-077）。窓の系へ直接依存しないよう {@code VkSurfaceKHR} ハンドルを受け取り
  * （Win32 の窓は {@link VkContext#createWin32Surface}）、スワップチェーン画像のフォーマットと現在サイズに応じて
  * オフスクリーン描画結果テクスチャを {@code vkCmdBlitImage} で転送・提示する。
  *
  * <p>面の大きさをクライアントが決める窓の系（Wayland。{@code currentExtent} が決まっていない）では、出す絵の大きさが変われば
- * スワップチェーンをその大きさで作り直す。中身の上に帯（{@link #topBand}。Wayland の自前の枠の題の棒。計画書 §3.8 M6j ③）を置けば、
+ * スワップチェーンをその大きさで作り直す。中身の上に帯（{@link #topBand}。Wayland の自前の枠の題の棒。計画書 §3.8 BX-258 ③）を置けば、
  * 画像の大きさは中身＋帯で、帯の画素はそのまま上へ写し、中身はその下へ置く。</p>
  */
 public final class VkSwapchain implements AutoCloseable {

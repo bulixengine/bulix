@@ -10,7 +10,7 @@ import java.util.function.Function;
  * 箱の組み立てが画像について引く口（ビューの画像の読み方。ホストの解決が先、無ければビューの読み手。{@code EngineView}）。置換要素の写し
  * （{@link ReplacedInput}）と背景・マスクの層の写し（{@link LayerImages}）を作るときに 1 度だけ引き、寸法・描画・当たり判定は箱から読む。
  *
- * <p>何が壊れていたか（M9-3B ②）: 画像としての SVG の文書は、寸法（{@code <img>} は {@code data:} だけ）と描画（文脈の差し込み口だけ）が
+ * <p>何が壊れていたか（BX-323B ②）: 画像としての SVG の文書は、寸法（{@code <img>} は {@code data:} だけ）と描画（文脈の差し込み口だけ）が
  * 別々に引き、ビューの画像の読み手（ファイル・クラスパス・取得した {@code http(s)}）を通らなかった。単体のビューと WPT の道具では
  * {@code mask-image: url(a.svg)} が掛からず要素がそのまま見え、{@code background-image: url(a.svg)} は描かれなかった。</p>
  */
@@ -27,7 +27,7 @@ public interface ViewImages {
 
     /**
      * ラスタの画像 {@code src} の画素（事前乗算。保存された向きのまま）。inline の SVG の要素のマスクの層と {@code <image>} が文書の外の画像を
-     * 描くのに引く（{@link #externalImage}。M9-3B ②）。読み込み中・読めない・画素を持たない（ホストが描く画像）なら null。既定は持たない。
+     * 描くのに引く（{@link #externalImage}。BX-323B ②）。読み込み中・読めない・画素を持たない（ホストが描く画像）なら null。既定は持たない。
      */
     default Pixmap pixels(String src) {
         return null;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.media.demux;
 
 /**
- * MP4 の 1 本のトラックの読む状態（計画書 §3.8 M6i ②）。標本の表は primitive の配列で持つ（標本ごとにオブジェクトを作らない）。
+ * MP4 の 1 本のトラックの読む状態（計画書 §3.8 BX-216 ②）。標本の表は primitive の配列で持つ（標本ごとにオブジェクトを作らない）。
  * 普通の MP4 は全ての標本が 1 つの表、断片の MP4（fMP4）は今の断片の標本だけが表にある（読み終えた断片は捨てる）。
  */
 final class Mp4Track {

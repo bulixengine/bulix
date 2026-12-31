@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.node;
 
 /**
- * {@code <textarea>} に見えている文字（M8-16 ⑳）: 値の {@code [from, to)} を、変換中の未確定の文字 {@code composed} に替えたもの（変換中でなければ値のまま）。
+ * {@code <textarea>} に見えている文字（BX-345 ⑳）: 値の {@code [from, to)} を、変換中の未確定の文字 {@code composed} に替えたもの（変換中でなければ値のまま）。
  * 未確定の文字は値に入らないので、位置は値の中のもの（{@link #index}）と見えている文字の中のもの（{@link #shown(int)}）を写し合う。
  */
 public record ShownText(String value, int from, int to, String composed) {

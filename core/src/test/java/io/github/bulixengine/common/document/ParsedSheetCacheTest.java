@@ -20,7 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 解析した CSS の控え（{@link SheetLoader#build}。M7-10 で、頁の CSS 全部で 1 つから 1 枚ずつにした。比較の基準は、控えを捨てた直後の 1 回目）が、
+ * 解析した CSS の控え（{@link SheetLoader#build}。BX-409 で、頁の CSS 全部で 1 つから 1 枚ずつにした。比較の基準は、控えを捨てた直後の 1 回目）が、
  * 毎回解析する場合と同じシート・同じ描画を返し、同じ控えから組んだシートどうしが互いに影響しないこと。
  */
 class ParsedSheetCacheTest {
@@ -91,7 +91,7 @@ class ParsedSheetCacheTest {
         assertNotSame(b.rules().get(0), c.rules().get(0));
         assertNotSame(b.rules(), c.rules(), "規則の集合を共有しない（規則ごとのメディアの有効・無効を持つ）");
         String before = dump(c);
-        // b を書き換える: メディア環境の変更、層の追加（規則の集合と宣言は不変。M3f-2）
+        // b を書き換える: メディア環境の変更、層の追加（規則の集合と宣言は不変。BX-285）
         b.updateMediaEnvironment(CssParser.MediaEnvironment.of(100, 100));
         b.layers.declare(List.of("extra"));
         assertEquals(before, dump(c), "別のシートは変わらない");
@@ -102,14 +102,14 @@ class ParsedSheetCacheTest {
     void ruleSetsAndDeclarationsCannotBeEditedInPlace() {
         StyleSheet a = build(CSS, 800, 600);
         StyleSheet.StyleRule first = a.rules().get(0);
-        assertThrows(UnsupportedOperationException.class, () -> a.rules().list().remove(0), "規則の並びは不変（M3f-2）");
-        assertThrows(UnsupportedOperationException.class, () -> first.properties.put("margin", "1px"), "宣言は不変（M3f-2）");
+        assertThrows(UnsupportedOperationException.class, () -> a.rules().list().remove(0), "規則の並びは不変（BX-285）");
+        assertThrows(UnsupportedOperationException.class, () -> first.properties.put("margin", "1px"), "宣言は不変（BX-285）");
     }
 
     @Test
     void fontFaceRulesAreHandedOverOnEveryBuild() {
         List<String> seen = new ArrayList<>();
-        // 受け手は文脈の差し込み口（M6a-0）。このスレッドの間だけ受け手を持つ文脈にする
+        // 受け手は文脈の差し込み口（BX-337）。このスレッドの間だけ受け手を持つ文脈にする
         var ctx = new io.github.bulixengine.core.EngineContext(
                 io.github.bulixengine.core.EngineContext.global().host().withFontFaceRules(seen::add));
         io.github.bulixengine.core.EngineContext.runWith(ctx, () -> {

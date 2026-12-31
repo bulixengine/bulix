@@ -249,7 +249,7 @@ public final class KerningTable {
 
     /**
      * GPOS の錨 {@code anchor}（{@code table} 内の位置）の可変フォントの変化量（設計単位。{@code y} なら縦）。形式 3 の錨の Device が
-     * VariationIndex のときだけ値を持つ（M8-6 ③。マークの位置）。
+     * VariationIndex のときだけ値を持つ（BX-308 ③。マークの位置）。
      */
     int anchorDelta(ByteBuffer table, int anchor, boolean y) {
         if (gdef == null || u16(table, anchor) != 3) return 0;

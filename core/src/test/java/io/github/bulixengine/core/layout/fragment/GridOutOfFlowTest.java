@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-9 ③: 包含ブロックがグリッドの位置指定の箱（{@link GridOutOfFlow}。CSS Grid 2 §7.2.3.2・§10.1）。直す前のコードでは全て落ちる。
+ * BX-310 ③: 包含ブロックがグリッドの位置指定の箱（{@link GridOutOfFlow}。CSS Grid 2 §7.2.3.2・§10.1）。直す前のコードでは全て落ちる。
  */
 class GridOutOfFlowTest {
     private static final float EPS = 0.05f;
@@ -57,7 +57,7 @@ class GridOutOfFlowTest {
     }
 
     /**
-     * M8-11: 全てのトラックが空の {@code auto-fit} も潰す（§7.2.3.2。絶対配置の子はトラックを使用中にしない）。300px の
+     * BX-333: 全てのトラックが空の {@code auto-fit} も潰す（§7.2.3.2。絶対配置の子はトラックを使用中にしない）。300px の
      * {@code repeat(auto-fit,100px)} の 2 本目の線の領域に {@code left:0} で置いた子は 0px（Chrome も 0px）。320px・gap 10px の 3 列は
      * どれも幅 0 で隣の gap も潰れ、線は全て先頭に重なる。以前は全部空だと潰さず、2 本目の線を 100px に置いた。
      */

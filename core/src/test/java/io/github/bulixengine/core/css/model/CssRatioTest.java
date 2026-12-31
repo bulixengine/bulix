@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** {@code aspect-ratio} の型付きの算出値（{@link CssRatio}。M7-2b）。期待値は WPT の css-sizing/aspect-ratio/parsing と同じ。 */
+/** {@code aspect-ratio} の型付きの算出値（{@link CssRatio}。BX-317B）。期待値は WPT の css-sizing/aspect-ratio/parsing と同じ。 */
 class CssRatioTest {
 
     @Test

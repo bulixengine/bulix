@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@code transform} の遷移とキーフレームを関数ごとに補間し、長さを要素の文脈で解く（M9-4 ⑤。計画書 §1.8 の実測の再現）。期待値は Chrome と同じ:
+ * {@code transform} の遷移とキーフレームを関数ごとに補間し、長さを要素の文脈で解く（BX-329 ⑤。計画書 §1.8 の実測の再現）。期待値は Chrome と同じ:
  * 描いた画素・当たり判定・CSSOM の境界の矩形が同じ値を読む。
  *
  * <p>直す前は、キーフレームの変形を描画がビューポート 0・字の大きさ 16px で移動・回転・拡大の数へ潰してから補間したので、{@code translateX(10vw)}

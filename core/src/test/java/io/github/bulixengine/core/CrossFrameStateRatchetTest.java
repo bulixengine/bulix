@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
  *   <li>{@code 型#欄[,欄…] | UNGUARDED | 何を | 鍵 | 受け持つ段}: 持ち越して作業を飛ばすが、比べるテストがまだ無い欄。数は増やさない
  *       （{@link #MAX_UNGUARDED}）。</li>
  *   <li>{@code 型#欄[,欄…] | GENERATION | 何の外の資源の世代か | どこで読むか | -}: DOM の外で書き換わる資源（画像と canvas の画素・
- *       API が書き換える 3D の形・書体の登録）の世代の数と、3D の世界のモデルの内側の汚れの印（M3f-3。計画書 §1.16 決定 CA）。読むのは
+ *       API が書き換える 3D の形・書体の登録）の世代の数と、3D の世界のモデルの内側の汚れの印（BX-286。計画書 §1.16 決定 CA）。読むのは
  *       資源を写す・解く所だけで、DOM・スタイル・箱・レイアウト・シーンの派生を作り直す鍵には使わない。数は {@link #MAX_GENERATION}。</li>
  *   <li>{@code 型#欄[,欄…] | NONE | 持ち越さない理由 | - | -}: 名前は持ち越しに見えるが持ち越さない欄（入力の途中経過・診断・1 フレームの作業用）。</li>
  *   <li>{@code 型 | NONE | 残りの欄を空白で区切る（無ければ -） | 持ち越さない理由 | -}: この型の欄を全部分ける（見張る型にする）。</li>
@@ -56,16 +56,16 @@ class CrossFrameStateRatchetTest {
             "core/src/main/java", "core-gl/src/main/java", "core-lwjgl/src/main/java");
     /**
      * Java 25 のモジュールの型（この試験〔Java 21〕からはリフレクションで読めない）。同じ表のその行と欄の名前は、そのモジュールの
-     * 試験（{@code :core-vulkan} の {@code VkCrossFrameStateTest}）が同じ規則で見る（M6c ⑤）。
+     * 試験（{@code :core-vulkan} の {@code VkCrossFrameStateTest}）が同じ規則で見る（BX-259 ⑤）。
      */
     static final List<String> JAVA25_TYPE_PREFIXES = List.of("vulkan/");
-    /** 比べるテストの置き場（GL の描画器の試験は :core-gl。M6f-7H-4）。 */
+    /** 比べるテストの置き場（GL の描画器の試験は :core-gl。BX-367D）。 */
     private static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core-gl/src/test/java");
 
     /** 比べるテストの無い持ち越しの数（増やさない。減ったら下げる）。 */
     static final int MAX_UNGUARDED = 0;
     /**
-     * 外の資源の世代の数（M3f-3。計画書 §1.16 決定 CA。DOM の外で書き換わる資源の変化の知らせで、資源を写す・解く所だけが読む。
+     * 外の資源の世代の数（BX-286。計画書 §1.16 決定 CA。DOM の外で書き換わる資源の変化の知らせで、資源を写す・解く所だけが読む。
      * 増やさない。減ったら下げる）。
      */
     static final int MAX_GENERATION = 3;

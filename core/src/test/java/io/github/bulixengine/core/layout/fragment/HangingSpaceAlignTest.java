@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * 行末にぶら下がる空白は揃えの幅に数えない（CSS Text 3 §4.1.3 の段階 II・§7.1。M8-16）: {@code pre-wrap} の折り返した行の末の空白は
+ * 行末にぶら下がる空白は揃えの幅に数えない（CSS Text 3 §4.1.3 の段階 II・§7.1。BX-345）: {@code pre-wrap} の折り返した行の末の空白は
  * 無条件にぶら下がり、強制の改行の前の空白は入らない分だけぶら下がる（条件つき）。以前は折り返した行も空白ごと揃え、右寄せ・中央の
  * 行が空白の幅だけ内へずれた（WPT css-text/white-space の pre-wrap-align-* ほか）。
  */

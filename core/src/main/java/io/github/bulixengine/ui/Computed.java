@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 /**
  * 導いた値（{@link Signals#computed}）。依存は作るときに引数で受ける。誰かが購読している間だけ元を購読し、元の変化の知らせで「古い」の印を
  * 付けて先へ伝える（計算は読むときに 1 回）。購読の無い間は読むたびに元の版を見て、変わっていれば計算し直す。計算（か元の値の計算）が投げたら、
- * その失敗を今の状態として覚え、元が変わるまで読むたびに同じ例外を投げる（前の値を今の値のように返さない。M6f-10）。
+ * その失敗を今の状態として覚え、元が変わるまで読むたびに同じ例外を投げる（前の値を今の値のように返さない。BX-374）。
  */
 final class Computed<T> extends SignalNode<T> implements Signal<T>, SignalNode.Dependent {
 

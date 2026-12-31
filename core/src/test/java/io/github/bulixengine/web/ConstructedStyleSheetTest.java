@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 構築されたシート（CSSOM §6.1 {@code new CSSStyleSheet()}・{@code insertRule}・{@code deleteRule}・{@code replaceSync}・{@code disabled}）と
- * {@code document.adoptedStyleSheets}（採用の順・共有の更新・作った文書だけが採用できる）の動作（M6f-3A）。
+ * {@code document.adoptedStyleSheets}（採用の順・共有の更新・作った文書だけが採用できる）の動作（BX-361A）。
  */
 class ConstructedStyleSheetTest {
 

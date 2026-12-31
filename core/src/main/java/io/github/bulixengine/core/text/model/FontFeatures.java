@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.text.model;
 
 /**
- * 成形に掛ける OpenType の機能の鍵（M8-6 ③）: {@code "tag=値,..."} を札の順に並べた文字列（{@link FontStyle#features}。既定なら null）。
+ * 成形に掛ける OpenType の機能の鍵（BX-308 ③）: {@code "tag=値,..."} を札の順に並べた文字列（{@link FontStyle#features}。既定なら null）。
  * CSS の {@code font-variant}・{@code font-variant-ligatures}・{@code font-feature-settings}・{@code font-kerning} から作る。
  */
 public final class FontFeatures {
@@ -154,7 +154,7 @@ public final class FontFeatures {
         };
     }
 
-    /** BCP 47 言語タグ文字列（{@code null}・空文字は null）から OpenType の言語の札（4 字）を得る（M6f-3H）。 */
+    /** BCP 47 言語タグ文字列（{@code null}・空文字は null）から OpenType の言語の札（4 字）を得る（BX-361H）。 */
     public static String languageTagOf(String language) {
         if (language == null || language.isEmpty()) return null;
         return languageTagOf(java.util.Locale.forLanguageTag(language));

@@ -29,7 +29,7 @@ import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL33C;
 
 /**
- * ホストが GL の状態を全て変えた文脈（{@link HostileGl}）でも、自前の文脈で描いたものと全画素が同じで、ホストの状態は元のまま（M9-8）。描き手は走査の
+ * ホストが GL の状態を全て変えた文脈（{@link HostileGl}）でも、自前の文脈で描いたものと全画素が同じで、ホストの状態は元のまま（BX-398）。描き手は走査の
  * 途中で自分の文脈のまま描き、状態を好きに変えてよい。
  */
 class HostStateTest {

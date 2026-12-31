@@ -4,13 +4,13 @@ import io.github.bulixengine.core.box.BoxChunk;
 import io.github.bulixengine.core.box.BoxNode;
 
 /**
- * 子の塊 1 つ分のレイアウト結果（Engine v3 M2a）。不変。
+ * 子の塊 1 つ分のレイアウト結果（Engine v3 BX-170）。不変。
  *
  * <p>ブロックの流れでは {@code (source ==, space 値等価, input 値等価) → FlowChunk} を 1 層で使い回す。{@link #input} は塊に入るときの流れの状態
  * （{@link FlowEntry}）、{@link #facts} は出るときの状態（{@link FlowExit}）で、位置は塊に入る所（前の塊の最後の箱の下端。流れの箱が始まる前なら親の
- * 内容ボックスの上端）からの相対値。前に 1 件足しても、入る状態が同じ後ろの塊は同じ参照のまま使える（M8-24）。</p>
+ * 内容ボックスの上端）からの相対値。前に 1 件足しても、入る状態が同じ後ろの塊は同じ参照のまま使える（BX-369）。</p>
  *
- * <p>flex・grid の区画と表の行の帯（M8-22）は {@code (source ==, input) → FlowChunk} で使い回す（鍵の比べ方は鍵の型が 1 つ持つ。M9-9D）。{@link #input} は塊の外で決まる全体の結果
+ * <p>flex・grid の区画と表の行の帯（BX-354）は {@code (source ==, input) → FlowChunk} で使い回す（鍵の比べ方は鍵の型が 1 つ持つ。BX-399D）。{@link #input} は塊の外で決まる全体の結果
  * （列の位置・間隔・% の基準など。整形の種類ごとの不変の値）、{@link #facts} は箱の塊だけから決まる要約（列の寄与・格子の位置。次のフレームが同じ
  * 塊の要約を引き直さずに使う）。{@link #slots} は 2 パス測定で子を測った全ての断片（子ごとに最大 {@link LayoutCache#SLOTS} 個。無ければ null）。</p>
  */
@@ -26,7 +26,7 @@ public final class FlowChunk {
     final OutOfFlow.Pending[] pending;
     /**
      * 子の border-box と、ブロックの流れの子孫が置いた float の縦の範囲（{@link #y} と同じ基準。どちらも無ければ {@code top > bottom}）。シーンが
-     * スクロールの窓の外の塊を組まないかを、中を下りずに決める（M3d-1。塗る範囲〔影・変形〕は含まないので、シーンは先読みの帯の分だけ広く組む）。
+     * スクロールの窓の外の塊を組まないかを、中を下りずに決める（BX-271。塗る範囲〔影・変形〕は含まないので、シーンは先読みの帯の分だけ広く組む）。
      */
     public final float top, bottom;
     /** 塊の外で決まる入力（塊の鍵。{@link FlowEntry}・{@link RunInput}・{@code TableBand.Input}。無ければ null）。 */
@@ -64,7 +64,7 @@ public final class FlowChunk {
 
     /**
      * 子が来た箱の塊の数（{@link #source} が無ければ 0）。描く値だけの変化は断片に現れず箱の塊に現れるので、断片から最新の箱を引く側（シーン）は
-     * 全ての塊を見る（M6a-15。以前は最初の塊だけを見て、33 個目以降の項目の色の変化が画面に出なかった）。
+     * 全ての塊を見る（BX-390。以前は最初の塊だけを見て、33 個目以降の項目の色の変化が画面に出なかった）。
      */
     public int sourceCount() {
         return source == null ? 0 : input instanceof ChunkInput in ? in.runCount() : 1;
@@ -114,7 +114,7 @@ public final class FlowChunk {
         return source == c && space != null && (space == s || space.equals(s));
     }
 
-    /** この全体の結果 {@code in} で並べた、このチャンクの結果か（表の帯。M8-22）。 */
+    /** この全体の結果 {@code in} で並べた、このチャンクの結果か（表の帯。BX-354）。 */
     boolean reusableFor(BoxChunk c, Object in) {
         return source == c && input != null && input.equals(in);
     }

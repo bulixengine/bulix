@@ -19,13 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * シーンのたどり（{@link SceneTraversal}。M3b-4.24b）: 項目の親の錨・保持層の範囲・マスクの項目は層のたどりの入れ子が決める（以前の列の階層
+ * シーンのたどり（{@link SceneTraversal}。BX-206B）: 項目の親の錨・保持層の範囲・マスクの項目は層のたどりの入れ子が決める（以前の列の階層
  * {@code FrameStructure} と描画器の準備の列 {@code FrameComposer} を置き換えた）。
  *
  * <ul>
  *   <li>部品と子の箱の錨は自分の箱の錨の下に付く。{@code ::backdrop} は dialog の錨より先に描き、その錨の下に付く。</li>
  *   <li>保持層の候補の中身は、範囲の始まりと終わりの間に中身の節の子孫だけをたどる。描画順で続かない中身は候補にしない。重ねの文脈を
- *   作らないコンテナの流れの段に分かれる中身は、間に描く流れの箱が切り取りに重ならなければ続けて描く（M9-2K）。</li>
+ *   作らないコンテナの流れの段に分かれる中身は、間に描く流れの箱が切り取りに重ならなければ続けて描く（BX-313K）。</li>
  *   <li>中身を 1 つの節にまとめたコンテナはスクロール 0 で組み、今のスクロール量を中身の節の錨の移動で渡す。</li>
  *   <li>列だけのフレームの親は項目の鍵から引く。描いた画素は、同じ状態を新しい描画器で全面に描いた画素と同じ。</li>
  * </ul>
@@ -94,7 +94,7 @@ class SceneTraversalTest {
         r.scene = s.scene();
         t.walk(s.scene(), s.properties(), null, r);
         r.contents = t.contents();
-        List<SceneTraversal.Content> began = new ArrayList<>(); // 箱の錨にも聞く（M9-2K）: 中身の節の錨に聞いたものだけ
+        List<SceneTraversal.Content> began = new ArrayList<>(); // 箱の錨にも聞く（BX-313K）: 中身の節の錨に聞いたものだけ
         for (WalkAnchor a : r.asked) for (SceneTraversal.Content c : r.contents) if (c.anchor == a) began.add(c);
         r.began = began;
         return r;
@@ -150,7 +150,7 @@ class SceneTraversalTest {
     @Test
     void flowContentOfABlockScrollerIsPaintedTogetherWhenNothingInBetweenOverlapsIt() {
         // 重なりの文脈を作らないコンテナの中身の文字は祖先のインラインの段で描かれ、後ろの兄弟の背景がその前に描かれる。兄弟が切り取りに
-        // 重ならなければ、中身をブロックの段で続けて描いても絵は同じなので、続けて描いて中身の層の候補にする（M9-2K。Chrome が重ならない間の
+        // 重ならなければ、中身をブロックの段で続けて描いても絵は同じなので、続けて描いて中身の層の候補にする（BX-313K。Chrome が重ならない間の
         // 塊をまたいでスクロールの中身を 1 つの層にまとめるのと同じ）
         try (StandaloneHost v = view("<div id=s style='overflow:auto;height:40px;width:150px'>"
                 + "<p style='background:#eee'>one</p><p style='background:#ddd'>two</p><p>three</p><p>four</p></div>"
@@ -225,7 +225,7 @@ class SceneTraversalTest {
         try (StandaloneHost v = new StandaloneHost(scrollDoc(), 200, 160, FontResolver.FALLBACK)) {
             EngineView ui = v.ui();
             Rec a = walk(ui);
-            // 窓より長い文書はビューポートの中身の節も持つ（M8-23 ④。描く順で先）。ここで見るのは #box の中身
+            // 窓より長い文書はビューポートの中身の節も持つ（BX-356 ④。描く順で先）。ここで見るのは #box の中身
             assertEquals(2, a.contents.size(), "中身を 1 つの節にまとめたスクロールコンテナ（ビューポートと #box）");
             assertNull(a.contents.get(0).node().parent(), "前提: 先の中身はビューポート");
             String id = a.contents.get(1).id();
@@ -276,7 +276,7 @@ class SceneTraversalTest {
 
     @Test
     void onlyContainersThatActuallyScrollMergeTheirContent() {
-        // M3b-4.25b（決定 Y）: 切り抜くだけの overflow: hidden・範囲の無いコンテナは、中身を 1 つの節にまとめず、保持層の候補にもしない
+        // BX-235B（決定 Y）: 切り抜くだけの overflow: hidden・範囲の無いコンテナは、中身を 1 つの節にまとめず、保持層の候補にもしない
         try (StandaloneHost v = new StandaloneHost(clipDoc(), W, H, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(W, H, 1f), true);
             Rec r = walk(v.ui());

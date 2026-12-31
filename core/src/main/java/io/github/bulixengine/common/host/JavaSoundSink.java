@@ -10,7 +10,7 @@ import javax.sound.sampled.SourceDataLine;
 import java.nio.ByteOrder;
 
 /**
- * 単体アプリの動画の音の出口（計画書 §3.8 M6i）: JDK の {@code javax.sound.sampled} の {@link SourceDataLine} で鳴らす（依存もネイティブも
+ * 単体アプリの動画の音の出口（計画書 §3.8 BX-216）: JDK の {@code javax.sound.sampled} の {@link SourceDataLine} で鳴らす（依存もネイティブも
  * 足さない）。列の深さは {@link #BUFFER_MILLIS}（音は再生の時刻の 200 ms 先まで渡されるので、それより深くする）。出力の機器が無い環境
  * （窓の無い CI ほか）では開けず、呼び手は音を読み捨てる。
  */

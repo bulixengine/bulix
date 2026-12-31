@@ -4,13 +4,13 @@ import io.github.bulixengine.core.box.BoxNode;
 
 /**
  * 行に載った文字の断片（{@link LineFragment#pieces}）: 文字の節 {@code text} の {@code [start, end)}（正規化済みの文字列の位置）を、行の左端から {@code x} に幅 {@code width} で置く。
- * 縦はレイアウトが {@code vertical-align} まで決めた位置の記録（M8-6 ④。描画とはみ出しの計算は読むだけで、ベースラインの式を写さない）:
+ * 縦はレイアウトが {@code vertical-align} まで決めた位置の記録（BX-308 ④。描画とはみ出しの計算は読むだけで、ベースラインの式を写さない）:
  * {@code top} は行の上端から文字の並び（高さ {@code height} = 自分の {@code line-height}）の上端まで、{@code base} は並びの上端から字を
  * 描くベースラインまで、{@code descent} は字を描くベースラインから書体の内容領域の下端まで（{@link Baselines}。最初の行の書式も込み）。
  * 右から左の段に置いたか・行の末のハイフンは行の印（{@link LineFragment#rtl(int)}・{@link LineFragment#hyphen(int)}）。
  */
 public record LinePiece(BoxNode text, int start, int end, float x, float width, float top, float height, float base, float descent) {
-    /** 相対位置の箱の中の片を {@code (dx, dy)} だけずらした片（M9-1 ⓪）。 */
+    /** 相対位置の箱の中の片を {@code (dx, dy)} だけずらした片（BX-322 ⓪）。 */
     LinePiece moved(float dx, float dy) {
         return new LinePiece(text, start, end, x + dx, width, top + dy, height, base, descent);
     }

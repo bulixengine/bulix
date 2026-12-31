@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 変換の始まりと、消してよい物の境界（M6a-19。不具合 25〜28）: 始まった時に受けていない変換はどこにも入らない・IME の文字列は平文の座標で数える・自分の文字の隣の
+ * 変換の始まりと、消してよい物の境界（BX-394。不具合 25〜28）: 始まった時に受けていない変換はどこにも入らない・IME の文字列は平文の座標で数える・自分の文字の隣の
  * 描かれない節には触れない・組み直した後の別の物を、選んでいた物と取り違えない。入力は公開の {@link HostInput} だけを使う。
  */
 class CompositionBoundaryTest {

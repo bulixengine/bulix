@@ -22,13 +22,13 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * OS のデコーダ（Windows は Media Foundation・Linux は GStreamer）の出力を独立の神託と比べる（計画書 §3.8 M6i ③）。
+ * OS のデコーダ（Windows は Media Foundation・Linux は GStreamer）の出力を独立の神託と比べる（計画書 §3.8 BX-216 ③）。
  * H.264・VP8・VP9 の復号は規格がビットまで決めるので、表示の範囲の I420 の MD5 を ffmpeg が解いた一覧と全件比べる。
  * 音声（AAC・MP3・Opus・Vorbis）は非可逆なので、見本を作った正弦波（440 / 330 Hz・振幅 1/8。2 チャンネルの見本は 1/√2 倍）に当てはめ、
  * 信号と残りの比・振幅・時刻 0 の位相（符号器の遅れを正しく引いたか）を見る。この OS にデコーダが無い形式は飛ばす。
  *
  * <p>OS を呼ぶ口 {@link NativeCall} の実装ごとに同じ試験を回す契約（JNA 版は {@code :core} の {@code OsDecoderTest}、FFM 版は
- * デスクトップのモジュールの {@code FfmOsDecoderTest}。M6i）。
+ * デスクトップのモジュールの {@code FfmOsDecoderTest}。BX-216）。
  */
 public abstract class OsDecoderContract {
     private final NativeCall n = nativeCall();

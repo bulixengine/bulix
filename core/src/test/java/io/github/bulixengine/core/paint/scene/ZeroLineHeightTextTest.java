@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 行の高さ 0 の行の字形は、行の箱（高さ 0）からはみ出して描く（CSS 2.2 §10.8.1: 行の高さは字形を切らない）。以前は文字の層が高さ 0 だと
  * 「自分を描かない」層になり（{@code SceneLayerProps} の大きさのある箱の判定）、字形ごと描かなかった（WPT CSS2/linebox の line-height-002
- * ほか 0 の単位違い 29 本・line-height-bleed-001・-002。M8-16 ⑥）。
+ * ほか 0 の単位違い 29 本・line-height-bleed-001・-002。BX-345 ⑥）。
  */
 class ZeroLineHeightTextTest {
     private static final int W = 200, H = 120;

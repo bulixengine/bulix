@@ -26,9 +26,9 @@ import java.util.function.Consumer;
 import java.util.zip.CRC32;
 
 /**
- * T2 の実文書の操作の手順（開く → ホバー → ホバーを外す → スクロール → 文字の変更 → 幅の変更）と、GPU と SOFTWARE の画素の比べ方。
+ * BX-133 の実文書の操作の手順（開く → ホバー → ホバーを外す → スクロール → 文字の変更 → 幅の変更）と、GPU と SOFTWARE の画素の比べ方。
  * {@code RealDocumentFramesTest}（{@code :core}。SOFTWARE のゴールデン・差分と全体の作り直し・GL）と {@code VkRealDocumentFramesTest}
- * （{@code :core-vulkan}〔Java 25〕。計画書 §3.8 M6c ⑤）が共に使う。
+ * （{@code :core-vulkan}〔Java 25〕。計画書 §3.8 BX-259 ⑤）が共に使う。
  */
 public final class RealDocumentScript {
     private RealDocumentScript() { }
@@ -62,7 +62,7 @@ public final class RealDocumentScript {
         scriptWithView(doc, backend, full, keepPixels, (v, f) -> sink.accept(f));
     }
 
-    /** {@link #script} の、記録するフレームごとにビューも渡す版（走査器の影の確かめがビューのシーンを読む。M3b-4b-2）。 */
+    /** {@link #script} の、記録するフレームごとにビューも渡す版（走査器の影の確かめがビューのシーンを読む。BX-192）。 */
     public static void scriptWithView(String doc, RenderBackend backend, boolean full, boolean keepPixels,
                                java.util.function.BiConsumer<StandaloneHost, Frame> sink) throws IOException {
         String html = html(doc);
@@ -110,7 +110,7 @@ public final class RealDocumentScript {
             }
 
             // 幅の変更（ホストの経路。反映は実時間で間引かれるので、反映されるまで描いてから記録する）
-            io.github.bulixengine.common.host.ResizeSettle.freezeClock(v); // 止めた時計: 間引きは起きず、実時間を待たない（K0 ①）
+            io.github.bulixengine.common.host.ResizeSettle.freezeClock(v); // 止めた時計: 間引きは起きず、実時間を待たない（BX-150 ①）
             v.resize(700, H);
             // 反映は実時間で間引かれる（直前のレイアウトにかかった時間の 2 倍が過ぎるまで待つ）。毎フレーム再レイアウトを強制すると
             // 間引きが解けず、リサイズが一度も反映されない（full 側が 800 のままだった）ので、待つ間は強制しない。反映されるまで描き
@@ -174,7 +174,7 @@ public final class RealDocumentScript {
     /**
      * ホバーする点（最大 3 つ）。先に {@code button}・{@code a}・class に {@code btn} を含む要素（FineProfileMain と
      * 同じ選び方）、足りなければ :hover の規則が掛かる部品の大きさの箱。中心のヒットテストがその要素に当たるものだけ。
-     * 箱から選ぶ（M9-9C。以前は表示項目から選び、何も描かない四角が無くなると、背景の無い要素のホバーが手順から抜けた）。
+     * 箱から選ぶ（BX-399C。以前は表示項目から選び、何も描かない四角が無くなると、背景の無い要素のホバーが手順から抜けた）。
      */
     private static List<double[]> hoverTargets(StandaloneHost v) {
         List<double[]> out = new ArrayList<>();
@@ -326,7 +326,7 @@ public final class RealDocumentScript {
     public static void gpuVsSoftware(String api, BackendFactory factory, List<String> bad, Map<String, Integer> worst) throws Exception {
         for (String doc : DOCS) {
             List<Frame> cpu = new ArrayList<>(), flat = new ArrayList<>(), gpu = new ArrayList<>();
-            // 描き方（ラスタ）の一致を見る: GPU も CPU も層割りの層を保って描く（M3g-10。同じ簿記で、GPU の重みで同じ層を保つ。M9-2G）。ただし GPU は
+            // 描き方（ラスタ）の一致を見る: GPU も CPU も層割りの層を保って描く（BX-296。同じ簿記で、GPU の重みで同じ層を保つ。BX-313G）。ただし GPU は
             // 背景のフィルターを読む層割りを保たない（CPU は保つ）ので、層を保たない CPU の絵とも比べ、近い方を差とする（保つ層の絵は層の倍率と小数の
             // 位置で写すぶん違いうる）
             try (SoftwareRenderBackend sw = new SoftwareRenderBackend(W, H, 1f).costWeights(io.github.bulixengine.core.paint.scene.LayerCost.Weights.GPU)) {
@@ -355,7 +355,7 @@ public final class RealDocumentScript {
 
     /**
      * 既知の GPU と SOFTWARE の差（API と文書 → 許す最大差）。{@code golden/realdocs-gpu-known.txt}。原因を直したら行を消す
-     * （ENGINE_REARCHITECTURE_PLAN T2 の残り）。載っていない組み合わせは {@link #GPU_TOLERANCE}。
+     * （ENGINE_REARCHITECTURE_PLAN BX-133 の残り）。載っていない組み合わせは {@link #GPU_TOLERANCE}。
      */
     private static final Map<String, Integer> GPU_KNOWN = readGpuKnown();
 

@@ -28,6 +28,6 @@ public final class Scene3DElement {
     /** 板の要素の内部の名前（HTML では書けない字で始まる。板は {@code Scene#createPanel} だけが作る）。 */
     public static final String PANEL_NAME = "#panel-3d";
 
-    /** 3D の板に貼る文書の部分木（P6c。箱の組み方は {@code div} と同じで、役割だけが違う）。 */
+    /** 3D の板に貼る文書の部分木（BX-213J。箱の組み方は {@code div} と同じで、役割だけが違う）。 */
     public static final ElementDefinition PANEL = StandardElements.plain(PANEL_NAME, ElementRole.SCENE_PANEL);
 }

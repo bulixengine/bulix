@@ -69,14 +69,14 @@ final class TreeBuilder {
 
     /** 解析を始める（字句に分けるだけ。木は {@link #advance} が組む）。 */
     void start(String html) {
-        limits.checkInput(html); // 長さで切らず、上限を超えた入力は読まずに断る（M6a-6）
+        limits.checkInput(html); // 長さで切らず、上限を超えた入力は読まずに断る（BX-351）
         tokens = HtmlTokenizer.tokenize(html);
         position = 0;
     }
 
     /**
      * 次の {@code script} 要素が閉じるところまで木を組み、その要素を返す（HTML §13.2.6.4.8 の {@code </script>}: ここで解析を止めて
-     * スクリプトを動かす。M6f-3C）。入力の終わり（字句の上限で打ち切った場合も）なら null。外来要素（{@code svg}）の中と {@code template}
+     * スクリプトを動かす。BX-361C）。入力の終わり（字句の上限で打ち切った場合も）なら null。外来要素（{@code svg}）の中と {@code template}
      * の中身の {@code script} では止まらない（動かすスクリプトではない）。
      */
     HtmlNode advance() {
@@ -98,7 +98,7 @@ final class TreeBuilder {
         return null;
     }
 
-    // ---------- 挿入の口（M6f-3C） ----------
+    // ---------- 挿入の口（BX-361C） ----------
 
     /**
      * 文書をビューへ入れた後（最初のスクリプトを動かした後）か。後の挿入・移動・文字の継ぎ足し・属性は DOM の操作で行い、変更の記録と
@@ -334,7 +334,7 @@ final class TreeBuilder {
 
     HtmlNode createElement(String tag, Map<String, String> attrs) {
         HtmlNode node = HtmlElement.create(tag);
-        for (var entry : attrs.entrySet()) NodeBuild.putAttribute(node, entry.getKey(), entry.getValue()); // 値は長さで切らない（M6a-6）
+        for (var entry : attrs.entrySet()) NodeBuild.putAttribute(node, entry.getKey(), entry.getValue()); // 値は長さで切らない（BX-351）
         return node;
     }
 

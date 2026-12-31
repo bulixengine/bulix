@@ -158,7 +158,7 @@ public class WebFidelityTest {
      * ケースが宣言した計算値の列が、期待値にも入っていて実際に比較されることを確かめる。
      *
      * <p>宣言しただけで両側に列が無いと、比較ループが空回りして「測っているつもり」になる。
-     * R0 で opacity / transform / color の列が使われているかを確認したときの番人。
+     * BX-015 で opacity / transform / color の列が使われているかを確認したときの番人。
      */
     @Test
     public void testDeclaredComputedPropertiesAreCompared() {

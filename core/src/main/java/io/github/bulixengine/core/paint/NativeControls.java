@@ -18,7 +18,7 @@ import io.github.bulixengine.core.paint.model.RoundedBorderSpec;
 import io.github.bulixengine.core.paint.scene.BoxPaint;
 
 /**
- * UA が描く部品の関数（チェックボックス・ラジオボタン・レンジ・ゲージ。M9-3C ②・決定 DM）。どれも原始的な命令だけを出す: 背景の矩形に、
+ * UA が描く部品の関数（チェックボックス・ラジオボタン・レンジ・ゲージ。BX-323C ②・決定 DM）。どれも原始的な命令だけを出す: 背景の矩形に、
  * 項目の箱に相対の図形（{@link ItemFigure}。印・点・溝・つまみ・値の幅）を載せ、輪は角丸の枠。描画器は部品の種類を知らない。
  * 部品の状態（値・選択・未確定）は箱の値（{@code SceneLayer#values}）だけを読む（決定 F）。文字列の値（{@code accent-color}・値の属性）を読むのは
  * {@link ControlPainter} の補助で、ここは文字列を読まない。
@@ -134,7 +134,7 @@ final class NativeControls {
      * {@code accent-color} が溝の色と見分けにくい（コントラスト比 3 未満）なら、Chrome と同じく溝を暗い配色（#3b3b3b、枠 #cfcfcf の 50%）にする。
      * {@code track} が偽ならつまみだけ（appearance: none）。背景は描かない（項目の背景は透明）。
      */
-    /** 箱の組み立てが属性を HTML の数の規則で解いた値の位置（0〜1。M9-3B ②）。写していない箱（数の部品でない）は 0。 */
+    /** 箱の組み立てが属性を HTML の数の規則で解いた値の位置（0〜1。BX-323B ②）。写していない箱（数の部品でない）は 0。 */
     private static float fraction(BoxPaint box) {
         float f = box.values().fraction();
         return Float.isNaN(f) ? 0f : f;

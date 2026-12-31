@@ -33,7 +33,7 @@ import io.github.bulixengine.core.raster.Pixmap;
 import java.util.List;
 
 /**
- * 準備したフレームの走査器を回し、項目を図形にして画素へ描く部品（M3b-4.28 で {@code SoftwareRenderBackend} から切り出した）。
+ * 準備したフレームの走査器を回し、項目を図形にして画素へ描く部品（BX-207 で {@code SoftwareRenderBackend} から切り出した）。
  * CPU の描画器（{@link SoftwareRenderBackend}）と GPU の描画器（{@code GpuRenderBackend}）がそれぞれ 1 つ持ち、自分で回す。
  *
  * <p>向きは一方向: 持ち主の描画器 → この部品 → 図形の受け口。{@link #paint} は全部を CPU の画素（{@link CpuRaster}）へ描く。
@@ -47,7 +47,7 @@ import java.util.List;
  */
 public final class SceneRasterizer {
     /**
-     * 切り分け・比較の基準用の切り替え（描画器を作るときに決める。絵は同じでなければならない。M3b-4.31 でプロセス共有の切り替えの表から
+     * 切り分け・比較の基準用の切り替え（描画器を作るときに決める。絵は同じでなければならない。BX-241 でプロセス共有の切り替えの表から
      * 描画器ごとの設定へ移した）: クリップの外の項目を塗りの経路へ渡さない・同じフレームで組んだクリップを分け合う・行ごとの近道の塗り・
      * 溜めて横幅いっぱいの帯ごとに実行する。
      */
@@ -63,7 +63,7 @@ public final class SceneRasterizer {
     private final TextRaster textRaster = new TextRaster(this);
     private final ItemRaster itemRaster = new ItemRaster(this);
 
-    /** 画素の置き場（根・描画先・層のスタック・汚れ範囲・層の合成）。根は CPU が実際に塗るまで確保しない。保つ層の段・層へ描く間はそれを指す（M3g-3）。 */
+    /** 画素の置き場（根・描画先・層のスタック・汚れ範囲・層の合成）。根は CPU が実際に塗るまで確保しない。保つ層の段・層へ描く間はそれを指す（BX-300）。 */
     CpuRaster raster;
     /** 画面の画素（{@link #raster} の初めの値。保つ層のあるフレームは段と層を重ねる先。{@link RetainedLayers}）。 */
     final CpuRaster screen;
@@ -91,13 +91,13 @@ public final class SceneRasterizer {
     private final FrameDamage frameDamage = new FrameDamage();
     /** このフレームの差分描画が有効（塗りを {@link #damage} に収める）。 */
     boolean partialActive;
-    /** GPU の画布へ重ねるフレームの描き直す範囲の塊（{@link #beginOver}。M3e-8。走査もこれと交わる所だけ）。 */
+    /** GPU の画布へ重ねるフレームの描き直す範囲の塊（{@link #beginOver}。BX-276。走査もこれと交わる所だけ）。 */
     private final ScissorSet overRegion = new ScissorSet();
     /** GPU の画布へ重ねている（{@link #paintOver}）ときの描画先（範囲で描き直すかを決める。重ねていなければ null）。 */
     private OverTarget over;
 
     /**
-     * GPU の描画器の描画先（{@link #paintOver}。M3e-7）: 描き直す範囲が決まった時点で、範囲（か全面）で描画先を開く。範囲で描くときは範囲の外の
+     * GPU の描画器の描画先（{@link #paintOver}。BX-275）: 描き直す範囲が決まった時点で、範囲（か全面）で描画先を開く。範囲で描くときは範囲の外の
      * 画素を前のフレームのまま残し、範囲の中を塗りの色で消してから描く。
      */
     public interface OverTarget {
@@ -114,13 +114,13 @@ public final class SceneRasterizer {
     /** 診断用: 差分描画したフレーム・全面描画したフレームの累計と、差分描画で塗り直さなかった画素・クリップの外で省いた項目の累計。 */
     long partialFrames, fullFrames, untouchedPixels, culledItems;
 
-    /** CSS px の大きさ {@code cssW × cssH}・1 CSS px が {@code dpr} 画素の描画先。補間の状態はフレームのシーンが持つビューの表（M4-2a）。 */
+    /** CSS px の大きさ {@code cssW × cssH}・1 CSS px が {@code dpr} 画素の描画先。補間の状態はフレームのシーンが持つビューの表（BX-245A）。 */
     public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches) {
         this(cssW, cssH, dpr, resources, switches, null);
     }
 
     /**
-     * 同上。保つ層の画素の置き場を {@code layers}（M3g-10。GPU の描画器はテクスチャ。null なら CPU の疎なタイル）にする。層割り・範囲・並び・重ね直す
+     * 同上。保つ層の画素の置き場を {@code layers}（BX-296。GPU の描画器はテクスチャ。null なら CPU の疎なタイル）にする。層割り・範囲・並び・重ね直す
      * 範囲の簿記は置き場に依らず同じ（{@link RetainedLayers}）。
      */
     public SceneRasterizer(int cssW, int cssH, float dpr, PaintResources resources, Switches switches, LayerStore layers) {
@@ -129,7 +129,7 @@ public final class SceneRasterizer {
 
     /**
      * 大きさだけを変えた部品（{@code RenderBackend#resize}）: 描き方の設定と塗りの色、字形の記憶を引き継ぐ（字形を作り直さず、字形の画像の同一性で引く
-     * GPU の字形のアトラスに同じ字形を積み増さない。M9-2J の長時間試験で見つけた。{@code GpuAtlasResizeTest}）。CPU の保つ層の置き場は新しくする。
+     * GPU の字形のアトラスに同じ字形を積み増さない。BX-313J の長時間試験で見つけた。{@code GpuAtlasResizeTest}）。CPU の保つ層の置き場は新しくする。
      */
     public SceneRasterizer resized(int cssW, int cssH, float dpr) {
         SceneRasterizer next = new SceneRasterizer(cssW, cssH, dpr, resources, switches, retained.store instanceof CpuLayerStore ? null : retained.store, glyphCache);
@@ -191,7 +191,7 @@ public final class SceneRasterizer {
 
     /**
      * 準備したフレームを、描画先 {@code target} に重ねて描く。図形・層はまず {@code gpu} へ渡し、受け取られなかった図形だけを CPU の画素へ描く。
-     * 描き直す範囲が決まったら {@code target} を範囲（前の画素を残せないときと全面の範囲では全面）で開き（M3e-7。以前は GPU がいつも全面を描いた）、
+     * 描き直す範囲が決まったら {@code target} を範囲（前の画素を残せないときと全面の範囲では全面）で開き（BX-275。以前は GPU がいつも全面を描いた）、
      * 走査も CPU の塗りも範囲に収める。範囲が空なら何も開かず描かない。描くものが無いフレームは全面で開く（塗りの色だけ）。
      */
     public void paintOver(PreparedFrame p, GpuSink gpu, OverTarget target) {
@@ -212,7 +212,7 @@ public final class SceneRasterizer {
     private void run(PreparedFrame q, SceneDamage.Rects rects, GpuSink gpu) {
         worlds.begin(q.frame());
         route.begin(gpu);
-        walker.setScrollSnapDpr(dpr); // スクロールの中身はデバイス画素の整数倍だけ動かす（中身の層を整数のずれで重ねる。M9-2F で CPU も）
+        walker.setScrollSnapDpr(dpr); // スクロールの中身はデバイス画素の整数倍だけ動かす（中身の層を整数のずれで重ねる。BX-313F で CPU も）
         raster.beginFrame(clearColor, q.frame().isolatesRoot());
         partialActive = false;
         clips.beginFrame();
@@ -239,17 +239,17 @@ public final class SceneRasterizer {
 
     /** 走査器が描き直す範囲を決めた（描く前）: 全面なら全面を、そうでなければ範囲のタイルを塗り直す。範囲が空なら何も描かない。 */
     private boolean beginWalk(SceneDamage.Rects rects, LayerDamage layers) {
-        if (retained.begin(rects, layers)) return true; // 保つ層のあるフレーム（M3g-3。GPU は M3g-10）
+        if (retained.begin(rects, layers)) return true; // 保つ層のあるフレーム（BX-300。GPU は BX-296）
         if (over != null) return beginOver(rects);
         if (rects == null || rects.full()) {
-            raster.openCanvas(); // 根が閉じた群なら透明の上に描き、塗りの色はフレームの終わりに下へ敷く（M9-1 ②）
+            raster.openCanvas(); // 根が閉じた群なら透明の上に描き、塗りの色はフレームの終わりに下へ敷く（BX-322 ②）
             partialActive = false;
             fullFrames++;
             return true;
         }
         damage.reset(raster.targetWidth(), raster.targetHeight());
         addDamage(rects);
-        damage.sealBlocks(); // 散った範囲は重ならない塊に分け、項目を塊ごとに描く（M9-2K）
+        damage.sealBlocks(); // 散った範囲は重ならない塊に分け、項目を塊ごとに描く（BX-313K）
         partialFrames++;
         untouchedPixels += (long) raster.targetWidth() * raster.targetHeight() - damage.paintedArea();
         partialActive = true;
@@ -259,8 +259,8 @@ public final class SceneRasterizer {
     }
 
     /**
-     * GPU の画布へ重ねるフレームの範囲（M3e-7）: 描画先が前の画素を残せて範囲が全面でなければ、範囲を互いに重ならない塊（デバイス画素。縁の
-     * アンチエイリアスに 1 画素。タイルへは広げない。M3e-8: 以前は外接矩形 1 つ）で描画先を開く。CPU の塗りは塊の外接矩形へ収める（GPU へ重ねるとき
+     * GPU の画布へ重ねるフレームの範囲（BX-275）: 描画先が前の画素を残せて範囲が全面でなければ、範囲を互いに重ならない塊（デバイス画素。縁の
+     * アンチエイリアスに 1 画素。タイルへは広げない。BX-276: 以前は外接矩形 1 つ）で描画先を開く。CPU の塗りは塊の外接矩形へ収める（GPU へ重ねるとき
      * 塊の鋏が切る）。そうでなければ全面で開く。範囲が空なら開かずに描かない。
      */
     private boolean beginOver(SceneDamage.Rects rects) {
@@ -324,7 +324,7 @@ public final class SceneRasterizer {
         return out;
     }
 
-    /** CPU だけで描くフレームか（GPU の画布へ重ねない。差分を塊に分けて描くのはこのときだけ。M9-2K）。 */
+    /** CPU だけで描くフレームか（GPU の画布へ重ねない。差分を塊に分けて描くのはこのときだけ。BX-313K）。 */
     boolean cpuOnly() { return over == null; }
 
     // ------------------------------------------------------------------ CPU の画素（GPU の描画器が重ねる）
@@ -334,7 +334,7 @@ public final class SceneRasterizer {
 
     /**
      * 今の描く先の画素（{@link #dirtyBounds} の範囲を GPU の描画器が読んで重ねる）: ふつうは画面の根の画素、保つ層の中身を描く間は層の大きさの
-     * 画素（M3g-10。GPU の描く先の大きさと同じ）。
+     * 画素（BX-296。GPU の描く先の大きさと同じ）。
      */
     public Pixmap overlayPixmap() { return raster.root(); }
 
@@ -342,7 +342,7 @@ public final class SceneRasterizer {
     public boolean isRootAllocated() { return screen.isRootAllocated(); }
 
     /**
-     * 保つ層の画素と作業用の画素を全て捨てる（予算の求め。M9-2J。フレームの外で呼ぶ）。画面の絵は前のフレームのまま正しく、次に保つフレームは全面で
+     * 保つ層の画素と作業用の画素を全て捨てる（予算の求め。BX-313J。フレームの外で呼ぶ）。画面の絵は前のフレームのまま正しく、次に保つフレームは全面で
      * 描き直す。
      */
     public void dropRetained() { if (!retained.active()) retained.drop(); }
@@ -350,7 +350,7 @@ public final class SceneRasterizer {
     /** 全面を描き直したフレームの数（診断と試験。GPU の描画器の読み口）。 */
     public long fullFrames() { return fullFrames; }
 
-    /** 保つ層を描くためにフレームをまたいで持つ CPU の作業用の画素のバイト（資源の勘定。M9-2J）。 */
+    /** 保つ層を描くためにフレームをまたいで持つ CPU の作業用の画素のバイト（資源の勘定。BX-313J）。 */
     public long retainedScratchBytes() { return retained.scratchBytes(); }
 
     /** CPU が描いた範囲 {@code {x0, y0, x1, y1}}（x1・y1 は含まない）。何も描いていなければ {@code null}。 */
@@ -395,7 +395,7 @@ public final class SceneRasterizer {
 
     /**
      * グループ {@code g} の層を開く（{@code at} は層を開く項目の文脈）。錨の祖先の切り抜き（{@link ItemClips#group}。外側の効果の層が掛ける分を
-     * 除く）を重ねるときに掛ける層なら、中の項目はその連鎖を掛けない（M9-1 ①）。
+     * 除く）を重ねるときに掛ける層なら、中の項目はその連鎖を掛けない（BX-322 ①）。
      */
     private void openLayer(Group g, LayerContext at) {
         clips.skip(raster.skipChain());
@@ -427,8 +427,8 @@ public final class SceneRasterizer {
         }
         boolean cpuLayer = raster.hasCpuLayer();
         route.leaveCpuLayer(cpuLayer);
-        // フィルターの層の中は描き直す範囲をフィルターの届く幅だけ広げて描いたので、親へ重ねるのは親の描く範囲の中だけ（M3g-8）
-        // 範囲を塊に分けたフレームで親へ直に重ねるなら、塊ごとに切る（塊の間の画素は前のフレームの絵。M9-2K）
+        // フィルターの層の中は描き直す範囲をフィルターの届く幅だけ広げて描いたので、親へ重ねるのは親の描く範囲の中だけ（BX-303）
+        // 範囲を塊に分けたフレームで親へ直に重ねるなら、塊ごとに切る（塊の間の画素は前のフレームの絵。BX-313K）
         int e = partialActive ? filterReach() : 0;
         int[] clamp = null;
         if (partialActive && e == 0 && over == null && damage.blockCount() > 1) {
@@ -446,7 +446,7 @@ public final class SceneRasterizer {
     }
 
     /**
-     * 開いている CPU の層のフィルターが画素を外へ広げる幅の和（デバイス画素。M3g-8）: 差分描画のフレームは、フィルターの層の中の塗りを描き直す
+     * 開いている CPU の層のフィルターが画素を外へ広げる幅の和（デバイス画素。BX-303）: 差分描画のフレームは、フィルターの層の中の塗りを描き直す
      * 範囲をこの幅だけ広げた所まで描く（範囲の縁の画素も、範囲の外の中身を読んでぼかす。その外の中身は範囲の中へ届かない）。層を親へ重ねる
      * ときは親の描く範囲で切る。
      */
@@ -495,7 +495,7 @@ public final class SceneRasterizer {
     }
 
     private void drawItem(PaintItem el, LayerContext.Item item, float flat) {
-        if (partialActive && damage.isEmpty()) return; // 描き直す範囲の無い段・層（保つ層だけが動くフレーム。M3g-10）
+        if (partialActive && damage.isEmpty()) return; // 描き直す範囲の無い段・層（保つ層だけが動くフレーム。BX-296）
         clips.context(item); // 項目を描く間、クリップの持ち主（項目自身・祖先の箱）はこの文脈から引く（TextRaster の箱の切り取りも）
         try {
             drawItemIn(el, item, flat);
@@ -520,7 +520,7 @@ public final class SceneRasterizer {
             drawItemBody(el, anim, res, clip, opacity);
             return;
         }
-        // 範囲を塊に分けたフレーム（M9-2K）: 掛かる塊ごとに、塗りをその塊へ収めて描く（塊は重ならないので 2 度は塗らない。フィルターの層の中は
+        // 範囲を塊に分けたフレーム（BX-313K）: 掛かる塊ごとに、塗りをその塊へ収めて描く（塊は重ならないので 2 度は塗らない。フィルターの層の中は
         // 塊を届く幅だけ広げると重なるので、外接矩形で描いて層を重ねるときに塊で切る）。掛かるかは描き直す範囲と同じ規則の余白（影・文字のはみ出し。
         // DrawOps#inkPad）で見る（描く支度は塊ごとに繰り返すので、クリップの足切りの広い余白では掛からない塊でも支度をした）
         double[] ink = inkBounds(el, res.pose());
@@ -566,8 +566,8 @@ public final class SceneRasterizer {
             return;
         }
         itemRaster.drawBackground(el, anim, rx, ry, res, clip, opacity);
-        if (itemRaster.drawHostText(el, rx, ry, res, clip, opacity)) return; // 字形をホストが描く書体の文字（HostTextFace。M6f-7F）
-        // 部品の図形（項目の箱に相対の矩形・線分。描画器は部品の種類を知らない。M9-3C ②）
+        if (itemRaster.drawHostText(el, rx, ry, res, clip, opacity)) return; // 字形をホストが描く書体の文字（HostTextFace。BX-365F）
+        // 部品の図形（項目の箱に相対の矩形・線分。描画器は部品の種類を知らない。BX-323C ②）
         if (el.figure() != null) itemRaster.drawFigure(el, anim, rx, ry, res, clip, opacity);
 
         // 網羅形の switch（default なし）。経路を足したらここがコンパイルで直し漏れを知らせる
@@ -624,7 +624,7 @@ public final class SceneRasterizer {
     /**
      * 局所の矩形 {@code (bx0,by0)-(bx1,by1)} を姿勢 {@code pose} で写した範囲の画素ごとに {@code shader} を呼び、
      * クリップと不透明度を掛けて重ねる。画素の中心を逆変換した点で評価する。描く範囲は、画素の正方形が写した四角形に触れる画素
-     * （軸平行の姿勢では外接矩形。斜めの姿勢では外接矩形の隅を除く。M3e-2）で、範囲の外ではシェーダーを呼ばない。
+     * （軸平行の姿勢では外接矩形。斜めの姿勢では外接矩形の隅を除く。BX-270）で、範囲の外ではシェーダーを呼ばない。
      */
     void paint(Matrix2D pose, float bx0, float by0, float bx1, float by1, Clip clip, float opacity, Shader shader) {
         paint(pose, bx0, by0, bx1, by1, clip, opacity, shader, null);
@@ -664,7 +664,7 @@ public final class SceneRasterizer {
         int x0 = Math.max(clip.x0(), (int) Math.floor(b[0])), y0 = Math.max(clip.y0(), (int) Math.floor(b[1]));
         int x1 = Math.min(clip.x1(), (int) Math.ceil(b[2])), y1 = Math.min(clip.y1(), (int) Math.ceil(b[3]));
         if (x1 <= x0 || y1 <= y0) return null;
-        if (partialActive) { // フィルターの層の中はフィルターの届く幅だけ広げる（M3g-8）
+        if (partialActive) { // フィルターの層の中はフィルターの届く幅だけ広げる（BX-303）
             int e = filterReach();
             x0 = Math.max(x0, damage.x0() - e);
             y0 = Math.max(y0, damage.y0() - e);

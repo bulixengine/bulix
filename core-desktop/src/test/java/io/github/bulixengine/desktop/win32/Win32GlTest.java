@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assumptions.abort;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Win32 の窓の GPU の描画先（M6c ③）: 窓の DC に作る WGL のコンテキストと FFM 版の {@code GlApi}（生成した呼び出しの部品）で
+ * Win32 の窓の GPU の描画先（BX-259 ③）: 窓の DC に作る WGL のコンテキストと FFM 版の {@code GlApi}（生成した呼び出しの部品）で
  * GL の描画器が描く。LWJGL 版（GLFW の見えない窓）と同じ GL の実装で同じ画素になること・窓の大きさを追うこと・窓ごとの
  * コンテキストを切り替えること・作れないときの CPU への戻りを確かめる。見えない窓で、描いた画素は描画器から読み戻す
  * （GL の面は {@code WM_PRINTCLIENT} で写せない）。GL の無い環境（OpenGL 3.2 を作れない）では飛ばす。
@@ -134,7 +134,7 @@ class Win32GlTest {
     }
 
     /**
-     * GLFW も LWJGL も使わずに作ったコンテキスト（WGL）をホストの物として渡しても、同じ口で同じ画素を描く（M9-8。{@code HostGpu.openGl}）。コンテキストは
+     * GLFW も LWJGL も使わずに作ったコンテキスト（WGL）をホストの物として渡しても、同じ口で同じ画素を描く（BX-398。{@code HostGpu.openGl}）。コンテキストは
      * 切り替わらず、LWJGL の能力もスレッドに残らない。
      */
     @Test

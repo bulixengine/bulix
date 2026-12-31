@@ -31,7 +31,7 @@ public class MediaTestSiteTest {
             TestDocuments.path("media_test.html");
 
     /**
-     * ビューの高さ。見本の作業域はスクロールの flex の列で、シーンは窓と先読みの帯だけを組む（M3d-1・M8-22）ので、全ての要素が窓に入る高さで描く
+     * ビューの高さ。見本の作業域はスクロールの flex の列で、シーンは窓と先読みの帯だけを組む（BX-271・BX-354）ので、全ての要素が窓に入る高さで描く
      * （この試験は属性の読み方を見る。窓の外の動画をホストへ渡す一覧は {@code SceneMedia#videos}）。
      */
     private static final int H = 12_000;
@@ -99,7 +99,7 @@ public class MediaTestSiteTest {
                 .filter(i -> i.text() != null && i.text().endsWith("h264_aac.mp4")).toList();
         assertTrue(cdn.stream().anyMatch(i -> "loop=true muted=true".equals(spec(i))), "loop muted の動画がある");
         assertTrue(cdn.stream().anyMatch(i -> "loop=false muted=false".equals(spec(i))), "属性なしの動画がある");
-        assertTrue(cdn.stream().allMatch(i -> ((VideoContent) i.content()).playback() != null), "要素の動画は要素の再生の状態を持つ（M6f-7H-2）");
+        assertTrue(cdn.stream().allMatch(i -> ((VideoContent) i.content()).playback() != null), "要素の動画は要素の再生の状態を持つ（BX-367B）");
         assertEquals(cdn.size(), cdn.stream().map(i -> ((VideoContent) i.content()).playback()).distinct().count(),
                 "同じ URL の要素も別々の再生の状態");
     }

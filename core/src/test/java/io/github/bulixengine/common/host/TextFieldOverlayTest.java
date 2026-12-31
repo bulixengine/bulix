@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TextFieldOverlayTest {
 
-    /** 欄の要素（id {@code fld}）のシーン上の位置（M3b-4.30b から欄の位置はシーンから引く）。 */
+    /** 欄の要素（id {@code fld}）のシーン上の位置（BX-209B から欄の位置はシーンから引く）。 */
     private static SceneLocation field(String html) {
         StandaloneHost v = new StandaloneHost(html, 300, 150, SystemFonts.system());
         SceneLocation loc = v.ui().locate(v.root().getNodeById("fld"));
@@ -56,7 +56,7 @@ class TextFieldOverlayTest {
         assertNotNull(caret);
         float expected = (el.x() + el.bL()) + TextFieldOverlay.PAD + face.positions("hello", TextFieldOverlay.style(el))[3];
         assertEquals(Math.round(expected), caret.x(), "キャレットが 3 文字目の境目に無い");
-        assertEquals("f_caret", caret.id(), "重ね描きは節を持たず、ID を綴った文字列の鍵だけを持つ（M3b-4.30e）");
+        assertEquals("f_caret", caret.id(), "重ね描きは節を持たず、ID を綴った文字列の鍵だけを持つ（BX-209E）");
         org.junit.jupiter.api.Assertions.assertArrayEquals(new float[]{caret.x(), caret.y(), caret.width(), caret.height()},
                 io.github.bulixengine.core.paint.OverlayOps.boundsOf(out, "f_caret"), 0.5f, "ホストは ID でキャレットを引く");
         // 点からの逆算はキャレットの位置へ戻る

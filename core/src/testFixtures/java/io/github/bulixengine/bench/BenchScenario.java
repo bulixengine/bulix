@@ -3,7 +3,7 @@ package io.github.bulixengine.bench;
 import java.util.List;
 
 /**
- * 本エンジンと Chrome で同じ仕事を測る 1 つの場面（計画書 M6g-0）。文書・寸法・倍率・入力の列・計測の窓の長さはここだけで決め、
+ * 本エンジンと Chrome で同じ仕事を測る 1 つの場面（計画書 BX-331）。文書・寸法・倍率・入力の列・計測の窓の長さはここだけで決め、
  * Chrome 側（{@code core/src/bench-crossengine/chrome-trial.js}）は {@link BenchScenarios#exportJson} が書いた写しを読む。
  *
  * <p>入力の列は周期を持つ値の表で、計測の窓の {@code k} 番目（0 始まり。暖機は負の番号）に {@code k mod 表の長さ} の値を当てる。
@@ -26,14 +26,14 @@ import java.util.List;
  * @param probe       終わりに矩形を読む要素のセレクタ（両側の配置の食い違いの検出）
  * @param values      入力の値の周期表（文字・属性の値・スクロールの位置・ホイールの目盛り）
  * @param extraCss    文書の最初の {@code </style>} の前に足す規則（両側に同じ文字列。内容の要約に入る）
- * @param check       表示の照合（M6g-1。時間の試行とは別の走りで、同じ入力の列の途中の矩形と画素を両側で比べる）
+ * @param check       表示の照合（BX-353。時間の試行とは別の走りで、同じ入力の列の途中の矩形と画素を両側で比べる）
  */
 public record BenchScenario(String id, String doc, Input input, Backend backend, int width, int height, float dpr,
                             int frames, int coreWarmup, int chromeWarmup, List<String> targets, String probe,
                             List<String> values, String extraCss, Check check) {
 
     /**
-     * 表示の照合の定義（M6g-1）。時間を測らない別の走りで、入力の列を窓の始めから {@link #frames} 回当て、{@link #at} の番号のフレームの後に
+     * 表示の照合の定義（BX-353）。時間を測らない別の走りで、入力の列を窓の始めから {@link #frames} 回当て、{@link #at} の番号のフレームの後に
      * {@link #rects} の要素の矩形と、ビューポートを {@link #CELL_PX} の升に分けた各升の平均の色を両側で記録する。アニメーションは両側とも
      * フレームの番号 × 16 ms の時刻で止めて読む（Chrome は Web Animations の {@code currentTime}、本エンジンはビューの時計）。
      *
@@ -68,7 +68,7 @@ public record BenchScenario(String id, String doc, Input input, Backend backend,
     }
 
     /**
-     * ホイールの 1 目盛りで動く量（CSS px）。Chrome の {@code deltaY} に渡し、本エンジンは 1 目盛りでこの量をすぐに動かす（M9-2K ①。headless の
+     * ホイールの 1 目盛りで動く量（CSS px）。Chrome の {@code deltaY} に渡し、本エンジンは 1 目盛りでこの量をすぐに動かす（BX-313K ①。headless の
      * Chrome は CDP のホイールを減速せず、届いてから 2 フレーム後に 1 度で動かす。本エンジンの窓のホイールの減速〈{@code ScrollInput#glide}〉で
      * 比べると、本エンジンだけが減速の途中のフレームを描き、窓の中の移動量も減速が向きを変える所で 1,796px と Chrome の 2,000px に違った）。
      */
@@ -102,7 +102,7 @@ public record BenchScenario(String id, String doc, Input input, Backend backend,
         /** ビューポートの幅を {@code width - (k & 1)} にする（Chrome は同じ大きさの iframe の幅を変える）。 */
         RESIZE,
         /**
-         * CSSOM の問い（M6g-1。計画書 M8-21 の負荷）: {@code targets[0]} の {@code scrollTop} を {@code values[k]} にし、すぐに {@code targets[1]} の
+         * CSSOM の問い（BX-353。計画書 BX-352 の負荷）: {@code targets[0]} の {@code scrollTop} を {@code values[k]} にし、すぐに {@code targets[1]} の
          * {@code getBoundingClientRect()} を読む（未反映の変更を組んでから答える）。両側ともこの 2 つの呼び出しの実時間を {@code query} の区間に記録する。
          */
         QUERY,
@@ -151,7 +151,7 @@ public record BenchScenario(String id, String doc, Input input, Backend backend,
 
     /**
      * CPU 描画の写し（{@code 文書/種類/gl…} → {@code 文書/種類/cpu…}。Chrome は {@code --disable-gpu}）。低性能 PC で全ての場面を CPU・GPU の
-     * 両方で測る（M6g-1。{@link BenchScenarios#withCpuCopies}）。
+     * 両方で測る（BX-353。{@link BenchScenarios#withCpuCopies}）。
      */
     public BenchScenario onCpu() {
         if (backend != Backend.GL) throw new IllegalStateException(id + " は GL の場面ではない");
@@ -171,7 +171,7 @@ public record BenchScenario(String id, String doc, Input input, Backend backend,
     }
 
     /**
-     * 本エンジンの暖機を {@code warmup} フレームにした写し（JIT のコンパイルが落ち着いた後の値を見る。M9-5）。ホイールは入力の周期の倍数に切り上げ、
+     * 本エンジンの暖機を {@code warmup} フレームにした写し（JIT のコンパイルが落ち着いた後の値を見る。BX-355）。ホイールは入力の周期の倍数に切り上げ、
      * 開く場面はフレームで数えないので変えない。
      */
     public BenchScenario warmedUp(int warmup) {

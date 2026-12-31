@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * スタッキングコンテキストの合成効果（不透明度・フィルター・混合モード・マスク・{@code backdrop-filter}）。
  * 全て既定値なら {@link SceneLayer#effects} は {@code null} にする。{@code maskComposites} はマスクの層ごとの {@code mask-composite}
- * の演算（先頭が一番上の層。全て {@code add} なら空。M9-3B ②）。
+ * の演算（先頭が一番上の層。全て {@code add} なら空。BX-323B ②）。
  */
 public record LayerEffects(
         float opacity,
@@ -53,7 +53,7 @@ public record LayerEffects(
     }
 
     /**
-     * 背景のフィルターの列 {@code filters} が貼る形の外を読む幅（フィルターの座標の単位。M9-2I）: ぼかしの 3σ と影のずれの両軸の和（描画器の
+     * 背景のフィルターの列 {@code filters} が貼る形の外を読む幅（フィルターの座標の単位。BX-313I）: ぼかしの 3σ と影のずれの両軸の和（描画器の
      * 読む範囲〈{@code LayerFx.backdropArea}〉と同じ式）に縁の余白を足す。座標を写した後に足す丸めの余白は {@link #BACKDROP_READ_PAD}。
      * 描き直す範囲（{@code SceneDamage}）と走査器の記録（{@code BackdropRecord}）が同じ規則で読む範囲を決める。
      */

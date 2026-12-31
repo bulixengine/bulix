@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * 1 つのフレームの値（{@link RenderFrame}）を画素にする描画バックエンドの共通口（M3b-4c-2a。計画書 §1.6 決定 V）。
+ * 1 つのフレームの値（{@link RenderFrame}）を画素にする描画バックエンドの共通口（BX-205。計画書 §1.6 決定 V）。
  * Minecraft に依存しない実装として、CPU の {@code SoftwareRenderBackend} と
  * GPU の {@code GpuRenderBackend}（装置の実装の面の上。OpenGL・Vulkan）がある。呼び出し側は実装を差し替えるだけでよい。
  *
@@ -44,7 +44,7 @@ public interface RenderBackend extends AutoCloseable {
 
     /**
      * 描画先を {@code cssW × cssH} CSS px・倍率 {@code devicePixelRatio} にする（描画器はそのまま使い続け、次の描画は全面。大きさの変更の経路はこれ
-     * だけ。M9-12）。設定・字形の記憶・資源の勘定は引き継ぐ。描くスレッドで、フレームの外で呼ぶ。失敗すれば、今の大きさのまま投げる。
+     * だけ。BX-403）。設定・字形の記憶・資源の勘定は引き継ぐ。描くスレッドで、フレームの外で呼ぶ。失敗すれば、今の大きさのまま投げる。
      */
     default void resize(int cssW, int cssH, float devicePixelRatio) {
         throw new UnsupportedOperationException("大きさを変えられない描画器: " + getClass().getName());
@@ -55,12 +55,12 @@ public interface RenderBackend extends AutoCloseable {
         PngEncoder.write(file, pixmap());
     }
 
-    /** GPU の実行時間（タイマーの問い合わせ）を記録する計測器（ビューのもの。既定は何もしない。M6f-4C）。 */
+    /** GPU の実行時間（タイマーの問い合わせ）を記録する計測器（ビューのもの。既定は何もしない。BX-362C）。 */
     default void profiler(io.github.bulixengine.core.diag.StageProfiler profiler) {
     }
 
     /**
-     * この描画器の資源の勘定（M9-2J。{@code ResourcePool} に開いたもの。作ったときは上限の無い自分だけの予算）。数えない描画器は null。
+     * この描画器の資源の勘定（BX-313J。{@code ResourcePool} に開いたもの。作ったときは上限の無い自分だけの予算）。数えない描画器は null。
      */
     default io.github.bulixengine.core.paint.budget.ResourceAccount account() {
         return null;
@@ -73,7 +73,7 @@ public interface RenderBackend extends AutoCloseable {
     /**
      * 予算が返すよう求めていれば（{@code account().pending()}）、描かずに空きの作業用の層・保つ層を返す。描くスレッドで、フレームの外で呼ぶ
      * （描くフレームは {@link #render} の初めにも行う）。求めが無ければ何もしない。{@code shown} が偽（今は見せていないビュー）なら、描画先の画素と
-     * ほかの描くための物も返す（{@link #holdsPicture} は偽になり、次に描くフレームは全面。M9-12）。
+     * ほかの描くための物も返す（{@link #holdsPicture} は偽になり、次に描くフレームは全面。BX-403）。
      */
     default void reclaim(boolean shown) {
     }
@@ -83,7 +83,7 @@ public interface RenderBackend extends AutoCloseable {
         return true;
     }
 
-    /** 次の準備で全面を描き直す（ホストが書体の中身を差し替えたなど、描画器の外の事情で絵が変わったとき。M6f-7B）。既定は何もしない。 */
+    /** 次の準備で全面を描き直す（ホストが書体の中身を差し替えたなど、描画器の外の事情で絵が変わったとき。BX-365B）。既定は何もしない。 */
     default void invalidate() {
     }
 

@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * Web IDL と Java の対応表 {@code web-idl-mapping.txt}（計画書 §2.5 の M6f-3A の完了条件）の番人。
+ * Web IDL と Java の対応表 {@code web-idl-mapping.txt}（計画書 §2.5 の BX-361A の完了条件）の番人。
  *
  * <ul>
  *   <li>{@code web} の公開の型・メンバーは全て表に 1 行を持つ（IDL に対応の無いメンバー、つまりホスト専用のメンバーを web に置かない）。
@@ -43,7 +43,7 @@ class WebIdlMappingTest {
     static final Path TABLE = Path.of("core/src/test/resources/web-idl-mapping.txt");
     private static final String WEB = PublicFaces.ROOT + "web.";
     private static final String HEADER = """
-            # Web IDL と Java の対応表（計画書 §2.5 の M6f-3A。WebIdlMappingTest が検査する）。
+            # Web IDL と Java の対応表（計画書 §2.5 の BX-361A。WebIdlMappingTest が検査する）。
             # 形式: Java（型か 型#メンバー(引数の型)）| IDL | JS | 期待値 | 試験 | 差異（規約から外れる Java の表記の理由。無ければ -）""";
 
     record Row(String key, String idl, String js, String expected, String test, String difference) {}
@@ -173,7 +173,7 @@ class WebIdlMappingTest {
     }
 
     /**
-     * 期待値の欄を Java の署名と照らす（M6f-3B）: {@code → T} は戻り値の型（IDL の型から Java の型への規約）、{@code = N} は定数の値、
+     * 期待値の欄を Java の署名と照らす（BX-361B）: {@code → T} は戻り値の型（IDL の型から Java の型への規約）、{@code = N} は定数の値、
      * {@code 次の読み出しが書いた値を返す} は同じ型の読み出しがあること、{@code 新しい X}・{@code 組み立てた X}・{@code X の値} は作る型、
      * 組み立て口は自分か {@code Builder} を返すこと。照らせない形の期待値は落とす（書き方を増やすなら規則も足す）。
      */
@@ -358,7 +358,7 @@ class WebIdlMappingTest {
         String key = "web." + r.key();
         int paren = key.indexOf('(');
         if (paren >= 0) key = key.substring(0, paren);
-        return new PublicApiMigrationTest.Row(key, "web", "M6f-3A", "-", r.test());
+        return new PublicApiMigrationTest.Row(key, "web", "BX-361A", "-", r.test());
     }
 
     private static Class<?> load(String internalName) {

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@code <easing-function>} の読み取り（M9-3B）: 受け取る形と算出値の書き方（WPT {@code css-easing/*-syntax*} の例）、{@code steps()}・
+ * {@code <easing-function>} の読み取り（BX-323B）: 受け取る形と算出値の書き方（WPT {@code css-easing/*-syntax*} の例）、{@code steps()}・
  * {@code linear()} の出力（CSS Easing 2 §2.2・§2.3。WPT {@code css-easing/*-output} の例）。
  */
 class EasingsTest {

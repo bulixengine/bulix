@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3f-2（計画書 §1.16 の 2）・M6f-3A: 文書が採用したシート（{@code adoptedStyleSheets}）の CSS は不変の値として持ち、文書はシートを作ったときの値と
+ * BX-285（計画書 §1.16 の 2）・BX-361A: 文書が採用したシート（{@code adoptedStyleSheets}）の CSS は不変の値として持ち、文書はシートを作ったときの値と
  * {@code ==} で比べてシートを作り直す。採用したシートの中身を変えても、採用の一覧を替えても古くなり、同じ中身なら古くならない。
  */
 class AdoptedRulesSheetTest {

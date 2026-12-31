@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * 保つ画素の疎なタイルの面（M3g-5 ①。計画書 §1.20 決定 CM・§3.5d）: 透明なタイルは配列を持たず、同じ色のタイルは色の 1 語だけを持ち、配列は
+ * 保つ画素の疎なタイルの面（BX-301 ①。計画書 §1.20 決定 CM・§3.5d）: 透明なタイルは配列を持たず、同じ色のタイルは色の 1 語だけを持ち、配列は
  * 16 KB（G1 の Humongous にならない）で空きの列から借りて返す。重ねる・写す絵は、画素ごとに素直に計算した絵と一致する。面を画面へ重ねる
  * 合成は {@code TileCompositorTest}。
  */

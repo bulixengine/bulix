@@ -329,7 +329,7 @@ public class ShowcaseWebComparisonTest {
             List<TestItem> tiles = r.items().stream()
                     .filter(i -> i.id() != null && i.id().startsWith("header_panel_bgl0_"))
                     .toList();
-            // 層は 1 項目（M9-3B ②）: background-repeat で枠線の下（1px）へ並ぶタイルも同じ命令で、シェーダーが位置を最初のタイル（パディングボックス）
+            // 層は 1 項目（BX-323B ②）: background-repeat で枠線の下（1px）へ並ぶタイルも同じ命令で、シェーダーが位置を最初のタイル（パディングボックス）
             // へ畳む。枠線が上に重なるので並んだタイルは見えない（ブラウザと同じ）
             assertEquals(1, tiles.size(), "背景の層は 1 項目");
             // 2 色の線形グラデーションは、シェーダーが画素ごとに計算する記述（t = dx*x + dy*y + offset）で 1 枚に描く

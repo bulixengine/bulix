@@ -8,7 +8,7 @@ import io.github.bulixengine.core.css.StyleFacts;
 import io.github.bulixengine.core.css.model.Overflow;
 
 /**
- * 断片化の規則（CSS Fragmentation 3。M8-7 ⑧）: 箱を器の境で分けてよいか・区切りを避けるか・切り口の扱いを、レイアウトの入力（スタイルと組んだ
+ * 断片化の規則（CSS Fragmentation 3。BX-309 ⑧）: 箱を器の境で分けてよいか・区切りを避けるか・切り口の扱いを、レイアウトの入力（スタイルと組んだ
  * 断片）だけから答える。上から組む歩き手（{@link Fragmenter}）と列の組み（{@link ColumnFlow}）が読む。描画だけの値で分け方を変えない。
  */
 final class BreakRules {

@@ -3,7 +3,7 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-/** {@link Window#newDragEvent} の設定（HTML §6.11.3 {@code dictionary DragEventInit}。M6f-3F）。 */
+/** {@link Window#newDragEvent} の設定（HTML §6.11.3 {@code dictionary DragEventInit}。BX-361F）。 */
 @ApiStatus.AvailableSince("2.0")
 public final class DragEventInit extends EventInit {
 

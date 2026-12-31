@@ -1,4 +1,4 @@
-# Low-end PC measurement (plan M6g-1 "low-end PC" / section 4.6): the Chrome pair benchmark on CPU and GPU drawing, plus the machine record.
+# Low-end PC measurement (plan BX-353 "low-end PC" / section 4.6): the Chrome pair benchmark on CPU and GPU drawing, plus the machine record.
 # Instructions for the person running it: docs/LOW_END_PC_MEASUREMENT.html.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts/lowend-measure.ps1                 # full run (REPS 3, GPU and CPU drawing)

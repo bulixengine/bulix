@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 持ち主が開いた物の一覧（{@link OwnedResources}。M6a-10）の決まり。 */
+/** 持ち主が開いた物の一覧（{@link OwnedResources}。BX-382）の決まり。 */
 class OwnedResourcesTest {
     private final List<String> closed = new ArrayList<>();
     private final OwnedResources mine = new OwnedResources();

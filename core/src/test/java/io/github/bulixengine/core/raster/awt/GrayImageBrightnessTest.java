@@ -22,7 +22,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
- * 白黒の画像は、標本の値がそのまま明るさになる（M6f-14）。
+ * 白黒の画像は、標本の値がそのまま明るさになる（BX-402）。
  *
  * <p>何が壊れていたか: 8・16 bit の白黒の PNG・JPEG が明るくなった（61 が 134、128 が 188）。{@code BufferedImage#getRGB} は JDK の白黒の色空間を
  * 線形とみなし、sRGB へ変換する。画像の標本は、もう sRGB の値になっている。</p>

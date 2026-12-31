@@ -24,13 +24,13 @@ final class PropertyTreesMemo {
     private MotionFrame motion;
     private PaintOffsets offsets;
     private double time;
-    /** 変形の木（{@link #root} のシーンと {@link #motion} の曲線で作った。M3d-7）と、それを添えた木。 */
+    /** 変形の木（{@link #root} のシーンと {@link #motion} の曲線で作った。BX-283）と、それを添えた木。 */
     private TransformTree transform;
     private PropertyTrees trees;
 
     PropertyTrees of(DisplayScene scene, ScrollOffsets scrolled, ScrollCurve[] easing, int w, int h, MotionFrame moving, PaintOffsets moved, double now) {
         if (scrollTrees == null || root != scene.root || scroll != scrolled || curves != easing || width != w || height != h) {
-            if (root != scene.root) transform = null; // 変形の木はシーンの層を指す（M3d-7）
+            if (root != scene.root) transform = null; // 変形の木はシーンの層を指す（BX-283）
             root = scene.root;
             scroll = scrolled;
             curves = easing;
@@ -40,7 +40,7 @@ final class PropertyTreesMemo {
             trees = null;
         }
         if (trees == null || moving != motion || moved != offsets || (!moving.isEmpty() && now != time)) {
-            // 変形の木（M3d-4・M3d-5）。同じシーン・同じ曲線なら、時刻と平行移動だけを替えてカリングから外す層の列を共有する（M3d-7）
+            // 変形の木（BX-280・BX-281）。同じシーン・同じ曲線なら、時刻と平行移動だけを替えてカリングから外す層の列を共有する（BX-283）
             transform = transform != null && moving == motion ? transform.at(now, moved) : TransformTree.of(scene, moving, moved, now);
             motion = moving;
             offsets = moved;

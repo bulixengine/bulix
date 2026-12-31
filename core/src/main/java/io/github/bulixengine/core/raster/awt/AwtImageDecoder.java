@@ -46,7 +46,7 @@ public final class AwtImageDecoder implements ImageDecoder {
 
     /**
      * 画像の画素（ARGB）。白黒の画像は標本の値をそのまま明るさにする: {@code getRGB} は JDK の白黒の色空間を線形とみなして sRGB へ変換するので、
-     * 8・16 bit の白黒の PNG・JPEG が明るくなった（61 が 134。M6f-14）。色のプロファイルの付いた画像は、その色空間から変換する。
+     * 8・16 bit の白黒の PNG・JPEG が明るくなった（61 が 134。BX-402）。色のプロファイルの付いた画像は、その色空間から変換する。
      */
     static int[] argb(BufferedImage img) {
         int w = img.getWidth(), h = img.getHeight();

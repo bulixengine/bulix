@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-13B: 定数の塊は、GPU がまだ読んでいるかもしれないバッファへ入れ直さない（{@link GlConstants}）。何が遅かったか: パスごとに同じバッファの中身を
+ * BX-405B: 定数の塊は、GPU がまだ読んでいるかもしれないバッファへ入れ直さない（{@link GlConstants}）。何が遅かったか: パスごとに同じバッファの中身を
  * {@code glBufferData} で入れ直し、GPU の仕事がたまっていると、内蔵 GPU のドライバが空くまで 23〜24 ms 待った。試験は GL の偽物（{@link FaultyGl}）で、
  * パスが結ぶバッファと、呼び出しの数を見る。
  */

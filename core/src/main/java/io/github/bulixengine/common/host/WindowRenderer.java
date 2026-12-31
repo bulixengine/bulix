@@ -10,9 +10,9 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import io.github.bulixengine.platform.window.PresentTarget;
 
 /**
- * 窓の描画先（{@link PresentTarget}。装置の契約）にエンジンの描画器を載せる（M6f-7A。前は窓の実装が描画器を作って持っていた）。
+ * 窓の描画先（{@link PresentTarget}。装置の契約）にエンジンの描画器を載せる（BX-365A。前は窓の実装が描画器を作って持っていた）。
  * GPU の描画先は窓の面の上に {@link GpuRenderBackend} を作り、CPU の描画先は {@link SoftwareRenderBackend} で描いて画素を窓へ写す。大きさと倍率の
- * 変更は、どちらもその描画器へ渡す（M9-12）。窓を開いたスレッドだけが触る。
+ * 変更は、どちらもその描画器へ渡す（BX-403）。窓を開いたスレッドだけが触る。
  */
 final class WindowRenderer implements AutoCloseable {
     private final PresentTarget target;
@@ -22,7 +22,7 @@ final class WindowRenderer implements AutoCloseable {
 
     /**
      * {@code target} に {@code cssW × cssH} CSS px・倍率 {@code scale} の描画器を作る。{@code images}・{@code fonts} は {@code null} なら描画器の既定
-     * （公開の {@code View} を窓に出すときはビューの書体。M6f-7W）。
+     * （公開の {@code View} を窓に出すときはビューの書体。BX-365I）。
      */
     WindowRenderer(PresentTarget target, int cssW, int cssH, float scale, int clearColor, ImageProvider images, FontResolver fonts) {
         if (!(scale > 0f)) throw new IllegalArgumentException("scale must be > 0");

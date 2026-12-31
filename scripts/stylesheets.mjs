@@ -1,4 +1,4 @@
-// 頁の CSS を 1 枚ずつ読む規則（@import・閉じ忘れ・名前の数え方・media・disabled・CSSOM・@layer）を、実機の Chrome で測って表へ書く（M7-10）。
+// 頁の CSS を 1 枚ずつ読む規則（@import・閉じ忘れ・名前の数え方・media・disabled・CSSOM・@layer）を、実機の Chrome で測って表へ書く（BX-409）。
 //   node scripts/stylesheets.mjs [chrome の場所] [表の置き場]   … 置き場の既定は core/src/test/resources/stylesheet-chrome
 //
 // 組は置き場の cases.txt（書き方はその頭）。答えは chrome.txt に「問い<TAB>答え」で書く。名前は頁の置き場（p/）からの相対にする。

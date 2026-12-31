@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * デモ {@link NoHtmlSiteApp} の Java で書いたスタイルシート（{@link NoHtmlSiteStyles}。55 のクラスとテーマ）を診断に掛けると、
- * 同名の別定義・同じ詳細度の競合・未定義と未使用のカスタムプロパティ・捨てた宣言・生の値・{@code !important} が 1 つも無い（M6f-6B）。
+ * 同名の別定義・同じ詳細度の競合・未定義と未使用のカスタムプロパティ・捨てた宣言・生の値・{@code !important} が 1 つも無い（BX-364B）。
  */
 class NoHtmlSiteStylesTest {
 

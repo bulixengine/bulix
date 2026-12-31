@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 数式の関数の値（{@link CssMath} の木の {@link Call} を解く。CSS Values 4 §10.2〜§10.8。M8-4 ① で {@code LengthResolver} の評価器から
+ * 数式の関数の値（{@link CssMath} の木の {@link Call} を解く。CSS Values 4 §10.2〜§10.8。BX-325 ① で {@code LengthResolver} の評価器から
  * 移した）。比べる関数・丸め・剰余・三角関数・累乗・指数と対数・符号。引数の次元が合わなければ null。
  */
 final class CssMathFunctions {

@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
  * クラスとパッケージの形の番人: クラスの行数（{@value #NEW_CLASS_MAX_LINES} 行・1,000 行超 0。コメントと空行を除いたコードの行
  * 〔{@link RatchetSupport#codeLines}〕。生成物は 600 行の上限の外）・パッケージの循環の検査器・1 つの子しか継がない上位クラス。
  *
- * <p>ほかの構造の番人は関心ごとに分かれる（M6a-8。以前は 1 クラス 1,661 行で、どの変更もこのファイルに触れていた）:</p>
+ * <p>ほかの構造の番人は関心ごとに分かれる（BX-372。以前は 1 クラス 1,661 行で、どの変更もこのファイルに触れていた）:</p>
  * <ul>
  *   <li>{@link ModuleDependencyGuardTest}: 依存の向き（{@code :core} の純度・ホストの名前・LWJGL・ネイティブの橋・GPU と CPU の描画器）</li>
  *   <li>{@link LayoutPaintGuardTest}: レイアウトと描画が読んでよいもの（DOM・描画だけの群・CSS の文字列・物理の辺・ベースラインの式）</li>
@@ -40,11 +40,11 @@ class ArchitectureHealthTest {
     static final int NEW_CLASS_MAX_LINES = 600;
 
     /**
-     * 1,000 行超を許すファイルと、分ける段（M5 の完了ゲート〔M5-3b〕: {@code :core} 本体と MOD の 1,000 行超 {@code 0}。残りは受け持つ段が
-     * 決まったものだけで、全モジュールの {@code 0} は M6h で固定する。計画書 §3.7）。一覧の外が 1,000 行を超えるか、一覧の型が 1,000 行以下に
+     * 1,000 行超を許すファイルと、分ける段（BX-164 の完了ゲート〔BX-164B〕: {@code :core} 本体と MOD の 1,000 行超 {@code 0}。残りは受け持つ段が
+     * 決まったものだけで、全モジュールの {@code 0} は BX-264 で固定する。計画書 §3.7）。一覧の外が 1,000 行を超えるか、一覧の型が 1,000 行以下に
      * なったら落ちる（一覧から外す）。
      */
-    static final Map<String, String> OVER_1000_ASSIGNED = Map.of(); // M6c ⑤: VkDevice を役割で分けて 1,239 → 545 行。全モジュールで 0
+    static final Map<String, String> OVER_1000_ASSIGNED = Map.of(); // BX-259 ⑤: VkDevice を役割で分けて 1,239 → 545 行。全モジュールで 0
 
     /** 表の上限より、これを超えて減ったら表を下げる。 */
     static final int LINE_SLACK = 50;
@@ -85,7 +85,7 @@ class ArchitectureHealthTest {
             if (!Files.isDirectory(dir)) continue;
             for (Path f : RatchetSupport.javaFiles(dir)) {
                 String rel = RatchetSupport.rel(root, f);
-                if (RatchetSupport.isGenerated(f)) generated.put(rel, RatchetSupport.codeLines(f)); // 600 行の上限から外す（M7-0）
+                if (RatchetSupport.isGenerated(f)) generated.put(rel, RatchetSupport.codeLines(f)); // 600 行の上限から外す（BX-314）
                 else actual.put(rel, RatchetSupport.codeLines(f));
             }
         }
@@ -110,7 +110,7 @@ class ArchitectureHealthTest {
         Set<String> over1000 = new TreeSet<>(result.over1000());
         generated.forEach((k, v) -> { if (v > 1000) over1000.add(k); }); // 生成物も 1,000 行は超えない（分けて生成する）
         assertEquals(new TreeSet<>(OVER_1000_ASSIGNED.keySet()), over1000,
-                "1,000 行超のファイルが受け持つ段の決まった一覧と合わない（:core と MOD は 0。M5 の完了ゲート。計画書 §3.7）");
+                "1,000 行超のファイルが受け持つ段の決まった一覧と合わない（:core と MOD は 0。BX-164 の完了ゲート。計画書 §3.7）");
     }
 
     static List<String> checkSccs(List<TreeSet<String>> actual, List<Set<String>> frozen, int maxCount) {
@@ -163,9 +163,9 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * 1 つの子しか継がない抽象の上位クラスを許す型と理由（型付き CSS の生成物の 6 段の鎖は M6f-6B で 1 つの {@code Css} にして外した）。
+     * 1 つの子しか継がない抽象の上位クラスを許す型と理由（型付き CSS の生成物の 6 段の鎖は BX-364B で 1 つの {@code Css} にして外した）。
      */
-    static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(); // BitmapFontFace は M6f-7F でホストの書体（HostFonts.Face）が 2 つ目の子になった
+    static final Map<String, String> SINGLE_CHILD_SUPERCLASS_ALLOWED = Map.of(); // BitmapFontFace は BX-365F でホストの書体（HostFonts.Face）が 2 つ目の子になった
 
     /** 抽象の上位クラスのうち、継ぐ型（名前のある子と匿名の子）がちょうど 1 つのもの（{@code 型名 ← 子}）。源は注釈と文字列を除いた本文。 */
     static List<String> singleChildSuperclasses(Map<String, String> codeByFile) {
@@ -173,7 +173,7 @@ class ArchitectureHealthTest {
     }
 
     /**
-     * M5-3b: 行数を合わせるために 1 つの子しか継がない上位クラスを挟まない（決定 L。{@code NodeState} ← {@code HtmlNode} ←
+     * BX-164B: 行数を合わせるために 1 つの子しか継がない上位クラスを挟まない（決定 L。{@code NodeState} ← {@code HtmlNode} ←
      * {@code ElementCssomView} ← {@code HtmlElement} の鎖を、欄を持ち主へ戻し振る舞いを委譲の部品〔{@code DocumentLink}・{@code NodeRare}・
      * {@code CssomView}〕へ出して解いた）。全モジュールの本体が対象。許すのは {@link #SINGLE_CHILD_SUPERCLASS_ALLOWED} だけ。
      */

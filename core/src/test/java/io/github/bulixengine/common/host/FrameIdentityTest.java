@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M9-3D（決定 DN。計画書 §1.8 の P0 の 2 件）: 確定したフレームは生きた DOM を読まない。要素の番号と作者の {@code id} は箱を作るときに確定して
+ * BX-323D（決定 DN。計画書 §1.8 の 重さ「重大」の不具合 の 2 件）: 確定したフレームは生きた DOM を読まない。要素の番号と作者の {@code id} は箱を作るときに確定して
  * 箱とシーンへ写すので、フレームを確定した後に要素の {@code id} を変えても DOM から外しても、同じフレームの画素・当たり・ホストの中身は変わらない。
  * {@code id} だけの変更も箱の変化としてシーンとホストの中身まで届く。
  *
@@ -64,7 +64,7 @@ class FrameIdentityTest {
     }
 
     /**
-     * 確定したフレーム {@code f} の動的な値（property tree）で当てる。当たり判定はまだ遷移の変形を追わない（描いた時刻で当てるのは M9-4 の ⑥）ので、
+     * 確定したフレーム {@code f} の動的な値（property tree）で当てる。当たり判定はまだ遷移の変形を追わない（描いた時刻で当てるのは BX-329 の ⑥）ので、
      * 動く箱は静的な位置（x = 0〜30）で当てる。
      */
     private static SceneHit hit(RenderFrame f, double x, double y) {
@@ -109,7 +109,7 @@ class FrameIdentityTest {
 
     /**
      * {@code id} だけの変更（スタイルも寸法も変わらない）も箱の変化としてシーンの根まで届き、当たり判定が新しい {@code id} を答える
-     * （M6f-7F でホストの中身の集め手〈{@code HostContentCollector}〉を消した）。
+     * （BX-365F でホストの中身の集め手〈{@code HostContentCollector}〉を消した）。
      */
     @Test
     void anIdOnlyChangeReachesTheSceneAndHitTest() {
@@ -131,7 +131,7 @@ class FrameIdentityTest {
     }
 
     /**
-     * 番号の再利用: 外した要素の番号は、その要素の無いフレームが確定した後に足した要素が使いうる（M6a-11）。前に確定したフレームの当たりは前の要素（の参照）を返し、新しい要素と取り違えない。
+     * 番号の再利用: 外した要素の番号は、その要素の無いフレームが確定した後に足した要素が使いうる（BX-386）。前に確定したフレームの当たりは前の要素（の参照）を返し、新しい要素と取り違えない。
      */
     @Test
     void aReusedNumberDoesNotMakeAnOldFrameHitTheNewElement() {

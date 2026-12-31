@@ -22,22 +22,22 @@ public final class Workloads {
     /** 行ごとにデザイン（余白・色・枠・文字サイズ・文章の長さ・入れ子）が違う {@code varied-list-N}。共有できるスタイルがほぼ無い最悪側の比較用。 */
     public static final String VARIED_LIST = "varied-list";
     /**
-     * 3 つの class が順に並ぶ {@code uniform-list-N}（長さは {@code em}）。照合の結果が同じ要素が多い良い側の比較用（M3f-4。同じ照合の結果の
+     * 3 つの class が順に並ぶ {@code uniform-list-N}（長さは {@code em}）。照合の結果が同じ要素が多い良い側の比較用（BX-289。同じ照合の結果の
      * 要素は 1 回の組み立ての間、算出スタイルを共有する）。
      */
     public static final String UNIFORM_LIST = "uniform-list";
     /**
-     * 共通の {@code position:relative} の下に兄弟 N 個、各兄弟に 2×2 の absolute を 1 個置いた {@code oof-siblings-N}（計画書 §4.2。M9-2B）。偶数番目の
+     * 共通の {@code position:relative} の下に兄弟 N 個、各兄弟に 2×2 の absolute を 1 個置いた {@code oof-siblings-N}（計画書 §4.2。BX-313B）。偶数番目の
      * 兄弟は不透明度 .5（流れの外の箱を兄弟の層へ通す項を 1 つずつ受ける）、奇数番目は 1（包含ブロックが置いて子の並びへ差し込む）。
      */
     public static final String OOF_SIBLINGS = "oof-siblings";
     /**
-     * {@link #LARGE_LIST} と同じ行を {@code #scroller} に入れず、文書の全体（ビューポート）でスクロールする {@code page-list-N}（M8-23）。
+     * {@link #LARGE_LIST} と同じ行を {@code #scroller} に入れず、文書の全体（ビューポート）でスクロールする {@code page-list-N}（BX-356）。
      * 内側の箱のスクロールと比べる行。
      */
     public static final String PAGE_LIST = "page-list";
     /**
-     * 大きな表・grid・flex（M6g-1。計画書 M8-22 の負荷と同じ 560px のスクロールの箱）。{@code table-N} は 4 列の行 N 本、{@code grid-N} は
+     * 大きな表・grid・flex（BX-353。計画書 BX-354 の負荷と同じ 560px のスクロールの箱）。{@code table-N} は 4 列の行 N 本、{@code grid-N} は
      * 4 列の grid の項目 N 個、{@code flex-N} は縦の flex の項目 N 個。行・項目の id は {@code item-N}、hover で背景が変わる。
      */
     public static final String TABLE = "table";

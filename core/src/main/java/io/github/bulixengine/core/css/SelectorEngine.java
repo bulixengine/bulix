@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * {@code querySelector} / {@code querySelectorAll} の実体。
  *
- * 解いたセレクタの記憶は文書ごとの {@link SelectorQueryCache} が持つ（M8-8 ③。以前はプロセスに 1 つの static の表）。
+ * 解いたセレクタの記憶は文書ごとの {@link SelectorQueryCache} が持つ（BX-330 ③。以前はプロセスに 1 つの static の表）。
  * {@code core/dom} が {@code core/css} の内部型を直接 new する循環もここで断っている。
  */
 public final class SelectorEngine {
@@ -20,7 +20,7 @@ public final class SelectorEngine {
 
     /**
      * セレクタリスト（{@code "a:link, a:visited"}）をパースする。無効なセレクタが 1 つでもあれば、または空なら null
-     * （DOM の {@code querySelector}・{@code matches} は {@code SyntaxError} を投げる。M7-4a）。記憶しない（文書ごとの記憶は
+     * （DOM の {@code querySelector}・{@code matches} は {@code SyntaxError} を投げる。BX-312A）。記憶しない（文書ごとの記憶は
      * {@link SelectorQueryCache}）。
      *
      * 何が壊れていたか: 以前はカンマを読み飛ばして 1 本のセレクタとして照合していた。その後も無効なリストを空のリストにして黙って
@@ -83,7 +83,7 @@ public final class SelectorEngine {
 
     /**
      * {@code root} の子孫の当たる要素を文書順に {@code out} へ足す（{@code first} なら 1 つ目まで）。1 つのセレクタだけの問いが {@code #id} を持つ
-     * なら、文書の id の索引から要素を引き（M7-9。以前は {@code #id} だけの問いも文書の全ての要素を照らした）、{@code #id} が主語ならその要素だけを、
+     * なら、文書の id の索引から要素を引き（BX-370。以前は {@code #id} だけの問いも文書の全ての要素を照らした）、{@code #id} が主語ならその要素だけを、
      * そうでなければその要素の中（{@code #id + x}・{@code #id ~ x} なら親の中）だけを照らす。木につながっていない範囲は全てを照らす。
      */
     private static void search(HtmlNode root, List<Selector> selectors, StateLookup state, List<HtmlNode> out, boolean first) {

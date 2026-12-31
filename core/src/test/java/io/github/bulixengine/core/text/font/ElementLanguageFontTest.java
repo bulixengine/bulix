@@ -51,7 +51,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M6f-3H: 要素の言語（{@code lang} / {@code xml:lang} / 文書の既定）の継承・書体解決の鍵・OpenType {@code locl}・
+ * BX-361H: 要素の言語（{@code lang} / {@code xml:lang} / 文書の既定）の継承・書体解決の鍵・OpenType {@code locl}・
  * 採寸と描画の一致・増分更新を OS に依らず検証する。
  */
 class ElementLanguageFontTest {
@@ -193,7 +193,7 @@ class ElementLanguageFontTest {
         assertEquals(5, new HashSet<>(actual.values()).size(), "5 言語の字形画素は互いに異なる: " + actual);
 
         if (Boolean.getBoolean("golden.update")) {
-            StringBuilder sb = new StringBuilder("# ElementLanguageFontTest (M6f-3H): lang-locl-test.ttf による OS 非依存の画素ハッシュ\n");
+            StringBuilder sb = new StringBuilder("# ElementLanguageFontTest (BX-361H): lang-locl-test.ttf による OS 非依存の画素ハッシュ\n");
             actual.forEach((k, v) -> sb.append(k).append('\t').append(v).append('\n'));
             Files.createDirectories(GOLDEN_FILE.getParent());
             Files.writeString(GOLDEN_FILE, sb.toString(), StandardCharsets.UTF_8);

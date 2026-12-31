@@ -16,7 +16,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code <textarea>} の、値の位置と組んだ行の上の場所の対応（M8-16 ⑳）。中身は文書の文字と同じ流れに組むので、点の当たり・
+ * {@code <textarea>} の、値の位置と組んだ行の上の場所の対応（BX-345 ⑳）。中身は文書の文字と同じ流れに組むので、点の当たり・
  * 上下の移動・行の端・選択とキャレットの矩形は、編集の根と同じ部品（{@link LineSearch}・{@link EditLines}・{@link EditOverlay}）が、折り返しもタブも揃えも、
  * 描いたとおりに答える。値の書き換えと選択は {@link FieldEditor} が持つ。
  */

@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * コピー・切り取り・貼り付けのキーで起きるイベントと、受け手がしたことの後の結果を、実機の Chrome の表（{@code activation/chrome-clipboard.txt}。
- * {@code scripts/clipboard-events.mjs}）と突き合わせる（M6f-12）。所と受け手の名前は道具と同じ。わざと違える所は {@link #DIFFERENT} に理由を書く。
+ * {@code scripts/clipboard-events.mjs}）と突き合わせる（BX-376）。所と受け手の名前は道具と同じ。わざと違える所は {@link #DIFFERENT} に理由を書く。
  */
 class ClipboardEventsChromeParityTest {
     private static final Path TABLE = Path.of("core/src/test/resources/activation/chrome-clipboard.txt");

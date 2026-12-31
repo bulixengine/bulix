@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@code <img>} の {@code load}・{@code error} の、ホストとの間の約束（M6f-13。届き方は {@link MediaLoadsChromeParityTest}）: 取り寄せている途中の画像・後から届いた
+ * {@code <img>} の {@code load}・{@code error} の、ホストとの間の約束（BX-397。届き方は {@link MediaLoadsChromeParityTest}）: 取り寄せている途中の画像・後から届いた
  * 画像・画面の細かさで選び直す画像・見えないビュー・作業スレッドの論理・静止した頁。
  */
 class ImageLoadEventsTest {

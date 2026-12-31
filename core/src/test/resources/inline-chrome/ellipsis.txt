@@ -1,4 +1,4 @@
-# あふれた行の切り方（text-overflow）の、Chrome 159 の結果（M8-16。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs ellipsis）。
+# あふれた行の切り方（text-overflow）の、Chrome 159 の結果（BX-345。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs ellipsis）。
 # 行: HTML（JSON の文字列） => 描いた 200×100 の 5px おきの色（x = 2, 7, …、y = 5, 15, …。行は / で切り、末の白は除く）。r u の字・g s の字・b 容器の字・m 原子・y 箱の背景・c float と流れの外の箱
 # head <style>html{color-scheme:only light;background:white}body{margin:0;width:200px;font:10px/10px Ahem;color:blue}u{color:red;text-decoration:none}s{color:lime;text-decoration:none}.e{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.a{display:inline-block;width:30px;height:10px;background:magenta;vertical-align:top}.p{padding:0 10px;background:yellow}.f{float:right;width:30px;height:10px;background:cyan}</style>
 "<div class=e style=\"width:100px\"><u>aaaaaaaaaaaaaaa</u></div>" => "rrrrrrrrrrrrrrrrrrbb"

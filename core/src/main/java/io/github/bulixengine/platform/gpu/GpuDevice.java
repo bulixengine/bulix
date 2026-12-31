@@ -3,7 +3,7 @@ package io.github.bulixengine.platform.gpu;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 描画 API 中立のデバイス（ENGINE_REARCHITECTURE_PLAN G1）。OpenGL・Vulkan の型は一切出さない。
+ * 描画 API 中立のデバイス（ENGINE_REARCHITECTURE_PLAN BX-092）。OpenGL・Vulkan の型は一切出さない。
  *
  * <p>設計規則: ①粒度は「パス」と「バッチ」（図形ごとの口は無い）②状態は明示（ブレンド・シザー・描画先は記述子と引数で渡す。
  * 「現在の GL 状態」に依らない）③座標は左上原点・事前乗算アルファで 1 つ（API ごとの違いはデバイス実装が吸収する）
@@ -25,7 +25,7 @@ public interface GpuDevice extends AutoCloseable {
     GpuTexture createTexture(TextureDesc desc);
 
     /**
-     * 画像: 中身 {@code pixels}（{@link GpuFrame#upload} と同じ並びで全面）の決まった、書き換えないテクスチャを作る（M9-7）。開いたフレームの
+     * 画像: 中身 {@code pixels}（{@link GpuFrame#upload} と同じ並びで全面）の決まった、書き換えないテクスチャを作る（BX-396）。開いたフレームの
      * 間に、パスの外で呼ぶ。戻った時点から、このフレームの命令も、同じ組（{@link #shareGroup}）の別の装置も読める（作ったフレームの提出に
      * 失敗しても中身は残る）。描画先・{@link GpuFrame#upload} と {@link GpuFrame#copy} の先にはしない。形式は RGBA8 と RGBA8_SRGB。
      */
@@ -38,7 +38,7 @@ public interface GpuDevice extends AutoCloseable {
      * <ul>
      *   <li>{@link #createImage} の画像。中身は変わらないので、どの装置からいつ読んでもよい。</li>
      *   <li>{@link #createTexture} の色の描画先（1 画素 1 サンプル）。中身は 1 つで、使う範囲（{@link GpuTexture#use}）は物ごと。命令が 1 本の列に
-     *       並ぶ（同じ文脈・同じキューで、フレームを終えた順に動く）装置の間だけで使い、後のフレームは前のフレームが描いたものを見る（M9-12）。</li>
+     *       並ぶ（同じ文脈・同じキューで、フレームを終えた順に動く）装置の間だけで使い、後のフレームは前のフレームが描いたものを見る（BX-403）。</li>
      * </ul>
      */
     GpuTexture shareTexture(GpuTexture texture);
@@ -58,7 +58,7 @@ public interface GpuDevice extends AutoCloseable {
 
     /**
      * 同じ組の装置が作った（か、これで分け合った）、まだ閉じていない描く口 {@code of} と、シェーダーの組み立てを分け合って {@code desc} の描く口を作る
-     * （M9-12。シェーダーと頂点の並びは {@code of} と同じで、重ね方などは違ってよい）。組み立てた物は、最後の 1 つを閉じ、それぞれの装置が使い終えた後に
+     * （BX-403。シェーダーと頂点の並びは {@code of} と同じで、重ね方などは違ってよい）。組み立てた物は、最後の 1 つを閉じ、それぞれの装置が使い終えた後に
      * 壊れる。既定は、分け合わずに自分で組み立てる。
      */
     default GpuPipeline sharePipeline(PipelineDesc desc, GpuPipeline of) {
@@ -72,7 +72,7 @@ public interface GpuDevice extends AutoCloseable {
     long nativeHandle(GpuTexture texture);
 
     /**
-     * GPU が同時に処理しうるフレームの数（{@link #beginFrame} のリングの段数。M9-2H）。あるフレームで使った資源は、その後にこの数だけ
+     * GPU が同時に処理しうるフレームの数（{@link #beginFrame} のリングの段数。BX-313H）。あるフレームで使った資源は、その後にこの数だけ
      * {@link #beginFrame} を進めると GPU が使い終えている。閉じた資源の実体はそれまで残りうるので、予算の会計はそれまで数える。
      */
     default int framesInFlight() {

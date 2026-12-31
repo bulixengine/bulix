@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * 字句で宣言を持つ読み手（SVG の描き手の要素ごとの宣言。{@code SvgRenderer}）が、{@code mask} の短縮形（提示属性と CSS。CSS Masking 1 §7.1）を
- * 文書の宣言と同じ展開器（{@link LayerShorthands#MASK}）で 8 つのロングハンドに開く口（M9-3B ②）。以前は SVG の描き手が {@code mask} の値を
+ * 文書の宣言と同じ展開器（{@link LayerShorthands#MASK}）で 8 つのロングハンドに開く口（BX-323B ②）。以前は SVG の描き手が {@code mask} の値を
  * そのまま画像の並びとして読み、位置・大きさ・繰り返しの語が混じると層を読めなかった。
  */
 public final class MaskShorthand {

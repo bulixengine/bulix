@@ -25,7 +25,7 @@ import java.util.Locale;
  * 回転・せん断・反転・非一様な拡大を含むなら字形の輪郭（{@link io.github.bulixengine.core.text.font.LoadedFace#glyphOutline}）を
  * パスとして変換して塗る。{@code strokeText} は輪郭を現在の線の太さ・端・結合で実際に縁取る。
  *
- * LIMITATION(R8): {@code filter} は持たない。文字の擬似太字は輪郭の経路では掛けない（擬似斜体は掛ける）。
+ * LIMITATION(BX-023): {@code filter} は持たない。文字の擬似太字は輪郭の経路では掛けない（擬似斜体は掛ける）。
  */
 public final class CanvasRenderingContext2D {
 

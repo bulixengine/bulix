@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ビュー 1 つの画像の表（M9-7。計画書 §2.4）: {@code src}（{@code data:}・クラスパス・ローカルのファイル・{@code http(s)}）とホストが渡した
+ * ビュー 1 つの画像の表（BX-396。計画書 §2.4）: {@code src}（{@code data:}・クラスパス・ローカルのファイル・{@code http(s)}）とホストが渡した
  * 画像を、どれも同じ 1 本の経路で読む。読む・取得する・復号する・ホストの画素を写すのは全て背景のスレッドで、頼んだスレッド（描画・論理）は
  * 待たない: まだ無ければ null（中身の替わったホストの画像は前の画素）を返し、届いたら知らせる。画素はエンジンの置き場（{@link ImageStore}）が
  * 1 つ持ち、ここは {@code src} ごとの寸法・読めなかったこと・最後に使った時だけを持つ。
@@ -118,7 +118,7 @@ public final class ImageFetcher {
     /** 取得を待たない仕事の残り（この錠の中で読み書きする。{@link #awaitLocal}）。 */
     private final Object waiting = new Object();
     private int local;
-    /** 届くたびに（読んだスレッドで）呼ぶ口（眠っている窓を起こす。M6a-1）。 */
+    /** 届くたびに（読んだスレッドで）呼ぶ口（眠っている窓を起こす。BX-338）。 */
     private final CopyOnWriteArrayList<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     /**
@@ -204,7 +204,7 @@ public final class ImageFetcher {
     }
 
     /**
-     * {@code <img>} が {@code src} を要求する（M6f-13）: 頭（形式と寸法）が分かれば読めたとする。{@code http(s)} は取得を始め（前に失敗していても、もう 1 度）、
+     * {@code <img>} が {@code src} を要求する（BX-397）: 頭（形式と寸法）が分かれば読めたとする。{@code http(s)} は取得を始め（前に失敗していても、もう 1 度）、
      * ほかは頭だけを背景で読む（画素は、描くときに復号する）。分かったら {@link #onArrival} の口を呼ぶ。
      */
     ImageAnswer request(String src) {
@@ -395,7 +395,7 @@ public final class ImageFetcher {
                 // ファイルは後から置かれうるので、読めなかったことを覚えない（次に引いたときに読み直す）。中身が変わらないものは覚える
                 if (remote || from != SELF || io.github.bulixengine.core.net.DataUri.is(e.src)) blank(e, from, null, null);
             } catch (RuntimeException | OutOfMemoryError ex) {
-                // パスとして読めない名前（Windows の Path.of は "item:minecraft:beacon" の ':' で投げる）は、何度引いても同じ（B12）
+                // パスとして読めない名前（Windows の Path.of は "item:minecraft:beacon" の ':' で投げる）は、何度引いても同じ（BX-100）
                 blank(e, from, null, null);
             } finally {
                 done(e, remote, shown, size);
@@ -579,7 +579,7 @@ public final class ImageFetcher {
         }
     }
 
-    /** 届くたびに（読んだスレッドで）{@code listener} を呼ぶ（M6a-1。眠っている窓を起こす）。返した口を呼ぶと外す。 */
+    /** 届くたびに（読んだスレッドで）{@code listener} を呼ぶ（BX-338。眠っている窓を起こす）。返した口を呼ぶと外す。 */
     public Runnable onArrival(Runnable listener) {
         Runnable r = java.util.Objects.requireNonNull(listener, "listener");
         listeners.add(r);

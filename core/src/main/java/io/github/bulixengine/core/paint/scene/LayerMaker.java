@@ -11,7 +11,7 @@ import io.github.bulixengine.core.layout.fragment.TableBorders;
 import io.github.bulixengine.core.paint.model.ElementType;
 
 /**
- * 層 {@link SceneLayer} を 1 つ作る（M9-9C。以前は {@link SceneLayer} のコンストラクタ）: 描画命令を作る入力 {@link BoxPaint} から命令を作り、命令と子から
+ * 層 {@link SceneLayer} を 1 つ作る（BX-399C。以前は {@link SceneLayer} のコンストラクタ）: 描画命令を作る入力 {@link BoxPaint} から命令を作り、命令と子から
  * 部分木の値（包含矩形・補間の長さ・項目の数・印）を求め、絵・まとまりの性質・控えに分けて持たせる。組み立て器 {@link SceneEmitter} が 1 つ持ち、
  * 作業域は層を作る間だけ使う。
  */
@@ -34,7 +34,7 @@ final class LayerMaker {
 
     /**
      * 層を作る。{@code p} はスタイルから解いた値、{@code moreFlags} は組み立ての側だけが知る印、{@code runs} は行に置かれた断片（描画の中身の列の先頭に
-     * 詰める。M3b-4c-1b）、{@code tableBorders} は枠線を重ねる表の描く形（表の層だけ。ほかは null）。
+     * 詰める。BX-203）、{@code tableBorders} は枠線を重ねる表の描く形（表の層だけ。ほかは null）。
      */
     SceneLayer make(float x, float y, float w, float h, LayerSource src, ComputedStyle style, Display display, SceneLayerProps.Computed p, int moreFlags,
                     SceneChildren children, CollapsedBorders tableBorders, SceneRun[] runs) {
@@ -56,12 +56,12 @@ final class LayerMaker {
         SceneLayer[] stickies = root || (flags & SceneLayer.FLAG_SCROLL_CONTAINER) != 0 ? children.collectStickies() : SceneLayer.NO_LAYERS;
         LayerGroup group = LayerGroup.of(p, stickies, tableBorders, motion, mask, backdrop);
 
-        // 包含矩形は塗る範囲（M3b-4c-2b-2c。描くフレームのカリングと当たり判定の足切り）: 枠・断片と命令の塗る範囲（影・字形の余白）・子孫。
+        // 包含矩形は塗る範囲（BX-227。描くフレームのカリングと当たり判定の足切り）: 枠・断片と命令の塗る範囲（影・字形の余白）・子孫。
         // 原点でない層の子は原点の節からの位置に並ぶので、自分の位置を引いて自分からの座標にする（断片と同じ）
         boolean clips = (flags & SceneLayer.FLAG_CLIPS_X) != 0 && (flags & SceneLayer.FLAG_CLIPS_Y) != 0
                 && (p.propagatedLayers() & SceneLayer.LAYER_HOIST) == 0 && src.routes == null;
         contentInto(bounds, cursor, ops, x, y, w, h, flags, runsFromSelf, clips, children, p.effects());
-        // 静的な変形は、変形の前と後の範囲の和を包含矩形にする（M3b-4.26。以前は変形を持つ層をカリングから外していた。変形を描かない箱でも外さない）
+        // 静的な変形は、変形の前と後の範囲の和を包含矩形にする（BX-236。以前は変形を持つ層をカリングから外していた。変形を描かない箱でも外さない）
         if (p.transform() != null) unionTransformed(bounds, p.transform(), w, h);
         return new SceneLayer(x, y, w, h, ops, children, group, src, p.kind(), flags, p.propagatedLayers(), style.typed().inheritedPaint.color, bounds,
                 items(src.def().role(), flags, ops, group, children));
@@ -69,8 +69,8 @@ final class LayerMaker {
 
     /** 箱 {@code box} の描画の中身（節を出さない箱・命令の口が無ければ断片だけの {@link BoxPaint#runs}）。 */
     private DrawOps ops(BoxPaint box) {
-        if (source == null || !box.hasNode()) return box.runs; // 節を出す箱は錨の命令を持つ（自分を描かない節の箱も。M9-2G）
-        // 文書の根の箱（ビューポート）は自分を描かない: 走査はキャンバスを描く（M8-23 でビューポートの大きさの箱になり、作るだけの命令が毎回の組み直しで掛かった）
+        if (source == null || !box.hasNode()) return box.runs; // 節を出す箱は錨の命令を持つ（自分を描かない節の箱も。BX-313G）
+        // 文書の根の箱（ビューポート）は自分を描かない: 走査はキャンバスを描く（BX-356 でビューポートの大きさの箱になり、作るだけの命令が毎回の組み直しで掛かった）
         if (box.def.role() == ElementRole.DOCUMENT) return box.runs;
         DrawOps out = source.ops(box, viewportW, viewportH);
         if (out.runCount() != box.runs.runCount()) throw new IllegalStateException("命令は層の断片を写して作る");
@@ -93,15 +93,15 @@ final class LayerMaker {
 
     /**
      * 自分の命令と子から、部分木が描く項目の数の上限（{@link SceneLayer#items}）。1 つの項目でも同じ画素を 2 度塗りうるものは 2 と数える: 文字は
-     * 字どうしや装飾の線が重なり、{@code backdrop-filter} は箱の下へ背景を貼る（M9-9C。以前は透明な四角の命令が数に入って、偶然に 2 になっていた）。
+     * 字どうしや装飾の線が重なり、{@code backdrop-filter} は箱の下へ背景を貼る（BX-399C。以前は透明な四角の命令が数に入って、偶然に 2 になっていた）。
      */
     private int items(ElementRole role, int flags, DrawOps ops, LayerGroup g, SceneChildren children) {
         int n = 0;
-        // 自分を描く箱だけが自分の項目を数える（節を出すだけの箱は錨の命令しか持たない。M9-2G）
+        // 自分を描く箱だけが自分の項目を数える（節を出すだけの箱は錨の命令しか持たない。BX-313G）
         if ((flags & SceneLayer.FLAG_HAS_SELF) != 0) n += ops.isEmpty() || role == ElementRole.HTML || role == ElementRole.BODY ? 2 : ownItems(ops, g);
         if ((flags & (SceneLayer.FLAG_WANTS_SCROLLBARS | SceneLayer.FLAG_CLIPS_TEXT)) != 0 || g.tableBorders != null || g.effects != null && g.effects.masked()
                 || g.backdrop != null) {
-            n += 2; // background-clip: text の背景はマスクの文字と 2 つ以上の項目（M9-3B ②）
+            n += 2; // background-clip: text の背景はマスクの文字と 2 つ以上の項目（BX-323B ②）
         }
         for (int k = 0; k < children.chunks.length && n < 2; k++) n += children.chunks[k].items;
         return Math.min(2, n);

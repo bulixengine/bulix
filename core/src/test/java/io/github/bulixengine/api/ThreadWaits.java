@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CountDownLatch;
 
-/** 終了と並行する仕事の試験（M6f-7H-1）の待ち方: 実時間で眠らず、ラッチとスレッドの状態で順を決める。 */
+/** 終了と並行する仕事の試験（BX-367A）の待ち方: 実時間で眠らず、ラッチとスレッドの状態で順を決める。 */
 public final class ThreadWaits {
     private ThreadWaits() {
     }

@@ -20,7 +20,7 @@ import java.util.zip.CRC32;
 import org.junit.jupiter.api.Test;
 
 /**
- * B9 の M0: 表示項目の表現を作り替える前後で「見えるもの」が変わらないことを固定するゴールデン。
+ * BX-091 の 準備の手順: 表示項目の表現を作り替える前後で「見えるもの」が変わらないことを固定するゴールデン。
  * 現在の実装から記録した、シナリオ × フレームの SOFTWARE 画素ハッシュと表示リスト要約ハッシュ（{@code golden/frames.txt}）と比べる。
  * 実行時に新旧を切り替えて比べるのではなく、固定の基準と比べる（新旧の経路を共存させないため）。
  * 画素は OS ごとの記録（{@code frames-pixels-<os>.txt}。フォントの描画が OS で違う）、表示リスト要約・項目数は OS に依らない {@code frames.txt}。
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  */
 class GoldenFrameTest {
     private static final long T0 = 10_000L;
-    /** ゴールデンの置き場（:core の試験の資源。M6f-7H-4 でこの試験を :core-gl へ移したので、クラスパスでなくリポジトリ直下から読む）。 */
+    /** ゴールデンの置き場（:core の試験の資源。BX-367D でこの試験を :core-gl へ移したので、クラスパスでなくリポジトリ直下から読む）。 */
     private static final Path GOLDEN_DIR = Path.of("core/src/test/resources/golden");
     private static final Path RESOURCE = GOLDEN_DIR.resolve("frames.txt");
 

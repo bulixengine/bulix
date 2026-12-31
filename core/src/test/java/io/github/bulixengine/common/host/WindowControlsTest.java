@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 頁から窓を操作する Java の口 {@link WindowControls}（計画書 §3.8 M6c ②）を、OS の窓なしで確かめる: 論理のスレッドで動くボタンの処理が
+ * 頁から窓を操作する Java の口 {@link WindowControls}（計画書 §3.8 BX-259 ②）を、OS の窓なしで確かめる: 論理のスレッドで動くボタンの処理が
  * 出した閉じる・最小化・最大化・元に戻すの求めを窓のスレッドが窓の系に行わせること、窓の状態の知らせが論理のスレッドの受け手へ届くこと、
  * Java から示した最大化のボタンを OS の当たり判定の答えにすること。HTML と CSS には何も足さない（頁は Web の標準のまま）。
  */
@@ -206,7 +206,7 @@ class WindowControlsTest {
     }
 
     /**
-     * 最小化した窓の頁は見えない（{@code document.hidden}。M6f-12）: アニメーションで回り続けず、タイマーだけが 1 秒に 1 度まで動く。画面に出した知らせが来ない窓
+     * 最小化した窓の頁は見えない（{@code document.hidden}。BX-376）: アニメーションで回り続けず、タイマーだけが 1 秒に 1 度まで動く。画面に出した知らせが来ない窓
      * （{@code frameReady} が偽）でもタイマーは進む。元に戻すと、次のフレームで溜まった変化を描く。
      */
     @Test

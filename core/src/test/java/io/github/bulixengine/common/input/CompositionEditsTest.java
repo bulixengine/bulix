@@ -21,7 +21,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 変換と、ほかの編集・履歴・編集できるかの変化との組（M6a-18）。変換の文字は {@code mn}（確定は {@code MN}）、頁の足す文字は {@code P} で、元の文字 {@code abcdef} と混ざらないので、
+ * 変換と、ほかの編集・履歴・編集できるかの変化との組（BX-393）。変換の文字は {@code mn}（確定は {@code MN}）、頁の足す文字は {@code P} で、元の文字 {@code abcdef} と混ざらないので、
  * どの手の後でも「変換の文字を除いた残り」がそのままかを見られる。1 手ごとの文字と選択は {@link CompositionModelTest}。
  */
 class CompositionEditsTest {

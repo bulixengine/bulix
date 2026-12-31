@@ -9,7 +9,7 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
 /**
- * OS のデコーダ（Media Foundation・GStreamer）を開く・使う・閉じる間の OS の呼び出しを 1 つずつ失敗させる（M6a-14）。どの位置で失敗しても、
+ * OS のデコーダ（Media Foundation・GStreamer）を開く・使う・閉じる間の OS の呼び出しを 1 つずつ失敗させる（BX-389）。どの位置で失敗しても、
  * 残る参照・メモリ・錠は 0 で、返した回数は各 1。
  */
 class DecoderFailureInjectionTest {

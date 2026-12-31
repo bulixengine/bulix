@@ -15,15 +15,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 記憶を持ち越さない 1 回だけのフレーム（M3b-2）。文書（または要素の部分木）から、箱の木 → 断片木 → {@code DisplayScene} → 表示リストを 1 度だけ作る。
+ * 記憶を持ち越さない 1 回だけのフレーム（BX-196）。文書（または要素の部分木）から、箱の木 → 断片木 → {@code DisplayScene} → 表示リストを 1 度だけ作る。
  * 状態は呼び出しの中に閉じ、前回の木も記憶も持たない（対話のある画面は {@link EngineView} / {@code StandaloneHost} を使う）。
  */
 public final class FrameRender {
     private FrameRender() { }
 
     /**
-     * 1 回のフレームの結果: 不変の描画シーン・動的状態（スクロール等）と、描画器へ渡すシーンの添え物（表示項目の列は持たない。M3b-4c-2b-3b-2b-3）。
-     * {@code motion} はこのフレームの組み立てが始めた補間の表（M9-4 ⑦。時刻 {@code motionOrigin} に始めた。無ければ null）。
+     * 1 回のフレームの結果: 不変の描画シーン・動的状態（スクロール等）と、描画器へ渡すシーンの添え物（表示項目の列は持たない。BX-233）。
+     * {@code motion} はこのフレームの組み立てが始めた補間の表（BX-329 ⑦。時刻 {@code motionOrigin} に始めた。無ければ null）。
      */
     public record Frame(DisplayScene scene, PropertyTrees properties, io.github.bulixengine.core.paint.SceneSource source, MotionTable motion,
                         double motionOrigin) {
@@ -38,7 +38,7 @@ public final class FrameRender {
 
         /**
          * 描画器へ渡す時刻 {@code nowMs} のフレームの値（シーンつき。列は描画器が組む）。シーンが無ければ何も描かないフレーム。この 1 回の
-         * フレームの組み立てが始めた補間（描画の側のチャネルの曲線）は時刻 {@code nowMs} に始めたものにずらす（M3d-6・M9-4 ⑦）。同じ値を後の
+         * フレームの組み立てが始めた補間（描画の側のチャネルの曲線）は時刻 {@code nowMs} に始めたものにずらす（BX-282・BX-329 ⑦）。同じ値を後の
          * 時刻で描くホストは {@link io.github.bulixengine.core.paint.RenderFrame#at} で時刻を進める。
          */
         public io.github.bulixengine.core.paint.RenderFrame renderFrameAt(double nowMs) {
@@ -73,7 +73,7 @@ public final class FrameRender {
 
     /**
      * {@link #document} の、画像の固有の画素数と SVG の文書を答える口 {@code images}（{@code <img>} と背景・マスクの層。ビューの画像の
-     * 読み方と同じもの。null なら引かない）を渡す形（M9-3B。WPT の木の画像を読む）。
+     * 読み方と同じもの。null なら引かない）を渡す形（BX-323B。WPT の木の画像を読む）。
      */
     public static Frame document(Document doc, int w, int h, Map<String, String> env, ScrollState scroll, FontResolver fonts,
                                  InteractionState state, io.github.bulixengine.core.box.ViewImages images) {
@@ -81,7 +81,7 @@ public final class FrameRender {
     }
 
     /**
-     * {@link #document} の、ビューポートのスクロールバーを描くか {@code viewportScrollbars} を渡す形（M8-23。WPT の参照の比べ合いはブラウザの
+     * {@link #document} の、ビューポートのスクロールバーを描くか {@code viewportScrollbars} を渡す形（BX-356。WPT の参照の比べ合いはブラウザの
      * 撮り方と同じくビューポートのスクロールバーを描かない）。
      */
     public static Frame document(Document doc, int w, int h, Map<String, String> env, ScrollState scroll, FontResolver fonts,
@@ -94,7 +94,7 @@ public final class FrameRender {
         float dpr = doc.sheet != null ? doc.sheet.mediaEnvironment().resolution() : 1f;
         ScrollState effectiveScroll = scroll != null ? scroll : new ScrollState();
         // この 1 回の補間は、状態が決めた時刻（決めていなければ 0。実時計を読まない）に始め、描く時刻へずらす（renderFrameAt）。走っている補間の
-        // 重ねの文脈は始めた時刻で答える（M3g-7。始まった時刻の集合なので、どの時刻で描いても同じ集合）
+        // 重ねの文脈は始めた時刻で答える（BX-306。始まった時刻の集合なので、どの時刻で描いても同じ集合）
         double set = st.animationTimeSetting();
         double origin = set != Double.NEGATIVE_INFINITY ? set : 0;
         st.setAnimationTime(origin);

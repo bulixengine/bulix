@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 数を値に持つ部品（range・progress・meter）の値の位置と色の入力の値の色は、箱の組み立てが属性を HTML の規則で 1 度だけ解き、描画はその割合を読む（M9-3B ②）。
+ * 数を値に持つ部品（range・progress・meter）の値の位置と色の入力の値の色は、箱の組み立てが属性を HTML の規則で 1 度だけ解き、描画はその割合を読む（BX-323B ②）。
  *
  * 何が壊れていたか: 描画が描くたびに属性の文字を {@code Float.parseFloat} で読み直し、HTML の数の規則（前の空白・数の後ろの余りを許す）と違って
  * {@code "40px"} を既定の値にした。値の無い range は {@code min}・{@code max} に依らず 50 を置いて {@code max=10} で右端に描き（規則は範囲の
@@ -57,14 +57,14 @@ public class ControlValueFractionTest {
 
     @Test
     void rangeValuesFollowTheHtmlNumberRules() {
-        assertEquals(0.5f, thumb("value=' 40px'"), 1e-4f, "前の空白や後ろの余りのある値は妥当な数でないので、既定（中央。Chrome の実測。M6f-14）");
+        assertEquals(0.5f, thumb("value=' 40px'"), 1e-4f, "前の空白や後ろの余りのある値は妥当な数でないので、既定（中央。Chrome の実測。BX-402）");
         assertEquals(0.25f, thumb("value='.25e2'"), 1e-4f, "小数点から始まる数と指数");
         assertEquals(0.5f, thumb("value='abc'"), 1e-4f, "読めない値は既定（中央）");
         assertEquals(1f, thumb("value=150"), 1e-4f, "範囲の外は端へ");
         assertEquals(0f, thumb("min=10 max=5 value=7"), 1e-4f, "max が min より小さければ max は min（範囲が空なら左端）");
     }
 
-    /** 右から左の文章では、右端が最小（Chrome と同じ。M6f-14。以前は、左端が最小のままだった）。 */
+    /** 右から左の文章では、右端が最小（Chrome と同じ。BX-402。以前は、左端が最小のままだった）。 */
     @Test
     void aRightToLeftRangeGrowsLeftwards() {
         assertEquals(0.75f, thumb("dir=rtl value=25"), 1e-4f);
@@ -77,7 +77,7 @@ public class ControlValueFractionTest {
         assertEquals(0.3f, thumb("min=0 step=10 value=33"), 1e-4f, "刻み 10 の最も近い値 30");
         assertEquals(0.4f, thumb("min=0 step=10 value=35"), 1e-4f, "等しく近ければ大きい方");
         assertEquals(0.33f, thumb("step=any value=33"), 1e-4f, "any は丸めない");
-        assertEquals(0.33f, thumb("step=10 value=33"), 1e-4f, "min が無ければ、刻みは value 属性から数える（Chrome の実測。M6f-14）");
+        assertEquals(0.33f, thumb("step=10 value=33"), 1e-4f, "min が無ければ、刻みは value 属性から数える（Chrome の実測。BX-402）");
         assertEquals(0.8f, thumb("step=40 min=0 max=100 value=95"), 1e-4f, "刻みの値が max を超えるなら下の刻み（80）");
         assertEquals(0.6f, thumb("step=2 min=1 max=11 value=6"), 1e-4f, "刻みの基点は min（1・3・5… の間の 6 は等しく近いので 7）");
     }

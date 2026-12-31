@@ -38,7 +38,7 @@ import java.util.function.Function;
  * 適用する。優先は提示属性 < スタイルシート（カスケード順）< {@code style} 属性。状態（{@code :hover} など）・疑似要素・
  * {@code @container}・{@code var()} の規則は対象外。
  *
- * LIMITATION(R8):
+ * LIMITATION(BX-023):
  * {@code filter}・{@code marker}・{@code tspan} の個別配置・{@code textPath}・
  * {@code symbol} の {@code viewBox} は持たない。テキストは {@link CanvasRenderingContext2D#fillText} と同じ制約（回転しない）。
  */
@@ -88,7 +88,7 @@ public final class SvgRenderer {
 
     /**
      * {@code viewportW × viewportH} は画像の具体的な大きさ（CSS px。CSS Images 3 §5.3）。{@code viewBox} が無く {@code width} と {@code height} の絶対の
-     * 長さが揃わない文書は、これをビューポートにする（割合の長さは具体的な大きさに対して解く。M9-3B の 5。以前は片方だけの長さをビューポートにして
+     * 長さが揃わない文書は、これをビューポートにする（割合の長さは具体的な大きさに対して解く。BX-323B の 5。以前は片方だけの長さをビューポートにして
      * 絵を引き伸ばした）。NaN なら足りない方を 300×150 で補う。
      * {@code snap} は写し（規則の宣言・マスクの層の文書の外の画像・部分木の外から引いた要素。{@code svg} はその根）。{@code gradients} は CSS の
      * 勾配の層を塗る口（{@link GradientPainter}。null なら塗れない）。
@@ -140,7 +140,7 @@ public final class SvgRenderer {
 
     /**
      * 容器 {@code container}（{@code <mask>} など。{@link SvgReference}）の子を {@code pxW × pxH} に描く。{@code toPixels} は容器の中身の座標から画素への
-     * 変換、{@code vpW × vpH} は長さの割合の基準（M9-3B ②）。
+     * 変換、{@code vpW × vpH} は長さの割合の基準（BX-323B ②）。
      */
     static Pixmap renderContent(HtmlNode container, int pxW, int pxH, Matrix2D toPixels, double vpW, double vpH, int currentColor,
                                 FontResolver fonts, GradientPainter gradients, SvgSnapshot snap) {

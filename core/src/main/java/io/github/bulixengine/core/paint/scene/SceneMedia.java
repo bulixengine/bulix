@@ -9,10 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * シーンにある動画（{@code <video>}・{@code <audio>}・遠くの GIF）の一覧（M3b-4c-2b-2b）。ホストのメディアの管理（MOD の
+ * シーンにある動画（{@code <video>}・{@code <audio>}・遠くの GIF）の一覧（BX-226）。ホストのメディアの管理（MOD の
  * {@code WebVideos}）が毎ティック読む。表示項目の列を組まずに、層の描画命令から種類と中身の指定を読む（以前はビューの列を走査していた）。
  *
- * <p>スクロールの窓の外の組んでいないチャンク（M3d-1）は、箱の木に {@code <video>}・{@code <audio>} があるチャンクだけを命令つきでその場で組んで読む
+ * <p>スクロールの窓の外の組んでいないチャンク（BX-271）は、箱の木に {@code <video>}・{@code <audio>} があるチャンクだけを命令つきでその場で組んで読む
  * （見えない所の動画も音を出し続ける）。窓の外の GIF は一覧に入れない（見えない所では進めない）。</p>
  */
 public final class SceneMedia {

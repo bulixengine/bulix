@@ -21,7 +21,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * スクロールの木（property tree の 1 本。M3d-3）: スクロール量・sticky・アンカー追従で層を置く式を 1 か所（{@link ScrollTree#place}）に集めたので、
+ * スクロールの木（property tree の 1 本。BX-279）: スクロール量・sticky・アンカー追従で層を置く式を 1 か所（{@link ScrollTree#place}）に集めたので、
  * 位置を読む全ての読み手（CSSOM の問い {@link SceneQuery}・描き直す範囲の置き場所 {@link PlacedLayer}・当たり判定 {@link SceneHitTest}・
  * 子の一覧 {@link SceneQuery#children}）が、どのスクロール量でも同じ位置を答える。
  */
@@ -65,7 +65,7 @@ class ScrollTreeTest {
     }
 
     /**
-     * 子の一覧（{@link SceneQuery#children}）は、sticky の子をビューポートではなく最も近いスクロールコンテナのポートで貼り付ける（M3d-3 の前は、
+     * 子の一覧（{@link SceneQuery#children}）は、sticky の子をビューポートではなく最も近いスクロールコンテナのポートで貼り付ける（BX-279 の前は、
      * 一覧を作る口が祖先のポートを持たず、コンテナの子でない sticky をビューポートで近似していた）。
      */
     @Test
@@ -107,7 +107,7 @@ class ScrollTreeTest {
             for (String id : ids) {
                 HtmlElement el = c.el(id);
                 SceneLocation q = query.get(el);
-                assertEquals(q, io.github.bulixengine.common.view.BoxLayoutQuery.locate(c.scene, props, el), what + " #" + id + " 番号の範囲で絞った道（M8-21）");
+                assertEquals(q, io.github.bulixengine.common.view.BoxLayoutQuery.locate(c.scene, props, el), what + " #" + id + " 番号の範囲で絞った道（BX-352）");
                 assertNotNull(q, what + " #" + id);
                 float[] p = placed.get(el), l = listed.get(el);
                 assertNotNull(p, what + " #" + id + " の置き場所");

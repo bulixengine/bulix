@@ -1,4 +1,4 @@
-// 画像の load・error と動画の loadeddata・error の、届くイベントと順・その時の値を、実機の Chrome で測って表へ書く（M6f-13。
+// 画像の load・error と動画の loadeddata・error の、届くイベントと順・その時の値を、実機の Chrome で測って表へ書く（BX-397。
 // MediaLoadsChromeParityTest が読む）。
 //   node scripts/media-loads.mjs [chrome の場所] [表]   … 表の既定は core/src/test/resources/activation/chrome-media-loads.txt
 //
@@ -216,7 +216,7 @@ await chromePages(chrome, 6, async tab => {
 });
 server.close();
 server.closeAllConnections();
-writeFileSync(table, `# 画像の load・error と動画の loadeddata・error の、Chrome ${version} の結果（M6f-13）。生成物（node scripts/media-loads.mjs）。
+writeFileSync(table, `# 画像の load・error と動画の loadeddata・error の、Chrome ${version} の結果（BX-397）。生成物（node scripts/media-loads.mjs）。
 # 行: すること => 起きたイベント（旗 b=伝わる c=止められる t=本物・型・その時の値） ・~ は静かになるまで待った所・( ) は途中の値・| はすることの終わり | 終わりの値
 # 値: 画像は complete（done・wait）と naturalWidth × naturalHeight と currentSrc、動画と音は error の code（E1〜E4。無ければ ok）
 ` + names.map(([name]) => name + ' => ' + rows.get(name)).join('\n') + '\n');

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** M9-3B ②: 資源の URL の種類は 1 か所で判定する（画像・SVG・書体・3D・箱の組み立てが同じ答えを読む）。 */
+/** BX-323B ②: 資源の URL の種類は 1 か所で判定する（画像・SVG・書体・3D・箱の組み立てが同じ答えを読む）。 */
 class ResourceUrlsTest {
     @Test
     void httpSchemesIgnoreAsciiCase() {

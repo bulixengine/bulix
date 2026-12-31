@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 複合値（影・{@code drop-shadow()}・{@code clip-path}）の遷移が、始点・途中・終点で有効な値を保ち描かれ続ける（M9-4 ③）。
+ * 複合値（影・{@code drop-shadow()}・{@code clip-path}）の遷移が、始点・途中・終点で有効な値を保ち描かれ続ける（BX-329 ③）。
  *
  * <p>直す前: 補間が {@code drop-shadow()} に広がりを足した 4 つの長さを書き、フィルタ全体が無効になって途中の影が消えた。文字の影も 4 つの長さを
  * 書いた。片側だけが影の色を省いた組・{@code calc()} の長さの影・片側だけが {@code round} を持つ {@code inset()} は補間せず切り替わった。</p>

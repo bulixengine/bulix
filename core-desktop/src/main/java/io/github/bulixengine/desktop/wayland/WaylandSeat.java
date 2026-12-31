@@ -8,7 +8,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.function.LongFunction;
 
 /**
- * 席の入力（計画書 §3.8 M6j。{@code wl_seat} の {@code wl_pointer}・{@code wl_keyboard}）: ポインタとキーの出来事を、その面（surface）の
+ * 席の入力（計画書 §3.8 BX-258。{@code wl_seat} の {@code wl_pointer}・{@code wl_keyboard}）: ポインタとキーの出来事を、その面（surface）の
  * 窓の {@code WindowEvents} へ写す。座標は面の座標（論理 px）× 窓の倍率の画素。ホイールは 1 ノッチが 1（{@code axis_value120}・
  * {@code axis_discrete} があればその数、無ければ面の座標の 10 で 1。上・左が正）。キーは evdev の番号を {@link WaylandKeys} で写し、
  * 文字と修飾キーは配列 {@link Xkb} から引く。押しっぱなしの繰り返しはクライアントの仕事なので（{@code repeat_info} の速さと遅れ）、
@@ -191,7 +191,7 @@ final class WaylandSeat implements AutoCloseable {
 
     /**
      * 窓 {@code w} の上のポインタを捕捉する・放す（{@code zwp_pointer_constraints_v1} でその場に留め、{@code zwp_relative_pointer_v1} の移動を
-     * 窓へ送る。P6c）。ポインタがその窓に無い・コンポジタがどちらかを持たなければ捕捉できない。捕捉しているか。
+     * 窓へ送る。BX-213J）。ポインタがその窓に無い・コンポジタがどちらかを持たなければ捕捉できない。捕捉しているか。
      */
     boolean lockPointer(WaylandWindow w, boolean on) {
         if (!on) {
@@ -250,7 +250,7 @@ final class WaylandSeat implements AutoCloseable {
         return buttonSerial;
     }
 
-    /** 現在の修飾キービット（{@code wl_data_device} のドラッグ通知へ渡す。M6f-3G）。 */
+    /** 現在の修飾キービット（{@code wl_data_device} のドラッグ通知へ渡す。BX-361G）。 */
     int mods() {
         return xkb != null ? xkb.mods() : 0;
     }

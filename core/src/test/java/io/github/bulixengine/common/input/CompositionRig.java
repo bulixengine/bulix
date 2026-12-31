@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 
-/** 変換を、公開の入力と DOM で動かし、写し（{@link CompositionModel}）と 1 手ずつ照らす台（M6a-18）。 */
+/** 変換を、公開の入力と DOM で動かし、写し（{@link CompositionModel}）と 1 手ずつ照らす台（BX-393）。 */
 final class CompositionRig implements AutoCloseable {
     final Page p;
     final boolean field;

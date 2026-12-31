@@ -19,16 +19,16 @@ import java.lang.foreign.MemorySegment;
 import java.util.function.IntFunction;
 
 /**
- * Win32 の窓 1 つ（FFM。計画書 §3.8 M6c ①②③）: 窓の手続きを upcall で受け、マウス・ホイール・キー・文字・大きさ・描き直しの求めを
+ * Win32 の窓 1 つ（FFM。計画書 §3.8 BX-259 ①②③）: 窓の手続きを upcall で受け、マウス・ホイール・キー・文字・大きさ・描き直しの求めを
  * 窓の口の {@link WindowEvents} へ写す（座標は窓の中の画素、キーは {@link Win32Keys}）。描画先は {@link WindowSpec#render()} で選ぶ:
  * GPU は窓の DC に作る WGL のコンテキストの GL の描画器（{@link Win32GlTarget}）、VULKAN は窓の {@code VkSurfaceKHR} の
- * スワップチェーンへ出す Vulkan の描画器（{@link Win32VkTarget}。M6c ⑤）、CPU は描画器の画素を {@code SetDIBitsToDevice} で
+ * スワップチェーンへ出す Vulkan の描画器（{@link Win32VkTarget}。BX-259 ⑤）、CPU は描画器の画素を {@code SetDIBitsToDevice} で
  * 窓へ出す（{@code WM_PAINT}・{@code WM_PRINTCLIENT} は最後に出した画素で描き直す。GPU は {@code WM_PAINT} で描き直しを求める）。
  * {@link WindowSpec.Render#AUTO} は GPU の描画先を作れなければ CPU で描く。OS がメッセージの回しを握る間（題の棒の押下・窓の移動・
  * 大きさの変更・窓のメニュー）は窓にタイマーを立て、その拍で窓の系の全ての窓へ {@link WindowEvents#pulse} を送る（主ループが止まっても
  * 動きを続ける）。大きさの変更は {@link WindowEvents#resized} の中でも描ける。
  *
- * <p>M6c ②: 窓は Per-Monitor DPI v2 で作り（窓を作るスレッドの設定。プロセスの設定は変えない）、倍率は窓のある画面の DPI ÷ 96。
+ * <p>BX-259 ②: 窓は Per-Monitor DPI v2 で作り（窓を作るスレッドの設定。プロセスの設定は変えない）、倍率は窓のある画面の DPI ÷ 96。
  * 別の DPI の画面へ移ると OS の勧める大きさへ合わせて {@link WindowEvents#scaleChanged} を送る（{@code WM_GETDPISCALEDSIZE} で窓の中の
  * CSS px が変わらない大きさを答える）。{@code WM_NCHITTEST} は窓の口の {@link WindowEvents#regionAt}（頁の {@code app-region} と Java から
  * 示した最大化のボタン）で題の棒と {@code HTMAXBUTTON} として答え、枠なし（{@link WindowSpec#decorated()} が偽）は窓の全面を中にして（{@code WM_NCCALCSIZE}）縁で大きさを変えさせる。枠と DPI は

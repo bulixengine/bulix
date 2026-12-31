@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code clip-path} の {@code path()} と {@code polygon()} の辺の列（M9-3B ②）。SVG のパスデータ（M L H V C S Q T A Z とその小文字）を輪ごとの
+ * {@code clip-path} の {@code path()} と {@code polygon()} の辺の列（BX-323B ②）。SVG のパスデータ（M L H V C S Q T A Z とその小文字）を輪ごとの
  * 折れ線に平らにし、辺の列にする。経路は箱の大きさに依らないので、算出値 {@link ClipPath} を作るときに 1 度だけ解く（以前は描画の
  * {@code ClipShape} が層を組むたびにパスデータの文字を読み直した）。
  *

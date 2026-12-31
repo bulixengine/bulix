@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 窓の契約（{@link DragData}・{@link DragFile}）とコアの {@link DragDataStore} の変換・
- * OS との間の外部ドラッグ状態管理（M6f-3G）。
+ * OS との間の外部ドラッグ状態管理（BX-361G）。
  *
  * <p>外から来たドラッグは、ビューの中で引き始めたもの（{@link DragController}）とは別の {@link DragOperation} にする（自分の窓へ戻って落としても、元の側は続いている）。
  * 保護段階（{@link #fromMetadata}）では文字列・ファイルの中身を絶対に読まず、形式名とファイルの MIME 型だけを登録する。

@@ -159,7 +159,7 @@ public final class CssParser {
          * @param parents    入れ子の親の規則のセレクタ（{@code &} の指す先）。最上位は null
          * @param rootSelectors 外側の {@code @scope (<根>)} の根（{@code :where(<根>)} の 1 本。{@code :scope} の指す先）。無ければ null
          * @param scopeLimit {@code @scope (...) to (<下限>)} の下限（根の直下の規則の主語から外す対象）。無ければ null
-         * @param starting   {@code @starting-style} の中か（M7-3b）
+         * @param starting   {@code @starting-style} の中か（BX-318B）
          */
         private record Scope(List<String> layer, List<Condition<MediaEnvironment>> media, List<ContainerQuery> containers,
                              List<Selector> parents, List<Selector> rootSelectors,
@@ -217,7 +217,7 @@ public final class CssParser {
         private static void parseStylesheet(String css, Context ctx) {
             Scope scope = Scope.root();
             // @import は、@charset と @layer の文を除く文法に合ったほかの規則より前にあるときだけ有効（CSS Cascade 5 §3）。文法に合わない規則は
-            // 無かった物として扱い、後ろの @import を止めない（M7-10。以前は、読めない規則が 1 つあると後ろの @import を全て捨てた）
+            // 無かった物として扱い、後ろの @import を止めない（BX-409。以前は、読めない規則が 1 つあると後ろの @import を全て捨てた）
             boolean importsAllowed = true;
             for (CssSyntax.Rule rule : CssSyntax.parseRuleList(css)) {
                 if (!rule.isAtRule()) {
@@ -387,7 +387,7 @@ public final class CssParser {
                     return handleScope(rule, ctx, scope, depth);
                 }
                 case "starting-style" -> {
-                    // 中の規則は前のスタイルの無い要素の遷移の始まりにだけ掛かる（CSS Transitions 2 §3.2。M7-3b）
+                    // 中の規則は前のスタイルの無い要素の遷移の始まりにだけ掛かる（CSS Transitions 2 §3.2。BX-318B）
                     parseConditionalBody(rule.block(), ctx, scope.inStartingStyle(), depth + 1);
                     return true;
                 }
@@ -427,7 +427,7 @@ public final class CssParser {
          * {@code @scope (<根>) [to (<下限>)] { ... }}。中のセレクタは根の子孫だけに当たり（詳細度は 0）、
          * 下限の要素とその子孫は主語から外れる。{@code :scope} は根を指し（詳細度は擬似クラス 1 つ）、{@code &} は根を指す
          * {@code :where(:scope)}（詳細度 0）、規則の外に書いた宣言は根に当たる。規則は根のセレクタを持ち、カスケードは詳細度の後・
-         * 出現順の前に根からの近さで比べる（{@link StyleResolver}。CSS Cascade 6 §2.5・§6.6。M7-3b）。
+         * 出現順の前に根からの近さで比べる（{@link StyleResolver}。CSS Cascade 6 §2.5・§6.6。BX-318B）。
          * LIMITATION: 根を省く形（{@code <style>} の親が根）は未対応。近さは主語から最も近い根で数え、下限が間に挟まる根も数える。
          */
         private static boolean handleScope(CssSyntax.Rule rule, Context ctx, Scope scope, int depth) {
@@ -526,7 +526,7 @@ public final class CssParser {
         /**
          * {@code @keyframes} を型付きのブロック列にする。キーフレームのセレクタは {@code from} / {@code to} /
          * 0〜100 の割合（カンマで複数）。読めないセレクタのブロックは捨てる。{@code !important} の宣言と、
-         * {@code animation-timing-function}（段から次の段までの緩急。M9-3B）以外の {@code animation-*} は無効（CSS Animations 1 §4.2）。文法に合わない値の宣言も捨てる（M8-4 ③。以前は確かめずに持ち、補間で
+         * {@code animation-timing-function}（段から次の段までの緩急。BX-323B）以外の {@code animation-*} は無効（CSS Animations 1 §4.2）。文法に合わない値の宣言も捨てる（BX-325 ③。以前は確かめずに持ち、補間で
          * 壊れた値を描いた）。
          */
         private static boolean collectKeyframes(CssSyntax.Rule rule, ParsedSheet sheet) {
@@ -561,7 +561,7 @@ public final class CssParser {
                     declarations.remove(d.name());
                     declarations.put(d.name(), value.text());
                 }
-                // 描画の側のチャネルの値は段ごとに 1 度だけ型付きで読み、同じ宣言の複数のセレクタは読んだ値を共有する（M9-4 ③）
+                // 描画の側のチャネルの値は段ごとに 1 度だけ型付きで読み、同じ宣言の複数のセレクタは読んだ値を共有する（BX-329 ③）
                 KeyframeBlock typed = KeyframeBlock.of(stops.getFirst(), easing, java.util.Collections.unmodifiableMap(new LinkedHashMap<>(declarations)));
                 for (float stop : stops) blocks.add(typed.at(stop));
             }
@@ -661,9 +661,9 @@ public final class CssParser {
 
         /**
          * {@code @position-try} の宣言 1 つ。使えるのは位置を試すプロパティ（{@link #positionTryProperty}）だけで、文法に合わない値は捨て、
-         * ショートハンドは宣言の表の展開器でロングハンドへ分ける（M8-4 ③。以前は物理の名前を 1 つずつ書き並べ、{@code inset}・{@code margin}・
+         * ショートハンドは宣言の表の展開器でロングハンドへ分ける（BX-325 ③。以前は物理の名前を 1 つずつ書き並べ、{@code inset}・{@code margin}・
          * {@code place-self} を専用の写しで分け、値は確かめなかった）。論理の inset・margin・寸法は名前のまま持ち、当てるときに要素の向きで
-         * 物理へ写す（{@code AnchorTry}。M7-3a）。
+         * 物理へ写す（{@code AnchorTry}。BX-318A）。
          */
         static void putPositionTryDecl(String prop, ParsedValue val, Map<String, String> out) {
             if (!positionTryProperty(prop) || !CompiledDeclarations.accepts(prop, val)) return;
@@ -707,7 +707,7 @@ public final class CssParser {
             if (depth > MAX_AT_RULE_DEPTH || !rule.hasBlock()) return false;
 
             // セレクタリストに無効なセレクタが 1 つでもあれば規則全体を捨てる（Selectors 4 §3.1）。
-            // 何が壊れていたか: 以前は未知の擬似クラスを読み飛ばしたので、規則が全要素に掛かっていた。M7-4a までは前置きを文字列に戻してから
+            // 何が壊れていたか: 以前は未知の擬似クラスを読み飛ばしたので、規則が全要素に掛かっていた。BX-312A までは前置きを文字列に戻してから
             // 読み直し、@scope の :scope を正規表現で置き換えていた（コメントが空白になり a/**/.b を子孫結合子と読んだ）
             List<Selector> selectors = new ArrayList<>();
             SelectorParser.Nesting nesting = scope.nesting();
@@ -727,7 +727,7 @@ public final class CssParser {
          */
         private static void parseStyleBlock(List<Item> items, List<Selector> selectors, Context ctx,
                                             Scope scope, int depth) {
-            // 宣言は読むときに 1 回だけ確かめて前処理する（M7-5。規則の最初のカスケードで読み直して確かめ直さない）
+            // 宣言は読むときに 1 回だけ確かめて前処理する（BX-327。規則の最初のカスケードで読み直して確かめ直さない）
             String base = ctx.sheet().base;
             CompiledDeclarations.Builder normal = new CompiledDeclarations.Builder(null, base);
             CompiledDeclarations.Builder important = new CompiledDeclarations.Builder(null, base);

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-5 ④: 大きさの決め方の写しを共通のサイジング核（{@link BoxSizing}・{@link BoxGeometry#clamp}）へ寄せた番人。
+ * BX-326 ④: 大きさの決め方の写しを共通のサイジング核（{@link BoxSizing}・{@link BoxGeometry#clamp}）へ寄せた番人。
  *
  * <ul>
  *   <li>アンカー配置（{@link AnchorPlacement}）と位置指定（{@link OutOfFlow}）が、同じ inset なら同じ大きさ・auto の余白・min/max の挟み方に

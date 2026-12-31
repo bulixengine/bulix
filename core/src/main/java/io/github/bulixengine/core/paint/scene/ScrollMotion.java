@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
 
 /**
- * 確定したフレームの、動いている最中のスクロール（M9-6 ①。{@link ScrollTree} が持つ不変の値）: 確定した量と、減速の曲線の列。描画の側は、論理の側が
+ * 確定したフレームの、動いている最中のスクロール（BX-371 ①。{@link ScrollTree} が持つ不変の値）: 確定した量と、減速の曲線の列。描画の側は、論理の側が
  * 次のフレームを確定するまで、自分の時刻の量をここから引く（変形・不透明度の補間 {@link MotionFrame} と同じ形）。
  *
  * <p>シーンは見える範囲に帯を足した窓しか組んでいない（{@link SceneWindows}）ので、描く量は組んだ範囲の端で止める。続きは、論理の側が次の窓を

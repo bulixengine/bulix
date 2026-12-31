@@ -11,7 +11,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * グループの効果の内側で動くもの（M3g-8。計画書 §3.5d）: 不透明度・フィルターを持つ祖先の内側で動く項目と保つ層。
+ * グループの効果の内側で動くもの（BX-303。計画書 §3.5d）: 不透明度・フィルターを持つ祖先の内側で動く項目と保つ層。
  *
  * <ul>
  *   <li>フィルターのあるグループの中で動く項目は、根の全面でなく、項目の範囲をフィルターの届く幅だけ広げて描き直す。描き直す範囲の縁でも、
@@ -77,7 +77,7 @@ class GroupEffectLayersTest {
     }
 
     /**
-     * showcase（{@code backdrop-filter} を除く。M3g-9 の前）: 動くフレームで根を全面で描かず、毎フレーム一から描いた絵と画素で一致する（ぼかした
+     * showcase（{@code backdrop-filter} を除く。BX-305 の前）: 動くフレームで根を全面で描かず、毎フレーム一から描いた絵と画素で一致する（ぼかした
      * 文字の影・不透明度の帯の中の流れる文字・費用で選んだ層）。
      */
     @Test

@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 復号の口（{@link VideoSource}。M6e）を偽物にして、窓（{@code ImageProvider.web()}）で動画の映像が Pixmap に届くこと、
+ * 復号の口（{@link VideoSource}。BX-261）を偽物にして、窓（{@code ImageProvider.web()}）で動画の映像が Pixmap に届くこと、
  * 口が再生できない環境では「再生できない」と描くことを確かめる。開く・閉じる仕事は呼び手のスレッドで回す（実時間を待たない）。
  */
 class VideoWindowTest {
@@ -156,7 +156,7 @@ class VideoWindowTest {
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(unsupportedFormat, Runnable::run);
         try {
             ImageProvider.Image img = web.load(video("http://127.0.0.1:9/clip.webm", VideoContent.PLAIN), 64, 32);
-            assertNotNull(img, "取得できたが解けない形式は、取得の失敗と分けて「再生できない」の画を描く（M6i ④）");
+            assertNotNull(img, "取得できたが解けない形式は、取得の失敗と分けて「再生できない」の画を描く（BX-216 ④）");
             assertEquals(VideoPlaceholder.BACKGROUND, img.pixmap().get(0, 0));
             assertFalse(web.hasAnimation(), "「再生できない」は動かない");
         } finally {
@@ -188,7 +188,7 @@ class VideoWindowTest {
         }
     }
 
-    /** 単体アプリ（M6i）: 開いた HTML のディレクトリの下の実在のファイルだけを、実パスの {@code file:} の URI で口へ渡す。 */
+    /** 単体アプリ（BX-216）: 開いた HTML のディレクトリの下の実在のファイルだけを、実パスの {@code file:} の URI で口へ渡す。 */
     @Test
     void localVideosBelowTheBaseDirectoryReachTheDecoderAsFileUris(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
         java.nio.file.Path root = java.nio.file.Files.createDirectories(dir.resolve("root"));
@@ -238,7 +238,7 @@ class VideoWindowTest {
         @Override public void close() { calls.add("close"); }
     }
 
-    /** 音の出口（M6i）があれば読み捨てずに流し、ページの一時停止を出口の停止に、位置の移動を出口の捨てに写す。 */
+    /** 音の出口（BX-216）があれば読み捨てずに流し、ページの一時停止を出口の停止に、位置の移動を出口の捨てに写す。 */
     @Test
     void audioSinkPlaysTheSoundAndFollowsThePageControls() {
         FakeDecoder decoder = new FakeDecoder();
@@ -247,9 +247,9 @@ class VideoWindowTest {
         io.github.bulixengine.core.media.MediaPlayback controls = new io.github.bulixengine.core.media.MediaPlayback(src);
         ImageProvider.Web web = new ImageProvider.Web(true).videoSource(decoder, Runnable::run).audio(video -> () -> sink);
         try {
-            TestItem item = video(src, VideoContent.of(false, false, controls)); // 要素の再生の状態が描画の命令に載って届く（M6f-7H-2）
+            TestItem item = video(src, VideoContent.of(false, false, controls)); // 要素の再生の状態が描画の命令に載って届く（BX-367B）
             web.load(item, 2, 2);
-            web.pumpMedia(); // 音は描いた後の拍ごとに流す（7H-7D）
+            web.pumpMedia(); // 音は描いた後の拍ごとに流す（BX-368 の実機の操作）
             assertEquals(List.of("open 48000x2"), sink.calls, "音の形で出口を開く");
             assertEquals(300, sink.bytes, "音を出口へ流す");
             assertEquals(0, decoder.stream.audioChunks.get());
@@ -257,14 +257,14 @@ class VideoWindowTest {
             controls.setPaused(true);
             decoder.stream.audioChunks.set(2);
             web.load(item, 2, 2);
-            web.pumpMedia(); // 音は描いた後の拍ごとに流す（7H-7D）
+            web.pumpMedia(); // 音は描いた後の拍ごとに流す（BX-368 の実機の操作）
             assertEquals(List.of("open 48000x2", "pause"), sink.calls);
             assertEquals(2, decoder.stream.audioChunks.get(), "止めている間は音を読まない");
 
             controls.seek(500_000);
             controls.setPaused(false);
             web.load(item, 2, 2);
-            web.pumpMedia(); // 音は描いた後の拍ごとに流す（7H-7D）
+            web.pumpMedia(); // 音は描いた後の拍ごとに流す（BX-368 の実機の操作）
             assertEquals(List.of("open 48000x2", "pause", "flush", "resume"), sink.calls, "位置の移動で渡した音を捨て、再生で動かす");
             assertEquals(500, sink.bytes);
         } finally {

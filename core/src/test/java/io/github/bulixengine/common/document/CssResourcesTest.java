@@ -25,7 +25,7 @@ import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
  * UA スタイルシートが Java の文字列リテラルから resources に移ったことの番人（組み込みテーマと開発キットのプレビューは MOD の資源。
- * MOD の {@code DevKitResourcesTest} が見る。M6a-3）。
+ * MOD の {@code DevKitResourcesTest} が見る。BX-340）。
  * リソースが欠けると UI が無スタイルで描画されてしまい、しかも例外も出ないため、ここで止める。
  *
  * 加えて「UA の既定値の出所が ua.css だけであること」を固定する。

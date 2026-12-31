@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 木の根の探索は {@link TreeOps#root} の 1 か所、文書につながっているかは {@link DocumentLink#connected} だけで判定する（M6a-7 A4。以前は
+ * 木の根の探索は {@link TreeOps#root} の 1 か所、文書につながっているかは {@link DocumentLink#connected} だけで判定する（BX-357 A4。以前は
  * Top Layer・フォーム・既定の動作・範囲・選択・フォーカスがそれぞれ同じ親の辿りを持っていた）。切り離した部分木の節も
  * {@code createElement} の持ち主（所有文書）を持つので、所有文書では接続を判定しない。
  */

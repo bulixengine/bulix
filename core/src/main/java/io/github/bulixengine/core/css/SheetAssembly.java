@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * 1 枚ずつ解析した CSS（{@link ParsedSheet}）を並びの順に重ねて、文書のシート（{@link StyleSheet}）を組む（M7-10）。並びの全体で決まる物はここで決める:
+ * 1 枚ずつ解析した CSS（{@link ParsedSheet}）を並びの順に重ねて、文書のシート（{@link StyleSheet}）を組む（BX-409）。並びの全体で決まる物はここで決める:
  * {@code @layer} の順・同じ名前の規則（後の物が勝つ）・{@code @import} で読む CSS の場所・今の環境で掛かる規則。規則は写しを置くので、組んだ
  * シートを変えても、解析した CSS とほかのシートは変わらない。
  */

@@ -13,7 +13,7 @@ import java.util.function.UnaryOperator;
  * <p>{@link #global()} がホスト（Minecraft など）の既定の文脈。複数のホストやテストを同じ JVM で独立に動かすときは
  * {@link #callWith} / {@link #runWith} で、そのスレッドの間だけ別の文脈に切り替える（他スレッドと global は変わらない）。
  * 文脈が持つのは不変の値 {@link HostServices} だけで、差し替えは {@link #updateHost}、読み取りは {@link #current()} 経由
- * （S1 ②。以前は public volatile の欄 14 個で、差し込み口と近道の切り替えが同じ所に並んでいた。旧経路の切り替え {@code ContextFlags} は M2c-3 で消した）。
+ * （BX-129 ②。以前は public volatile の欄 14 個で、差し込み口と近道の切り替えが同じ所に並んでいた。旧経路の切り替え {@code ContextFlags} は BX-188 で消した）。
  */
 public final class EngineContext implements BindingHooks {
     private static final EngineContext GLOBAL = new EngineContext();
@@ -30,7 +30,7 @@ public final class EngineContext implements BindingHooks {
         io.github.bulixengine.core.dom.node.ElementRegistry.bindSource(() -> current().host);
         io.github.bulixengine.core.raster.ImageDecoder.bindSource(() -> current().host);
         // 並列のワーカーが、呼び出したスレッドの面の文脈の中で仕事をするようにする（global の呼び出しは包まない）
-        // 作業スレッドの池は呼んだスレッドの文脈のエンジンのもの（M6f-2。global はプロセスの既定の池）
+        // 作業スレッドの池は呼んだスレッドの文脈のエンジンのもの（BX-360。global はプロセスの既定の池）
         io.github.bulixengine.core.layout.LayoutTaskPool.bindScope(new io.github.bulixengine.core.layout.LayoutTaskPool.Scope() {
             @Override
             public java.util.function.Consumer<Runnable> capture() {
@@ -66,7 +66,7 @@ public final class EngineContext implements BindingHooks {
     /** 既定値で始まる新しい文脈（global とは独立）。 */
     public EngineContext() {}
 
-    /** {@code initial} を差し込み口にして始まる新しい文脈（M6a-0: 面ごとの文脈。global とは独立で、後から global を変えても変わらない）。 */
+    /** {@code initial} を差し込み口にして始まる新しい文脈（BX-337: 面ごとの文脈。global とは独立で、後から global を変えても変わらない）。 */
     public EngineContext(HostServices initial) {
         this.host = java.util.Objects.requireNonNull(initial, "initial");
     }

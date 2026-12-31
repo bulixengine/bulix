@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 計測の道具（{@code FineProfileMain} の {@code -Dprofile.categories=true}・{@code MemoryAndLatencyGate} の {@code -Pgate.categories}）:
- * 測るスレッドのスタックの標本を、1 フレームの仕事の種類に分けて数える（M3d-10。補間とスクロールの描き直しの費用を「走査・描き直す範囲・
+ * 測るスレッドのスタックの標本を、1 フレームの仕事の種類に分けて数える（BX-294。補間とスクロールの描き直しの費用を「走査・描き直す範囲・
  * ラスタ・GPU の記録・GPU の API」に分け、Chrome の形〈GPU に層を保ち行列だけを替える〉へ寄せたときに消える分を見積もるため）。
  *
  * <p>分け方: 描画器の {@code render} の中（スタックに {@code ProfilingRenderBackend.render} がある）は、最も内側のエンジンか LWJGL の
@@ -41,7 +41,7 @@ public final class PaintSampleCategories {
         boolean inPaint = false;
         for (StackTraceElement e : st) {
             if (e.getClassName().endsWith(".ProfilingRenderBackend") && e.getMethodName().equals("render")
-                    || e.getClassName().endsWith(".StandaloneHost") && e.getMethodName().equals("drawFrame")) { // 描画器の準備と描画（M6f-4C）
+                    || e.getClassName().endsWith(".StandaloneHost") && e.getMethodName().equals("drawFrame")) { // 描画器の準備と描画（BX-362C）
                 inPaint = true;
                 break;
             }

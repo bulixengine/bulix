@@ -25,7 +25,7 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * R4 の構文・カスケード・条件付き規則・{@code @property}・{@code :has()} を、
+ * BX-019 の構文・カスケード・条件付き規則・{@code @property}・{@code :has()} を、
  * 文書全体（パーサ → カスケード → 算出値）を通して固定する。
  */
 public class ModernCascadeTest {

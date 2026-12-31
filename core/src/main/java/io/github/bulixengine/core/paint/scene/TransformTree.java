@@ -5,21 +5,21 @@ import io.github.bulixengine.core.paint.model.PaintOffsets;
 import io.github.bulixengine.core.css.PoseScratch;
 
 /**
- * 変形の木（{@link PropertyTrees} の 1 本。M3d-4・M3d-5。計画書 §2.4・§3.5a）。
+ * 変形の木（{@link PropertyTrees} の 1 本。BX-280・BX-281。計画書 §2.4・§3.5a）。
  *
  * <p><b>節と形</b>: 節は変形を持つ層（静的な {@link SceneLayer#transform}、または今のフレームで動いている層）。木の形は scroll の木
  * （{@link ScrollTree}）と同じくシーンの層の親子が表し、節の番号の表は持たない。節の局所の値（静的な姿勢と原点）は層の
  * {@link SceneLayer#transform} が 1 度だけ持つ。</p>
  *
  * <p><b>値</b>: 動いている錨の不変の曲線（{@link MotionFrame}。補間の書き手 {@code StyleAnimator} がスタイルの変化から作り、ビューの補間の表
- * {@code MotionTable} に載せたもの。M9-4 ⑦）と、利用者の平行移動の写し
+ * {@code MotionTable} に載せたもの。BX-329 ⑦）と、利用者の平行移動の写し
  * （{@link PaintOffsets}）と、当たり判定・CSSOM が曲線を引く時刻（木を作ったフレームの時刻）。不透明度（effect）の値も同じ曲線が持ち、
  * 走査器は自分のフレームの時刻で {@link #motion} の曲線を引く。曲線と組み合わせるシーンから、カリングから外す層の列（{@link #unculled}。
- * {@link MovingLayers}）を作るときに 1 度だけ作って並べる（M3d-7）。</p>
+ * {@link MovingLayers}）を作るときに 1 度だけ作って並べる（BX-283）。</p>
  *
  * <p><b>今の姿勢を解くのはここだけ</b>（{@link #local}）: 当たり判定（{@code SceneHitGeometry#toLayerSpace}）と CSSOM の境界の矩形
  * （{@code BoxLayoutQuery#boundingRect}）は、層の今の姿勢をこの口から読み、前向きの写像 {@link #forward} とその逆 {@link #inverse} で写す。
- * 走査器の錨の姿勢（{@code WalkPoses}）も同じ曲線を読む（M3d-5。以前は描画の側が書く補間の表を読んだ）。</p>
+ * 走査器の錨の姿勢（{@code WalkPoses}）も同じ曲線を読む（BX-281。以前は描画の側が書く補間の表を読んだ）。</p>
  */
 public final class TransformTree {
     /** 局所の姿勢の欄の数: {@code {tx, ty, sx, sy, rotateDeg, skewDeg, originX, originY}}（原点は箱に対する割合）。 */
@@ -35,7 +35,7 @@ public final class TransformTree {
     /** {@link #of} で作った木（自分か、{@link #at} の元）。層割りはそこで 1 度だけ作る。 */
     private final TransformTree origin;
     /**
-     * 層割り（保つ層。M3g-1）: 層を保つ描画器が初めて聞いたときに作る（保たない描画器のフレームは作らない）。値は不変で欄は全て final なので、
+     * 層割り（保つ層。BX-298）: 層を保つ描画器が初めて聞いたときに作る（保たない描画器のフレームは作らない）。値は不変で欄は全て final なので、
      * 2 つのスレッドが同時に作っても同じ形の値が入るだけ（{@code String#hash} と同じ無害な競合）。
      */
     private Layerization layers;
@@ -54,8 +54,8 @@ public final class TransformTree {
 
     /**
      * シーン {@code scene} と組み合わせる、動いている値 {@code motion}（null は無し）・利用者の平行移動の写し {@code offsets}（null は無し。不変の
-     * 写しを渡す）・曲線を引く時刻 {@code timeMs} の木。カリングから外す層の列（{@link #unculled}）はここで 1 度だけ作る（M3d-7）。
-     * 曲線も平行移動も無ければ {@link #STATIC} だが、シーンに {@code will-change} で層にする印があれば（M3g-11）層割りを作るためにシーンを持つ木
+     * 写しを渡す）・曲線を引く時刻 {@code timeMs} の木。カリングから外す層の列（{@link #unculled}）はここで 1 度だけ作る（BX-283）。
+     * 曲線も平行移動も無ければ {@link #STATIC} だが、シーンに {@code will-change} で層にする印があれば（BX-297）層割りを作るためにシーンを持つ木
      * （曲線の無いフレームの層割りの置き場。シーンが替わるまで同じ木）。
      */
     public static TransformTree of(DisplayScene scene, MotionFrame motion, PaintOffsets offsets, double timeMs) {
@@ -65,13 +65,13 @@ public final class TransformTree {
                 : new TransformTree(scene, m, MovingLayers.of(scene, m), null, o, timeMs);
     }
 
-    /** シーンが {@code will-change} で層にする印を持つか（M3g-11。根の子の並びの印を読むだけ）。 */
+    /** シーンが {@code will-change} で層にする印を持つか（BX-297。根の子の並びの印を読むだけ）。 */
     private static boolean hinted(DisplayScene scene) {
         return scene != null && scene.root != null && scene.root.children.hintsLayer;
     }
 
     /**
-     * 同じ利用者の平行移動で、時刻だけを {@code timeMs} に替えた木（描く時刻の木。M9-4 ⑥）。動いている値が無ければ時刻は姿勢に効かないので
+     * 同じ利用者の平行移動で、時刻だけを {@code timeMs} に替えた木（描く時刻の木。BX-329 ⑥）。動いている値が無ければ時刻は姿勢に効かないので
      * この木のまま。
      */
     public TransformTree at(double timeMs) {
@@ -89,7 +89,7 @@ public final class TransformTree {
     }
 
     /**
-     * シーン {@code scene} の、前に描いたフレームの後に止まった曲線 {@code ended}（{@link MotionFrame#endedBetween}）の節から根まで（M9-2K）。描く前の
+     * シーン {@code scene} の、前に描いたフレームの後に止まった曲線 {@code ended}（{@link MotionFrame#endedBetween}）の節から根まで（BX-313K）。描く前の
      * 走査が止まった後の姿勢の範囲を求めるときだけ作る（論理の側が捨てた曲線の節は、今のフレームの木の {@link #unculled} に無い）。記憶しない。
      */
     public static MovingLayers unculledFor(DisplayScene scene, MotionFrame ended) {
@@ -102,7 +102,7 @@ public final class TransformTree {
     }
 
     /**
-     * カリングから外す層の列（曲線を持つ節から根まで。木を作ったシーンの層・チャンク）。走査器・当たり判定・描き直す範囲が同じ値を読む（M3d-7。
+     * カリングから外す層の列（曲線を持つ節から根まで。木を作ったシーンの層・チャンク）。走査器・当たり判定・描き直す範囲が同じ値を読む（BX-283。
      * 以前はそれぞれが求め、当たり判定はシーンの実体を鍵にした表の外の記憶を持った）。
      */
     public MovingLayers unculled() {
@@ -110,7 +110,7 @@ public final class TransformTree {
     }
 
     /**
-     * 層割り（保つ層。M3g-1。計画書 §3.5d）。描画器は形 {@link Layerization#shape} を画素の置き場の鍵にする。{@link #of} の木が初めて聞かれたときに
+     * 層割り（保つ層。BX-298。計画書 §3.5d）。描画器は形 {@link Layerization#shape} を画素の置き場の鍵にする。{@link #of} の木が初めて聞かれたときに
      * 1 度だけ作り、{@link #at} の木はそれを自分の時刻で引く（動いている曲線の組が同じなら同じ実体）。
      */
     public Layerization layers() {

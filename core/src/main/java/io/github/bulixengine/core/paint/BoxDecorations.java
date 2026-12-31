@@ -151,11 +151,11 @@ public final class BoxDecorations {
 
     /**
      * 1 枚のレイヤー。値はどれもそのレイヤーに対応するリストの要素（短いリストは繰り返して揃える）。値は算出値を組むときに型にしてあり
-     * （M9-3B）、ここでは層の番号で引くだけ。
+     * （BX-323B）、ここでは層の番号で引くだけ。
      */
     public record BackgroundLayer(ImageLayers images, int index, LayerPositions.Position position, LayerSizes.Size size,
                                   LayerRepeats.Repeat repeat, Box origin, Box clip, double dppx) {
-        /** 層の勾配（宣言を読んだときに型にした値。{@code image-set()} が選んだ勾配を含む。勾配でない・読めない層は null。M9-3B ②）。 */
+        /** 層の勾配（宣言を読んだときに型にした値。{@code image-set()} が選んだ勾配を含む。勾配でない・読めない層は null。BX-323B ②）。 */
         public Gradient gradient() {
             return images.gradientOf(index, dppx);
         }
@@ -298,7 +298,7 @@ public final class BoxDecorations {
 
     /** 層のタイルの格子。描く範囲 {@code paint} に掛からなければ null。 */
     public static Grid tiles(BackgroundLayer layer, Rect area, Rect paint, NaturalSize natural) {
-        // 配置領域は幅か高さが 0 でもよい（cover や書いた大きさのタイルは余白・枠の下に見える。M9-3B の 5）
+        // 配置領域は幅か高さが 0 でもよい（cover や書いた大きさのタイルは余白・枠の下に見える。BX-323B の 5）
         if (paint.w() <= 0 || paint.h() <= 0) return null;
 
         float[] tile = LayerTileSize.of(layer.size(), area.w(), area.h(), natural);
@@ -337,10 +337,10 @@ public final class BoxDecorations {
 
     /**
      * 宣言を読んだときに型にした影（{@link ShadowList}。{@code box-shadow}・{@code text-shadow}）を、要素の色 {@code currentColor} で
-     * 影のリストに解く（先頭が最前面。M9-3B ②）。影を持たない値は空。
+     * 影のリストに解く（先頭が最前面。BX-323B ②）。影を持たない値は空。
      *
      * 何が壊れていたか: 以前は色だけを取り出し、オフセット・ぼかし・広がり・inset を無視して
-     * 右下に 1〜3px ずらした矩形を 3 枚固定で描いていた。その後も描くたびに算出値の文字列を区切り直していた（M9-3B ② で型に）。
+     * 右下に 1〜3px ずらした矩形を 3 枚固定で描いていた。その後も描くたびに算出値の文字列を区切り直していた（BX-323B ② で型に）。
      */
     public static List<Shadow> shadows(ShadowList value, int currentColor) {
         if (ShadowList.isNone(value)) return List.of();

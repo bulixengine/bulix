@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-4b: 窓の入力の振り分け（{@link InputRouter}。{@link UiInput#router()}）が、ホストなしで 1 画面の核 {@link EngineView} と入力の部品だけで
+ * BX-247B: 窓の入力の振り分け（{@link InputRouter}。{@link UiInput#router()}）が、ホストなしで 1 画面の核 {@link EngineView} と入力の部品だけで
  * 動くこと。以前は {@code StandaloneView} が押下を一覧・編集・フォーカスへ配り、キーの既定動作・ホイールの減速・アンカーへの移動を持っていた。
  * 窓のホスト（{@code StandaloneHost}）は座標を渡すだけなので、ここで確かめた振り分けがそのままホストの振る舞いになる。
  */

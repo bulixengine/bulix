@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# A2 / A3 / A12 の計測と Chrome との交互の比較（計画書 M6g-0）を Gradle を介さずにまとめて回す。
+# BX-116 / BX-117 / BX-089 の計測と Chrome との交互の比較（計画書 BX-331）を Gradle を介さずにまとめて回す。
 #
 # 使い方（リポジトリ直下で。計測中は同じマシンでビルドやテストを回さない）:
 #   ./gradlew :core:profileClasspath          # build/profile-classpath.txt を作る
 #   core/src/bench-crossengine/run-matrix.sh <出力ディレクトリ> [threads] [font] [real] [pair] [rss]
 #
 # 段（引数に並べたものだけ回す。省略時は threads font real）:
-#   threads : A3  ワーカー数 1 / 2 / 4 / 8 / 既定 での fontsize（:core のみ・内蔵の簡易書体）
-#   font    : A2  内蔵の簡易書体と実書体（Arial）の :core の差（Chrome は pair で比べる）
-#   real    : A12 実文書 5 本 × hover / scroll / text / open（:core・実書体）
-#   pair    : Chrome との比較（M6g-0）。場面の一覧（BenchScenarios。CompareRunMain list）の各行を、反復ごとに先手を入れ替えて
+#   threads : BX-117  ワーカー数 1 / 2 / 4 / 8 / 既定 での fontsize（:core のみ・内蔵の簡易書体）
+#   font    : BX-116  内蔵の簡易書体と実書体（Arial）の :core の差（Chrome は pair で比べる）
+#   real    : BX-089 実文書 5 本 × hover / scroll / text / open（:core・実書体）
+#   pair    : Chrome との比較（BX-331）。場面の一覧（BenchScenarios。CompareRunMain list）の各行を、反復ごとに先手を入れ替えて
 #             :core（CompareRunMain core）と Chrome（chrome-trial.js）で 1 回ずつ測り、pair.jsonl に溜めて pair.md に組ごとの比を出す。
 #             両側は CompareRunMain export が書いた同じ文書の本文と入力の列を使い、組ごとに仕事の値（文書の要約・寸法・書体・入力の数・
 #             スクロールの終わり・ページから見える倍率・反映された入力の数）を照合する。REPS は 3 以上（先手を入れ替えた組を 3 組以上）。
-#             PAIR_SCENARIOS=<場面 …> で絞れる。時間の前に場面ごとに表示の照合（M6g-1。CompareRunMain check と chrome-check.js。矩形と升の色）
+#             PAIR_SCENARIOS=<場面 …> で絞れる。時間の前に場面ごとに表示の照合（BX-353。CompareRunMain check と chrome-check.js。矩形と升の色）
 #             を 1 回ずつ走らせ、CHECK の行を同じ pair.jsonl に溜める（画面写しは pair-png/）。照合が違う場面は pair.md で比べない。
 #             PAIR_CHECK=0 で照合を飛ばす（その場面は「未判定」になる）。
 #             CORE_JVM="-XX:ActiveProcessorCount=2 -Xmx512m" で :core の JVM を絞れる（Chrome 側は絞らない。記録の env に残る）
-#             CORE_JVM="-Dpair.warmup=8000" で :core の暖機を延ばす（既定は 600 フレーム。JIT のコンパイルが落ち着いた後の値。M9-5）
+#             CORE_JVM="-Dpair.warmup=8000" で :core の暖機を延ばす（既定は 600 フレーム。JIT のコンパイルが落ち着いた後の値。BX-355）
 #             PAIR_CPU=all で GL の全場面に CPU 描画の写し（…/cpu。Chrome は --disable-gpu）を足す（低性能 PC で CPU・GPU の両方を測る。
 #             docs/LOW_END_PC_MEASUREMENT.html。scripts/lowend-measure.ps1 が使う）
 #   rss     : プロセスのメモリ（決定 BG の ④）。文書ごとに :core の JVM（RssProbeMain・GL・実書体）と Chrome の全プロセスを交互に測る（rss.js）。
@@ -57,7 +57,7 @@ fine() {
 }
 frames() { case "$1" in fontsize|child|inherited|open) echo 400;; *) echo 1500;; esac; }
 
-# A2 の行（簡易書体と実書体の :core の差を見る行）: 文書:シナリオ,…:バックエンド
+# BX-116 の行（簡易書体と実書体の :core の差を見る行）: 文書:シナリオ,…:バックエンド
 A2_ROWS="varied-list-2000:inherited,child,fontsize,scroll,resizeexact:gl large-list:hover,style:gl large-list-2000:text,hover,scroll,child,fontsize,resizeexact:gl showcase:scroll,hover,text,style,open,resizeexact:gl showcase:hover:cpu"
 RSS_DOCS="${RSS_DOCS:-showcase large-list-2000 varied-list-2000 voidwave.html}"
 REAL_DOCS="surface_test.html voidwave.html animation_test.html media_test.html machine_ui.html"

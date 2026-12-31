@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.layout.fragment;
 
 /**
- * 器の境で中断した 1 つの箱の、再開の入力（CSS Fragmentation 3。LayoutNG の {@code BlockBreakToken}。M8-7 ⑧）。上から組む歩き手
+ * 器の境で中断した 1 つの箱の、再開の入力（CSS Fragmentation 3。LayoutNG の {@code BlockBreakToken}。BX-309 ⑧）。上から組む歩き手
  * （{@link Fragmenter}）が、列（器）を 1 つ組むたびに途中の箱ごとに作り、次の列はこれを読んで続きから組む。値は 1 回の段組の組みの中だけで使い、
  * 断片にもキャッシュの鍵にも残さない（切り出した断片の印は {@link BreakToken}）。
  *

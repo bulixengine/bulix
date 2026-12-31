@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 戦略 T2 / P0-3: 64-bit 整数鍵（PaintKeys.keyOf(nodeHandle, partOrdinal)）の検証（M3b-4.30c で値の項目 {@code DisplayItem} から鍵の型へ移した）。
+ * 戦略 BX-051 / 鍵の置き換え: 64-bit 整数鍵（PaintKeys.keyOf(nodeHandle, partOrdinal)）の検証（BX-209C で値の項目 {@code DisplayItem} から鍵の型へ移した）。
  * 文字列連結・AtomTable.intern を回避し、0 アロケーションで nodeHandle と partOrdinal を
  * 可逆的にパック・アンパックできることを保証する。
  */
@@ -47,7 +47,7 @@ class PaintKeysTest {
 
     @Test
     void stringKeysNeverCollideWithNodePartKeys() {
-        // 文字列の番号が 65,536 を超えても、節の番号と部品の鍵（nodeHandle << 16 | part）と値が重ならない（M3b-4b-1）
+        // 文字列の番号が 65,536 を超えても、節の番号と部品の鍵（nodeHandle << 16 | part）と値が重ならない（BX-191）
         long s = PaintKeys.keyOf("string_key_range_probe");
         assertNotEquals(0L, s & PaintKeys.STRING_KEY_BIT, "文字列の鍵は専用の範囲にある");
         long maxNodeKey = PaintKeys.keyOf(Integer.MAX_VALUE, 0xFFFF);
@@ -198,7 +198,7 @@ class PaintKeysTest {
             assertNotNull(cardLoc, "SceneQuery locates card node");
             assertEquals(cardHandle, cardLoc.nodeId());
 
-            // 走査器（SceneWalker）は描く項目の文脈から祖先（クリップの持ち主）の姿勢を引ける（M3b-4c-2b-3b-1・2b-3b-2b-4a）
+            // 走査器（SceneWalker）は描く項目の文脈から祖先（クリップの持ち主）の姿勢を引ける（BX-229・BX-234）
             SceneWalker walker = new SceneWalker();
             TestItem[] bg = new TestItem[1];
             SceneWalker.Resolved[] owner = new SceneWalker.Resolved[1];

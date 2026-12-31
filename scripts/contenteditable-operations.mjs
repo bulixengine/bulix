@@ -1,4 +1,4 @@
-// contenteditable の操作の並びを実機の Chrome で動かし、結果を表へ書く（M6a-9）。表は場合の一覧も兼ねる: 場合を足すときは、結果の無い塊を書き足してから走らせる。
+// contenteditable の操作の並びを実機の Chrome で動かし、結果を表へ書く（BX-381）。表は場合の一覧も兼ねる: 場合を足すときは、結果の無い塊を書き足してから走らせる。
 //   node scripts/contenteditable-operations.mjs [chrome の場所] [表]   … 表の既定は core/src/test/resources/contenteditable/chrome-operations.txt
 //
 // 塊の形（空行で区切る。=> より後ろは、この道具が書く。html の改行は \n、文字の参照は HTML のまま）:

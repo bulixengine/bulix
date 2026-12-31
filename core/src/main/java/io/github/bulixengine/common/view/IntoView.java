@@ -5,7 +5,7 @@ import io.github.bulixengine.core.css.WritingModes;
 import io.github.bulixengine.web.ScrollIntoViewOptions;
 
 /**
- * {@code scrollIntoView} の、物理の 1 つの軸の揃え方（CSSOM View §6.1「determine the scroll-into-view position」。M6f-12）。指定は論理の向きなので、動かす要素の
+ * {@code scrollIntoView} の、物理の 1 つの軸の揃え方（CSSOM View §6.1「determine the scroll-into-view position」。BX-376）。指定は論理の向きなので、動かす要素の
  * 書字方向で物理の端へ直す（Chrome と同じ。{@code chrome-scroll-into-view.txt}）。
  */
 public enum IntoView {

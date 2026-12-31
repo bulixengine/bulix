@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * M3b-4.30e: 命令は描画 ID の綴りの語を持たず、ID は持ち主の節と部品の番号から組む（{@link PaintParts}）。
+ * BX-209E: 命令は描画 ID の綴りの語を持たず、ID は持ち主の節と部品の番号から組む（{@link PaintParts}）。
  * <ul>
  *   <li>同梱の実文書の全ての層で、命令と錨はどれも鍵（同一性）を持ち、層の参照の表に描く命令の ID の文字列が無い</li>
  *   <li>描く項目の ID は「層の節の鍵 ＋ 部品の綴り」で、層の中で ID が重ならない</li>
@@ -67,7 +67,7 @@ class DrawIdsFromKeysTest {
         String html = "<style>body{margin:0}"
                 + "#c{width:40px;height:40px;border:3px solid #123;border-radius:50%}"
                 + "#d{width:200px;height:20px;border-top:4px dotted #345}"
-                // 画像とグラデーションの層は全てのタイルを 1 項目の敷き詰めにする（Tiling。M9-3B ②）
+                // 画像とグラデーションの層は全てのタイルを 1 項目の敷き詰めにする（Tiling。BX-323B ②）
                 + "#t{width:200px;height:100px;background:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22"
                 + " height=%2210%22><rect width=%225%22 height=%225%22 fill=%22%23888%22/></svg>') 0 0/10px 10px}"
                 + "#g{width:200px;height:100px;background:linear-gradient(red,blue) 0 0/10px 10px}"

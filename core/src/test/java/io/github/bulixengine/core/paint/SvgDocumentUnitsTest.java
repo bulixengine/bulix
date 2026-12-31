@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * 文書の中の {@code <svg>} が文書から受け取る値（M9-9B・不具合 40・44。{@code SvgContext}）: 継ぐ字の大きさ・書体・単位の基準・カスタムプロパティで
+ * 文書の中の {@code <svg>} が文書から受け取る値（BX-399B・不具合 40・44。{@code SvgContext}）: 継ぐ字の大きさ・書体・単位の基準・カスタムプロパティで
  * 解き、値が変わったフレームも最初から作った面と同じ絵になる。
  */
 class SvgDocumentUnitsTest {

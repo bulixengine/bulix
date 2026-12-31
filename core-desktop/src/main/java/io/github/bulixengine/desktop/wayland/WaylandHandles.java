@@ -11,7 +11,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandle;
 
 /**
- * Wayland のホストが呼ぶネイティブの関数の口（M6a-14。{@code libwayland-client}・libc・EGL・{@code libwayland-cursor}・{@code libxkbcommon}。
+ * Wayland のホストが呼ぶネイティブの関数の口（BX-389。{@code libwayland-client}・libc・EGL・{@code libwayland-cursor}・{@code libxkbcommon}。
  * 失敗を注入する試験は、継いで偽のコンポジタにする）。ほかのクラスは {@link Wl} の関数を直に呼ばない。作る関数は、作れなければ 0（ファイル記述子は
  * 負）を返す。消す関数は、消せなければ投げる。
  */

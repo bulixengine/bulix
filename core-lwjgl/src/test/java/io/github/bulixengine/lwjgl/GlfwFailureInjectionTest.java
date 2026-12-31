@@ -14,7 +14,7 @@ import io.github.bulixengine.platform.window.WindowSpec;
 import org.junit.jupiter.api.Test;
 
 /**
- * GLFW のコンテキスト・共有の根・窓を作る・使う・閉じる間の呼び出しを 1 つずつ失敗させる（M6a-14。偽物は {@link FaultyGlfw}）。どの位置で
+ * GLFW のコンテキスト・共有の根・窓を作る・使う・閉じる間の呼び出しを 1 つずつ失敗させる（BX-389。偽物は {@link FaultyGlfw}）。どの位置で
  * 失敗しても、残る物 0・消した回数は各 1 で、前のコンテキストへ戻り、GLFW は最後の使い手が閉じたときに 1 度だけ終わる。
  */
 class GlfwFailureInjectionTest {

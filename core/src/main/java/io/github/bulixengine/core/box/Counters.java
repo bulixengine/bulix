@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * CSS のカウンタの実体の積み上げ（Engine v3 M2b-1。旧 {@code BoxTreeBuilder.Counters} のアルゴリズムの移植）。
+ * CSS のカウンタの実体の積み上げ（Engine v3 BX-181。旧 {@code BoxTreeBuilder.Counters} のアルゴリズムの移植）。
  * {@link BoxTreeCompiler} が文書順に辿りながら、要素ごとに {@code counter-reset} → {@code counter-increment} → {@code counter-set}
  * を当てる（CSS Lists 3 の順）。同名の実体は後から作られたもの（内側）が見え、{@code counters()} は外側から全部を読む。
  * {@code counter-reset} の有効範囲は要素自身・子孫・後続の兄弟とその子孫なので、親の子を数え終えたら {@link #release} で閉じる。
@@ -24,11 +24,11 @@ import java.util.Set;
  * （{@link #mark} から後に積んだ実体。親の {@code ::before} を含む）なら、入れ子にせずその実体を置き換える（CSS Lists 3 §4.4.1 の
  * instantiate a counter）。同じ宣言に同じ名前が並ぶと、{@code counter-increment} は全部を足し、{@code counter-reset}・
  * {@code counter-set} は最後の 1 つだけを当てる（§4.1〜§4.3）。値は int の範囲に収め、増やすと範囲を超える増減は当てない（Blink と同じ）。
- * {@code display: contents} の要素は呼び手が当てず、範囲も閉じない（子は親の子の並びの兄弟として数える）。M8-16 ⑧。</p>
+ * {@code display: contents} の要素は呼び手が当てず、範囲も閉じない（子は親の子の並びの兄弟として数える）。BX-345 ⑧。</p>
  *
  * <p>1 回のコンパイルの間だけ使う作業域（コンパイラの実例に閉じる）。カウンタを使う文書（{@link #counted}）は、全体を組むときに文書順に積み上げる
  * （{@link #counting}）。変わった所だけを組むときは部分木を飛ばすので積み上げず、生成内容は前回に読んだ番号のまま組む（{@link #following}。番号を
- * 動かし得る変化は {@link #moved} に覚え、組み終えた木の上で {@link CounterPass} が積み上げて直す。M8-25）。カウンタを使わない文書では、生成内容が
+ * 動かし得る変化は {@link #moved} に覚え、組み終えた木の上で {@link CounterPass} が積み上げて直す。BX-412）。カウンタを使わない文書では、生成内容が
  * 番号か引用符の深さを読んだことだけを覚える（{@link #asked}）。読まれたら、コンパイラが数えて組み直す（不具合 49。以前は 0 を番号の代わりにした）。</p>
  */
 final class Counters {
@@ -73,7 +73,7 @@ final class Counters {
 
     /**
      * 要素の子の並びに入る（戻り値を {@link #release} に渡す）。{@code contained} は要素が {@code contain: style} を持つか: 中の増減は外の
-     * 実体を変えずに中で新しい実体を作り、引用符の深さは抜けるときに戻す（CSS Containment 3 §4.4。M8-16 ㉑。読むだけなら外の値も見える）。
+     * 実体を変えずに中で新しい実体を作り、引用符の深さは抜けるときに戻す（CSS Containment 3 §4.4。BX-345 ㉑。読むだけなら外の値も見える）。
      */
     int mark(boolean contained) {
         if (depth == outerSiblingsFrom.length) outerSiblingsFrom = Arrays.copyOf(outerSiblingsFrom, depth * 2);

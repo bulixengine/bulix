@@ -53,7 +53,7 @@ public final class FontValues {
         }
         Token t = CssSyntax.tokenOf(values.getFirst());
         return t == null ? Double.NaN : switch (t.type()) {
-            // 単位の無い数は 0 だけが長さ（CSS Values 4 §6.1。M7-2a で px 扱いを廃止）
+            // 単位の無い数は 0 だけが長さ（CSS Values 4 §6.1。BX-317A で px 扱いを廃止）
             case NUMBER -> t.number() == 0 ? 0 : Double.NaN;
             case PERCENTAGE -> parentPx * t.number() / 100;
             case DIMENSION -> LengthUnits.px(t.number(), t.unit(), basis.get());
@@ -83,7 +83,7 @@ public final class FontValues {
     }
 
     /**
-     * {@code bolder}・{@code lighter} の算出値: 継ぐ元の太さから決まる数（CSS Fonts 4 §2.2 の表。M8-4 ③。以前は親に依らず 700・100 だった）。
+     * {@code bolder}・{@code lighter} の算出値: 継ぐ元の太さから決まる数（CSS Fonts 4 §2.2 の表。BX-325 ③。以前は親に依らず 700・100 だった）。
      */
     static int relativeWeight(int parent, boolean bolder) {
         if (bolder) {

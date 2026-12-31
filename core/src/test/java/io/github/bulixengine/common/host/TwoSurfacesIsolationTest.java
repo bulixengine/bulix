@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * A13 の通し検証: ホストの差し込み（タグマクロ・解析の上限）が違う 2 つの面を、同じスレッドで交互に・別のスレッドで同時に
+ * BX-107 の通し検証: ホストの差し込み（タグマクロ・解析の上限）が違う 2 つの面を、同じスレッドで交互に・別のスレッドで同時に
  * 描いても、毎フレームの全画素が、その面を 1 つだけで描いたときと一致する（面の間で状態が漏れない）。
  */
 class TwoSurfacesIsolationTest {

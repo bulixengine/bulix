@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code <select>} の選択肢と、選ばれている選択肢（HTML §4.10.7。M6a-13）。{@code value} の IDL・開く一覧・描く文字・幅・検証・送信のどれも、
+ * {@code <select>} の選択肢と、選ばれている選択肢（HTML §4.10.7。BX-388）。{@code value} の IDL・開く一覧・描く文字・幅・検証・送信のどれも、
  * ここだけに聞く（以前は別々に求め、{@code selected} 属性や無効な選択肢の扱いが食い違っていた）。
  *
  * <p>このエンジンは、利用者か {@code value} の IDL が選んだ値を {@code select} の {@code value} 属性に持つ。あればその値の最初の選択肢、無ければ

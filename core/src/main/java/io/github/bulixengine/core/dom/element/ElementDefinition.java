@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom.element;
 import java.util.Objects;
 
 /**
- * 要素 1 つの定義（M9-3C・決定 DM）。要素の名前で決まる性質の唯一の出所で、標準の要素（{@link StandardElements}）もホストの要素
+ * 要素 1 つの定義（BX-323C・決定 DM）。要素の名前で決まる性質の唯一の出所で、標準の要素（{@link StandardElements}）もホストの要素
  * （{@link CustomElementPainter} を差し込んだもの）も同じ形で 1 件ずつ持つ。不変の値で、引くのは {@code ElementRegistry} だけ。
  *
  * <p>箱を作るときに 1 度だけ引いて箱（{@code BoxNode#def}）に写し、レイアウト・シーンの組み立て・描画・当たり判定は要素の名前を読まず
@@ -68,7 +68,7 @@ public record ElementDefinition(String name, ElementRole role, ReplacedContent r
         return control != ControlKind.NONE && control != ControlKind.BUTTON;
     }
 
-    /** 値を部品の絵として描き、子の箱を描かない部品か（{@code input}・{@code select}。{@code textarea} の値は中の行に組む。M8-16 ⑳）。 */
+    /** 値を部品の絵として描き、子の箱を描かない部品か（{@code input}・{@code select}。{@code textarea} の値は中の行に組む。BX-345 ⑳）。 */
     public boolean paintsValue() {
         return valueControl() && control != ControlKind.TEXTAREA;
     }

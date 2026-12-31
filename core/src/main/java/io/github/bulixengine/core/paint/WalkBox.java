@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 走査（{@link SceneTraversal}）が層をたどる間の、1 つの層の文脈（M3b-4.24b。計画書 §3.4。以前の一時アダプタの親つきの箱 {@code SceneAdapterBox}
+ * 走査（{@link SceneTraversal}）が層をたどる間の、1 つの層の文脈（BX-206B。計画書 §3.4。以前の一時アダプタの親つきの箱 {@code SceneAdapterBox}
  * と子の文脈を置き換えた）: 層・親・組む位置・子を描く範囲（カリング）・中身をスクロール 0 で組むか・子のクリップと親の錨・自分の錨。
  * 1 回の走査の間だけ作り、フレームをまたいで持たない。
  *
@@ -30,7 +30,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     final SceneLayer layer;
     /** 層の DOM の節（生成した箱の層は null。{@link SceneLayer#node}）。 */
     final HtmlNode node;
-    /** 層の要素の定義（{@link SceneLayer#def}。M9-3C）。 */
+    /** 層の要素の定義（{@link SceneLayer#def}。BX-323C）。 */
     final ElementDefinition def;
     private final WalkBox parent;
     private final float x, y;
@@ -44,10 +44,10 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private float[] cullBase;
     /**
      * 親から受けた描く範囲（{@link #cullTo} で替える前）。ビューポートに置いた fixed の根の子（{@link ViewportContent#pinned}）は、中身の層の
-     * 範囲ではなく根の段の範囲で、スクロールに依らない位置で見る（M8-23 ④）。
+     * 範囲ではなく根の段の範囲で、スクロールに依らない位置で見る（BX-356 ④）。
      */
     private final float[] stageCull;
-    /** スクロールの窓の外の組んでいないチャンクを、その場で組んでたどるか（文書の全部を読む読み手。{@link SceneTraversal#readUnbuilt}。M3d-1）。 */
+    /** スクロールの窓の外の組んでいないチャンクを、その場で組んでたどるか（文書の全部を読む読み手。{@link SceneTraversal#readUnbuilt}。BX-271）。 */
     private boolean readUnbuilt;
     /** 中身をスクロール 0 で組むか（中身を 1 つの節にまとめたスクロールコンテナ）。 */
     private boolean unscrolled;
@@ -56,7 +56,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     private float chunkX, chunkY;
 
     // ---- 走査が書く（1 回の走査の間だけ） ----
-    /** 流れの段に分かれる中身を続けて描くか（0 はまだ求めていない、1 は描く、2 は描かない。{@link WalkSupport#flowsAsOne}。M9-2K）。 */
+    /** 流れの段に分かれる中身を続けて描くか（0 はまだ求めていない、1 は描く、2 は描かない。{@link WalkSupport#flowsAsOne}。BX-313K）。 */
     byte flowsAsOne;
     /** 子の文脈（子のクリップ・子の親の錨の ID と錨。{@link SceneTraversal#enterChildren} で 1 度だけ作る）。 */
     SceneTraversal.Ctx childCtx;
@@ -65,7 +65,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     /** 層の指定（効果・マスク。{@link SceneTraversal#layerOf}。まだ求めていなければ {@link #specDone} が偽）。 */
     LayerSpec spec;
     boolean specDone;
-    /** マスクを持つのに、どの層も描かない（読めない画像・{@code <mask>} でない参照。何も通さないので箱と子孫を描かない。M9-3B ②）。 */
+    /** マスクを持つのに、どの層も描かない（読めない画像・{@code <mask>} でない参照。何も通さないので箱と子孫を描かない。BX-323B ②）。 */
     boolean maskedOut;
     /** 自分の錨（まだ組んでいなければ null）と、描く前に先に組んだか（{@code ::backdrop} の親。描くときに使う）。 */
     private WalkAnchor anchor;
@@ -86,7 +86,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
         return layer.paintHandle();
     }
 
-    /** 中身を 1 つの節にまとめたスクロールコンテナの中身の節の ID（{@link #key()} に {@code _scrollc}。M9-3D: 以前は節が覚えた文字列を読んだ）。 */
+    /** 中身を 1 つの節にまとめたスクロールコンテナの中身の節の ID（{@link #key()} に {@code _scrollc}。BX-323D: 以前は節が覚えた文字列を読んだ）。 */
     String scrollContentKey() {
         return key().concat(SceneWalker.SCROLL_CONTENT_SUFFIX);
     }
@@ -151,10 +151,10 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     }
 
     /**
-     * 子を描く範囲を {@code r}（ビューポートの座標の矩形の列）にする（保つ層の中身は、描き直す範囲に絞った走査でも層の窓の全部を描く。M9-2F。
+     * 子を描く範囲を {@code r}（ビューポートの座標の矩形の列）にする（保つ層の中身は、描き直す範囲に絞った走査でも層の窓の全部を描く。BX-313F。
      * 以前は GPU の保持層のために範囲をビューポートへ戻した）。範囲が変われば作った子を捨てる（範囲は作るときに子へ渡す）。範囲の無い箱
      * （カリングしない）はそのまま。範囲は箱の組む座標へ写す: 中身をスクロール 0 で組む祖先のコンテナの中では、組む座標はビューポートの座標より
-     * その祖先の今のスクロール量だけずれている（M9-2K。以前はずらさず、スクロールした外のコンテナの中の中身の層が窓をずらした帯を飛ばした）。
+     * その祖先の今のスクロール量だけずれている（BX-313K。以前はずらさず、スクロールした外のコンテナの中の中身の層が窓をずらした帯を飛ばした）。
      */
     void cullTo(float[] r) {
         if (cullBase == null) return;
@@ -225,7 +225,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /**
      * 子の層 {@code c} を、描く範囲に依らず今の位置に置いた箱（無ければ null）。キャンバスの背景の画像の基準にする根の要素を、走査がその箱へ
-     * 下りる前に引く（M9-3B ②。描く範囲で根の要素の箱を飛ばしても、キャンバスの画像は全面に描く）。
+     * 下りる前に引く（BX-323B ②。描く範囲で根の要素の箱を飛ばしても、キャンバスの画像は全面に描く）。
      */
     WalkBox placedChild(SceneLayer c) {
         if (c == null) return null;
@@ -283,7 +283,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
     float originY() { return parent != null ? parent.childOriginY() + chunkY : 0f; }
 
     /**
-     * 位置の基準を置いた層 {@code placer} の子の原点（{@link OofBases}。M9-2C）: 祖先をたどって探す。基準を持つ層を置くときだけ呼ぶので、走査の箱は
+     * 位置の基準を置いた層 {@code placer} の子の原点（{@link OofBases}。BX-313C）: 祖先をたどって探す。基準を持つ層を置くときだけ呼ぶので、走査の箱は
      * 列を持たない（無ければ null）。
      */
     private OofBases baseFor(io.github.bulixengine.core.box.BoxNode placer) {
@@ -297,7 +297,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /**
      * 描く子（描く順）。描く範囲があれば、原点の箱の子のうち包含矩形（塗る範囲）が範囲の外のチャンクを飛ばし、範囲にかかるチャンクの中でも
-     * 包含矩形が範囲の外の層を 1 つずつ飛ばす（M9-1 ④。以前は 32 層のチャンクの単位で、範囲にかかるチャンクの層を全部開き、効果のグループの
+     * 包含矩形が範囲の外の層を 1 つずつ飛ばす（BX-322 ④。以前は 32 層のチャンクの単位で、範囲にかかるチャンクの層を全部開き、効果のグループの
      * 層を開いて閉じる仕事が残った）。包含矩形が描く位置を表さない層（{@code hasDynamicBounds}・アンカーに従う層）と、曲線を持つ節の層・その祖先
      * （{@link WalkMotion#moving}）は飛ばさない。
      */
@@ -311,7 +311,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 by -= scrollUsedY();
             }
             SceneChildren sc = layer.children;
-            // ビューポートに置いた fixed の子は、根の段の範囲で、スクロールを引かない位置で見る（M8-23 ④。根の子のチャンクは数が少ないので
+            // ビューポートに置いた fixed の子は、根の段の範囲で、スクロールを引かない位置で見る（BX-356 ④。根の子のチャンクは数が少ないので
             // チャンクの単位では飛ばさない）
             boolean pins = layer.stackingKind() == StackingKind.ROOT;
             List<WalkBox> out = new ArrayList<>(r == null ? sc.size : Math.min(sc.size, 64));
@@ -319,7 +319,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
                 SceneChunk c = sc.chunks[k];
                 float cx = sc.chunkX[k], cy = sc.chunkY[k];
                 SceneLayer[] ls = c.layers;
-                boolean read = readUnbuilt && c.isUnbuilt(); // 窓の外のチャンク: 描く範囲にかかるときだけ組む（M3d-1）
+                boolean read = readUnbuilt && c.isUnbuilt(); // 窓の外のチャンク: 描く範囲にかかるときだけ組む（BX-271）
                 if (r != null && !pins && !c.hasDynamicBounds && (ls.length > 0 || read) && !motion.moving(c)
                         && outside(r, bx + cx + c.minX, by + cy + c.minY, bx + cx + c.maxX, by + cy + c.maxY)) {
                     continue;
@@ -345,7 +345,7 @@ final class WalkBox implements SceneTraversal.AnchorSlot {
 
     /**
      * 中身を 1 つの節にまとめられるかの判定が見る子（{@link WalkSupport#hasUnscrollableDescendant}）: 飛ばした子も含め、段の印 {@code mask} を
-     * 持つ子・包含矩形が描く位置を表さない子・値の部品だけ（描く子は同じ実体を使い、飛ばした層の子のうちそれだけを作る。M9-1 ④。M9-2K で印の無い子を
+     * 持つ子・包含矩形が描く位置を表さない子・値の部品だけ（描く子は同じ実体を使い、飛ばした層の子のうちそれだけを作る。BX-322 ④。BX-313K で印の無い子を
      * 作らない: 以前は飛ばした子を全部作り、カードの格子のように子の多い箱では 1 フレームの費用が文書の大きさに比例した）。
      */
     List<WalkBox> childrenMarked(int mask) {

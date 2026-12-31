@@ -7,18 +7,18 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * 不変の階層的描画シーン（Engine v3 M3b-2。計画書 §3.4）。
+ * 不変の階層的描画シーン（Engine v3 BX-196。計画書 §3.4）。
  * {@link SceneEmitter} が {@code (LayoutFragment, 最新の BoxNode)} から直接構築する。
  *
  * <p>節から層を引く問い（{@link #layerByNodeId}・{@link #layersByNodeId}・{@link #contains}・{@link #forEachToRoot}・{@link #markPresent}）は、
- * 根から番号を含む部分木だけへ下りる（{@link SceneNodeSearch}。M3b-4.27b）。シーンは索引を持たない（以前はシーンの実体ごとに文書全体を
+ * 根から番号を含む部分木だけへ下りる（{@link SceneNodeSearch}。BX-237B）。シーンは索引を持たない（以前はシーンの実体ごとに文書全体を
  * なめて節 → 層の表と道の表を作っていた）。1 つの節が複数の層になりうる（multicol の列ごとの断片・行に割れたインライン）ので、問いは
- * 1 対多で答える（M3b-4.24b。計画書 §1.6 決定 V）。</p>
+ * 1 対多で答える（BX-206B。計画書 §1.6 決定 V）。</p>
  */
 public final class DisplayScene {
     public final SceneLayer root;
     /**
-     * ビューポート（根の層）のスクロールバーを描いて当てるか（M8-23。ホストの設定 {@code EngineView#setViewportScrollbars}）。消しても
+     * ビューポート（根の層）のスクロールバーを描いて当てるか（BX-356。ホストの設定 {@code EngineView#setViewportScrollbars}）。消しても
      * ホイール・キー・スクロールの API ではスクロールする（ブラウザのスクロールバーを隠す起動の設定と同じ）。
      */
     public final boolean viewportScrollbars;
@@ -42,7 +42,7 @@ public final class DisplayScene {
 
     /**
      * スクロール量の写しの 1 項（節 {@code node}・写した番号 {@code number}）の層（無ければ null）。文書の根（番号 0）の層は節の同一性で引く
-     * （ビューポートのスクロールの箱。M8-23）。番号を再利用した別の要素の層は取り違えない（M9-3D）。
+     * （ビューポートのスクロールの箱。BX-356）。番号を再利用した別の要素の層は取り違えない（BX-323D）。
      */
     public SceneLayer scrollerOf(int number, io.github.bulixengine.core.dom.node.HtmlNode node) {
         if (node == null) return null;
@@ -76,7 +76,7 @@ public final class DisplayScene {
     /**
      * 節 {@code nodeId} の層（{@code scrollContainersOnly} ならスクロールコンテナの層だけ）から根までの層を、層ごとに 1 度 {@code v} へ渡す
      * （内から外へ。{@code in} は層を含む親のチャンクで根なら null。共有する祖先は {@code seen} で 1 度だけ。null なら印を付けない）。
-     * 動いている節・スクロール量の変わったコンテナから根までを引く（M3b-4.26）。
+     * 動いている節・スクロール量の変わったコンテナから根までを引く（BX-236）。
      */
     public void forEachToRoot(int nodeId, boolean scrollContainersOnly, Set<SceneLayer> seen, SceneNodeSearch.PathVisitor v) {
         SceneNodeSearch.forEachToRoot(root, nodeId, scrollContainersOnly, seen, v);

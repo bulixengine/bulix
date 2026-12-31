@@ -9,7 +9,7 @@ import java.util.List;
  * 経過時間から {@code @keyframes} の進行度への変換。スタイルの型付きの値（{@link MotionList}）から {@link #of} で組む。
  *
  * @param name   適用する {@code @keyframes} の名前
- * @param easing 緩急（スタイルの側が 1 度だけ読んだ型付きの値。M9-4 ③）
+ * @param easing 緩急（スタイルの側が 1 度だけ読んだ型付きの値。BX-329 ③）
  * @param paused {@code animation-play-state: paused}（止めている間は経過が進まない。止めた時刻と再開の時刻は時計を持つ側が覚える）
  */
 public record AnimationTiming(String name, int durationMs, int delayMs, float iterationCount,

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 登録したカスタムプロパティ（{@code @property}）の長さは、使う要素の実際の基準で px になる（M9-9B・不具合 45）。以前は値を解く前の見積もり
+ * 登録したカスタムプロパティ（{@code @property}）の長さは、使う要素の実際の基準で px になる（BX-399B・不具合 45）。以前は値を解く前の見積もり
  * （{@code font-size} が {@code var()} なら親の字・行の高さは {@code normal}・書体なし・横書き）で解き、宣言を直に書いたときと幅が違った。
  */
 class RegisteredPropertyUnitsTest {

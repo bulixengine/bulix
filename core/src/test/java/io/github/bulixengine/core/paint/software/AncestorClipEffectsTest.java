@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ①: グループの効果の出力は祖先の切り抜き（{@code overflow} と角丸）の中にだけ重なる（CSS Overflow 3 §3・Filter Effects 2 §3）。
+ * BX-322 ①: グループの効果の出力は祖先の切り抜き（{@code overflow} と角丸）の中にだけ重なる（CSS Overflow 3 §3・Filter Effects 2 §3）。
  * 層の中身は項目ごとに祖先の切り抜きで切られていたが、{@code filter} でぼかして外へ広がった画素と、{@code backdrop-filter} で加工して貼った背景は
  * 切り抜きを受けずに重なっていた（WPT {@code backdrop-filter-nested-border-radius-clip-2} の角の黒・ぼかしの漏れ）。
  */

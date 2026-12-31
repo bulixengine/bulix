@@ -6,7 +6,7 @@ import io.github.bulixengine.core.text.model.WordBreak;
 
 /**
  * 前に置いた内容と次の項目の境目が折り返しの機会かを決める、行を組む側（{@link InlineLineBuilder}）と測る側（{@link InlineMeasure}）が共有する
- * 状態（M8-16 ⑰。以前は 2 つが同じ欄と規則を写して持っていた）。最後に置いた字（原子は {@link InlineFlow#ATOM_CHAR}・タブ）とその項目、
+ * 状態（BX-345 ⑰。以前は 2 つが同じ欄と規則を写して持っていた）。最後に置いた字（原子は {@link InlineFlow#ATOM_CHAR}・タブ）とその項目、
  * 後ろが折り返せる空白・{@code <wbr>} の後ろか、を持つ。
  *
  * <p>境目の機会（CSS Text 3 §5.1）: 折り返せる空白・{@code <wbr>} の後ろなら機会。それ以外は 2 字の最も近い共通の祖先の {@code white-space}

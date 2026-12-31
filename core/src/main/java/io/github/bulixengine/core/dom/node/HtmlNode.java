@@ -20,15 +20,15 @@ import java.util.function.ToIntFunction;
 /**
  * DOM ツリーの基礎となるノードクラス（WHATWG DOM の {@link Node}。事前検証を伴う木の操作と ChildNode ミックスイン）。
  *
- * <p>木の形の正本は子の並び（{@link #children}）と {@link #parent} だけ。節に付く他の情報は役割ごとに分けた（M5-1）:
+ * <p>木の形の正本は子の並び（{@link #children}）と {@link #parent} だけ。節に付く他の情報は役割ごとに分けた（BX-198）:
  * 番号は {@link NodeNumbering}（空間は {@link NodeIds}）、セレクタの足切りは {@link SelectorIndex}、
  * 属性の上の便利な操作は {@link NodeAttributes}、イベントは {@link NodeEvents}、木の変更（挿入・削除・ChildNode）・文書順・複製は {@link TreeOps}。
  * つながっている文書への変化の知らせと子の付け外しの手入れは {@link DocumentLink}、まれにしか使わない欄は {@link NodeRare}。
  * 知らせない構築の口は {@link NodeBuild}。このクラスは節の欄（木の形・番号と鍵・セレクタの足切り・属性の版）と、
- * それを読む口・DOM の API の入口だけを持つ（M5-3b: M5-3a で行数を合わせるために挟んだ上位の {@code NodeState} を戻し、振る舞いを部品へ出した。
+ * それを読む口・DOM の API の入口だけを持つ（BX-164B: BX-164A で行数を合わせるために挟んだ上位の {@code NodeState} を戻し、振る舞いを部品へ出した。
  * 計画書 §1.4 決定 L）。</p>
  *
- * <p>欄（属性の表・子の並び・親・文字・文書・印）はこのパッケージの中だけが触り、外は下の読む口と {@link NodeBuild} を通す（M5-4 ①。表現を
+ * <p>欄（属性の表・子の並び・親・文字・文書・印）はこのパッケージの中だけが触り、外は下の読む口と {@link NodeBuild} を通す（BX-221 ①。表現を
  * 替えられるようにするため。欄を公開に戻すと {@code EngineStateGuardTest#domNodeFieldsStayHidden} が落とす）。</p>
  */
 @org.jetbrains.annotations.ApiStatus.Internal
@@ -41,7 +41,7 @@ public class HtmlNode implements Node, ListenerTarget {
 
     /**
      * タグから種類を決めて作る（{@code #text}・{@code #comment} はその節、ほかは要素を {@link HtmlElement#create} で。どの入口で作っても同じ
-     * 種類の節は同じ公開の型を実装する。M6f-3A）。
+     * 種類の節は同じ公開の型を実装する。BX-361A）。
      */
     public static HtmlNode create(String tag) {
         if ("#text".equals(tag)) return new HtmlText("");
@@ -69,7 +69,7 @@ public class HtmlNode implements Node, ListenerTarget {
 
     /**
      * 属性の表（id の増減は文書の索引へ届く）。テキスト・コメントの節は共有の空の不変の表を指し、最初に書くときに作る
-     * （A16②。書き込みは {@link #attrsForWrite()} を通す）。
+     * （BX-136②。書き込みは {@link #attrsForWrite()} を通す）。
      */
     Map<String, String> attrs;
     /** 子の並び（要素・文書・断片は {@link ChildList}、文字・コメントの節は共有の空の並び）。外へは読み取り専用で渡す。 */
@@ -78,7 +78,7 @@ public class HtmlNode implements Node, ListenerTarget {
     HtmlNode parent = null;
     HtmlDocument ownerDocument = null;
     boolean isPseudoNode = false;
-    /** まれにしか使わない欄（使うときだけ作る。A16②）。 */
+    /** まれにしか使わない欄（使うときだけ作る。BX-136②）。 */
     NodeRare rare;
 
     // 番号（NodeNumbering が振る）: 番号の空間上の番号（未だなら -1）と世代・振った空間・明示 id の無い節の鍵（~番号）・子の並びに載っているか・
@@ -91,7 +91,7 @@ public class HtmlNode implements Node, ListenerTarget {
     boolean movingInTree;
     /** 親の子の並びの中の位置（載っていなければ -1。{@link ChildList} が保つので前後の兄弟・挿入位置を O(1) で引ける）。 */
     int siblingIndex = -1;
-    /** 親の子の並びの中で、この節より前にある数える要素の数（M5-11。読むとき {@link ChildList#elementPosition} が古い所から数え直す）。 */
+    /** 親の子の並びの中で、この節より前にある数える要素の数（BX-265。読むとき {@link ChildList#elementPosition} が古い所から数え直す）。 */
     int elementIndex;
 
     // セレクタの足切り（SelectorIndex が保つ）: class の語のハッシュ・タグと id と class の Bloom・自分と子孫の Bloom の和の上位集合
@@ -105,13 +105,13 @@ public class HtmlNode implements Node, ListenerTarget {
     private static final Map<String, String> NO_ATTRS = Collections.emptyMap();
     private static final List<HtmlNode> NO_CHILDREN = Collections.emptyList();
 
-    // ---- 読む口（M5-4 ①） ----
+    // ---- 読む口（BX-221 ①） ----
 
     /** 親（子の並びに載らない仮想の節の親も含む）。無ければ null。 */
     public final HtmlNode parent() { return parent; }
 
     /**
-     * 節の要素の定義（M9-3C・決定 DM。要素の名前と {@code input} の {@code type} で {@link ElementRegistry} から引く）。文字の節は
+     * 節の要素の定義（BX-323C・決定 DM。要素の名前と {@code input} の {@code type} で {@link ElementRegistry} から引く）。文字の節は
      * {@code StandardElements#TEXT}、文書の根は {@code StandardElements#DOCUMENT}、他の節は {@code StandardElements#GENERIC}。
      * 論理の側（既定の操作・フォーム・フォーカス・セレクタ）が読む。箱は作るときに 1 度だけ引いて写す（{@code BoxNode#def}）。
      */
@@ -222,7 +222,7 @@ public class HtmlNode implements Node, ListenerTarget {
      * 空間で同じ番号（1）が振られて鍵が衝突するので 0（文字列の ID から鍵を導く）を返す。
      */
     public int paintHandle() {
-        int id = nodeId(); // 番号を振った空間は今の木の根の空間（O(1)。M9-3D: 以前は根まで辿った）
+        int id = nodeId(); // 番号を振った空間は今の木の根の空間（O(1)。BX-323D: 以前は根まで辿った）
         return ids != null && ids.document ? id : 0;
     }
 
@@ -248,7 +248,7 @@ public class HtmlNode implements Node, ListenerTarget {
     public void sealNodeIds() { NodeNumbering.seal(this); }
 
     /**
-     * {@code style} 属性を解いた宣言の組（CSS の側が置く。解いた字句を持ち、属性の値の文字列と {@code ==} で比べて使う。M3f-2）。無ければ null。
+     * {@code style} 属性を解いた宣言の組（CSS の側が置く。解いた字句を持ち、属性の値の文字列と {@code ==} で比べて使う。BX-285）。無ければ null。
      */
     public Object inlineStyle() {
         NodeRare r = rare;

@@ -8,7 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** P6f: 材質の重ね方・縮小した画像・画像の更新・霧の形を Vulkan で描く（{@link SceneMaterialCheck}）。 */
+/** BX-213M: 材質の重ね方・縮小した画像・画像の更新・霧の形を Vulkan で描く（{@link SceneMaterialCheck}）。 */
 class VkSceneMaterialTest {
     private static final int MESA_LEVELS = 6;
 

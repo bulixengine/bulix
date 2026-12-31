@@ -7,7 +7,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** A13 第 3 段: {@code ch} / {@code ex} の測定に使う書体の解決は面ごとの文脈にあり、差し込んだ面だけが測る。 */
+/** BX-107 第 3 段: {@code ch} / {@code ex} の測定に使う書体の解決は面ごとの文脈にあり、差し込んだ面だけが測る。 */
 class GlyphUnitsContextTest {
     @Test
     void onlyTheContextWithAResolverMeasuresGlyphUnits() {

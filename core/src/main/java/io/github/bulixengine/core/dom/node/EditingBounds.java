@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom.node;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 編集できる・できないの境目をまたぐ選択の扱い（M6f-11。Chrome の実測表 {@code contenteditable/chrome-navigation.txt} の {@code atom} の行）。
+ * 編集できる・できないの境目をまたぐ選択の扱い（BX-375。Chrome の実測表 {@code contenteditable/chrome-navigation.txt} の {@code atom} の行）。
  * 編集の根の中の編集できない部分（{@code contenteditable="false"} の要素。島と呼ぶ）は、1 つの物としてだけ選べる: 選択の端が島の中に
  * あれば、見えている選択は、始めに置いた端（anchor）の側の部分に収まる。
  */

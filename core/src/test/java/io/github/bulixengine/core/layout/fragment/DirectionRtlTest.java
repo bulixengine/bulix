@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-2: {@code direction: rtl} の向きを float・表・段組で揃える（旧経路は float の {@code inline-start}/{@code inline-end} と {@code clear} を
+ * BX-307: {@code direction: rtl} の向きを float・表・段組で揃える（旧経路は float の {@code inline-start}/{@code inline-end} と {@code clear} を
  * 常に ltr で読み、表の列と段組の列を左から並べていた）。期待値は物理の座標（{@link SpikeView#find}）で、手で求めた数。
  */
 class DirectionRtlTest {

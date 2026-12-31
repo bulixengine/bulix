@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 子の増減のあとの結果が、独立の基準と一致すること（K5b L2: 局所パッチは撤去済みで、子の増減は変更台帳 {@code CHILDREN} から触れられた親だけを
+ * 子の増減のあとの結果が、独立の基準と一致すること（BX-157A L2: 局所パッチは撤去済みで、子の増減は変更台帳 {@code CHILDREN} から触れられた親だけを
  * 組み直す）。基準は 2 つ: ①記憶の無い新経路がゼロから作る表示リスト〔{@link V3Fresh}。レイアウトと描画の記憶の古さを見つける〕②{@link FrameOracle}
  * 〔DOM を複製して最初から作った箱の木との比較〕。差分でない基準を全体のフラグの切り替えで作らない〔並列に走る他のテストを乱す〕。
  * 兄弟の規則・番号つきマーカー・文字の子も同じ文書に混ぜる。
@@ -185,7 +185,7 @@ class ChildPatchTest {
 
     private void run(String sep, boolean structural, int seeds) {
         for (long seed = 1; seed <= seeds; seed++) {
-            // 文書が窓に収まる高さ（ビューポートの窓は使い回した層の組んだ範囲を履歴に依って残すので、項目を比べる手順は窓の外を作らない。M8-23）
+            // 文書が窓に収まる高さ（ビューポートの窓は使い回した層の組んだ範囲を履歴に依って残すので、項目を比べる手順は窓の外を作らない。BX-356）
             try (StandaloneHost v = new StandaloneHost(html(sep, structural), 420, 4000, FontResolver.FALLBACK)) {
                 sameItems(freshList(v), flush(v), "seed " + seed + " 初回");
                 Random r = new Random(seed);

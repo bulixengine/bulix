@@ -28,13 +28,13 @@ import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
  */
 public final class PipelineProfileMain {
 
-    /** 測るビューに渡す計測器（M6f-4C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
+    /** 測るビューに渡す計測器（BX-362C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
     static final StageProfiler PROFILER = new StageProfiler();
 
     private PipelineProfileMain() { }
 
     public static void main(String[] args) {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         String doc = args.length > 0 ? args[0] : Workloads.SHOWCASE;
         int frames = args.length > 1 && !args[1].startsWith("--") ? Integer.parseInt(args[1]) : 300;
         boolean alloc = false;
@@ -49,7 +49,7 @@ public final class PipelineProfileMain {
         int warmup = Math.max(10, Math.min(120, frames / 2));
 
         StandaloneHost view = new StandaloneHost(Workloads.html(doc), Workloads.VIEWPORT_W, Workloads.VIEWPORT_H);
-        view.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）
+        view.ui().useProfiler(PROFILER); // 計測器はビューごと（BX-362C）
         HtmlText target = mode.equals("text") ? findText(view, doc) : null;
         if (mode.equals("text") && target == null) {
             throw new IllegalStateException("変更対象の文字ノードが見つからない: " + doc);

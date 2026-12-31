@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M8-12: 親が前回の子の断片を引く照合（{@link PriorChildren}）の正しさ。
+ * BX-335: 親が前回の子の断片を引く照合（{@link PriorChildren}）の正しさ。
  *
  * <ul>
  *   <li>先頭への挿入・削除・{@code order} の変更・幅の変更・疑似要素・段組のスパナー・流れの外の箱の並びで、増分の結果がゼロから作った結果と

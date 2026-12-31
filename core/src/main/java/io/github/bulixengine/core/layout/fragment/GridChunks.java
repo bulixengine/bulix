@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 
 /**
- * grid の容器の項目を塊ごとに組む手順と、その 1 回の整形の作業域（M8-22。決定 DO）: 箱の塊ごとの項目の要約（{@link GridRun}）→ 塊の配置
+ * grid の容器の項目を塊ごとに組む手順と、その 1 回の整形の作業域（BX-354。決定 DO）: 箱の塊ごとの項目の要約（{@link GridRun}）→ 塊の配置
  * （{@link GridPlaced}）→ 塊の列の寄与（{@link GridCols}）の足し合わせで列の寸法 → 行の帯（{@link GridBand}）を測り、帯の高さの足し合わせで
  * 内容の高さ → 帯を置く。要約・配置・寄与・帯は前回の容器の断片のものを鍵で使い回し、変わった塊と全体の結果が変わった帯だけを組む。
  *

@@ -28,7 +28,7 @@ public class AnimatedValues implements io.github.bulixengine.core.css.MotionCurv
     private int color, bgColor;
     private final float[] radiusBuf = new float[4];
     private final int[] circleBuf = new int[4];
-    /** 補間の変形を掛け合わせる作業域（走査のたびに使い回す。M9-4 ⑤）。 */
+    /** 補間の変形を掛け合わせる作業域（走査のたびに使い回す。BX-329 ⑤）。 */
     private final io.github.bulixengine.core.css.PoseScratch scratch = new io.github.bulixengine.core.css.PoseScratch();
 
     @Override
@@ -38,7 +38,7 @@ public class AnimatedValues implements io.github.bulixengine.core.css.MotionCurv
 
     /**
      * 項目 {@code el} の、描くときに読むスタイルの写し（角丸・円の枠線）を書く。補間の値ではないが、描画器が補間の値と一緒に読む
-     * （M3d-6。以前は項目ごとの補間の状態が持ち、文字かイベントが変わったときだけ書き直した）。
+     * （BX-282。以前は項目ごとの補間の状態が持ち、文字かイベントが変わったときだけ書き直した）。
      */
     void style(PaintItem el) {
         clipData = null; // クリップは項目の値（{@code clipRect()}）を描画器が直接読む

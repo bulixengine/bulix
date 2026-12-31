@@ -26,7 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M6f-7A: 装置の契約（{@code platform}）の振る舞い。公式のモジュールと外の実装者が頼る既定の動き（面の包み・CPU の描画先・キーの値・
+ * BX-365A: 装置の契約（{@code platform}）の振る舞い。公式のモジュールと外の実装者が頼る既定の動き（面の包み・CPU の描画先・キーの値・
  * クリップボード）と、窓の求めがエンジンの内部を運ばないこと。
  */
 class PlatformContractTest {
@@ -131,7 +131,7 @@ class PlatformContractTest {
         assertTrue(carried.contains(WindowSpec.Render.class), "型を拾えている");
         for (Class<?> t : carried) {
             assertFalse(t.getName().startsWith("io.github.bulixengine.core.") || t.getName().startsWith("io.github.bulixengine.common."),
-                    "窓の求めはエンジンの内部を運ばない（画像の読み方はビューのもの。M6f-7A）: " + t.getName());
+                    "窓の求めはエンジンの内部を運ばない（画像の読み方はビューのもの。BX-365A）: " + t.getName());
         }
     }
 
@@ -153,7 +153,7 @@ class PlatformContractTest {
 
     /**
      * 装置の記述の列挙は、装置の実装（:core-gl・:core-vulkan）と利用者の拡張が同じ値で話す契約。描画で確かめる契約の試験
-     * （GpuDeviceContract を回す GlDeviceContractTest・VkDeviceContractTest）は装置のモジュールにある（M6f-7H-4）ので、値はここで固める。
+     * （GpuDeviceContract を回す GlDeviceContractTest・VkDeviceContractTest）は装置のモジュールにある（BX-367D）ので、値はここで固める。
      */
     @Test
     void deviceDescriptionEnumsKeepTheirValues() {

@@ -9,7 +9,7 @@ import java.util.Arrays;
  * {@code white-space} による空白の処理（CSS Text 3 §4.1.1 の改行と空白の畳み込み）。文字の節の中身を作るとき
  * （{@code TextContent}）に 1 度だけ通し、行を組む側はこの結果だけを見る。純粋な関数で、記憶を持たない。
  *
- * <p>整えた文字列と、その各文字の元の位置（{@link #sources}）は同じ 1 回の走査（{@link #rewrite}）から出す（M6a-9。編集の位置は、描いた文字と
+ * <p>整えた文字列と、その各文字の元の位置（{@link #sources}）は同じ 1 回の走査（{@link #rewrite}）から出す（BX-381。編集の位置は、描いた文字と
  * 節の文字列の対応をこれで行き来し、描いた文字列から元の位置を推し量らない）。</p>
  */
 public final class WhiteSpaceProcessing {

@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 補間の所有者の統合（M9-4 ⑦）: 描画の側のチャネルの曲線（不透明度・変形・文字色・背景色）と、再スタイルで動かすプロパティの補間は、同じ書き手
+ * 補間の所有者の統合（BX-329 ⑦）: 描画の側のチャネルの曲線（不透明度・変形・文字色・背景色）と、再スタイルで動かすプロパティの補間は、同じ書き手
  * {@code StyleAnimator} が同じ始動の時点に作り、ビューの 1 つの不変の表 {@link MotionTable} に載る。描画・重ねの文脈は公開した表を時刻で引く。
  *
  * <p>直す前: チャネルの曲線は描画の側の {@code StyleMotion} がスタイルの変化の記録（{@code StyleMotionLog}）を次のフレームの初めに引き取って作る

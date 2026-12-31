@@ -19,7 +19,7 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 型付き CSS の生成物（{@code Keyword}・{@code Css}。宣言の表 {@code PropertySpecs} からビルドが作る。M7-1・M6f-6B）が {@code PropertyRegistry} と揃っていること。
+ * 型付き CSS の生成物（{@code Keyword}・{@code Css}。宣言の表 {@code PropertySpecs} からビルドが作る。BX-316・BX-364B）が {@code PropertyRegistry} と揃っていること。
  * 生成器が関数や列挙子を落とすと、ここで落ちる（エンジンの列挙の定数はソースから読むので、読み誤りもここで分かる）。
  */
 class TypedCssCoverageTest {
@@ -65,7 +65,7 @@ class TypedCssCoverageTest {
             assertEquals(Declaration.class, m.getReturnType(), p.name());
             List<String> actual = new ArrayList<>();
             for (Object c : m.getParameterTypes()[0].getEnumConstants()) actual.add(((CssValue) c).css());
-            // 公開の列挙はエンジンの列挙のうち、そのプロパティの文法が受ける値ちょうど（共有する列挙をプロパティごとに絞った。M6f-6B）
+            // 公開の列挙はエンジンの列挙のうち、そのプロパティの文法が受ける値ちょうど（共有する列挙をプロパティごとに絞った。BX-364B）
             assertTrue(expected.containsAll(actual), p.name() + " の列挙にエンジンに無い値: " + actual);
             for (String v : expected) {
                 boolean accepted = p.grammar() == null || p.grammar().matches(v);
@@ -86,7 +86,7 @@ class TypedCssCoverageTest {
     }
 
     /** 算出値が書いた値と違って正しいもの（相対の値は親から解決される。親は既定の 400・text-align: start・ltr）。 */
-    // font-weight の算出値は数（CSS Fonts 4 §2.2。bolder・lighter は親〔body の 400〕から決まる。M8-4 ③）
+    // font-weight の算出値は数（CSS Fonts 4 §2.2。bolder・lighter は親〔body の 400〕から決まる。BX-325 ③）
     private static final Map<String, String> RELATIVE = Map.of("font-weight:normal", "400", "font-weight:bold", "700",
             "font-weight:bolder", "700", "font-weight:lighter", "100",
             "text-align:match-parent", "left"); // match-parent は親の start を親の ltr で解いた left（CSS Text 3 §7.1）
@@ -110,7 +110,7 @@ class TypedCssCoverageTest {
                     if (d.property().equals("font-family")) continue; // 総称名は UA が実フォントへ解決する
                     PropertyRegistry.Property prop = PropertyRegistry.get(d.property());
                     if (prop != null && prop.isShorthand()) continue; // ショートハンドは算出スタイルに残らない（ロングハンド側で確かめる）
-                    // 公開の列挙はプロパティの文法の中の値だけを持つ（揃えの列挙は M6f-6B でプロパティごとに分けた）
+                    // 公開の列挙はプロパティの文法の中の値だけを持つ（揃えの列挙は BX-364B でプロパティごとに分けた）
                     if (prop != null && prop.grammar() != null && !prop.grammar().matches(d.currentCss())) {
                         rejected.add(d.property() + ": " + d.currentCss() + " は文法の外");
                         continue;
@@ -129,7 +129,7 @@ class TypedCssCoverageTest {
         assertTrue(rejected.isEmpty(), "エンジンが受け付けない（算出値が違う）キーワード:\n  " + String.join("\n  ", rejected));
     }
 
-    /** 生成物（宣言の表からビルドが作る。M7-1）は {@code Keyword} と継承の無い 1 つの {@code Css}（M6f-6B で 6 段の継承をやめた）。 */
+    /** 生成物（宣言の表からビルドが作る。BX-316）は {@code Keyword} と継承の無い 1 つの {@code Css}（BX-364B で 6 段の継承をやめた）。 */
     @Test
     void cssIsOneGeneratedClassWithoutInheritance() throws java.io.IOException {
         Path dir = Path.of("core/build/generated/sources/css/java/main/io/github/bulixengine/ui/css");

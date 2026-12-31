@@ -75,7 +75,7 @@ class SvgImageAppTest {
             view.clock(clock);
             view.frame(clock.millis(), cpu, true);
             view.mouseMove(SvgImageApp.WIDTH / 2.0, SvgImageApp.HEIGHT / 2.0);
-            assertTrue(view.scroll(0, -3), "頁のどこでもホイールを受ける（窓より長い文書の全体がスクロールする。M8-23 で窓を覆う箱を外した）");
+            assertTrue(view.scroll(0, -3), "頁のどこでもホイールを受ける（窓より長い文書の全体がスクロールする。BX-356 で窓を覆う箱を外した）");
             for (int i = 0; i < 40; i++) {
                 clock.advanceMillis(16);
                 view.frame(clock.millis(), cpu, true);
@@ -100,7 +100,7 @@ class SvgImageAppTest {
         }
     }
 
-    /** 頁のフォルダの画像（背景で読む。M9-7）が揃うまで描く。 */
+    /** 頁のフォルダの画像（背景で読む。BX-396）が揃うまで描く。 */
     private static void frame(StandaloneHost view, SoftwareRenderBackend cpu, Clock.Manual clock) {
         view.frame(clock.millis(), cpu, true);
         while (view.settleImages()) view.frame(clock.millis(), cpu, true);

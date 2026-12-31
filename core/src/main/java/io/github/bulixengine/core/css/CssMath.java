@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 数式（{@code calc()}・{@code min()}・{@code round()}・三角関数ほか。CSS Values 4 §10）の唯一の計算の木（M8-4 ①。計画書 §1.3 決定 DB）。
+ * 数式（{@code calc()}・{@code min()}・{@code round()}・三角関数ほか。CSS Values 4 §10）の唯一の計算の木（BX-325 ①。計画書 §1.3 決定 DB）。
  * コンポーネント値から 1 回だけ木に読み（{@link #parse}。入れ子の深さに上限がある）、その木の上で型を確かめ（{@link #type}。基本型
  * ごとの指数）、値を解き（{@link #evaluate}）、算出値の記号の簡約（{@link CalcSimplifier}）をする。
  *

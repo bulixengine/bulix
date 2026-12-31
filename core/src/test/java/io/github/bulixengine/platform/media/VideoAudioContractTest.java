@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@code <video>} の再生と音の出口の契約（M6f-7G-3）を公開 API だけで確かめる: 画像を引かない面（{@code View.Builder#videos}）でも動画は
+ * {@code <video>} の再生と音の出口の契約（BX-366C）を公開 API だけで確かめる: 画像を引かない面（{@code View.Builder#videos}）でも動画は
  * ホストの復号の口で再生され、音はビューの出口（{@link AudioOutput}）へ行く。{@code muted}・一時停止・文書の交換・ビューを閉じることが
  * 出口と流れに届く。復号の口は動画を開く実行器のスレッドで開かれるので、そこだけはフレームを回しながら待つ（時刻の主張はしない）。
  */
@@ -222,7 +222,7 @@ class VideoAudioContractTest {
 
     /**
      * 音の出口の close が投げても、復号の流れ・描画器・書体の解放とエンジンの一覧からの登録解除は止まらず、close は解放を終えた後に投げる。
-     * 呼び直しても何もしない（M6f-7H-1。前は画像・動画の解放の失敗で書体の解放と登録解除に届かず、ビューが一覧に残った）。
+     * 呼び直しても何もしない（BX-367A。前は画像・動画の解放の失敗で書体の解放と登録解除に届かず、ビューが一覧に残った）。
      */
     @Test
     void aThrowingAudioOutputDoesNotStopTheRestOfTheRelease() {
@@ -250,7 +250,7 @@ class VideoAudioContractTest {
     }
 
     /**
-     * 出口は描画の側の仕事と同時には呼ばない（M6f-7H-1）: 描画の側のスレッドで閉じればそのスレッドで、別のスレッドから閉じれば、描いている
+     * 出口は描画の側の仕事と同時には呼ばない（BX-367A）: 描画の側のスレッドで閉じればそのスレッドで、別のスレッドから閉じれば、描いている
      * フレーム（出口へ音を書いている最中）が終わってから閉じるスレッドで閉じる。
      */
     @Test
@@ -308,7 +308,7 @@ class VideoAudioContractTest {
     }
 
     /**
-     * 頁を開いている間は、画面の外へスクロールした動画も音を流し続け、頁の一時停止もそのまま届く（Chrome と同じ。7H-7D）。以前は音を
+     * 頁を開いている間は、画面の外へスクロールした動画も音を流し続け、頁の一時停止もそのまま届く（Chrome と同じ。BX-368 の実機の操作）。以前は音を
      * 描く拍にだけ送っていたので、動画の箱が描かれない間は音が止まり、戻したときに溜まった音を捨てていた。
      */
     @Test
@@ -333,7 +333,7 @@ class VideoAudioContractTest {
         }
     }
 
-    /** 面を描かないホスト（背を向けた世界の画面）が音だけを進める口（M6f-7H-7）。 */
+    /** 面を描かないホスト（背を向けた世界の画面）が音だけを進める口（BX-368）。 */
     @Test
     void theSoundGoesOnWithoutDrawingAndStopsWhenTheVideoLeavesTheDocument() {
         Decoder dec = new Decoder();

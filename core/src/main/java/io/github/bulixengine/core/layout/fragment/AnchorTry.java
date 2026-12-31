@@ -9,9 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * アンカー配置の候補を作る（Engine v3 M2b-5。CSS Anchor Positioning 1 §5）。基本の候補はスタイルから、{@code position-try-fallbacks} の
+ * アンカー配置の候補を作る（Engine v3 BX-179。CSS Anchor Positioning 1 §5）。基本の候補はスタイルから、{@code position-try-fallbacks} の
  * 項は基本の候補に {@code @position-try} の規則と反転（{@code flip-block}・{@code flip-inline}・{@code flip-start}）を当てて作る。
- * 値は型にした {@link AnchorSpec}（M8-5 ④。旧は宣言を文字列のまま持ち、項と語を分け直し、反転で文字列を書き換えていた）。
+ * 値は型にした {@link AnchorSpec}（BX-326 ④。旧は宣言を文字列のまま持ち、項と語を分け直し、反転で文字列を書き換えていた）。
  */
 final class AnchorTry {
     private AnchorTry() { }

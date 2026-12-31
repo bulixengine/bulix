@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@link PixelBlend}（M3g-4 ①）が仕様の浮動小数点の式（{@link BlendFormula}）と全ての混合で 1 以内に一致し、画素ごとに確保しない。
+ * {@link PixelBlend}（BX-302 ①）が仕様の浮動小数点の式（{@link BlendFormula}）と全ての混合で 1 以内に一致し、画素ごとに確保しない。
  * 比べる相手は仕様の式をそのまま書いた参照で、以前の描画器の経路ではない（運用ルール 6）。
  */
 class PixelBlendTest {

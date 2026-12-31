@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 差分ファズ（ENGINE_REARCHITECTURE_PLAN T3 ③）: 乱数の変更列（{@link MutationScenario}）の毎手で、増分で作った表示リストが同じ時刻で
+ * 差分ファズ（ENGINE_REARCHITECTURE_PLAN BX-134 ③）: 乱数の変更列（{@link MutationScenario}）の毎手で、増分で作った表示リストが同じ時刻で
  * 前回の木と記憶を全部捨てて（{@code RELAYOUT}）全面を組み直した結果と一致するかを比べる。ずれた種は {@code mutation-seeds.txt} に足し、以後は
  * {@link MutationSeedRegressionTest} が毎回の CI で固定の種として回す（見つかった不具合がそのまま回帰テストになる）。
  *
@@ -97,7 +97,7 @@ public final class MutationFuzz {
     public static final String[] NESTED_STYLES = {"", "width:90px", "min-width:100px", "flex:1 1 auto", "flex-basis:50%", "padding:7px", "gap:9px",
             "grid-template-columns:1fr 2fr", "font-size:17px", "display:none", "max-width:80px", "margin-left:6px", "flex-direction:column"};
 
-    /** M6f ⑩: 主語の {@code :has()}（子孫・子・{@code +}・{@code ~}・状態。ホバーは最初から作った面に無いので塗りだけ）と {@code capitalize} の語の続き（箱の木は届く節だけを解き直す）。 */
+    /** BX-262 ⑩: 主語の {@code :has()}（子孫・子・{@code +}・{@code ~}・状態。ホバーは最初から作った面に無いので塗りだけ）と {@code capitalize} の語の続き（箱の木は届く節だけを解き直す）。 */
     public static final String NONLOCAL = """
             <style>
               body { margin: 0; font-size: 13px }
@@ -120,7 +120,7 @@ public final class MutationFuzz {
     public static final String[] NONLOCAL_CLASSES = {"card", "card on", "card row", "card row on", "on", "v", "t", "", "card t", "card row t"};
     public static final String[] NONLOCAL_STYLES = {"", "padding:6px", "display:none", "font-size:16px", "text-transform:uppercase", "width:120px"};
 
-    /** カウンタと主語でない {@code :has()}（箱の木は、番号を組み終えてから数え直し、{@code :has()} の一致を変え得る変化だけで全ての節を解き直す。M8-25・M7-11）。 */
+    /** カウンタと主語でない {@code :has()}（箱の木は、番号を組み終えてから数え直し、{@code :has()} の一致を変え得る変化だけで全ての節を解き直す。BX-412・BX-411）。 */
     public static final String COUNTED = """
             <style>
               body { margin: 0; font-size: 13px }
@@ -134,7 +134,7 @@ public final class MutationFuzz {
     public static final String[] COUNTED_STYLES = {"", "display:none", "counter-increment:k 3", "padding:5px", "font-size:15px"};
 
     /**
-     * M7-4b: 子孫・兄弟へ及ぶ規則の的の絞り込み（主語の class・id・タグ・属性・{@code :is()} の和・{@code +} の段の数・兄弟の部分木・{@code of S}・
+     * BX-312B: 子孫・兄弟へ及ぶ規則の的の絞り込み（主語の class・id・タグ・属性・{@code :is()} の和・{@code +} の段の数・兄弟の部分木・{@code of S}・
      * 的の無い {@code :not()}・継承する {@code lang}）。class・style の書き換え・挿入・削除の後の箱の木が、最初から作った面と一致する。
      */
     public static final String TARGETED = """
@@ -186,7 +186,7 @@ public final class MutationFuzz {
         DOCS.put("nested", new Doc("nested", NESTED, NESTED_CLASSES, NESTED_STYLES, 60));
     }
 
-    /** 子が箱の塊（32 個）を超える入れ物の文書（M6a-15。{@link #DOCS} の文書の子は十数個までで、2 つ目の塊の誤りが出ない）。 */
+    /** 子が箱の塊（32 個）を超える入れ物の文書（BX-390。{@link #DOCS} の文書の子は十数個までで、2 つ目の塊の誤りが出ない）。 */
     static final Doc MANY = new Doc("many", """
             <style>body{margin:0;font-size:11px} .fx{display:flex;flex-wrap:wrap;gap:3px} .fx>*{min-width:30px;padding:1px;background:#def}
             .gr{display:grid;grid-template-columns:repeat(7,1fr);gap:2px} .gc{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,14px)}
@@ -268,7 +268,7 @@ public final class MutationFuzz {
     }
 
     public static void main(String[] args) throws IOException {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         int seeds = Integer.getInteger("fuzz.seeds", 24);
         long start = Long.getLong("fuzz.start", 1_000_000L + LocalDate.now().toEpochDay() * 1_000L);
         boolean record = Boolean.getBoolean("fuzz.record");

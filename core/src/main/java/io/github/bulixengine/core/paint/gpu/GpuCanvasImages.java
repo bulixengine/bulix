@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * 画布（{@link GpuCanvas}）が貼る画像のテクスチャ（M9-7 で画布から切り出した）。名前のある画素（{@link Pixmap#content}。復号した画像・ホストの画像）は
+ * 画布（{@link GpuCanvas}）が貼る画像のテクスチャ（BX-396 で画布から切り出した）。名前のある画素（{@link Pixmap#content}。復号した画像・ホストの画像）は
  * エンジンの置き場（{@link GpuImages}）の 1 枚を開いて読み、書き換わる画素（動画・GIF の今の枚・ホストが描く面）はこの描画器だけのテクスチャを持つ。
  *
  * <p>手放すのはフレームの頭だけで、溜めた図形が貼る画像を途中で閉じない。使うビューが無くなった中身はすぐ、今描いていない中身は置き場が上限を

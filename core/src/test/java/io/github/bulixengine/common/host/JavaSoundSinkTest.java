@@ -11,7 +11,7 @@ import java.nio.ByteOrder;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 単体アプリの音の出口（M6i）: 動画の音の形（符号つき 16 bit・ネイティブのバイト順）で開き、出力の機器が無い環境では開かずに false を
+ * 単体アプリの音の出口（BX-216）: 動画の音の形（符号つき 16 bit・ネイティブのバイト順）で開き、出力の機器が無い環境では開かずに false を
  * 返す。開けた環境では、書く量を空きと標本の組に収め、閉じた後は何もしない。
  */
 class JavaSoundSinkTest {
@@ -59,7 +59,7 @@ class JavaSoundSinkTest {
         s.close();
     }
 
-    /** 偽の音の線の呼び出しを 1 つずつ失敗させる（M6a-14）: 線は 1 度だけ閉じ、止めるのに失敗しても閉じる。 */
+    /** 偽の音の線の呼び出しを 1 つずつ失敗させる（BX-389）: 線は 1 度だけ閉じ、止めるのに失敗しても閉じる。 */
     @Test
     void everyCallOfTheLineMayFail() {
         assertTrue(Faults.failEveryCall(() -> new Faults.Scene() {

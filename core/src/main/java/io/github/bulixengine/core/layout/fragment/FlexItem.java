@@ -5,7 +5,7 @@ import io.github.bulixengine.core.css.Style;
 import io.github.bulixengine.core.css.model.CssKeywords.Alignment;
 
 /**
- * flex の項目 1 つの作業域（Engine v3 M2b-2）。1 回の整形の間だけ使う局所の値で、断片には残さない。
+ * flex の項目 1 つの作業域（Engine v3 BX-182）。1 回の整形の間だけ使う局所の値で、断片には残さない。
  *
  * <p>軸は論理（主軸・交差軸）で持つ。{@code row} なら主軸が横・交差軸が縦、{@code column} なら逆。余白の {@code auto} は
  * 0 として数え、余りを配るとき（{@link FlexLines}）に解く。</p>
@@ -42,7 +42,7 @@ final class FlexItem {
         Alignment a = st.flexGrid.alignSelf;
         if (a == null || a == Alignment.AUTO) a = container.flexGrid.alignItems;
         this.align = normalize(a);
-        // auto の余白は組んでいる書字方向の論理の辺で読む（M8-2。g は項目の論理の幾何）
+        // auto の余白は組んでいる書字方向の論理の辺で読む（BX-307。g は項目の論理の幾何）
         this.autoMS = row ? g.autoML : g.autoMT;
         this.autoME = row ? g.autoMR : g.autoMB;
         this.autoCS = row ? g.autoMT : g.autoML;
@@ -55,7 +55,7 @@ final class FlexItem {
         this.shrink = Math.max(0, Style.num(st.flexGrid.flexShrink, 1));
     }
 
-    /** 柔軟な長さの解決（{@link FlexLines#resolveFlexible}）だけに使う項目（塊の要約の値。箱を持たない。M8-22）。 */
+    /** 柔軟な長さの解決（{@link FlexLines#resolveFlexible}）だけに使う項目（塊の要約の値。箱を持たない。BX-354）。 */
     FlexItem(float base, float hyp, float minMain, float maxMain, float grow, float shrink, float margins) {
         this.box = null;
         this.g = null;

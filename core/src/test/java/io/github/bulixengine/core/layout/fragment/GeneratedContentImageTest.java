@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 生成内容の画像と、読めない画像（M8-16 ⑪）。{@code content} の {@code url()} は {@code ::before}・{@code ::after}・{@code ::marker} の中の
+ * 生成内容の画像と、読めない画像（BX-345 ⑪）。{@code content} の {@code url()} は {@code ::before}・{@code ::after}・{@code ::marker} の中の
  * 匿名の置換要素（画像の固有の大きさ）で、以前は捨てていた（WPT CSS2/generated-content の content-004・before-after-display-types-001・
  * -floated-001・-positioned-001、css-pseudo/marker-content-012）。読めない画像は描かず（before-after-images-001）、読めない
  * {@code list-style-image} は {@code list-style-type} の記号にする（CSS2/lists の list-style-image-004・-007。CSS Lists 3 §3.2）。

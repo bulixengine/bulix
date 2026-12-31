@@ -7,7 +7,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 
 /**
- * 上から組む断片化の歩き手（CSS Fragmentation 3。LayoutNG のブロックの断片化。M8-7 ⑧。決定 CV）。段組の容器の中身（列の幅で組んだ全体の断片）を、
+ * 上から組む断片化の歩き手（CSS Fragmentation 3。LayoutNG のブロックの断片化。BX-309 ⑧。決定 CV）。段組の容器の中身（列の幅で組んだ全体の断片）を、
  * 列（器）を 1 本ずつ、前の列が返した再開の入力（{@link BreakTokens}）から上へ歩いて組む。
  *
  * <ul>
@@ -47,7 +47,7 @@ final class Fragmenter {
     private final PendingBreaks pending = new PendingBreaks();
     /** 前の列から続く箱が全体の断片と違う高さで終わった分（後ろの中身の位置に足す）。 */
     private float shift;
-    /** 前の列から続く箱が始まる列の座標（列の上端。繰り返す表の見出しの中ではその下。M8-7 ⑨）。 */
+    /** 前の列から続く箱が始まる列の座標（列の上端。繰り返す表の見出しの中ではその下。BX-309 ⑨）。 */
     private float rt;
     /** 子の歩きが返す値: 断片の上端・中身の届く下端・箱の実際の下端（列の座標。親から見た位置と違えば後ろの兄弟をずらす。NaN はずらさない）。 */
     private float pieceTop, reachOut, bottomOut;
@@ -179,7 +179,7 @@ final class Fragmenter {
         boolean avoidHere = c.box != null && pending.avoidFrom == -1 && BreakRules.avoidsInside(st);
         if (avoidHere) pending.avoidFrom = t != null ? PendingBreaks.ALL : atomNo;
         LayoutFragment r;
-        // 列をまたぐ float を持つ箱は器つきで組み直した断片を歩く（M8-7 ⑨。続きの列は印が持つ断片）
+        // 列をまたぐ float を持つ箱は器つきで組み直した断片を歩く（BX-309 ⑨。続きの列は印が持つ断片）
         LayoutFragment w = t != null ? (t.as() != null ? t.as() : c) : mode == MEASURE ? c : FloatPush.relaid(c, top, limit, fresh, atomNo == 0 && top <= EPS, s);
         if (w != c) {
             r = inside(w, top, t, st);
@@ -224,7 +224,7 @@ final class Fragmenter {
 
     private LayoutFragment walk(LayoutFragment f, float top, BlockBreakToken t, Style st) {
         boolean resumed = t != null, build = mode == BUILD, isRoot = f == root;
-        // 表の見出しと脚注の繰り返し（M8-7 ⑨）: 前の列から続く表は頭に見出しを置いて中身を下げ、表の中の原子は脚注の分だけ上で区切る
+        // 表の見出しと脚注の繰り返し（BX-309 ⑨）: 前の列から続く表は頭に見出しを置いて中身を下げ、表の中の原子は脚注の分だけ上で区切る
         TableRepeat rep = mode == MEASURE || isRoot ? null : TableRepeat.of(f, fresh, s);
         float headSpan = resumed && rep != null && rep.head() != null && rep.rowsBelow(t.consumed(), f.insetTop) ? rep.headSpan() : 0;
         float cap0 = breaker.capNext, capIn = rep != null && rep.foot() != null ? Math.min(cap0, limit - rep.footSpan()) : cap0;
@@ -581,7 +581,7 @@ final class Fragmenter {
     }
 
     /**
-     * 入れ子の段組 {@code c}（M8-7 ①）: 列に丸ごと収まらなければ、今の列の残りと列の高さを器にして行に分けさせ（{@link NestedRows}）、行を 1 つずつ
+     * 入れ子の段組 {@code c}（BX-309 ①）: 列に丸ごと収まらなければ、今の列の残りと列の高さを器にして行に分けさせ（{@link NestedRows}）、行を 1 つずつ
      * 列に置く。後ろの中身は行の下から続く。
      */
     private LayoutFragment nest(LayoutFragment c, float top, BlockBreakToken t) {

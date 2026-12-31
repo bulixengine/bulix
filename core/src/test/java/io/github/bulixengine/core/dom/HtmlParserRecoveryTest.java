@@ -63,7 +63,7 @@ public class HtmlParserRecoveryTest {
     @Test
     public void testMalformedNumericReferencesFollowTheSpec() {
         // 桁が無いものは参照ではない。';' の無いものも解き、範囲外とサロゲートと 0 は U+FFFD（HTML §13.2.5.80）。
-        // W6 までは ';' の無いものと範囲外を生のまま残していた
+        // BX-011 までは ';' の無いものと範囲外を生のまま残していた
         assertEquals("&#;", CharacterReferences.decode("&#;", false));
         assertEquals("A", CharacterReferences.decode("&#65", false));
         assertEquals("�", CharacterReferences.decode("&#99999999;", false));

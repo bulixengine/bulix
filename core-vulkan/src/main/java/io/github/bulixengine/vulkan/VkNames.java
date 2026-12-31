@@ -7,7 +7,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.function.LongConsumer;
 import java.util.function.LongToIntFunction;
 
-/** Vulkan の物を 1 つ作り、その場で持ち主へ渡す（M6a-14。作った直後の失敗で残さない）。 */
+/** Vulkan の物を 1 つ作り、その場で持ち主へ渡す（BX-389。作った直後の失敗で残さない）。 */
 final class VkNames {
     private VkNames() { }
 

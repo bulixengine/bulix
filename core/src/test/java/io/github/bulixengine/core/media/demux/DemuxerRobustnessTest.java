@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 分離器が壊れた入力（ビットの反転・バイトの書き換え・切り詰め・大きさの欄の極端な値）で {@link IOException} 以外を投げず、
- * 包みの数と大きさが上限（{@link DemuxLimits}）の内に収まることを、種を固定した変異で確かめる（計画書 §3.8 M6i ②。
- * 本式のファズは M6g ④ の Jazzer の的に足す）。
+ * 包みの数と大きさが上限（{@link DemuxLimits}）の内に収まることを、種を固定した変異で確かめる（計画書 §3.8 BX-216 ②。
+ * 本式のファズは BX-263 ④ の Jazzer の的に足す）。
  */
 class DemuxerRobustnessTest {
     private static final List<String> FILES = List.of("h264_aac.mp4", "h264_aac_moovlast.mp4", "h264_aac_frag.mp4", "vp9_opus.webm",

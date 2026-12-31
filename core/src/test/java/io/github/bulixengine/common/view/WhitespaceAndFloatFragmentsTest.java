@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** WPT の参照比較（A11）で見つけた、空白と float の扱いの不具合の回帰テスト。 */
+/** WPT の参照比較（BX-106）で見つけた、空白と float の扱いの不具合の回帰テスト。 */
 class WhitespaceAndFloatFragmentsTest {
     private static final int W = 400, H = 300;
 

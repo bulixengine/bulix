@@ -19,7 +19,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 変形の木（property tree の 1 本。M3d-4）: 層の今の姿勢（動いている姿勢、無ければ静的な変形）を解く口を 1 つ（{@link TransformTree#local}）にし、
+ * 変形の木（property tree の 1 本。BX-280）: 層の今の姿勢（動いている姿勢、無ければ静的な変形）を解く口を 1 つ（{@link TransformTree#local}）にし、
  * 前向きの写像（CSSOM の境界の矩形）と逆の写像（当たり判定）も同じ木の式にしたので、2 つの読み手がどの姿勢でも同じ箱を答える。
  */
 class TransformTreeTest {
@@ -83,7 +83,7 @@ class TransformTreeTest {
     }
 
     /**
-     * M3d-7: カリングから外す層の列（曲線を持つ節から根まで）は、木をシーンと曲線から作るときに 1 度だけ作る不変の値で、時刻と平行移動だけを替えた木は
+     * BX-283: カリングから外す層の列（曲線を持つ節から根まで）は、木をシーンと曲線から作るときに 1 度だけ作る不変の値で、時刻と平行移動だけを替えた木は
      * 同じ値を共有する。値は時刻に依らず（終わった曲線の節も外す）、今動いているかは読み手が自分の時刻で問う。
      */
     @Test
@@ -137,9 +137,9 @@ class TransformTreeTest {
                 poses.put(id, p);
                 byLayer.put(layers.get(id), p);
             }
-            tree[0] = TransformTree.of(c.scene, TestMotion.poses(byLayer), null, 0L); // 論理の側が渡す錨の曲線（M3d-5）
+            tree[0] = TransformTree.of(c.scene, TestMotion.poses(byLayer), null, 0L); // 論理の側が渡す錨の曲線（BX-281）
             PropertyTrees props = PropertyTrees.of(scroll.offsets(), W, H, tree[0]);
-            // カリングしたまま: 動いている姿勢が包含矩形の外へ出ても、曲線を持つ節から根までは木の外す層の列が飛ばさない（M3d-7）
+            // カリングしたまま: 動いている姿勢が包含矩形の外へ出ても、曲線を持つ節から根までは木の外す層の列が飛ばさない（BX-283）
             SceneHitTest.Context ctx = SceneHitTest.Context.of(props, null, true);
             for (String id : new String[]{"inner", "mid"}) {
                 float[] rect = cssom.boundingRect(c.el(id));

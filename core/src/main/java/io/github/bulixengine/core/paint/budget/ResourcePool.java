@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 描画器の画素の資源の予算（M9-2J。計画書 §3.5 M9-2J）: ホスト・デバイスごとに 1 つ作り、描画器ごとの勘定（{@link ResourceAccount}）を開く。
+ * 描画器の画素の資源の予算（BX-313J。計画書 §3.5 BX-313J）: ホスト・デバイスごとに 1 つ作り、描画器ごとの勘定（{@link ResourceAccount}）を開く。
  * CPU のヒープの画素と GPU の論理容量を別の上限で持ち、面の合計・最大・確保と回収の回数を数える。
  *
  * <p><b>配り方</b>: 勘定が今使ってよい量は {@code 上限 − ほかの勘定の使用量}（{@link #allowance}）。取り分（上限 ÷ 勘定の数）に届かずに
@@ -53,13 +53,13 @@ public final class ResourcePool {
         return open(new ResourceAccount(this, name, true, true));
     }
 
-    /** ビューの間で分け合う資源（復号した画像と、その GPU のテクスチャ。M9-7）の勘定を開く。合計には数え、ビューの数には数えない。 */
+    /** ビューの間で分け合う資源（復号した画像と、その GPU のテクスチャ。BX-396）の勘定を開く。合計には数え、ビューの数には数えない。 */
     public synchronized ResourceAccount openShared(String name) {
         return open(new ResourceAccount(this, name, false, true));
     }
 
     /**
-     * 同上で、1 フレームに要る分しか持たない資源（分け合う作業用の層。M9-12）の勘定: ほかの勘定が削られても、取り分まで返させない（次のフレームに
+     * 同上で、1 フレームに要る分しか持たない資源（分け合う作業用の層。BX-403）の勘定: ほかの勘定が削られても、取り分まで返させない（次のフレームに
      * また要る）。使ってよい量は {@code 上限 − ほかの勘定の使用量} のまま。
      */
     public synchronized ResourceAccount openNeeded(String name) {

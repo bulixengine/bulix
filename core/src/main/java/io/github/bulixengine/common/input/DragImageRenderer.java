@@ -21,7 +21,7 @@ import io.github.bulixengine.web.Element;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ドラッグ開始時に 1 度だけドラッグ像の画素を生成する部品（HTML §6.11.5。M6f-3F）。
+ * ドラッグ開始時に 1 度だけドラッグ像の画素を生成する部品（HTML §6.11.5。BX-361F）。
  * 描画フレームごとに走るのは {@link OverlayOps#raster} の 1 項目だけで、文書の大きさに比例しない。
  */
 final class DragImageRenderer {

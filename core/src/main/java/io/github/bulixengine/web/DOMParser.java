@@ -8,7 +8,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>作った文書はビューに属さず、描かれず、スクリプトを動かさない（{@code <script>} は要素として残る）。読み書きは公開の DOM で行い、
  * どのスレッドから触ってもよいが、1 つの文書を同時に 2 つのスレッドから触らない。独自要素（拡張の {@code ElementSpec#expand}）は
  * 作った側の拡張で展開し、後の {@code innerHTML}・{@code outerHTML} も同じ規則で展開する。{@link Window#newDOMParser} はそのビューの
- * 拡張、{@code BulixEngine#newDOMParser} はエンジンの既定の拡張を使う（M6f-7E）。</p>
+ * 拡張、{@code BulixEngine#newDOMParser} はエンジンの既定の拡張を使う（BX-365E）。</p>
  */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable

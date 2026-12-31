@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * Markdown・HTML 文書の相対リンクの検査（実在しない・追跡対象外を指すリンク）。:core の {@code DocConsistencyTest} と MOD の
- * {@code ModDocLinksTest} がそれぞれ自分の文書に掛ける（M6a-2）。コードの中（囲みと {@code `…`}）はリンクとして数えない。
+ * {@code ModDocLinksTest} がそれぞれ自分の文書に掛ける（BX-339）。コードの中（囲みと {@code `…`}）はリンクとして数えない。
  */
 public final class DocLinks {
     private static final Pattern LINK = Pattern.compile("(?<!!)\\[[^\\]\\n]*\\]\\(([^)\\s]+)\\)");

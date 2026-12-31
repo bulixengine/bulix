@@ -3,7 +3,7 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-/** {@link DataTransfer#getItems()} の一覧（HTML §6.11.3 Interface DataTransferItemList。M6f-3F）。 */
+/** {@link DataTransfer#getItems()} の一覧（HTML §6.11.3 Interface DataTransferItemList。BX-361F）。 */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface DataTransferItemList extends Iterable<DataTransferItem> {

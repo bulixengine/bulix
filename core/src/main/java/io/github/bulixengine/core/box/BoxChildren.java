@@ -3,7 +3,7 @@ package io.github.bulixengine.core.box;
 import java.util.List;
 
 /**
- * 子の不変な並び（Engine v3 M2a）。分岐 32 の浅いチャンク列で、子が {@link #CHUNK} 個以下なら単一の {@link BoxChunk}
+ * 子の不変な並び（Engine v3 BX-170）。分岐 32 の浅いチャンク列で、子が {@link #CHUNK} 個以下なら単一の {@link BoxChunk}
  * そのもの（追加の間接参照もメモリも無い）、それより多ければ {@link BoxChunk} の配列を持つ。
  *
  * <p>8,000 子の親へ 1 件足しても、作り直すのは変わった位置を含むチャンク（1〜2 個）と上位の配列（250 要素）だけで、
@@ -124,7 +124,7 @@ public abstract sealed class BoxChildren permits BoxChunk, BoxChildren.Chunked {
     }
 
     /**
-     * レイアウトの入力の木の側の並び（M2c。{@link BoxNode#layout}）。全ての子が自分自身をレイアウトの入力とするなら同じ参照。そうで
+     * レイアウトの入力の木の側の並び（BX-176。{@link BoxNode#layout}）。全ての子が自分自身をレイアウトの入力とするなら同じ参照。そうで
      * なければ子をレイアウトの入力の箱に替えた並びで、子のレイアウトの入力の箱が {@code prev}（前回のレイアウトの入力の箱の並び）と
      * 1 つずつ同じなら {@code prev} そのもの（最新の木の側でチャンクの切れ目が変わっても〔隣り合う 2 つを作り直すと 1 つにまとまる〕
      * レイアウトの入力は前回の参照のまま）。違えば同じ形の位置のチャンクごとに前回の参照を使う。

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * G4 の Vulkan の分（計画書 §3.8 M6c ⑤ で {@code :core} の {@code GpuModulesTest} から移した。Java 25 のこのモジュールは Java 21 の
+ * BX-128 の Vulkan の分（計画書 §3.8 BX-259 ⑤ で {@code :core} の {@code GpuModulesTest} から移した。Java 25 のこのモジュールは Java 21 の
  * {@code :core} の試験のクラスパスに載らない）: FFM 版の Vulkan の描画器が ServiceLoader で GL の次に見つかり、公開 API から使える。
  */
 class VkBackendProviderTest {
@@ -27,7 +27,7 @@ class VkBackendProviderTest {
         List<GpuBackendProvider> found = GpuBackends.providers();
         assertEquals(List.of("gl", "vulkan"), found.stream().map(GpuBackendProvider::id).toList());
         assertEquals(List.of(GpuApi.GL, GpuApi.VULKAN), found.stream().map(GpuBackendProvider::api).toList());
-        assertTrue(found.get(0).priority() > found.get(1).priority(), "公式の実装も大きいほど先（GL が Vulkan より上。M6f-7H-3）");
+        assertTrue(found.get(0).priority() > found.get(1).priority(), "公式の実装も大きいほど先（GL が Vulkan より上。BX-367C）");
     }
 
     @Test

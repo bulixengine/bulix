@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 表の行の帯の使い回し（M8-22）: 箱の塊ごとの帯（{@link TableBand}・{@link TableBandLayout}）を、全体の結果（列の線・間隔・余った高さ・
+ * 表の行の帯の使い回し（BX-354）: 箱の塊ごとの帯（{@link TableBand}・{@link TableBandLayout}）を、全体の結果（列の線・間隔・余った高さ・
  * 使う枠線ほか）を鍵に使い回しても、挿入・削除・並べ替え・{@code rowspan}・{@code colspan}・{@code border-collapse}・幅・高さ・書字方向・
  * 潰した行・見出しと脚注・流れの外の子孫の変更のたびに、一から組んだ断片とシーンと同じになる（{@code FrameOracle} と同じ独立の面）。
  */

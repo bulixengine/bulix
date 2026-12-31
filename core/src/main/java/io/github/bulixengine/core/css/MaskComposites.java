@@ -6,7 +6,7 @@ import io.github.bulixengine.core.css.CssSyntax.Type;
 import java.util.List;
 
 /**
- * {@code mask-composite} の算出値（{@code [ add | subtract | intersect | exclude ]#}。CSS Masking 1 §7.8）を 1 回だけ読んだ値（M9-3B ②）。
+ * {@code mask-composite} の算出値（{@code [ add | subtract | intersect | exclude ]#}。CSS Masking 1 §7.8）を 1 回だけ読んだ値（BX-323B ②）。
  * 値の並びが {@code mask-image} の層より短ければ繰り返す（CSS Backgrounds 3 §2.2 の層の数の合わせ方）。演算は {@link #ADD}〜{@link #EXCLUDE}
  * の番号（描画の型 {@code CompositeOp} の順。値の型は描画に依らない）。
  */

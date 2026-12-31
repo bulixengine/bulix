@@ -16,7 +16,7 @@ import io.github.bulixengine.extension.scene3d.Scene3D;
 import io.github.bulixengine.extension.scene3d.Viewport3D;
 
 /**
- * P6c: 3D の板のフォームを斜めに置いて、ホバー・文字入力・IME・スクロール・カメラの移動・板の大きさの変化を続けて行い、
+ * BX-213J: 3D の板のフォームを斜めに置いて、ホバー・文字入力・IME・スクロール・カメラの移動・板の大きさの変化を続けて行い、
  * 1 つの GPU の描画器で描いた毎フレームの画素が、同じ操作を CPU の描画器で描いた画素とほぼ同じこと（板の絵を GPU へ送る範囲が足りなければ、
  * 前の絵が残って違う）。GL と Vulkan の試験が同じ列を使う。
  */

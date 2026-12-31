@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 画像の {@code load}・{@code error} と動画の {@code loadeddata}・{@code error} の届き方を、実機の Chrome で測った表（{@code activation/chrome-media-loads.txt}。
- * {@code scripts/media-loads.mjs} が書く）と照合する（M6f-13）。することの名前は、両方で同じ。
+ * {@code scripts/media-loads.mjs} が書く）と照合する（BX-397）。することの名前は、両方で同じ。
  *
  * <p>すぐ返るファイルは一時の置き場から読み、{@code slow-} のファイルは、静かになるのを待つとき（{@link Rig#quiet}）まで返さない。</p>
  */

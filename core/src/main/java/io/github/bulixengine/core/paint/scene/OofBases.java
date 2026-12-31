@@ -2,7 +2,7 @@ package io.github.bulixengine.core.paint.scene;
 
 
 /**
- * たどる側が子の枠と一緒に渡す、祖先の基準の層の子の原点（M9-2C。{@link OofBase}）: 外側へ繋いだ不変の列で、{@link SceneLayer#placesOofAway} の層に
+ * たどる側が子の枠と一緒に渡す、祖先の基準の層の子の原点（BX-313C。{@link OofBase}）: 外側へ繋いだ不変の列で、{@link SceneLayer#placesOofAway} の層に
  * 入るときだけ 1 つ足す（ほかの層は親の列をそのまま渡す）。ポート（{@link ScrollTree#childPortX}）と同じく、親の枠から子の枠を作る値。
  */
 public final class OofBases {

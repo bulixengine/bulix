@@ -13,14 +13,14 @@ import java.util.Locale;
 import java.util.function.Function;
 
 /**
- * 箱の背景・マスクの層が引く画像の写し（M9-3B）: URL ごとの固有の大きさ（{@link NaturalSize}）と、画像としての SVG の文書。置換要素の写し（{@link ReplacedInput}）と
+ * 箱の背景・マスクの層が引く画像の写し（BX-323B）: URL ごとの固有の大きさ（{@link NaturalSize}）と、画像としての SVG の文書。置換要素の写し（{@link ReplacedInput}）と
  * 同じく、箱を作るときにビューの画像の読み方（{@link ViewImages}）から 1 度だけ引いて箱に載せ、描画は箱からだけ読む。画像が届いたらビューが
  * 台帳の {@code REPLACED} で知らせ、箱を作り直す。文書の中の {@code <mask>} を指す {@code url(#id)} は参照先の写し（{@link SvgReference}。
- * {@code <mask>} でない・無い要素は null で、何も通さない層）を持つ（M9-3B ②。参照先が変わったら箱の組み立てが作り直す。{@link PaintReferences}）。
+ * {@code <mask>} でない・無い要素は null で、何も通さない層）を持つ（BX-323B ②。参照先が変わったら箱の組み立てが作り直す。{@link PaintReferences}）。
  *
  * <p>何が壊れていたか: 以前は描画がホストの解決（MOD の画像の登録簿）だけを引いたので、単体のビュー（ホストの解決の無い窓・WPT）では背景の
  * 画像の大きさが分からず、{@code no-repeat} の小さな画像が配置領域いっぱいに伸び、{@code background-size}・{@code background-position} の
- * 割合が画像の大きさを使えなかった。SVG の文書も描画が文脈の差し込み口だけから引き、ファイルの SVG のマスクは掛からなかった（M9-3B ②）。</p>
+ * 割合が画像の大きさを使えなかった。SVG の文書も描画が文脈の差し込み口だけから引き、ファイルの SVG のマスクは掛からなかった（BX-323B ②）。</p>
  */
 public final class LayerImages {
 
@@ -33,7 +33,7 @@ public final class LayerImages {
     private final SvgReference[] refs;
     /**
      * URL ごとのラスタの画像のファイルの向き（EXIF の値。無ければ 1）。{@link #sizes} は保存された向きの寸法で、{@code image-orientation} は
-     * 継承されて写しを作り直さずに変わりうるので、入れ替えは描画が要素のスタイルで決める（{@link #of(String, boolean)}。M9-3B ②）。
+     * 継承されて写しを作り直さずに変わりうるので、入れ替えは描画が要素のスタイルで決める（{@link #of(String, boolean)}。BX-323B ②）。
      */
     private final int[] orientations;
 
@@ -49,7 +49,7 @@ public final class LayerImages {
      * スタイル {@code style} と、その箱の {@code ::first-line}（{@code line}）・{@code ::first-letter}（{@code letter}。どちらも無ければ null）の背景・マスクの
      * 層の画像を {@code images} で引く（null なら {@code data:} の SVG だけ）。{@code url()} の層が無い・どの画像も分からなければ null。値が {@code prev} と
      * 同じなら {@code prev}（箱の希少な入力は参照で比べる）。{@code local} は文書の中の {@code #id} の参照先を写す口（null なら参照を読まない）。
-     * 疑似要素の画像も持ち主の 1 つの写しに載せ、その箱はこの写しを共有する（M8-16 ㉓。以前は写さず、画像が領域いっぱいに伸びた）。
+     * 疑似要素の画像も持ち主の 1 つの写しに載せ、その箱はこの写しを共有する（BX-345 ㉓。以前は写さず、画像が領域いっぱいに伸びた）。
      */
     static LayerImages of(Style style, Style line, Style letter, ViewImages images, Function<String, SvgReference> local, LayerImages prev) {
         List<String> refs = urls(letter, urls(line, urls(style, null)));
@@ -128,7 +128,7 @@ public final class LayerImages {
     /**
      * 箱 {@code b} が画像の URL を引くか（画像が届いたときに箱を作り直す。{@code EngineView#imagesArrived}）: 自分と {@code ::first-line}・
      * {@code ::first-letter} の背景かマスク、項目の {@code list-style-image}、{@code ::before}・{@code ::after} の {@code content}、マーカーの中の画像の箱
-     * （生成した画像は文書に無いので、文書の画像の要素としては知らされない。まだ読めない画像は箱も作らないので、値で見る。M8-16 ㉓）。
+     * （生成した画像は文書に無いので、文書の画像の要素としては知らされない。まだ読めない画像は箱も作らないので、値で見る。BX-345 ㉓）。
      * LIMITATION(制約): {@code ::marker} の {@code content} が読めない画像だけのマーカーは箱が無いので、後から読めるようになっても作り直さない
      * （取得の途中の {@code http(s)} の画像は箱を持つので作り直す）。
      */

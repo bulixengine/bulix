@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.function.Predicate;
 
 /**
- * {@code @media}・{@code @container} の条件を 1 度だけ読んだもの（M9-3B の 2）。相手 {@code E}（メディア環境・問い合わせコンテナ）ごとの真偽だけを
+ * {@code @media}・{@code @container} の条件を 1 度だけ読んだもの（BX-323B の 2）。相手 {@code E}（メディア環境・問い合わせコンテナ）ごとの真偽だけを
  * 答える。同じ条件かは字句で比べる。
  *
  * <p>何が壊れていたか: 以前は規則が条件を文字列で持ち、ビューポートの変化のたびに全規則、{@code @container} は照合する要素のたびに、字句から

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * GL の描画器が使う OpenGL の関数 107 個の FFM の呼び出しの部品（計画書 §3.8 M6c ③）。関数の形は Khronos の
+ * GL の描画器が使う OpenGL の関数 107 個の FFM の呼び出しの部品（計画書 §3.8 BX-259 ③）。関数の形は Khronos の
  * {@code gl.xml} のまま（整数は {@code int}、{@code GLboolean} は {@code byte}、64 ビットの整数・{@code GLsync}・ポインタは {@code long}）。
  * 1 つの GL のコンテキストの関数の番地を持ち、そのコンテキストが現在のスレッドからだけ呼ぶ。配列・文字列・バッファを渡す形は
  * {@link FfmGlApi} が持つ。

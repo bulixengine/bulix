@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.core.kernel.memory.AtomTable;
 
 /**
- * 描画 ID を持ち主の節と部品の番号から組む（M3b-4.30e。計画書 §3.4）。命令は ID の綴りを持たず、項目の鍵（{@link PaintKeys}）だけを持つ:
+ * 描画 ID を持ち主の節と部品の番号から組む（BX-209E。計画書 §3.4）。命令は ID の綴りを持たず、項目の鍵（{@link PaintKeys}）だけを持つ:
  * <ul>
  *   <li>文書の中の節の部品: 鍵は {@code 節の番号 << 16 | 部品の番号}。ID は「持ち主の節の鍵（{@code HtmlNode#key()}）＋ 部品の番号の綴り」
  *       （{@link #suffix}）。持ち主の節は命令を読む側（層・組んでいる箱）が渡す。</li>
@@ -19,7 +19,7 @@ import io.github.bulixengine.core.kernel.memory.AtomTable;
  *   0x4000–0x5FFF  _bglI_T               背景の層 I（8 まで）の項目 T。層の数 I の _bglI_0 は色だけを切った矩形
  *   0x6000–0x63FF  _maskI_T              マスクの層 I（4 まで）の項目 T
  *   0x6400–0x6BFF  _fK_bglI_T            インラインの断片 K（32 まで）の背景の層 I（4 まで）の項目 T
- *                  （層は全てのタイルを敷き詰めの格子の 1 項目にするので、今の生成器の T は 0 だけ。M9-3B ②。以前はタイルごとの番号）
+ *                  （層は全てのタイルを敷き詰めの格子の 1 項目にするので、今の生成器の T は 0 だけ。BX-323B ②。以前はタイルごとの番号）
  *   0x7000         （空）                節自身（錨）
  *   0x7001–0x701F  固定の名前             背景・枠線・フォーム・メディア・スクロールバーほか（{@link #FIXED}）
  *   0x7100–0x710F  _b_round_N            legend を空けた fieldset の角丸の枠線

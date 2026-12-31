@@ -6,7 +6,7 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 import io.github.bulixengine.platform.window.PresentTarget;
 
 /**
- * Win32 の窓の WGL の面（M6c ④）: 窓の DC に OpenGL のコンテキストを作り、その上の GL の面をエンジンへ渡す（M6f-7A: 描画器は
+ * Win32 の窓の WGL の面（BX-259 ④）: 窓の DC に OpenGL のコンテキストを作り、その上の GL の面をエンジンへ渡す（BX-365A: 描画器は
  * エンジンが面の上に組む）。窓は {@link Win32Window} が消す。
  */
 final class Win32GlTarget implements PresentTarget {

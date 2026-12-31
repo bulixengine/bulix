@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * K0 ①: 時刻は注入された {@link Clock} を通る。リサイズの間引き（直前のレイアウト所要時間の 2 倍まで反映を持ち越す）が、
+ * BX-150 ①: 時刻は注入された {@link Clock} を通る。リサイズの間引き（直前のレイアウト所要時間の 2 倍まで反映を持ち越す）が、
  * 実時間を待たず手動の時計だけで決定的に再現・解除できること（{@code MeasureReadSetTest} の不安定の原因 §6-178 を構造で断つ）。
  */
 class ClockInjectionTest {
@@ -103,7 +103,7 @@ class ClockInjectionTest {
     }
 
     // ------------------------------------------------------------------
-    // 入力とイベントの時刻（P8f-6。注入した時計を入力の経路も読む）
+    // 入力とイベントの時刻（BX-384A。注入した時計を入力の経路も読む）
     // ------------------------------------------------------------------
 
     private static final String INPUT = "<html><body style=\"margin:0\">"

@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * 木の変更と形の規則（挿入・削除・置き換えと事前検証・ChildNode ミックスイン・文書順の比較・複製）。
- * {@link HtmlNode} から分けた（M5-1）。子の並びへの反映（id 索引・番号・セレクタの索引・位置）は {@link ChildList} が受け持つ。
+ * {@link HtmlNode} から分けた（BX-198）。子の並びへの反映（id 索引・番号・セレクタの索引・位置）は {@link ChildList} が受け持つ。
  */
 final class TreeOps {
     private TreeOps() {}
@@ -52,7 +52,7 @@ final class TreeOps {
 
     /**
      * 断片の子をまとめて挿入する（DOM Standard §4.2.3 insert の 4: 断片の子を観測を抑えて外し、断片に 1 つの記録を積み、
-     * 子をまとめて足す）。台帳の記録・無効化・{@code MutationRecord}・範囲の更新は子の数に依らず 1 組（M5-7。以前は子ごとに
+     * 子をまとめて足す）。台帳の記録・無効化・{@code MutationRecord}・範囲の更新は子の数に依らず 1 組（BX-239。以前は子ごとに
      * {@link #insertBefore} を通り、1 万個の子で台帳が上限をあふれて全体の作り直しへ退いた）。
      */
     private static HtmlNode insertFragment(HtmlNode parent, HtmlNode fragment, HtmlNode refChild) {
@@ -77,7 +77,7 @@ final class TreeOps {
     }
 
     /**
-     * 子の全てを {@code nodes}（{@code parent} の子のほかは、どこにも付いていない節）に替える（DOM §4.2.3 の replace all。M7-9）: 記録（外した子の全てと
+     * 子の全てを {@code nodes}（{@code parent} の子のほかは、どこにも付いていない節）に替える（DOM §4.2.3 の replace all。BX-370）: 記録（外した子の全てと
      * 加えた子の全てを 1 つに）と知らせは子の数に依らず 1 組。以前は子を先頭から 1 つずつ外し、外すたびに残りの全ての位置を付け直して知らせた
      * （64,000 個の子の {@code innerHTML = ""} が 6.5 秒）。
      */
@@ -142,7 +142,7 @@ final class TreeOps {
         return oldChild;
     }
 
-    // ---- ParentNode ミックスイン（要素と文書の断片が共有する。M6a-7 B1） ----
+    // ---- ParentNode ミックスイン（要素と文書の断片が共有する。BX-357 B1） ----
 
     static Element firstElementChild(HtmlNode parent) {
         for (HtmlNode child : parent.children) {
@@ -170,12 +170,12 @@ final class TreeOps {
     static void setInnerHTML(HtmlNode target, @Nullable String html) {
         HtmlNode container = target instanceof HtmlElement el && el.isTemplateElement() ? el.getContent() : target;
         HtmlNode parsed = html == null || html.trim().isEmpty() ? null : DomUtils.parseFragment(target, html, target.tag);
-        if (parsed != null) ensureEachCanInsert(container, parsed.children.toArray(Node[]::new), container.children); // 先に確かめる（M6a-6）
+        if (parsed != null) ensureEachCanInsert(container, parsed.children.toArray(Node[]::new), container.children); // 先に確かめる（BX-351）
         replaceAll(container, parsed != null ? takeChildren(parsed) : List.of());
     }
 
     /**
-     * 子の並びを {@code next}（今の子と、どこにも付いていない節）にする（一覧の行。M6a-10）: 残る子は付いたまま（番号・フォーカス・スクロール量を
+     * 子の並びを {@code next}（今の子と、どこにも付いていない節）にする（一覧の行。BX-382）: 残る子は付いたまま（番号・フォーカス・スクロール量を
      * 失わない）順だけが替わり、消えた子だけが外れ、増えた子だけが加わる。ほかの木の操作と同じに、範囲の境界を直し、{@code MutationRecord} を積み、
      * 文書へ知らせる（知らせは子の数に依らず 1 度）。並びが同じなら何もしない。
      */
@@ -388,7 +388,7 @@ final class TreeOps {
 
     /**
      * {@code nodes} を {@code parent} の子にすると要素の入れ子が深さの上限（{@link NodeServices#maxDepth}。解析と同じ値）を超えるなら断る
-     * （M6a-6。DOM 標準に上限は無いが、解析の上限が DOM API に掛からず、深さ 1,000 の木でフレームが {@code StackOverflowError} になった）。
+     * （BX-351。DOM 標準に上限は無いが、解析の上限が DOM API に掛からず、深さ 1,000 の木でフレームが {@code StackOverflowError} になった）。
      * 深さは要素だけを数える（解析の開いた要素の積みと同じ）。外した木の中の挿入も、その木の根からの深さで断る。費用は親の深さと入れる木の大きさに比例。
      */
     static void ensureDepth(HtmlNode parent, List<HtmlNode> nodes) {
@@ -469,7 +469,7 @@ final class TreeOps {
         return chain;
     }
 
-    /** {@code id} 属性が {@code id} の要素の全て（文書順。文書の索引から）。切り離された木なら null（呼び手が走査する。M7-9）。 */
+    /** {@code id} 属性が {@code id} の要素の全て（文書順。文書の索引から）。切り離された木なら null（呼び手が走査する。BX-370）。 */
     @Nullable
     static List<HtmlNode> elementsById(HtmlNode scope, String id) {
         HtmlDocument doc = DocumentLink.connected(scope);
@@ -502,7 +502,7 @@ final class TreeOps {
 
     /**
      * 親を辿った根（DOM の {@code getRootNode}）。木が文書につながっていれば文書、切り離した部分木ならその頂点（所有文書は見ない）。
-     * 根の探索はここだけ（文書につながっているかは {@link DocumentLink#connected}。M6a-7 A4）。
+     * 根の探索はここだけ（文書につながっているかは {@link DocumentLink#connected}。BX-357 A4）。
      */
     static HtmlNode root(HtmlNode n) {
         HtmlNode cur = n;

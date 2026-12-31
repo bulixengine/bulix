@@ -9,14 +9,14 @@ import io.github.bulixengine.core.kernel.style.PackedCssValue;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-8 ④（§1.5 ⑦⑧）: 描画とレイアウトが文字列から読み直していた値を、スタイルを組むときに 1 回だけ読む算出値の型へ移した。単位は
+ * BX-330 ④（§1.5 ⑦⑧）: 描画とレイアウトが文字列から読み直していた値を、スタイルを組むときに 1 回だけ読む算出値の型へ移した。単位は
  * {@code CssUnits} の表、式は {@code CssMath} で読む（写しの単位の表は {@code em}・{@code rem}・{@code px} だけで、{@code vw}・{@code pt}・
  * {@code calc()} を落としていた）。
  */
 class TypedValueUnitsTest {
     private static final float EPS = 1e-4f;
 
-    /** 算出の段が px にした字句（型付きの値は、px と割合とその式だけを読む。M9-9A）。 */
+    /** 算出の段が px にした字句（型付きの値は、px と割合とその式だけを読む。BX-399A）。 */
     private static String px(String value, float vw, float vh, float font, float rootFont) {
         return LengthUnits.computed(value, UnitBasis.of(vw, vh, font, rootFont));
     }

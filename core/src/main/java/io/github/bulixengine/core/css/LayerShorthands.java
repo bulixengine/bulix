@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 層の並びのショートハンド {@code background}（CSS Backgrounds 3 §3.10）と {@code mask}（CSS Masking 1 §7.1）の展開（M8-4 ②で
+ * 層の並びのショートハンド {@code background}（CSS Backgrounds 3 §3.10）と {@code mask}（CSS Masking 1 §7.1）の展開（BX-325 ②で
  * {@link ShorthandExpanders} から分けた）。層の語がどの成分か（画像・位置 / 大きさ・繰り返し・添付・箱・合成・読み方・色）は、
  * 各ロングハンドの文法で決める。以前は成分ごとにキーワードの集合を写して持ち、{@code image-set()}・{@code cross-fade()}・
  * {@code light-dark()} の画像を色と読み、{@code mask} の合成と読み方の語を読めなかった。

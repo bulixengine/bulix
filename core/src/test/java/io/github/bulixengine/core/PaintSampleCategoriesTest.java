@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * 計測の道具 {@link PaintSampleCategories}（M3d-10）の分け方: 描画器の {@code render} の中は最も内側のエンジン・LWJGL のフレームで、
- * 外は段で分け、JDK のフレームは呼び手のエンジンのフレームへ入れる。分け方を誤ると M3d-10 の判断（走査と記録の割合）が狂うので固定する。
+ * 計測の道具 {@link PaintSampleCategories}（BX-294）の分け方: 描画器の {@code render} の中は最も内側のエンジン・LWJGL のフレームで、
+ * 外は段で分け、JDK のフレームは呼び手のエンジンのフレームへ入れる。分け方を誤ると BX-294 の判断（走査と記録の割合）が狂うので固定する。
  */
 class PaintSampleCategoriesTest {
     private static final String P = "io.github.bulixengine.";

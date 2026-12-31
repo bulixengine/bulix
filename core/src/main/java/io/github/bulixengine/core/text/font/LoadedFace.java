@@ -50,7 +50,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     private final boolean scalable;
     /**
      * カラー字形の表（{@code COLR}・{@code CPAL}）とカラーのビットマップ（{@code CBDT}・{@code sbix}）を持つか（開いたときの書体の値。書体の
-     * ファイルは変わらない）。持たない面は字形ごとのカラーの問い（{@link #colorBitmap}・{@link #colorLayers}）を引かずに null を返す（M9-2K。
+     * ファイルは変わらない）。持たない面は字形ごとのカラーの問い（{@link #colorBitmap}・{@link #colorLayers}）を引かずに null を返す（BX-313K。
      * 以前は字形ごとに字形の番号・記憶の表・時刻を引いた）。
      */
     private final boolean hasColorTables, hasColorBitmaps;
@@ -73,7 +73,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     private final int[][] glyphPages = new int[256][];
     private final Map<Integer, Integer> glyphOther = new ConcurrentHashMap<>();
     private volatile KerningTable kerning;
-    /** GSUB・GPOS の読み口（初めて成形するときに作る。M8-6 ③）。 */
+    /** GSUB・GPOS の読み口（初めて成形するときに作る。BX-308 ③）。 */
     private volatile OtShaper.FaceLayout layout;
     private final ColorGlyphs colors = new ColorGlyphs();
 
@@ -373,7 +373,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     }
 
     /**
-     * 縦の送り幅（em。M8-2。縦書きで正立させる字）。{@code vmtx} があればその値、無ければ ascent + descent（Blink と同じ代わりの値。
+     * 縦の送り幅（em。BX-307。縦書きで正立させる字）。{@code vmtx} があればその値、無ければ ascent + descent（Blink と同じ代わりの値。
      * 字形が無ければ .notdef の縦の送り幅）。
      */
     public float verticalAdvanceEm(int codePoint) {
@@ -386,7 +386,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
     }
 
     /**
-     * 縦の原点（em。M8-2）: 正立させた字の縦の送りの上端からベースラインまで（{@code VORG}、無ければ {@code vmtx} の上の余白と字形の上端）。
+     * 縦の原点（em。BX-307）: 正立させた字の縦の送りの上端からベースラインまで（{@code VORG}、無ければ {@code vmtx} の上の余白と字形の上端）。
      * どちらも無ければ NaN（呼ぶ側は字の箱を送りの中央に寄せる）。
      */
     public float verticalOriginEm(int codePoint) {
@@ -443,7 +443,7 @@ public final class LoadedFace implements ColrV1Renderer.Face {
         return render(glyphIndex, pixelSize, false, false, subpixel, false);
     }
 
-    /** 成形した字形（字形の番号。擬似太字・擬似斜体も。M8-6 ③）。 */
+    /** 成形した字形（字形の番号。擬似太字・擬似斜体も。BX-308 ③）。 */
     public GlyphBitmap rasterizeGlyph(int glyphIndex, float pixelSize, boolean syntheticBold, boolean syntheticItalic, int subpixel, boolean sdf) {
         return render(glyphIndex, pixelSize, syntheticBold, syntheticItalic, subpixel, sdf);
     }

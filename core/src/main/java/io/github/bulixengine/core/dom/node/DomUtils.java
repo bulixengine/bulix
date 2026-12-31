@@ -10,7 +10,7 @@ public class DomUtils {
 
     /**
      * {@code html} を文脈の要素 {@code contextTag} の断片として読み（{@code innerHTML}・{@code outerHTML}）、{@code owner} の文書の独自要素
-     * （{@link HtmlDocument#tagMacros}）を展開する。以前はプロセスに 1 つの static の口で、MOD の起動が展開する解析器を結んでいた（M6f-7E）。
+     * （{@link HtmlDocument#tagMacros}）を展開する。以前はプロセスに 1 つの static の口で、MOD の起動が展開する解析器を結んでいた（BX-365E）。
      */
     static HtmlNode parseFragment(HtmlNode owner, String html, String contextTag) {
         HtmlDocument doc = owner instanceof HtmlDocument d ? d : owner.getOwnerDocument() instanceof HtmlDocument d ? d : null;

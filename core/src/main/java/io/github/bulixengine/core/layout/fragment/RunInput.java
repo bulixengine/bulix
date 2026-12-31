@@ -5,7 +5,7 @@ import io.github.bulixengine.core.box.BoxChunk;
 import java.util.Arrays;
 
 /**
- * 箱の塊ごとの要約の並びに触れる塊の鍵（flex の区画 {@link FlexSegment.Input}・grid の帯 {@link GridBand.Input}）の、並びの分（M9-9D。以前は 2 つの鍵が
+ * 箱の塊ごとの要約の並びに触れる塊の鍵（flex の区画 {@link FlexSegment.Input}・grid の帯 {@link GridBand.Input}）の、並びの分（BX-399D。以前は 2 つの鍵が
  * 別々に持って比べた）: 触れた要約と、最初の要約の {@code from} 番目の項目から最後の要約の {@code to} 番目の前まで。要約は {@code ==} で比べる。
  *
  * <p>容器の要約の並びは持たない（使い回す塊が古い並びと古い箱を残さない）。要約が 1 つの鍵（ほとんど）は配列を作らない。</p>

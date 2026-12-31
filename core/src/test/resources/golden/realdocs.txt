@@ -1,4 +1,4 @@
-# RealDocumentFramesTest（T2）: 実文書 × 操作の手順の、表示リストの要約ハッシュ 項目数 ヒットテストのハッシュ。OS に依らない。
+# RealDocumentFramesTest（BX-133）: 実文書 × 操作の手順の、表示リストの要約ハッシュ 項目数 ヒットテストのハッシュ。OS に依らない。
 # 取り直しは -Dgolden.update=true（差分を目で確かめてからコミット）。
 showcase.html/open	b3c12e6b 484 fc1fd9fb
 showcase.html/hover0a	3636f43b 484 fc1fd9fb

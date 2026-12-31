@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 全シェーダーで、GLSL に書いた binding 番号（{@code EF_UBO}・{@code EF_TEX2D}・{@code EF_TBO_*}）と、Java 側の宣言
- * （{@link ShaderProgram#firstTextureUnit()}・{@link RecordView#unit()}）が一致し、互いに重ならないこと（T2b）。
+ * （{@link ShaderProgram#firstTextureUnit()}・{@link RecordView#unit()}）が一致し、互いに重ならないこと（BX-133A）。
  *
  * <p>Vulkan は Java 側の宣言から記述子セットのレイアウトを作り、SPIR-V は GLSL の番号で引くので、食い違うと記述子の更新が不正になる。
  * GL は {@code glUniform1i} で結び直すので食い違っても動き、実機の Vulkan でも絵が違うだけで落ちないことがあり、気付きにくい。

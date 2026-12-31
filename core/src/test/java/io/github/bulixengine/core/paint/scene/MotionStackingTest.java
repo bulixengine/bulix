@@ -10,7 +10,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * 走っている補間の重ねの文脈（M3g-7。計画書 §3.5d）: {@code transform}・{@code opacity} の補間（遷移・キーフレーム）が走っている要素は、
+ * 走っている補間の重ねの文脈（BX-306。計画書 §3.5d）: {@code transform}・{@code opacity} の補間（遷移・キーフレーム）が走っている要素は、
  * 値が none（不透明度 1）でも重ねの文脈で、位置指定の層の順で描く（Chrome の {@code HasCurrentTransformAnimation}・Web Animations 1 の
  * 「補間が current か in effect なら {@code will-change} に足したように振る舞う」）。戻りの遷移の間に重なりの順が変わらず、補間が終われば
  * 流れの中の順へ戻る。

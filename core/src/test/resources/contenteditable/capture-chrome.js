@@ -1,5 +1,5 @@
 'use strict';
-// contenteditable の Chrome の実測表を撮る道具（M6f-3E）。
+// contenteditable の Chrome の実測表を撮る道具（BX-361E）。
 // 使い方: node core/src/test/resources/contenteditable/capture-chrome.js
 const http = require('http');
 const fs = require('fs');
@@ -142,7 +142,7 @@ async function run() {
     await waitLoad;
 
     const lines = [
-      `# contenteditable Chrome reference capture (M6f-3E)`,
+      `# contenteditable Chrome reference capture (BX-361E)`,
       `# Browser: ${version.Browser}`,
       `# Platform: ${os.type()} ${os.release()} ${os.arch()}`,
       `# Date: ${new Date().toISOString()}`,

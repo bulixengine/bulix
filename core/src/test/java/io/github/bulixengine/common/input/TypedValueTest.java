@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 利用者が欄に入れた値（打った文字・クリック）の書き込み（M6a-10）: 値で変わる規則はどの要素に掛かるものでも当て直され、属性は変わらないので
+ * 利用者が欄に入れた値（打った文字・クリック）の書き込み（BX-382）: 値で変わる規則はどの要素に掛かるものでも当て直され、属性は変わらないので
  * {@code MutationObserver} の記録は出ない（HTML: 欄の値は {@code value} 属性と別のもの）。
  */
 class TypedValueTest {

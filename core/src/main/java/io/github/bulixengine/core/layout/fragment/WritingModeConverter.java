@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.css.WritingModes;
 
 /**
- * 論理の座標から物理の座標への写し（M8-2。計画書 §3.4 の出力境界）。レイアウトの断片は箱の書字方向の論理の軸で持つ: x は行の左
+ * 論理の座標から物理の座標への写し（BX-307。計画書 §3.4 の出力境界）。レイアウトの断片は箱の書字方向の論理の軸で持つ: x は行の左
  * （line-left）から、y はブロックの始め（block-start）から、幅はインラインの寸法、高さはブロックの寸法。描画への出口
  * （{@code SceneEmitter}）がこの写しで物理の矩形にする。状態を持たない関数だけ。
  *

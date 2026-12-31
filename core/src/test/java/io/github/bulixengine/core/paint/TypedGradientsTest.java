@@ -19,7 +19,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B ②: 背景・マスクの層のグラデーションは宣言を読むときに 1 回だけ型にし（{@link CssGradient}。{@link ImageLayers} が層ごとに持つ）、描画は
+ * BX-323B ②: 背景・マスクの層のグラデーションは宣言を読むときに 1 回だけ型にし（{@link CssGradient}。{@link ImageLayers} が層ごとに持つ）、描画は
  * 箱の寸法で停止点の位置・半径・中心を解くだけ。以前は描画が層の書き方の {@code currentcolor} を要素の色に置き換えた文字列を読み（プロセスに
  * 1 つの表 {@code Gradients#PARSE_CACHE} に覚えた）、位置・半径・中心を描くたびに文字列から読み直していた。
  */

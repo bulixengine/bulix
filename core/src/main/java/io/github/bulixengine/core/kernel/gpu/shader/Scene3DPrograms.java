@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 3D の物を描くシェーダー（M9-13C）: 1 つの源（{@link Scene3DShaderSources}）から、種類 {@link Scene3DKind} × 骨の有無だけを作り分ける。その種類の材質が
+ * 3D の物を描くシェーダー（BX-405C）: 1 つの源（{@link Scene3DShaderSources}）から、種類 {@link Scene3DKind} × 骨の有無だけを作り分ける。その種類の材質が
  * 使わない計算と、頂点から画素へ渡す値を持たない（読まない頂点の入力も宣言しない: Vulkan は、宣言した入力だけを頂点の並びから渡す）。画像・霧・
  * 切り抜き・主ライトの有無は、種類を増やさず、定数で分ける。
  */

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-9 ①: グリッドの値を群の型付きの値（{@link GridTrackList}・{@link GridLines}・{@link GridAreas}）で持ち、レイアウトが文字列を読み直さない
+ * BX-310 ①: グリッドの値を群の型付きの値（{@link GridTrackList}・{@link GridLines}・{@link GridAreas}）で持ち、レイアウトが文字列を読み直さない
  * こと。字句の読みの単体と、文字列の読みの欠陥だった 2 件（直す前のコードで落ちる）。
  */
 class GridTypedValuesTest {

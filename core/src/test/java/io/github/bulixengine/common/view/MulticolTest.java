@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 段組（multicol。R9。M3c で新経路に作り直した）。期待値は Edge 156 ヘッドレスの {@code getBoundingClientRect} と {@code Range} の実測。
+ * 段組（multicol。BX-024。BX-185 で新経路に作り直した）。期待値は Edge 156 ヘッドレスの {@code getBoundingClientRect} と {@code Range} の実測。
  * 文字の幅に依存しないよう、行は {@code line-height: 20px} と {@code <br>} で作り、位置は列の x と行の順で見る。
  * ブラウザは行を持たない空のブロックも途中で分けるが、このエンジンは分けないので、そこが割り切れる高さで比べる。
  */
@@ -164,7 +164,7 @@ public class MulticolTest {
 
     // ==========================================
 
-    // ---- 断片化の制御（M8-7。CSS Fragmentation 3）----
+    // ---- 断片化の制御（BX-309。CSS Fragmentation 3）----
 
     private static String blocksWith(String attr, String... ids) {
         StringBuilder sb = new StringBuilder();
@@ -269,7 +269,7 @@ public class MulticolTest {
 
     @Test
     public void testBreakInsideAvoidIsDroppedWhenTheBoxDoesNotFitAWholeColumn() {
-        // M8-7 ③: 避けるのは好み。3 行の p（60）は高さ 40 の列に丸ごと収まらないので、次の列へ送った後でそこで割れる（CSS Fragmentation 3 §3.2）
+        // BX-309 ③: 避けるのは好み。3 行の p（60）は高さ 40 の列に丸ごと収まらないので、次の列へ送った後でそこで割れる（CSS Fragmentation 3 §3.2）
         TestBoxes.Box root = layout("<div id=m style='column-count:3;column-gap:0;column-fill:auto;height:40px;width:300px'>"
                 + "<div id=a class=b></div><p id=p style='break-inside:avoid-column'>x1<br>x2<br>x3</p></div>");
         List<float[]> lines = lineOrigins(root, "p");

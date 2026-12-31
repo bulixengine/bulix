@@ -5,7 +5,7 @@ import io.github.bulixengine.web.HTMLCanvasElement;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code <canvas>}（HTML §4.12.5。M6f-7G-2）。描く文脈と画素は {@link CanvasBacking} が持ち、初めて {@code getContext("2d")} を呼んだときに作る
+ * {@code <canvas>}（HTML §4.12.5。BX-366B）。描く文脈と画素は {@link CanvasBacking} が持ち、初めて {@code getContext("2d")} を呼んだときに作る
  * （呼ばない canvas は画素を持たず、透明）。描いたら変更台帳に {@link ChangeKind#REPLACED} を 1 度だけ書き、箱の組み立てが確定した画素を写す
  * （写したら次の描画でまた書く）。
  */

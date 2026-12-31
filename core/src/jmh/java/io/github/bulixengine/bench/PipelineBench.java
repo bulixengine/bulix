@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 1 フレームのマイクロベンチ（JMH。M2c-3 で一本化した経路）: 文書を一から組んで描く {@link #fullFrame} と、同じビューで
+ * 1 フレームのマイクロベンチ（JMH。BX-188 で一本化した経路）: 文書を一から組んで描く {@link #fullFrame} と、同じビューで
  * {@code :hover} を切り替えた増分の 1 フレーム {@link #hoverFrame}。描画まで含めて測る（計画書 §1.3 決定 G）。
  *
  * <p>JUnit 内の平均と違い、フォークした JVM で JIT のウォームアップと外れ値を分けて測る。

@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
- * フォームの部品の規則（M6a-13）: 持ち主の form・無効・送信ボタン・ラジオボタンの組。答えはいつも今の木と属性から決まり、状態を持たない。
+ * フォームの部品の規則（BX-388）: 持ち主の form・無効・送信ボタン・ラジオボタンの組。答えはいつも今の木と属性から決まり、状態を持たない。
  * 照会（{@code form}）・{@code :disabled}・フォーカス・クリック・キー・編集・検証・送信・リセット・一覧・アクセスキー・再スタイルの無効化の
  * どれも、ここだけに聞く（以前は {@code disabled} 属性を 16 か所が直に読んで {@code fieldset} を見ず、持ち主の決め方も 3 つあった）。
  * {@code select} の中身の規則は {@link SelectOptions}。

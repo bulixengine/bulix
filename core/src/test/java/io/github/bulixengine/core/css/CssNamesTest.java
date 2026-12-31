@@ -8,7 +8,7 @@ import java.net.URI;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** M7-10: CSS の中の名前を、その CSS の名前から数える（{@link CssNames}）。Chrome との照合は {@code StylesheetsChromeParityTest}。 */
+/** BX-409: CSS の中の名前を、その CSS の名前から数える（{@link CssNames}）。Chrome との照合は {@code StylesheetsChromeParityTest}。 */
 class CssNamesTest {
 
     private static String resolve(String sheet, String name) {

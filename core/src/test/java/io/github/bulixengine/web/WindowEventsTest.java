@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Window の IDL のコンストラクタ（{@code new Event}・{@code new CustomEvent}・{@code new AbortController}）とイベントの経路
- * （DOM Standard §2.9 の get the parent: 文書の親は Window。{@code load} は除く）、{@code pagehide}、型名の大文字小文字（M6f-3A）。
+ * （DOM Standard §2.9 の get the parent: 文書の親は Window。{@code load} は除く）、{@code pagehide}、型名の大文字小文字（BX-361A）。
  */
 class WindowEventsTest {
 

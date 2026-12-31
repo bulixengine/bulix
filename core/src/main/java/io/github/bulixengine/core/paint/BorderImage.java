@@ -19,7 +19,7 @@ import java.util.List;
  *
  * <p>対応: {@code border-image-source}（{@code url()}）・{@code slice}（数値・%・{@code fill}）・{@code width}
  * （数値＝枠線の太さの倍数・長さ・%・{@code auto}）・{@code outset}（数値＝枠線の太さの倍数・長さ）・{@code repeat}
- * （{@code stretch / repeat / round / space}）。slice・width・outset は宣言を読むときに型にした値（{@link BorderImageEdges}。M9-3B ②）。並べる区画は区画の箱の
+ * （{@code stretch / repeat / round / space}）。slice・width・outset は宣言を読むときに型にした値（{@link BorderImageEdges}。BX-323B ②）。並べる区画は区画の箱の
  * 1 項目が敷き詰めの格子（{@link Cell#tiling()}）を持ち、描画器が画素の位置を最初のタイルへ畳む（隙間を挟む {@code space} も。区画からはみ出す
  * タイルは区画の箱で切れる）。以前は隙間を挟む区画を 1 枚ずつの項目にし、400 項目で打ち切った。
  */

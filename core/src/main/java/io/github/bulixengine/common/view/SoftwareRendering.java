@@ -29,7 +29,7 @@ public final class SoftwareRendering {
         return FrameRender.document(doc, width, height, Map.of(), new ScrollState(), fonts, new InteractionState());
     }
 
-    /** 描画器へ渡すフレームの値（シーンから描画器が列を組む。列だけのフレームにしない〔M3b-4c-2b-3b-2a。マスクの印は組む側の階層にある〕）。 */
+    /** 描画器へ渡すフレームの値（シーンから描画器が列を組む。列だけのフレームにしない〔BX-230。マスクの印は組む側の階層にある〕）。 */
     private static io.github.bulixengine.core.paint.RenderFrame renderFrame(String html, int width, int height, double nowMs) {
         return frame(html, width, height, SystemFonts.system()).renderFrameAt(nowMs);
     }

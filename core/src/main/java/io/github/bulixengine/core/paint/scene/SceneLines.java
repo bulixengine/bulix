@@ -11,7 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 層に並ぶ行の問い（M6a-9。編集のキャレット・当たり・選択の矩形）。レイアウトが組んだ行（{@link LineFragment}）を、描画と同じ原点と座標の写し方
+ * 層に並ぶ行の問い（BX-381。編集のキャレット・当たり・選択の矩形）。レイアウトが組んだ行（{@link LineFragment}）を、描画と同じ原点と座標の写し方
  * （{@link SceneInlineBuilder#lines}）で文書の座標に置いて渡す。行を数え直したり、描いた文字列から位置を推し量ったりする読み手を作らない。
  * 状態を持たない静的な問い合わせ。
  */

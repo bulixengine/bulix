@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@code <easing-function>}（CSS Easing 2）を字句の木から {@link EasingFunction} へ読む 1 か所（M9-3B）。要素の
+ * {@code <easing-function>}（CSS Easing 2）を字句の木から {@link EasingFunction} へ読む 1 か所（BX-323B）。要素の
  * {@code animation-timing-function}・{@code transition-timing-function} と、{@code @keyframes} の段の {@code animation-timing-function} が
  * 同じ読み手を使う。字の大きさなどの文脈は算出の前に決まらないので、{@code calc()} の中の相対長さは既定の字の大きさで解く（数の符号の判定だけに
  * 現れる）。

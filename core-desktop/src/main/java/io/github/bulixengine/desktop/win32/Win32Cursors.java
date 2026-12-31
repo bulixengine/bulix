@@ -3,7 +3,7 @@ package io.github.bulixengine.desktop.win32;
 import io.github.bulixengine.platform.window.CursorShape;
 
 /**
- * Win32 の窓 1 つのポインタの形（計画書 §3.8 M6c ②）: CSS の {@code cursor}（{@link CursorShape}）を OS の標準の形（{@code IDC_*}）に
+ * Win32 の窓 1 つのポインタの形（計画書 §3.8 BX-259 ②）: CSS の {@code cursor}（{@link CursorShape}）を OS の標準の形（{@code IDC_*}）に
  * 写し、窓の中では {@code WM_SETCURSOR} でそれを出す（{@link #apply}）。OS に無い形（{@code grab}・{@code zoom-in} ほか）は近い形にする。
  * 標準の形は OS が共有して持つので消さない。窓のスレッドだけが触る。
  */

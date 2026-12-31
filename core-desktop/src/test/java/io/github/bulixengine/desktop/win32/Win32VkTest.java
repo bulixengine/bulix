@@ -26,7 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Win32 の窓の Vulkan の描画先（計画書 §3.8 M6c ⑤）: 窓の {@code VkSurfaceKHR}（{@code VK_KHR_win32_surface}）のスワップチェーンへ、
+ * Win32 の窓の Vulkan の描画先（計画書 §3.8 BX-259 ⑤）: 窓の {@code VkSurfaceKHR}（{@code VK_KHR_win32_surface}）のスワップチェーンへ、
  * FFM で呼ぶ Vulkan の描画器が描いて出す。窓 Win32 × 描き方 {SOFTWARE, GL, VULKAN} の直交（同じ頁が同じ絵になる）・スワップチェーンの
  * 作成・提示・窓の大きさを追う作り直し・検証レイヤーのエラー 0・作れないときに開かないことを確かめる。見えない窓で、描いた画素は
  * 描画器から読み戻す。Vulkan のローダか描画先を作れない環境では飛ばす。
@@ -116,7 +116,7 @@ class Win32VkTest {
             int worst = 0;
             int[] vk = drawn.get(WindowSpec.Render.VULKAN);
             for (int i = 0; i < vk.length; i++) worst = Math.max(worst, maxDiff(vk[i], gl[i]));
-            if (worst > 1) bad.add("VULKAN と GPU（GL）の最大差 " + worst); // G3 の 3 者一致（Vulkan と GL は 1 以内）
+            if (worst > 1) bad.add("VULKAN と GPU（GL）の最大差 " + worst); // BX-077 の 3 者一致（Vulkan と GL は 1 以内）
         }
         assertEquals(List.of(), bad);
     }

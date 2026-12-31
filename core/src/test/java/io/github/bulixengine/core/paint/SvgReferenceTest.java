@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B ②: 文書の中の {@code <clipPath>}・{@code <mask>} を指す {@code clip-path: url(#id)}・{@code mask-image: url(#id)}（CSS Masking 1 §6.1・
+ * BX-323B ②: 文書の中の {@code <clipPath>}・{@code <mask>} を指す {@code clip-path: url(#id)}・{@code mask-image: url(#id)}（CSS Masking 1 §6.1・
  * §7.1）。座標は参照する要素の枠の箱が基準（{@code userSpaceOnUse} は左上が原点の CSS px、{@code objectBoundingBox} は 0〜1）。以前は参照を
  * 読まず、{@code clip-path} は切らず、{@code mask-image} は届かない画像として層を描かなかった（マスクを外して素のまま描いた）。
  */

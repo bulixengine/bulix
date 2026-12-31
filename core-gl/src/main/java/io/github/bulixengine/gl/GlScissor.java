@@ -6,7 +6,7 @@ import io.github.bulixengine.platform.gpu.GpuFrame;
 
 
 /**
- * GL のパスの鋏（M3e-8。計画書 §3.5b）: 鋏は互いに重ならない矩形の列（{@link GpuFrame#beginPass}）で、消すパスは矩形ごとに消し、描く命令は矩形ごとに
+ * GL のパスの鋏（BX-276。計画書 §3.5b）: 鋏は互いに重ならない矩形の列（{@link GpuFrame#beginPass}）で、消すパスは矩形ごとに消し、描く命令は矩形ごとに
  * 鋏を替えて繰り返す（{@link #repeats}・{@link #apply}）。矩形が 1 つなら開いたときの鋏のまま 1 回描く。座標は左上原点で、GL の下端原点へ写す。
  * パスごとに使い回し、描画スレッドだけが触る。
  */
@@ -67,6 +67,6 @@ final class GlScissor {
 
     private void scissor(int k) {
         int o = 4 * k;
-        zero.scissor(rects[o], rects[o + 1], rects[o + 2], rects[o + 3]); // 描画先の行は上から（M9-2G）
+        zero.scissor(rects[o], rects[o + 1], rects[o + 2], rects[o + 3]); // 描画先の行は上から（BX-313G）
     }
 }

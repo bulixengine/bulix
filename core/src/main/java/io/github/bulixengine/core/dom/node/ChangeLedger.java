@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom.node;
 import java.util.Arrays;
 
 /**
- * 変更台帳（K5b。設計書 {@code core/DESIGN_INCREMENTAL_KERNEL.md} §3.6）。DOM・対話状態の変更を<b>追記するだけ</b>の列で、
+ * 変更台帳（BX-157A。設計書 {@code core/DESIGN_INCREMENTAL_KERNEL.md} §3.6）。DOM・対話状態の変更を<b>追記するだけ</b>の列で、
  * 箱にも節にも欄を足さない。フレームの始めに {@link #freeze} で凍結し（世代が進む）、各段はその世代の変更を読む:
  * 変更の節は {@link #frozenNode}、種別は {@link #frozenIs}。持ち越すフラグ〔{@code DIRTY_BELOW} のような祖先への伝播〕は持たない。
  *
@@ -11,7 +11,7 @@ import java.util.Arrays;
  * 絞れない {@link ChangeKind#STYLE}〕は全体に効く。追記は同期した O(1)。個々を持ちきれない〔{@link #capacity}〕ときは
  * 個々を捨てて「あふれ」にする〔読み手は個々の変更に頼らず、全体を作り直す側へ退く〕。</p>
  *
- * <p>あふれの境目は文書の大きさとの比（M3f-4）: 全体を作り直す費用は文書の節の数に比例するので、件数の定数で切ると、大きな文書ほど境目を
+ * <p>あふれの境目は文書の大きさとの比（BX-289）: 全体を作り直す費用は文書の節の数に比例するので、件数の定数で切ると、大きな文書ほど境目を
  * 越えた 1 件で 1 フレームが跳ねる（3.2 万行の一覧で 2,000 行の class の書き換えが 15.2 ms、2,100 行で 37.1 ms）。箱の木が全体を組むたびに
  * 節の数を {@link #fitDocument} で渡し、境目を節の数の {@link #ENTRIES_PER_NODE} 倍（下限 {@link #MIN_CAPACITY}）にする。</p>
  */
@@ -124,7 +124,7 @@ public final class ChangeLedger {
     public synchronized String frozenDetail(int i) { return fDetails[i]; }
 
     /**
-     * 凍結の前の追記があるか（次のフレームに仕事があるか。あふれも含む）。ホストが描き直すかを決める唯一の DOM の問い（M3f-1。
+     * 凍結の前の追記があるか（次のフレームに仕事があるか。あふれも含む）。ホストが描き直すかを決める唯一の DOM の問い（BX-284。
      * 以前は節の汚れの印を数えていた）。
      */
     public synchronized boolean hasPending() { return overflow || count > 0 || viewportCount > 0; }
@@ -147,7 +147,7 @@ public final class ChangeLedger {
 
     /**
      * 凍結の前の追記に、種別 {@code kind} 以外の変更があるか（あふれも含む）。CSSOM の問いが、スクロール量だけの変化なら組まずに答える
-     * （M8-21）。
+     * （BX-352）。
      */
     public synchronized boolean pendingOtherThan(ChangeKind kind) {
         if (overflow) return true;
@@ -160,7 +160,7 @@ public final class ChangeLedger {
 
     /**
      * 凍結の前の追記に、節 {@code scope} の部分木か祖先の（か、節を絞れない）、種別 {@code except} 以外の変更があるか（あふれも含む）。文書のほかの所の
-     * 変更では、{@code scope} の中身の問いのためにフレームを組まない（M6a-9）。
+     * 変更では、{@code scope} の中身の問いのためにフレームを組まない（BX-381）。
      */
     public synchronized boolean pendingAround(HtmlNode scope, ChangeKind except) {
         if (overflow || count > AROUND_LIMIT) return pendingOtherThan(except);

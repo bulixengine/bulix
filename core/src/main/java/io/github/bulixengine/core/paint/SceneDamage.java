@@ -21,20 +21,20 @@ import java.util.IdentityHashMap;
 import java.util.Objects;
 
 /**
- * 部分の描き直しの範囲（M3b-4b-3b。計画書 §3.4「M3b-4b の設計」）: 前のフレームと今のフレームの {@link DisplayScene} と動的な値
+ * 部分の描き直しの範囲（BX-194。計画書 §3.4「BX-189A の設計」）: 前のフレームと今のフレームの {@link DisplayScene} と動的な値
  * （スクロール量・ビューポート）から、絵が変わりうる範囲（CSS px のビューポート座標の矩形の和）を求める。表示項目の列を比べない。
  *
  * <p><b>求め方</b>: 2 つのシーンを根から対にしてたどり、{@link io.github.bulixengine.core.paint.scene.SceneEmitter} が使い回した層
  * （{@code ==}）で同じ位置のものは下りない。作り直した層は、位置・大きさ・変形・効果・切り抜きが同じなら自分の描画命令だけを比べて
  * 子へ下り（子は同一性・レイアウトの箱・節の順で対にする）、そうでなければ前後の部分木の範囲を丸ごと足す。消えた子・増えた子・
  * 描く順の入れ替わった子も部分木の範囲を足す。スクロール量の変わったコンテナは枠の範囲を丸ごと足す（中身は枠で切られる）。スクロールの中身の層に
- * なりうるコンテナは、中身の違いを今のスクロール量で並べてコンテナごとに別に持つ（{@link Rects#content}。M9-2K。走査器が層の範囲へ写す）。</p>
+ * なりうるコンテナは、中身の違いを今のスクロール量で並べてコンテナごとに別に持つ（{@link Rects#content}。BX-313K。走査器が層の範囲へ写す）。</p>
  *
  * <p>範囲は描画命令の矩形に、影のぼかし・文字の大きさの余白を足し、祖先の変形（回転は外接円）とフィルターの広がりで写した保守的な
  * 見積もり。全面になるのは: 初回・ビューポートの変化・文書のスクロール・アンカーの追従・{@code ::backdrop}・キャンバスの背景の変化・
- * せん断・入れ子の深すぎる部分木。補間（アニメーション）と外の事情で変わる項目は走査器が前の走査の記録から足す（{@code OutsideSceneRecord}。M3b-4.24a）。</p>
+ * せん断・入れ子の深すぎる部分木。補間（アニメーション）と外の事情で変わる項目は走査器が前の走査の記録から足す（{@code OutsideSceneRecord}。BX-206A）。</p>
  *
- * <p><b>背景を読む効果</b>（{@code backdrop-filter}。M9-2I。以前はシーンのどこかにあれば全面）: 効果は貼る形の外もぼかしの届く幅だけ読み、範囲の外の
+ * <p><b>背景を読む効果</b>（{@code backdrop-filter}。BX-313I。以前はシーンのどこかにあれば全面）: 効果は貼る形の外もぼかしの届く幅だけ読み、範囲の外の
  * 画素は効果より上の中身も含む前のフレームの絵なので、効果を描き直すなら読む範囲をまるごと描き直す。足すのは、違いのある効果の新旧の読む範囲
  * （自分の描画を足すとき。祖先の両方向を切る箱の窓で切ってから広げる）と、動いた部分木・スクロールしたコンテナの中の、両方向を切る箱の下に
  * あって下りない効果の読む範囲（{@link #reads}。子孫に効果を持つ印 {@link SceneLayer#backdropBelow} の道だけを下りる）。変わらない効果の読む範囲に
@@ -52,16 +52,16 @@ public final class SceneDamage {
         private int n;
         private boolean full, everything;
         private String why;
-        /** 今のシーンの、スクロール量の変わったコンテナとその祖先の層（M9-2F。保つ層の中でスクロールしたかを走査器が引く）。 */
+        /** 今のシーンの、スクロール量の変わったコンテナとその祖先の層（BX-313F。保つ層の中でスクロールしたかを走査器が引く）。 */
         public final ScrolledLayers scrolled = new ScrolledLayers();
-        /** スクロールの中身の層になりうるコンテナごとの、中身の違いの範囲（M9-2K。{@link ScrolledContent}）。 */
+        /** スクロールの中身の層になりうるコンテナごとの、中身の違いの範囲（BX-313K。{@link ScrolledContent}）。 */
         public final ScrolledContent content = new ScrolledContent();
 
         public void clear() { n = 0; full = false; everything = false; why = null; scrolled.clear(); content.clear(); }
-        /** 全面にする（{@code why} は診断用の理由）。保つ層の中身は層ごとの範囲で決める（M3g）。 */
+        /** 全面にする（{@code why} は診断用の理由）。保つ層の中身は層ごとの範囲で決める（BX-293）。 */
         public void setFull(String why) { if (!full) this.why = why; full = true; n = 0; }
         /**
-         * 全面にし、保つ層の中身も全部描き直す（フレームの単位の理由: 差分描画を切った・利用者の平行移動・除く節・準備していない。M3g-3）。
+         * 全面にし、保つ層の中身も全部描き直す（フレームの単位の理由: 差分描画を切った・利用者の平行移動・除く節・準備していない。BX-300）。
          * シーンの違いの途中で全面にした理由（ビューポート・文書のスクロールほか）は根の段だけで、層の中身の違いは層の実体の違いが表す。
          */
         public void setEverything(String why) { setFull(why); everything = true; }
@@ -155,7 +155,7 @@ public final class SceneDamage {
     public Rects next(DisplayScene scene, PropertyTrees dyn) {
         Objects.requireNonNull(scene, "scene");
         PropertyTrees cur = PropertyTrees.orStatic(scene, dyn);
-        ScrollOffsets curScroll = cur.scroll.offsets(); // フレームの値の不変の写し（M4-5a。以前はフレームごとにライブの表を写していた）
+        ScrollOffsets curScroll = cur.scroll.offsets(); // フレームの値の不変の写し（BX-248A。以前はフレームごとにライブの表を写していた）
         result.clear();
         out = result;
         try {
@@ -174,7 +174,7 @@ public final class SceneDamage {
 
     private void compute(DisplayScene scene, PropertyTrees cur, ScrollOffsets curScroll) {
         boolean local = prevScene == null || scrolled.collect(scene, prevScene, curScroll, prevScroll);
-        if (!scrolled.isEmpty()) scrolled.markLayers(scene, out.scrolled); // 根が全面でも、保つ層の中のスクロールは層の範囲に要る（M9-2F）
+        if (!scrolled.isEmpty()) scrolled.markLayers(scene, out.scrolled); // 根が全面でも、保つ層の中のスクロールは層の範囲に要る（BX-313F）
         if (prevScene == null || prevDyn.viewportW() != cur.viewportW() || prevDyn.viewportH() != cur.viewportH()
                 || prevScene.viewportScrollbars != scene.viewportScrollbars) { out.setFull("first-or-viewport"); return; }
         if (!local) { out.setFull("document-scroll-or-anchor"); return; }
@@ -183,11 +183,11 @@ public final class SceneDamage {
             scrolled.markPaths(prevScene);
             scrolled.markPaths(scene);
         }
-        if (!CanvasBackground.sameColor(prevScene.canvas, scene.canvas)) { // 塗る色は currentcolor を解いた値（M9-1 ⑥）
+        if (!CanvasBackground.sameColor(prevScene.canvas, scene.canvas)) { // 塗る色は currentcolor を解いた値（BX-322 ⑥）
             out.setFull("canvas-background");
             return;
         }
-        if (!CanvasBackground.sameImages(prevScene.canvas, scene.canvas)) { // キャンバスの全面に敷く画像の基準の箱・画像が変わった（M9-3B ②）
+        if (!CanvasBackground.sameImages(prevScene.canvas, scene.canvas)) { // キャンバスの全面に敷く画像の基準の箱・画像が変わった（BX-323B ②）
             out.setFull("canvas-background-images");
             return;
         }
@@ -201,7 +201,7 @@ public final class SceneDamage {
         }
     }
 
-    /** 3D の板（P6c）か: 2D には描かないので、中の違いは画面を汚さない（板を根にしたシーンの比較では、根は祖先を持たない）。 */
+    /** 3D の板（BX-213J）か: 2D には描かないので、中の違いは画面を汚さない（板を根にしたシーンの比較では、根は祖先を持たない）。 */
     private boolean inPanel(SceneLayer l) { return chain.n > 0 && l.def().role() == ElementRole.SCENE_PANEL; }
 
     // ---- 対にしてたどる ----
@@ -237,9 +237,9 @@ public final class SceneDamage {
                 own(b, window);
                 box(b); // 中身は枠で切られる: 枠を丸ごと描き直す
                 float[] inner = LayerFrames.windowFor(b, window);
-                reads(a, dynA, inner); // 中の効果が動いた: 枠の外まで読む範囲（M9-2I）
+                reads(a, dynA, inner); // 中の効果が動いた: 枠の外まで読む範囲（BX-313I）
                 reads(b, dynB, inner);
-                if (a.x == b.x && a.y == b.y) content(a, b, true); // 中身の層の範囲（今のスクロール量で比べる。M9-2K）
+                if (a.x == b.x && a.y == b.y) content(a, b, true); // 中身の層の範囲（今のスクロール量で比べる。BX-313K）
                 return;
             }
             if (la != lb && ownDiffers(la, lb)) {
@@ -252,7 +252,7 @@ public final class SceneDamage {
             if (la.children != lb.children || scrolled.onPath(lb)) {
                 float[] inner = LayerFrames.windowFor(b, window);
                 Rects c = (dynB.scroll.scrollX(lb) != 0f || dynB.scroll.scrollY(lb) != 0f) && ScrollLayering.eligible(lb)
-                        ? content(a, b, false) : null; // 中身の層になりうる: 中身の違いを層の範囲にも残す（M9-2K）
+                        ? content(a, b, false) : null; // 中身の層になりうる: 中身の違いを層の範囲にも残す（BX-313K）
                 if (c != null) copyInto(c, chain.n == 0 ? inner : null);
                 else children(a, b, inner);
             }
@@ -269,7 +269,7 @@ public final class SceneDamage {
      * 子を対にする表は、違うチャンクがあるときだけ作る。違うチャンクでも子は前と同じ順に並ぶことが多い（段組の列は毎フレーム新しいチャンクに
      * なるが、中の段落の層は同じ順に並ぶ）ので、子ごとに先に前の側の次の子（最後に対にした子の次）が同じ層・同じ箱・同じ節かを見て、外れたときだけ表を作る。
      *
-     * <p><b>窓の外のチャンクは対にしない</b>（M3b-4.29。決定 Y）: 祖先の両方向を切るコンテナの窓 {@code window} があれば、前と今のどちらでも
+     * <p><b>窓の外のチャンクは対にしない</b>（BX-208。決定 Y）: 祖先の両方向を切るコンテナの窓 {@code window} があれば、前と今のどちらでも
      * 包含矩形（塗る範囲）が窓の外のチャンクは、中の子が見えない（前も今も）ので、対にも表にも入れない。窓の中の子の相手が窓の外のチャンクに
      * あれば、相手の無い子として部分木を足す（保守的）。費用は窓にかかるチャンクに比例する（以前は中身の伸びたコンテナを枠ごと足して下りず、
      * 範囲をつまみの帯に絞ると、窓の外でずれた子を全部対にしていた）。</p>
@@ -331,7 +331,7 @@ public final class SceneDamage {
      * （{@code hasDynamicBounds}・sticky・アンカーの追従を持つもの）とスクロール量の変わったコンテナへの道を含むチャンクは外としない。
      */
     private boolean outside(PlacedLayer p, SceneChildren sc, int k, PropertyTrees dyn, float[] window) {
-        // 根の子のチャンクは数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置）を含みうるので窓で切らない（M8-23 ④）
+        // 根の子のチャンクは数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置）を含みうるので窓で切らない（BX-356 ④）
         if (!p.layer.isOrigin() || p.layer.stackingKind() == StackingKind.ROOT) return false;
         SceneChunk c = sc.chunks[k];
         if (c.layers.length == 0 || c.hasDynamicBounds || c.anchoredBelow || (c.stickyDescendants != null && c.stickyDescendants.length > 0) || scrolled.onPathIn(c)) return false;
@@ -352,7 +352,7 @@ public final class SceneDamage {
 
     /**
      * スクロールの中身の層になりうるコンテナ {@code b}（前は {@code a}。同じ位置）の中身の違いを、コンテナの入れ物（{@link ScrolledContent}）へ
-     * 書く（M9-2K）。窓はコンテナの枠とビューポートを広げた所まで（中身の層の窓を含む。祖先が変形すれば窓を外す）。{@code atNow} なら前の中身も
+     * 書く（BX-313K）。窓はコンテナの枠とビューポートを広げた所まで（中身の層の窓を含む。祖先が変形すれば窓を外す）。{@code atNow} なら前の中身も
      * 今のスクロール量で並べる（コンテナがスクロールしたフレーム。中のスクロールが変われば層は全部を描き直す）。全面になれば覚えず null。
      */
     private Rects content(PlacedLayer a, PlacedLayer b, boolean atNow) {
@@ -470,18 +470,18 @@ public final class SceneDamage {
         if (l.effects() != null && l.effects().hasBackdrop()) read(box, window);
         DrawOps ops = l.ops();
         if (l.backdrop() != null || hasMask(l)) box(box);
-        else ExtraDamage.scrollbars(box, padded); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（M3b-4.29）
+        else ExtraDamage.scrollbars(box, padded); // スクロールバーは毎フレーム作るが、描くのは溝の帯の中だけ（BX-208）
         ExtraDamage.tableBorders(box, null, l.tableBorders(), adder);
         float ox = box.originX, oy = box.originY;
-        DrawOps.Cursor it = cursor.reset(ops); // メタはオブジェクトに戻さず語から読む（M3b-4.29）
-        // 錨の記録は描かないので next が飛ばす（M3b-4.30a）。変形・不透明度・位置の変化は層の写し方（{@link LayerFrames#sameFrame}）が子孫ごと足す
+        DrawOps.Cursor it = cursor.reset(ops); // メタはオブジェクトに戻さず語から読む（BX-208）
+        // 錨の記録は描かないので next が飛ばす（BX-209A）。変形・不透明度・位置の変化は層の写し方（{@link LayerFrames#sameFrame}）が子孫ごと足す
         while (it.next()) {
             boolean fromOrigin = (it.flags() & DrawOps.BASE_ORIGIN_PARENT) != 0;
             float bx = fromOrigin ? ox : box.x, by = fromOrigin ? oy : box.y;
             float pad = it.inkPad();
             add(bx + it.x() - pad, by + it.y() - pad, bx + it.x() + it.w() + pad, by + it.y() + it.h() + pad);
         }
-        for (int i = 0, n = ops.runCount(); i < n; i++) { // ブロックの文字の層の断片は層自身から（M3b-5b。SceneLayer#runsFromSelf）
+        for (int i = 0, n = ops.runCount(); i < n; i++) { // ブロックの文字の層の断片は層自身から（BX-173B。SceneLayer#runsFromSelf）
             float rx = ops.runX(i) + (l.runsFromSelf() ? box.x - ox : 0f), ry = ops.runY(i) + (l.runsFromSelf() ? box.y - oy : 0f);
             float rw = ops.runW(i), rh = ops.runH(i), pad = DrawOps.runPad(rh);
             add(ox + rx - pad, oy + ry - pad, ox + rx + rw + pad, oy + ry + rh + pad);
@@ -508,7 +508,7 @@ public final class SceneDamage {
             push(box);
             own(box, window);
             SceneLayer l = box.layer;
-            if (l.clipsDescendants()) { // 両方向を切る箱の子孫は枠の中（背景を読む効果の読む範囲だけは枠の外へ出る。M9-2I）
+            if (l.clipsDescendants()) { // 両方向を切る箱の子孫は枠の中（背景を読む効果の読む範囲だけは枠の外へ出る。BX-313I）
                 box(box);
                 reads(box, dyn, LayerFrames.windowFor(box, window));
                 return;
@@ -516,7 +516,7 @@ public final class SceneDamage {
             if (l.children.size == 0) return;
             SceneChildren sc = l.children;
             for (int k = 0; k < sc.chunks.length; k++) {
-                if (window != null && outside(box, sc, k, dyn, window)) continue; // 見えない子は足さない（M3b-4.29）
+                if (window != null && outside(box, sc, k, dyn, window)) continue; // 見えない子は足さない（BX-208）
                 for (SceneLayer c : sc.chunks[k].layers) {
                     subtree(box.child(c, sc.chunkX[k], sc.chunkY[k], dyn), dyn, LayerFrames.windowOfChild(c, window));
                     if (out.full) return;
@@ -529,7 +529,7 @@ public final class SceneDamage {
     }
 
     /**
-     * 箱 {@code p} の子孫の背景を読む効果の読む範囲を足す（M9-2I）: 子孫に効果を持つチャンク・層（{@link SceneLayer#backdropBelow}）だけを下りる
+     * 箱 {@code p} の子孫の背景を読む効果の読む範囲を足す（BX-313I）: 子孫に効果を持つチャンク・層（{@link SceneLayer#backdropBelow}）だけを下りる
      * （費用は効果までの道の子の数）。{@code window} は {@code p} の子に掛かる窓（{@link LayerFrames#windowFor}。null 可）で、窓の外のチャンクは
      * 下りない（効果の貼る形は祖先の切り抜きの中だけで、窓の外の効果は何も読まない）。
      */
@@ -562,7 +562,7 @@ public final class SceneDamage {
     }
 
     /**
-     * 背景のフィルターを持つ箱 {@code box} が読む範囲（M9-2I）: 枠（貼る形の外接矩形）を祖先の窓 {@code window}（null 可）で切り、読む幅
+     * 背景のフィルターを持つ箱 {@code box} が読む範囲（BX-313I）: 枠（貼る形の外接矩形）を祖先の窓 {@code window}（null 可）で切り、読む幅
      * （{@link LayerEffects#backdropReachOf}）だけ広げて鎖で写し、写した後に丸めの余白を足す。窓の外なら何も読まない。
      */
     private void read(PlacedLayer box, float[] window) {

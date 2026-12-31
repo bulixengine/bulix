@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1 つの描画器の、描いているフレームの 3D の窓の写しと、その中の板（P6c）の絵。板の絵は、映す窓ごとに要る解像度が違うので、窓と板の組ごとの
+ * 1 つの描画器の、描いているフレームの 3D の窓の写しと、その中の板（BX-213J）の絵。板の絵は、映す窓ごとに要る解像度が違うので、窓と板の組ごとの
  * 入れ子の描画器（{@link PanelSurface}）が、絵に出る板だけを、変わった範囲だけ描く。GPU の描画器も板の絵はここで CPU に描かせ、変わった範囲を送る。
  */
 final class SceneWorlds implements PanelPixels {

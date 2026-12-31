@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** M9-13E: 頂点の法線を 4 バイトに詰める形（{@link PackedNormal}）と、詰めた頂点の並び。 */
+/** BX-405E: 頂点の法線を 4 バイトに詰める形（{@link PackedNormal}）と、詰めた頂点の並び。 */
 class PackedNormalTest {
     private final ByteBuffer bytes = ByteBuffer.allocateDirect(8).order(ByteOrder.nativeOrder());
 

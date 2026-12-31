@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ビューポートの大きさの変化（M2c。{@link FragmentPipeline#restyleWith}）: 全ての要素を解き直すが、箱の木は前回と照合して値が同じ箱を前回の
+ * ビューポートの大きさの変化（BX-176。{@link FragmentPipeline#restyleWith}）: 全ての要素を解き直すが、箱の木は前回と照合して値が同じ箱を前回の
  * 参照のまま使い、整形は前回の断片木をキャッシュにする。結果は同じ大きさでゼロから組んだものと一致する（{@code vw}・メディアクエリ・
  * 割合の幅を含む）。
  */
@@ -51,7 +51,7 @@ class ViewportResizeTest {
             LayoutFragment inc = p.frame(doc.root, state.changeLedger(), w, h);
             assertFalse(p.compiler().stats().full(), "w=" + w + " は前回の木と照合する");
             int restyled = p.compiler().stats().restyled();
-            // ビューポートに依る要素（vw の 2 つ・ルート要素）と、@media が替わったなら替わった規則が当たる要素（.mq）だけ（M7-9。以前は全ての要素）
+            // ビューポートに依る要素（vw の 2 つ・ルート要素）と、@media が替わったなら替わった規則が当たる要素（.mq）だけ（BX-370。以前は全ての要素）
             assertTrue(restyled <= (rulesChanged ? 8 : 6), "w=" + w + ": " + p.compiler().stats());
             LayoutFragment fresh = new FragmentPipeline(new StyleSource(doc.sheet, state, null, w, h, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK))
                     .frame(doc.root, null, w, h);
@@ -96,7 +96,7 @@ class ViewportResizeTest {
     }
 
     /**
-     * 算出値の px が同じでも、ビューポートに依る宣言に替わったら、次の大きさの変化に付いていく（M9-9A）: {@code 200px} と、幅 400 での
+     * 算出値の px が同じでも、ビューポートに依る宣言に替わったら、次の大きさの変化に付いていく（BX-399A）: {@code 200px} と、幅 400 での
      * {@code 50vw} は同じ算出値なので、前回のスタイルへ寄せるときに「ビューポートに依る」印まで前回の値に戻すと、箱が古い大きさのまま残る。
      */
     @Test
@@ -136,7 +136,7 @@ class ViewportResizeTest {
     }
 
     /**
-     * 同じ規則の兄弟は、大きさが変わって解き直した後も 1 つのスタイルを分け合い、その子も分け合う（M9-9A）: 前回の値へ寄せるときに要素ごとの
+     * 同じ規則の兄弟は、大きさが変わって解き直した後も 1 つのスタイルを分け合い、その子も分け合う（BX-399A）: 前回の値へ寄せるときに要素ごとの
      * 実体を作ると、子の共有の鍵（親のスタイルの {@code ==}）が外れ、{@code vw} を使う行の数だけ算出をやり直す（1,000 行で確保 +73%）。
      */
     @Test

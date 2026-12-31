@@ -7,7 +7,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.paint.scene.MotionFrame;
 
 /**
- * 補間の表（{@link MotionTable}。書き手 {@code StyleAnimator} の 1 つが公開する。M9-4 ⑦）から、時刻ごとの property tree の動いている値
+ * 補間の表（{@link MotionTable}。書き手 {@code StyleAnimator} の 1 つが公開する。BX-329 ⑦）から、時刻ごとの property tree の動いている値
  * （{@link MotionFrame}）と走っている補間の重ねの文脈（{@link StackingMotion}）を作る、ビューの論理の側の読み口。補間の状態は持たない。
  *
  * <p>作った値は、公開した表（下書きでない）が同じ実体で、答えの変わりうる時刻の前なら使い回す（鍵は表の {@code ==}・シーンの根の
@@ -48,7 +48,7 @@ final class ViewMotion {
         return frame;
     }
 
-    /** 表 {@code table} の時刻 {@code now} の走っている補間の重ねの文脈（M3g-7）。同じ集合なら前の実体。 */
+    /** 表 {@code table} の時刻 {@code now} の走っている補間の重ねの文脈（BX-306）。同じ集合なら前の実体。 */
     StackingMotion stacking(MotionTable table, double now) {
         if (!table.draft() && table == stackingTable && now >= stackingFrom && now < stackingUntil) return stacking;
         grow(table.channelCount());

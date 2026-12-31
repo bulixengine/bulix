@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** 変換と頁の変更の、種の決まった乱数の並びを、{@link CompositionModel} と 1 手ずつ照らす（M6a-18）。組を全て並べたものは {@link CompositionModelTest}。 */
+/** 変換と頁の変更の、種の決まった乱数の並びを、{@link CompositionModel} と 1 手ずつ照らす（BX-393）。組を全て並べたものは {@link CompositionModelTest}。 */
 class CompositionWalkTest {
     // ---- 乱数の並び ----
 

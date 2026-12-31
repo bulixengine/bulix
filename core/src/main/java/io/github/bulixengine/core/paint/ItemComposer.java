@@ -10,15 +10,15 @@ import io.github.bulixengine.core.paint.scene.SceneLayer;
 
 /**
  * 描画命令（{@link DrawOps}。使い回すカーソルで読む）に毎フレームの文脈（基準の位置・原点・祖先のクリップ・親の錨・祖先の文字色）を足して
- * 描く項目にし、走査の受け手（{@link SceneTraversal.Visitor}）へ渡す（M3b-4.24b。以前の一時アダプタの組み立て {@code OpComposer} を
+ * 描く項目にし、走査の受け手（{@link SceneTraversal.Visitor}）へ渡す（BX-206B。以前の一時アダプタの組み立て {@code OpComposer} を
  * 列でなく走査の受け手へ渡す形にした）。
  *
- * <p><b>項目は語から読む</b>（M3b-4.29）: 描く項目は命令の欄とメタの語を写した読み口 {@link OpItem} で、1 つを使い回す（受け手は呼び出しの間だけ
+ * <p><b>項目は語から読む</b>（BX-208）: 描く項目は命令の欄とメタの語を写した読み口 {@link OpItem} で、1 つを使い回す（受け手は呼び出しの間だけ
  * 読み、持ち続けるなら自分の読み口へ写す。{@link OpItem#copyFrom}）。項目の持ち主の節の鍵は組んでいる箱の節の鍵で、描画 ID はそれと命令の鍵から
- * 組む（M3b-4.30e。命令は ID の綴りを持たない）。メタ・付帯情報のオブジェクト・描画 ID の文字列・項目の
- * オブジェクトは作らない。節の錨は層の命令の列の錨の記録（描く命令に数えない。M3b-4.30a）から、使い回す錨（{@link WalkAnchor}）へ直接写す
+ * 組む（BX-209E。命令は ID の綴りを持たない）。メタ・付帯情報のオブジェクト・描画 ID の文字列・項目の
+ * オブジェクトは作らない。節の錨は層の命令の列の錨の記録（描く命令に数えない。BX-209A）から、使い回す錨（{@link WalkAnchor}）へ直接写す
  * （走査の中では錨ごとに別の実体で、走査をまたいで同じ実体を使う）。命令が自分で狭めたクリップは祖先のクリップへ積み直さず、命令の基準の位置と
- * 項目の原点と一緒に項目へ渡す（積むのは描画側のクリップの組み立て。影の形・グラデーションのずれも描画側が足す。M3b-4.30f。以前はここで積み直した
+ * 項目の原点と一緒に項目へ渡す（積むのは描画側のクリップの組み立て。影の形・グラデーションのずれも描画側が足す。BX-209F。以前はここで積み直した
  * クリップを、読み口でずらした影の形・グラデーションを描くたびに作った）。</p>
  *
  * <p>座標を整数に丸めるのはここ 1 箇所だけ。命令の座標は基準（層自身か原点の節）からなので、基準の絶対位置から項目の原点
@@ -60,7 +60,7 @@ final class ItemComposer {
     /** この組み立てで組んだ節の錨（同じ組み立ての中の項目の親を引く。数個。ID は文字列を作らずに錨の読み口と比べる）。 */
     private WalkAnchor[] nodeAnchors = new WalkAnchor[8];
     private int nodeCount;
-    /** 使い回す錨（走査の中では錨ごとに別の実体。次の走査で同じ実体を使う。M3b-4.30a）。 */
+    /** 使い回す錨（走査の中では錨ごとに別の実体。次の走査で同じ実体を使う。BX-209A）。 */
     private WalkAnchor[] anchors = new WalkAnchor[16];
     private int anchorCount;
     /** 前の値を持っている錨の数（これより後ろの錨は空。{@link #beginWalk}）。 */
@@ -86,7 +86,7 @@ final class ItemComposer {
     }
 
     /**
-     * シーンの外の重ね描き（{@link OverlayOps}。原点からの整数の座標・親の錨もクリップも無い）を、項目にして {@code v} へ渡す（M3b-4.30b。
+     * シーンの外の重ね描き（{@link OverlayOps}。原点からの整数の座標・親の錨もクリップも無い）を、項目にして {@code v} へ渡す（BX-209B。
      * 以前は値の項目の列を {@code ListFrames} が渡した）。
      */
     void composeOverlay(DrawOps ops, SceneTraversal.Visitor v) {
@@ -122,7 +122,7 @@ final class ItemComposer {
     }
 
     /**
-     * 層に記憶した命令（祖先を組み立てまで残したもの）を、箱 {@code box} の今の位置で項目にする。メタは語のまま読む（M3b-4.29）。
+     * 層に記憶した命令（祖先を組み立てまで残したもの）を、箱 {@code box} の今の位置で項目にする。メタは語のまま読む（BX-208）。
      *
      * @param node           {@link DrawOps#ORIGIN_NODE} の命令の原点にする祖先の節（無ければ絶対座標）
      * @param frameClip      箱のクリップ（命令のメタのクリップが null なら、これを継ぐ。null 可）
@@ -140,7 +140,7 @@ final class ItemComposer {
 
     /**
      * 記録を描く順に読み、描く命令は項目に、錨の記録は錨にして受け手へ渡す。{@code background-clip: text} の背景の項目
-     * （{@link DrawOps#CLIP_TEXT}）が続く並びの直後に、走査が渡したマスクの文字（{@link #clipText}）を同じ親の錨で差し込む（M9-3B ②。走査器は
+     * （{@link DrawOps#CLIP_TEXT}）が続く並びの直後に、走査が渡したマスクの文字（{@link #clipText}）を同じ親の錨で差し込む（BX-323B ②。走査器は
      * 並びを 1 つの層にまとめ、差し込んだ文字をその層のマスクにする）。マスクの文字が無ければ（文字の無い断片）その背景は描かない。
      */
     private void composeAll(DrawOps.Cursor c) {
@@ -173,7 +173,7 @@ final class ItemComposer {
         if (run) mask.emit(runParent);
     }
 
-    /** {@code background-clip: text} の箱の背景を切るマスクの文字（走査が箱を組む間だけ渡す。M9-3B ②）。 */
+    /** {@code background-clip: text} の箱の背景を切るマスクの文字（走査が箱を組む間だけ渡す。BX-323B ②）。 */
     interface ClipTextMask {
         /** マスクの文字が 1 つも無いか（文字の無い断片。背景を描かない）。 */
         boolean isEmpty();
@@ -189,7 +189,7 @@ final class ItemComposer {
 
     /**
      * {@code background-clip: text} のマスクの文字（{@code ops}。箱 {@code self} の局所座標、原点の節 {@code node}）を、親の錨 {@code parent}
-     * のマスクの項目にして受け手 {@code v} へ渡す（M9-3B ②。背景の項目の組み立ての途中から呼ぶので、別の組み立て器で組む）。
+     * のマスクの項目にして受け手 {@code v} へ渡す（BX-323B ②。背景の項目の組み立ての途中から呼ぶので、別の組み立て器で組む）。
      */
     void composeMask(OpList ops, WalkBox node, WalkBox self, WalkAnchor parent, SceneTraversal.Visitor v) {
         out = v;
@@ -374,7 +374,7 @@ final class ItemComposer {
         boolean fromOrigin = (flags & DrawOps.BASE_ORIGIN_PARENT) != 0;
         float bx = fromOrigin ? originX : layerX, by = fromOrigin ? originY : layerY;
         op.load(it);
-        // 命令が自分で狭めたクリップは積み直さず、祖先のクリップと別に渡す（描画側のクリップの組み立てが積む。M3b-4.30f）
+        // 命令が自分で狭めたクリップは積み直さず、祖先のクリップと別に渡す（描画側のクリップの組み立てが積む。BX-209F）
         boolean meta = it.hasMeta();
         place(it, op, bx, by, rx, ry, meta ? frameClip : null, meta ? it.metaClip() : null,
                 (flags & DrawOps.ANCHOR) != 0 ? anchorParentId : null, selfKey, selfMotion);
@@ -391,7 +391,7 @@ final class ItemComposer {
     /**
      * 文字の色のアニメーションを祖先から継ぐ。{@code animation}・{@code transition} は継承されないが、祖先の {@code color} を補間すると継承した
      * 文字の色も一緒に変わる（CSS Animations 1 §3・CSS Transitions 1 §3）。文字は自分の箱を持たない（曲線を持たない）ので、色を継いだ祖先
-     * （親の要素・疑似要素を含む）のうち文字色のキーフレームか遷移を宣言した最も近い箱の曲線を引く（M9-4 ②。以前はキーフレームだけを見て、
+     * （親の要素・疑似要素を含む）のうち文字色のキーフレームか遷移を宣言した最も近い箱の曲線を引く（BX-329 ②。以前はキーフレームだけを見て、
      * 文字色の遷移は要素の自分の文字にも届かず、画素は始めから目標の色だった）。途中の要素が自分の色を持っていれば、そこから先には届かない。
      * 返すのは祖先の文字色のキーフレーム（遷移だけなら空）で、{@code owner} へその祖先の補間の鍵を渡す。
      */

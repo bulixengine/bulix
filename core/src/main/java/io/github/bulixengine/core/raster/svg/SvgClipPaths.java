@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * {@code <clipPath>} の中身（CSS Masking 1 §6.1）を図形のパスにする（M9-3B ②。{@link SvgRenderer} の SVG の中の {@code clip-path} と、文書の要素の
+ * {@code <clipPath>} の中身（CSS Masking 1 §6.1）を図形のパスにする（BX-323B ②。{@link SvgRenderer} の SVG の中の {@code clip-path} と、文書の要素の
  * {@code clip-path: url(#id)}（{@link SvgReference}）が同じ読み方を使う）。
  *
  * <p>子は基本図形と、図形を直に指す {@code <use>} だけ（{@code <text>} は切る形にしない。制約）。{@code display: none}・{@code visibility: hidden} の子は

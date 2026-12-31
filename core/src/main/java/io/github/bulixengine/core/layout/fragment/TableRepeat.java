@@ -5,7 +5,7 @@ import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.model.DisplayInside;
 
 /**
- * 段組の列で分けた表の、断片ごとに繰り返す見出しと脚注の行のまとまり（M8-7 ⑨。CSS Tables 3 の {@code table-header-group}・
+ * 段組の列で分けた表の、断片ごとに繰り返す見出しと脚注の行のまとまり（BX-309 ⑨。CSS Tables 3 の {@code table-header-group}・
  * {@code table-footer-group} の繰り返し。Chrome の LayoutNG と同じ条件）: 表の最初の {@code thead} / {@code tfoot} が {@code break-inside: avoid}
  * で、高さが列（器）の高さの 1/4 以下なら繰り返す。見出しは前の列から続く断片の頭に置いて中身をその分だけ下げ、脚注は次の列へ続く断片の中身の
  * 後ろに置く（表の中の原子は脚注の分だけ上で区切る。{@link ColumnBreaker#cap}）。写しは全体の断片の行のまとまりをそのまま置く。

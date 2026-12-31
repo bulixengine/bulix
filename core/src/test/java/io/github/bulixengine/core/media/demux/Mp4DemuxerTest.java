@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /**
- * MP4 の分離器（{@link Mp4Demuxer}）が、ffmpeg と同じ包み（トラックごとの時刻・大きさ・中身）を出すこと（計画書 §3.8 M6i ②）。
+ * MP4 の分離器（{@link Mp4Demuxer}）が、ffmpeg と同じ包み（トラックごとの時刻・大きさ・中身）を出すこと（計画書 §3.8 BX-216 ②）。
  * moov が前・後ろ・断片の MP4 の 3 つを、小さい塊（64 バイト × 4）の読み手でも確かめる（範囲取得で飛びながら読む形）。
  */
 class Mp4DemuxerTest {

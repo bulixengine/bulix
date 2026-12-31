@@ -35,7 +35,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@link View} の実装: {@link StandaloneHost}（文書・入力・フレーム・論理の実行列）と {@link RenderBackend}（描画先）の組。エンジン
  * （{@link EngineRuntime}）が作り、閉じるとエンジンの一覧から抜ける。
  *
- * <p><b>文書の世代（M6f-2・M6f-3A）</b>: 文書を替えるたびに、新しい文書の {@link Window}（{@link DomWindow}。文書が 1 つ持つ）へこのビューの
+ * <p><b>文書の世代（BX-360・BX-361A）</b>: 文書を替えるたびに、新しい文書の {@link Window}（{@link DomWindow}。文書が 1 つ持つ）へこのビューの
  * タイマーの口を差し込んで公開する。前の文書の Window は {@code pagehide} を受けて口を外す。
  * 前の文書のタイマー・{@code requestAnimationFrame}・購読・補間はビューの核が捨て（{@code EngineView#close}）、文書の {@code @font-face}
  * はここで捨てる。閉じた後は寿命の通知・{@link #post} の仕事・フレームを動かさない。</p>
@@ -73,20 +73,20 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private volatile ViewResources open;
     private final UiStateStore store;
     private final ViewState state;
-    /** 寿命の購読と終了の手順（M6f-7H-1）。 */
+    /** 寿命の購読と終了の手順（BX-367A）。 */
     private final ViewLifecycle life;
     /** 渡された時刻の扱いと、{@code manualTime()} のビューの時計（{@link #frame} の時刻へ進める）。 */
     private final ViewClock time;
     /**
-     * 窓に出したビュー（{@code View.Builder#openWindow}。M6f-7W）か: 窓の描画器が描くので、自分の描画器は作らず（1 画素の置き場だけ）、
+     * 窓に出したビュー（{@code View.Builder#openWindow}。BX-365I）か: 窓の描画器が描くので、自分の描画器は作らず（1 画素の置き場だけ）、
      * 描く口（{@link #frame}・{@link #render}・{@link #pixels} ほか）は断る。大きさと倍率は窓が決める（{@link #windowResized}）。
      */
     private final boolean windowed;
     /** 閉じ始めた（{@link #close} の要求。以後は仕事・入力・フレームを受けない）。 */
     private final AtomicBoolean closed;
-    /** 描画の側の仕事（描く・大きさを替える・出力を開く）と解放を重ねない錠（M6f-7H-1。描く間に描画器・画像・音の出口を閉じない）。 */
+    /** 描画の側の仕事（描く・大きさを替える・出力を開く）と解放を重ねない錠（BX-367A。描く間に描画器・画像・音の出口を閉じない）。 */
     private final Object renderLock = new Object();
-    /** このビューのハンドルとフレームの写しの印（M6f-4。ハンドルが指すのはこの印で、ビューそのものは指さない）。 */
+    /** このビューのハンドルとフレームの写しの印（BX-362。ハンドルが指すのはこの印で、ビューそのものは指さない）。 */
     private final Object handles;
     /** 確定した・描き終えたフレームの写し。 */
     private final ViewFrameReader frameReader;
@@ -94,11 +94,11 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private volatile int h;
     /** 今の文書の Window（論理の側が書く）。 */
     private volatile DomWindow window;
-    /** 寿命の知らせに結んだと伝えた文書（論理の側だけが読み書きする。外したと 1 度だけ伝えて null に戻す。M6f-7G-4）。 */
+    /** 寿命の知らせに結んだと伝えた文書（論理の側だけが読み書きする。外したと 1 度だけ伝えて null に戻す。BX-366D）。 */
     private io.github.bulixengine.web.Document attached;
-    /** 入力と外の入力の変化の口（M6f-4B）。 */
+    /** 入力と外の入力の変化の口（BX-362B）。 */
     private final ViewInputPort input;
-    /** 入れた拡張とホストの値の読み口（M6f-5A。作るときに確定する）。 */
+    /** 入れた拡張とホストの値の読み口（BX-363A。作るときに確定する）。 */
     private final io.github.bulixengine.host.ViewExtensions extensions;
 
     private EngineSurface(EngineResources engine, Consumer<EngineSurface> onClosed, ViewSpec s, Object handles, ViewResources r, boolean windowed) {
@@ -115,7 +115,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         this.closed = view.closing;
         this.life = new ViewLifecycle(closed);
         this.loop = view.loop();
-        // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。M6f-3C）
+        // 最初の文書は時計・スクリプトの口・Window の口を結んでから入れる（スクリプトは解析の途中で Window のタイマーを使う。BX-361C）
         this.time = new ViewClock(s.manualTime() ? new Clock.Manual() : null); // 時刻 0 から。読み込み中に積んだタイマーも 0 からの待ちになる
         if (time.manual() != null) view.clock(time.manual());
         this.frameReader = new ViewFrameReader(handles, closed::get, view.ui()::committed);
@@ -129,7 +129,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         view.beforeTick(time.beforeTick(store::refresh));
         view.onDocumentAttached(this::documentAttached);
         view.onDocumentClosed(this::documentDetached);
-        life.listeners.addAll(s.lifecycle()); // 最初の文書より前に登録した寿命の知らせ（View.Builder#lifecycleListener。M6f-7G-4）
+        life.listeners.addAll(s.lifecycle()); // 最初の文書より前に登録した寿命の知らせ（View.Builder#lifecycleListener。BX-366D）
     }
 
     /** {@link UiStateStore} を公開の {@link ViewState} に見せるだけの薄い皮。 */
@@ -159,7 +159,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
                 made.view.replaceDocument(html);
                 made.life.rethrowNotifyFailure();
             }));
-        } catch (RuntimeException | Error e) { // 呼び手方式で最初の文書の通知先が投げた: 結んだ文書を外してビューを閉じてから投げる（M6f-7H-1）
+        } catch (RuntimeException | Error e) { // 呼び手方式で最初の文書の通知先が投げた: 結んだ文書を外してビューを閉じてから投げる（BX-367A）
             try {
                 made.close();
             } catch (RuntimeException | Error c) {
@@ -173,20 +173,20 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /** 文書を入れた直後の論理の側（最初のスクリプトの前）: 新しい文書の Window にタイマーの口を差し込んで公開する。 */
     private void documentAttached(Document document) {
         if (!(document.root instanceof HtmlDocument doc)) throw new IllegalStateException("ビューの文書が DOM を持たない");
-        io.github.bulixengine.core.dom.node.ElementReactions.install(doc, open.extensions.vocabulary().behaviors()); // 拡張の要素の振る舞い（M6f-5A）
+        io.github.bulixengine.core.dom.node.ElementReactions.install(doc, open.extensions.vocabulary().behaviors()); // 拡張の要素の振る舞い（BX-363A）
         DomWindow w = doc.window();
         w.attach(timerHost);
         window = w;
         attached = doc;
-        life.notifyLogic(l -> l.onDocumentAttached(doc)); // 最初のスクリプトの前（M6f-7G-4）
+        life.notifyLogic(l -> l.onDocumentAttached(doc)); // 最初のスクリプトの前（BX-366D）
     }
 
-    /** 文書の状態を全て捨てた後の論理の側（次の文書の前と閉じるとき）: 結んだと伝えた文書を外したと 1 度だけ伝える（M6f-7G-4）。 */
+    /** 文書の状態を全て捨てた後の論理の側（次の文書の前と閉じるとき）: 結んだと伝えた文書を外したと 1 度だけ伝える（BX-366D）。 */
     private void documentDetached() {
         io.github.bulixengine.web.Document doc = attached;
         if (doc == null) return; // 最初の文書の前・同じ文書を 2 度は外さない
         attached = null;
-        life.notifyLogic(l -> l.onDocumentDetached(doc)); // 1 つが投げても後続へ。失敗は外し終えた後に投げる（M6f-7H-1）
+        life.notifyLogic(l -> l.onDocumentDetached(doc)); // 1 つが投げても後続へ。失敗は外し終えた後に投げる（BX-367A）
     }
 
     /** {@code body} をこのビューの文脈の中で動かす（描画・入力・読み込みは呼び手のスレッドで動く部分があるので、入口ごとに包む）。 */
@@ -216,7 +216,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         }
     }
 
-    /** 診断の口（作るのは最初に求めたとき。M6f-4C）。 */
+    /** 診断の口（作るのは最初に求めたとき。BX-362C）。 */
     private volatile ViewInspector inspector;
 
     @Override
@@ -241,14 +241,14 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         return new NodeHandle(handles, view.ui().documentGeneration(), n.nodeId(), n);
     }
 
-    /** 論理の側だけの入口の条件（M6f-2）。 */
+    /** 論理の側だけの入口の条件（BX-360）。 */
     void requireLogic(String what) {
         if (!loop.mayTouchLogic()) {
             throw new IllegalStateException(what + " は論理の側から呼ぶ（ワーカー方式では view.post(window -> …) の中）");
         }
     }
 
-    /** 描画の側だけの入口の条件（M6f-2。装置を論理の側から触らない）。窓に出したビューでは窓が描くので断る（M6f-7W）。 */
+    /** 描画の側だけの入口の条件（BX-360。装置を論理の側から触らない）。窓に出したビューでは窓が描くので断る（BX-365I）。 */
     private void requireRender(String what) {
         requireOffLogic(what);
         refuseInWindow(what);
@@ -258,7 +258,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         if (windowed) throw new IllegalStateException(what + " は使えない: openWindow のビューは窓が描き、フレームと大きさは窓が決める");
     }
 
-    /** 今のスレッドがこのビューの論理の側の仕事を動かしている最中か（エンジンの終了が子の論理の側からの呼び出しを断る。M6f-7H-1）。 */
+    /** 今のスレッドがこのビューの論理の側の仕事を動かしている最中か（エンジンの終了が子の論理の側からの呼び出しを断る。BX-367A）。 */
     boolean onLogicThread() {
         return loop.onLogicThread();
     }
@@ -267,7 +267,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         if (loop.onLogicThread()) throw new IllegalStateException(what + " は描画の側から呼ぶ（論理の側の仕事の中からは呼ばない）");
     }
 
-    // ---- 窓に出したビュー（M6f-7W。ViewWindow が使う） ----
+    // ---- 窓に出したビュー（BX-365I。ViewWindow が使う） ----
 
     /** 窓に出したビューの中身（窓が入力を渡し、確定したフレームを窓の描画器で描く）。 */
     StandaloneHost windowHost() {
@@ -282,7 +282,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     /**
      * 窓がこのビューを 1 回描こうとした（{@code drew} は描いたか。窓のスレッドから）。寿命の購読へ {@link ViewLifecycleListener#onFrame} を
-     * 知らせる（窓のビューには {@link #frame} が無いので、これが窓のフレームの知らせ。M6f-7H-6）。閉じた後は知らせない。
+     * 知らせる（窓のビューには {@link #frame} が無いので、これが窓のフレームの知らせ。BX-367F）。閉じた後は知らせない。
      */
     void windowFrame(double nowMs, boolean drew) {
         if (closed.get()) return;
@@ -328,13 +328,13 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
                 Throwable failed = null;
                 try {
                     DomWindow w = window;
-                    w.runCallback(() -> task.accept(w)); // 1 つのタスク: 終わりにマイクロタスクの checkpoint（M6f-3B）
-                } catch (java.util.concurrent.CancellationException e) { // 仕事が投げた取り消しは失敗（閉じて取り消したのと分ける。M6f-7H-1）
+                    w.runCallback(() -> task.accept(w)); // 1 つのタスク: 終わりにマイクロタスクの checkpoint（BX-361B）
+                } catch (java.util.concurrent.CancellationException e) { // 仕事が投げた取り消しは失敗（閉じて取り消したのと分ける。BX-367A）
                     failed = new java.util.concurrent.CompletionException(e);
-                } catch (Throwable e) { // 検査例外をすり抜けて投げる仕事（Kotlin・@SneakyThrows）でも結果を残す（M6f-7W）
+                } catch (Throwable e) { // 検査例外をすり抜けて投げる仕事（Kotlin・@SneakyThrows）でも結果を残す（BX-365I）
                     failed = e;
                 }
-                view.publishAnswers(); // 結果を受け取ったスレッドに、この仕事が変えた状態が見える（M6f-10）
+                view.publishAnswers(); // 結果を受け取ったスレッドに、この仕事が変えた状態が見える（BX-374）
                 if (failed == null) done.complete(null);
                 else done.completeExceptionally(failed);
             });
@@ -407,7 +407,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
             run(() -> {
                 ViewResources r = open;
                 r.backend().resize(width, height, devicePixelRatio); // 変えられなければ、今の大きさのまま投げる
-                view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（M6f-10）
+                view.targetReplaced(); // 新しい描画先にはまだ何も描いていない（BX-374）
                 w = width;
                 h = height;
                 view.resize(width, height, devicePixelRatio);
@@ -437,7 +437,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     /**
      * 描いた絵が引いた画像のうち、取得を待たないもの（ローカル・ホスト）が済むのを待って {@code redraw} で描き直すのを、届くものが無くなるまで
-     * 繰り返す（M9-7）。{@code manualTime()} のビューの描画（同じ入力なら同じ画素）と、画素を読む口（{@link #pixels} ほか）だけが使う。
+     * 繰り返す（BX-396）。{@code manualTime()} のビューの描画（同じ入力なら同じ画素）と、画素を読む口（{@link #pixels} ほか）だけが使う。
      */
     private void settle(Runnable redraw) {
         for (int i = 0; i < SETTLE_ROUNDS && !closed.get() && in(view::settleImages); i++) redraw.run();
@@ -452,7 +452,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         ExcludedNodes without = last.exclude;
         boolean latest = f == view.latestFrame();
         Runnable again = () -> paint(latest ? null : f, at, true, without);
-        if (!backend().holdsPicture()) again.run(); // 見えない間に描画先を返した（M9-12）
+        if (!backend().holdsPicture()) again.run(); // 見えない間に描画先を返した（BX-403）
         settle(again); // 見えないビューでも、求められた絵は揃える
     }
 
@@ -467,7 +467,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /**
      * 論理の側の 1 フレームを頼む（{@link #frame} と {@link #stepLogic} の 1 つの経路）。手動の時計は、頼みが論理の側で動くときにそのフレームの
      * 時刻へ進む（{@link StandaloneHost#beforeTick}）: 先に入れた入力は前のフレームの時刻に起き、ワーカー方式で頼みが 1 回にまとまっても、
-     * 時計・{@code requestAnimationFrame}・確定したフレームの時刻は同じ（M6f-10）。
+     * 時計・{@code requestAnimationFrame}・確定したフレームの時刻は同じ（BX-374）。
      */
     private void step(double nowMs, boolean force) {
         run(() -> {
@@ -496,7 +496,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         }
     }
 
-    /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。M6f-7B）。 */
+    /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。BX-365B）。 */
     boolean drawOn(RenderBackend b, DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
                    java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
         ViewFrameSnapshot s = ViewFrameSnapshot.owned(handles, frame);
@@ -532,7 +532,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /**
      * 描画の側: フレーム {@code f}（null なら最後に確定したもの）を時刻 {@code nowMs} で描き、描き終えたら画素の受け手・寿命の購読へ知らせる
      * （{@link #frame}・{@link #render} の 1 つの経路）。画像を待たない: まだ復号していない画像は、届いた次のフレームで描く。{@code manualTime()} の
-     * ビューだけは、同じ入力から同じ画素を出すために、取得を待たない画像が揃うまで描き直してから知らせる（M9-7）。
+     * ビューだけは、同じ入力から同じ画素を出すために、取得を待たない画像が揃うまで描き直してから知らせる（BX-396）。
      */
     private boolean present(RenderFrame f, double nowMs, boolean force, ExcludedNodes exclude) {
         boolean drew = paint(f, nowMs, force, exclude);
@@ -553,8 +553,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private boolean paint(RenderFrame f, double nowMs, boolean force, ExcludedNodes exclude) {
         return life.draw(renderLock, this::close, () -> in(() -> {
             RenderBackend backend = open.backend();
-            boolean rests = f == null && !force && view.hidden(); // 見えないビューは、フレームを指されたときだけ描く（M6f-12）
-            backend.reclaim(!rests); // 予算の求めがあれば、描く前に返す（描かないフレームでも。M9-2J）
+            boolean rests = f == null && !force && view.hidden(); // 見えないビューは、フレームを指されたときだけ描く（BX-376）
+            backend.reclaim(!rests); // 予算の求めがあれば、描く前に返す（描かないフレームでも。BX-313J）
             if (rests) return false;
             var p = view.drawFrame(backend, f, exclude, nowMs, force);
             if (p == null) return false;
@@ -630,7 +630,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(transform, "transform");
         offer(() -> view.post(() -> {
-            String html = closed.get() ? null : ViewSetup.transform(source, transform, life.listeners); // 失敗なら今の文書を保つ（M6f-5B）
+            String html = closed.get() ? null : ViewSetup.transform(source, transform, life.listeners); // 失敗なら今の文書を保つ（BX-363B）
             if (html != null) replace(html);
         }));
     }
@@ -642,7 +642,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         view.replaceDocument(html); // 前の文書のタイマー・rAF・購読・補間・要素の状態はビューの核が捨てる
         store.syncToDom();
         life.notifyLogic(ViewLifecycleListener::onLoaded);
-        life.rethrowNotifyFailure(); // 寿命の知らせの失敗（全ての購読へ出した後に。M6f-7H-1）
+        life.rethrowNotifyFailure(); // 寿命の知らせの失敗（全ての購読へ出した後に。BX-367A）
     }
 
     @Override public void requestFrame() { offer(view::invalidate); }
@@ -661,7 +661,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         return r == null ? null : r.backend().account();
     }
 
-    /** 予算が返すよう求めている（次の {@link #frame} で返す。M9-2J）。 */
+    /** 予算が返すよう求めている（次の {@link #frame} で返す。BX-313J）。 */
     private boolean reclaimPending() {
         var a = account();
         return a != null && a.pending();
@@ -686,7 +686,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     // ---- 終了 ----
 
     /**
-     * 閉じる（M6f-7H-1。手順は {@link ViewLifecycle}）。どのスレッドからでもよいが、このビューの論理の側の仕事の中からは呼ばない。解放は描画の
+     * 閉じる（BX-367A。手順は {@link ViewLifecycle}）。どのスレッドからでもよいが、このビューの論理の側の仕事の中からは呼ばない。解放は描画の
      * 側の仕事が終わるのを待ってから、追加の出力・描画器・画像と動画と音の出口・{@code @font-face}・論理の実行列を個別に閉じ、エンジンの一覧から
      * 抜ける（専用のエンジンなら一緒に閉じる）。借りた装置は閉じない。
      */
@@ -697,7 +697,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         life.close(Thread.holdsLock(renderLock), new ViewLifecycle.Steps() {
             @Override
             public CompletableFuture<Void> begin(Consumer<Throwable> failures) {
-                return in(() -> view.beginClose(failures)); // 論理の側が文書を外す（onDocumentDetached はここで 1 度。M6f-7G-4）
+                return in(() -> view.beginClose(failures)); // 論理の側が文書を外す（onDocumentDetached はここで 1 度。BX-366D）
             }
 
             @Override

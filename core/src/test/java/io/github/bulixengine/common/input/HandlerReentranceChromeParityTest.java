@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 頁のコードから始めた操作（{@code click()}・{@code dispatchEvent}・ラベル・送信・リセット・検証・フォーカス・{@code showModal}）の途中で、受け手が頁を変えたときの続きを、
- * 実機の Chrome の表（{@code activation/chrome-handlers.txt}。{@code scripts/handler-reentrance.mjs}）と突き合わせる（M6a-16）。操作と変化の書き方は道具と同じ。
+ * 実機の Chrome の表（{@code activation/chrome-handlers.txt}。{@code scripts/handler-reentrance.mjs}）と突き合わせる（BX-391）。操作と変化の書き方は道具と同じ。
  * わざと違える所は {@link #DIFFERENT} に理由を書く。別のビューへ移す変化は Chrome に無いので、{@link HandlerChangeMatrixTest} が確かめる。
  */
 class HandlerReentranceChromeParityTest {

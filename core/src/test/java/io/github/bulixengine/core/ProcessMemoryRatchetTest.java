@@ -26,9 +26,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-8 ①（計画書 §1.5 ⑥）: static の表から引く実例が持つ記憶（プロセスで共有する、ビューを閉じても残る表）の番人。
+ * BX-330 ①（計画書 §1.5 ⑥）: static の表から引く実例が持つ記憶（プロセスで共有する、ビューを閉じても残る表）の番人。
  *
- * <p>{@code StaticStateRatchetTest} は static の欄を分類するが、static の表から引いた実例の欄は見ない。M8-6 ③ の
+ * <p>{@code StaticStateRatchetTest} は static の欄を分類するが、static の表から引いた実例の欄は見ない。BX-308 ③ の
  * {@code OtShaper.FaceLayout#lookups}（上限の無い表・鍵に作者の {@code font-feature-settings}）と直前の 1 件の {@code volatile} の層は、
  * プロセスで共有する {@code LoadedFace#OPEN} から引かれ、どの表にも載らなかった。この番人は本体の全クラスを反射で読み（初期化はしない）、
  * 記憶の欄（{@code volatile}・{@code Map}・{@code java.util.concurrent} の型）を持つ static の欄から、記憶の欄の型（型引数を含む）を辿って
@@ -40,12 +40,12 @@ import org.junit.jupiter.api.Test;
 class ProcessMemoryRatchetTest {
     static final String TABLE = "process-reachable-memory.txt";
     static final List<String> CATEGORIES = List.of("RESOURCE", "READ_ONLY", "MEMO", "FROZEN");
-    /** §3.2 の凍結した例外の表のうち、実例の記憶の行の数の上限（増やさない。M8-8 ③ で 0）。 */
+    /** §3.2 の凍結した例外の表のうち、実例の記憶の行の数の上限（増やさない。BX-330 ③ で 0）。 */
     static final int MAX_FROZEN = 0;
     private static final String PKG = "io.github.bulixengine.";
 
     /**
-     * 本体の鍵つきの表のうち {@code Map} を実装しないもの（M6f-7L で fastutil の表から替えた。替えても記憶の欄として見張る）。
+     * 本体の鍵つきの表のうち {@code Map} を実装しないもの（BX-365G で fastutil の表から替えた。替えても記憶の欄として見張る）。
      */
     static final Set<String> OWN_TABLE_TYPES = Set.of(PKG + "core.text.font.LongKeyedCache", PKG + "core.css.IntKeyedTable");
 
@@ -150,7 +150,7 @@ class ProcessMemoryRatchetTest {
                 String[] o = old.get(e.getKey());
                 rows.add(e.getKey() + " | " + (o != null ? o[0] + " | " + o[1] : "PENDING | " + e.getValue() + " から届く"));
             }
-            RatchetSupport.write(table, "# static の表から引く実例が持つ記憶（ProcessMemoryRatchetTest。計画書 §1.5 ⑥・M8-8 ①）\n"
+            RatchetSupport.write(table, "# static の表から引く実例が持つ記憶（ProcessMemoryRatchetTest。計画書 §1.5 ⑥・BX-330 ①）\n"
                     + "# 鍵 | 分類 | 理由。鍵はパッケージ io.github.bulixengine. からの型の名前#欄。分類: RESOURCE / READ_ONLY / MEMO / FROZEN", rows);
             return;
         }

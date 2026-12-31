@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * M8-4 ⑤（計画書 §1.4 ⑥）: HTML の表現の属性（presentational hints。HTML §15.3・§15.4）は、作者の規則より前の詳細度 0 の宣言として
+ * BX-325 ⑤（計画書 §1.4 ⑥）: HTML の表現の属性（presentational hints。HTML §15.3・§15.4）は、作者の規則より前の詳細度 0 の宣言として
  * カスケードに入る。{@code hidden} は UA の規則で、作者の CSS が上書きできる。
  *
  * <p>再現: 以前は表現の属性の層が無く、WPT の参照の {@code <img width=60 height=60>} や表の {@code cellpadding}・{@code border} が

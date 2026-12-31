@@ -11,9 +11,9 @@ import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 /**
- * M3e-7 の番人の手順（GL の {@code GpuPartialRepaintTest} と Vulkan の {@code VkPartialRepaintTest}〔{@code :core-vulkan}〕が共に使う）:
+ * BX-275 の番人の手順（GL の {@code GpuPartialRepaintTest} と Vulkan の {@code VkPartialRepaintTest}〔{@code :core-vulkan}〕が共に使う）:
  * GPU の描画器が範囲の鋏で描いた画素（前のフレームの画素を残す）と、同じフレームを新しい GPU の描画器で全面に描いた画素を毎フレーム比べる。
- * 文書を変える手順（{@link #script}。M9-2I）は CPU の描画器にも使う。
+ * 文書を変える手順（{@link #script}。BX-313I）は CPU の描画器にも使う。
  */
 public final class PartialRepaintCheck {
     private PartialRepaintCheck() { }
@@ -35,7 +35,7 @@ public final class PartialRepaintCheck {
     }
 
     /**
-     * 文書の変更の手順 {@code steps} を 1 つずつ行って 1 フレームずつ描き（M9-2I）、毎フレーム新しい描画器で全面に描いた画素と比べる（違えば落とす）。
+     * 文書の変更の手順 {@code steps} を 1 つずつ行って 1 フレームずつ描き（BX-313I）、毎フレーム新しい描画器で全面に描いた画素と比べる（違えば落とす）。
      * 最初のフレームの後で全面に描いたフレームの理由（{@link io.github.bulixengine.core.paint.SceneDamage.Rects#fullReason}）の列を返す。
      */
     public static java.util.List<String> script(String html, int w, int h, float dpr, java.util.List<java.util.function.Consumer<StandaloneHost>> steps,
@@ -45,7 +45,7 @@ public final class PartialRepaintCheck {
 
     /**
      * {@code rounding} は 1 チャンネルに許す差。実機の GPU と CPU の描画器は 0。GPU の口を CPU で動かす Mesa の llvmpipe・lavapipe は 1:
-     * 2 色をちょうど半分ずつ混ぜる画素（{@code #999} と {@code #eee} の境目なら 195.5）の丸めが、描く範囲の始まりに依って上下に割れる（M6a-8）。
+     * 2 色をちょうど半分ずつ混ぜる画素（{@code #999} と {@code #eee} の境目なら 195.5）の丸めが、描く範囲の始まりに依って上下に割れる（BX-372）。
      */
     public static java.util.List<String> script(String html, int w, int h, float dpr, java.util.List<java.util.function.Consumer<StandaloneHost>> steps,
                                                 Maker maker, int rounding) {

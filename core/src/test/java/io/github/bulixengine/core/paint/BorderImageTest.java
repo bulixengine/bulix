@@ -34,7 +34,7 @@ public class BorderImageTest {
                 "<html><body style='margin:0'>" + html(url, "4 fill / 1 / 0 stretch") + "</body></html>", 60, 60);
         long images = items.stream().filter(i -> i.type() == ElementType.IMAGE && i.id().contains("_bi")).count();
         assertEquals(9, images, "枠 8 + fill の中央 1");
-        // 区画は項目の型付きの切り出し（M9-3B ②。以前は項目の文字に crop:<x>,<y>,<w>,<h>|<URL> を書いて描くたびに区切り直した）
+        // 区画は項目の型付きの切り出し（BX-323B ②。以前は項目の文字に crop:<x>,<y>,<w>,<h>|<URL> を書いて描くたびに区切り直した）
         List<TestItem> cells = items.stream().filter(i -> i.id().contains("_bi")).toList();
         assertTrue(cells.stream().allMatch(i -> i.text().equals(url)), "項目の文字は元の URL のまま");
         assertEquals(java.util.Set.of(new ImageCrop(0, 0, 4, 4), new ImageCrop(4, 0, 4, 4), new ImageCrop(8, 0, 4, 4),
@@ -73,7 +73,7 @@ public class BorderImageTest {
 
     /**
      * 項目ごとに読み手を差し替えるホスト（MOD の {@code MinecraftMediaBridge} と同じく {@code load(PaintItem)} を上書きして URL だけを引く）でも
-     * 区画を描く（M9-3B ②）。以前は項目の文字の {@code crop:…} を既定の読み手だけが解き、差し替えた読み手は {@code crop:…} を資源の名前と
+     * 区画を描く（BX-323B ②）。以前は項目の文字の {@code crop:…} を既定の読み手だけが解き、差し替えた読み手は {@code crop:…} を資源の名前と
      * して引いて何も描かなかった。
      */
     @Test

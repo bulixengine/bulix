@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * M6g ①: WPT の段 1・段 2（{@code core/src/test/resources/wpt/tiers/tiers.txt}）のうち、同じ版で Chrome と Firefox がどちらも
+ * BX-263 ①: WPT の段 1・段 2（{@code core/src/test/resources/wpt/tiers/tiers.txt}）のうち、同じ版で Chrome と Firefox がどちらも
  * 合格するテストを分母の表 {@code denominator.tsv} に書く（wpt.fyi の結果の要約から）。
  *
  * <p>実行（リポジトリ直下から。版は wpt.fyi で Chrome と Firefox の stable がそろう版を選ぶ）:</p>

@@ -144,7 +144,7 @@ class Texture3DTest {
         assertNull(plan.batchLook(0).baseColorMap());
     }
 
-    /** 描画の側と同じ手順の計画（論理の側の写しを、描く範囲の縦横比のカメラでまとめる。M4-5b）。 */
+    /** 描画の側と同じ手順の計画（論理の側の写しを、描く範囲の縦横比のカメラでまとめる。BX-248B）。 */
     private static Scene3DUploadPlan plan(ViewportState w, int width, int height) {
         ViewportSnapshot s = w.snapshot();
         Scene3DUploadPlan p = new Scene3DUploadPlan();

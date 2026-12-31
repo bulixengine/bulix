@@ -11,7 +11,7 @@ import io.github.bulixengine.platform.gpu.TextureDesc;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
-/** ホストの番の契約を、装置の偽物で確かめる（M9-8。GL・Vulkan は同じ筋書きを各モジュールの試験が回す）。 */
+/** ホストの番の契約を、装置の偽物で確かめる（BX-398。GL・Vulkan は同じ筋書きを各モジュールの試験が回す）。 */
 class HostTurnTest {
     private static final class Fake implements HostTurnContract.Gpu {
         final Faults faults = new Faults();

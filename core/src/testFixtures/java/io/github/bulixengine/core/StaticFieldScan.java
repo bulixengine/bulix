@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 
 /**
  * 可変になりうる static 欄を源から拾う検査器と、その分類の表の読み手（{@code :core} の {@code StaticStateRatchetTest} と MOD の
- * {@code ModStaticStateRatchetTest} が共有する。計画書 §1.9 決定 AG・§3.5c の M3f-9a）。
+ * {@code ModStaticStateRatchetTest} が共有する。計画書 §1.9 決定 AG・§3.5c の BX-274A）。
  *
  * <p>不変の定数（{@code static final} の基本型・文字列・{@code List.of} など・空配列・配列リテラルの定数表）のほかは、型で安全な欄
  * （{@code volatile}・{@code ThreadLocal}・{@code Concurrent*}・{@code Atomic*}・{@code LongAdder}・{@code CopyOnWrite*}・{@code synchronized*}）も

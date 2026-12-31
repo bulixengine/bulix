@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * 黙って握りつぶす例外のラチェット（ENGINE_REARCHITECTURE_PLAN T1 ⑤）。
+ * 黙って握りつぶす例外のラチェット（ENGINE_REARCHITECTURE_PLAN BX-132 ⑤）。
  *
  * <p>本体が空（文もコメントも無い）の {@code catch} で、{@code Exception}・{@code Throwable}・{@code RuntimeException}・{@code Error}
  * のどれかを受けるものを数える。不具合が症状を残さずに消える形なので、ファイルごとの数を {@code swallowed-exceptions.txt} で
@@ -26,7 +26,7 @@ class SwallowedExceptionRatchetTest {
 
     private static final String TABLE = "swallowed-exceptions.txt";
     private static final String HEADER = """
-            # SwallowedExceptionRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ⑤）: ソースの相対パス | 本体が空の広い catch の数
+            # SwallowedExceptionRatchetTest の表（ENGINE_REARCHITECTURE_PLAN BX-132 ⑤）: ソースの相対パス | 本体が空の広い catch の数
             # 増やさない。直したら下げる（-Dratchet.update=true で現在値へ書き直す）。握りつぶしてよいなら本体に理由のコメントを書く。""";
 
     private static final Pattern EMPTY_CATCH = Pattern.compile(
@@ -78,7 +78,7 @@ class SwallowedExceptionRatchetTest {
         assertTrue(bad.isEmpty(), "握りつぶす例外のラチェット（core/src/test/resources/" + TABLE + "）:\n  " + String.join("\n  ", bad));
     }
 
-    /** 標準エラーへ直に出す例外は無い: 利用者のコードの例外は {@code UserErrors}（{@code View.Builder#onError}）、ほかはログ（M6f-9）。 */
+    /** 標準エラーへ直に出す例外は無い: 利用者のコードの例外は {@code UserErrors}（{@code View.Builder#onError}）、ほかはログ（BX-373）。 */
     @Test
     void noExceptionIsPrintedToStandardError() throws IOException {
         assertEquals(List.of(), printers(RatchetSupport.mainRoot()));

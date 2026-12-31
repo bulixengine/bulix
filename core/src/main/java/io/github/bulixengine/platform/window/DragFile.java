@@ -13,7 +13,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * OS との間のドラッグ＆ドロップで運ぶファイル 1 つ（M6f-3G）。
+ * OS との間のドラッグ＆ドロップで運ぶファイル 1 つ（BX-361G）。
  *
  * <p>保護段階（{@code dragenter} / {@code dragover}）では名前・MIME 型・更新時刻だけを使い、
  * 中身（{@link #openStream}・{@link #readBytes}）は受け入れられた {@code drop} の直前まで読まない。</p>

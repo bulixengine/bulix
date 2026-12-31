@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * M5-6（§1.9 決定 AC）: 連番の id・class を付け替え続ける長く動くアプリが、プロセス共有で解放の無い辞書 {@link AtomTable}
+ * BX-238（§1.9 決定 AC）: 連番の id・class を付け替え続ける長く動くアプリが、プロセス共有で解放の無い辞書 {@link AtomTable}
  * （上限 約 419 万）に当たらない。
  *
  * <p>以前は {@link SelectorIndex} が id・class・タグの語を全て辞書に振って Bloom と class の照合に使ったので、付け替えのたびに

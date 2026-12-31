@@ -7,7 +7,7 @@ import static io.github.bulixengine.core.text.font.OtLayout.s16;
 import static io.github.bulixengine.core.text.font.OtLayout.u16;
 
 /**
- * GPOS のマークの付け方（型 4 基の字へ・型 5 合字へ・型 6 マークへ。拡張の型 9 も解く。M8-6 ③）: マークの錨を前の基の字・合字の部品・
+ * GPOS のマークの付け方（型 4 基の字へ・型 5 合字へ・型 6 マークへ。拡張の型 9 も解く。BX-308 ③）: マークの錨を前の基の字・合字の部品・
  * マークの錨に重ねる横と縦のずれ（設計単位）を求める。送り幅の詰め（{@code kern}）は {@link KerningTable} が受け持つ。
  */
 final class GposMarks {

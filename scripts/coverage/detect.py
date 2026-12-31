@@ -158,7 +158,7 @@ def at_rules():
 
 
 def units():
-    # 単位の唯一の表（CssUnits.Unit の列挙。M8-4 ①）。定数名を小文字にしたものが単位の名前
+    # 単位の唯一の表（CssUnits.Unit の列挙。BX-325 ①）。定数名を小文字にしたものが単位の名前
     out = set()
     t = sources('core').get('core/kernel/style/CssUnits.java', '')
     m = re.search(r'public enum Unit \{(.*?);', t, re.S)

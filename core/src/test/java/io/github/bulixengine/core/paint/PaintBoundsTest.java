@@ -20,8 +20,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * S7 ①: {@link PaintBounds} の置き場所（M3b-4c-1a）・復元・ネスト・例外安全、および {@code <fieldset><legend>}・
- * インライン断片の背景描画が箱（M3b-3 以降は {@link TestBoxes.Box}）の幾何を一切書き換えないことを検証する。
+ * BX-139 ①: {@link PaintBounds} の置き場所（BX-202）・復元・ネスト・例外安全、および {@code <fieldset><legend>}・
+ * インライン断片の背景描画が箱（BX-197 以降は {@link TestBoxes.Box}）の幾何を一切書き換えないことを検証する。
  */
 class PaintBoundsTest {
 
@@ -48,7 +48,7 @@ class PaintBoundsTest {
         assertNotEquals(1f, bx0);
 
         PaintBounds bounds = new PaintBounds();
-        // 生成器は層の位置を持たないので、描く層を置いてから読む（M3b-4c-1a）
+        // 生成器は層の位置を持たないので、描く層を置いてから読む（BX-202）
         bounds.place(sb, bx0, by0, 0f, 0f);
         assertSame(sb, bounds.placed());
         bounds.with(sb, 1f, 2f, 30f, 40f, true, () -> {

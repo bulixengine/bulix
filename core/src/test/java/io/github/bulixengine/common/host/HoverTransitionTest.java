@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * 境界の事象の順（UI Events §4.3.4: out → leave〔内から外〕→ over → enter〔外から内〕）と、受け手の無い事象を作らずに飛ばしても受け手には
- * 全て届くこと（属性と転送の宣言を受け手に数えることは {@code ListenedForTest}。M6g-1。{@code HoverTransition}。スクロールでポインタの下の行が替わるたびに走るので、受け手の無い配送を省いた）。
+ * 全て届くこと（属性と転送の宣言を受け手に数えることは {@code ListenedForTest}。BX-353。{@code HoverTransition}。スクロールでポインタの下の行が替わるたびに走るので、受け手の無い配送を省いた）。
  */
 class HoverTransitionTest {
 

@@ -9,7 +9,7 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 要素の振る舞い（拡張の {@code ElementBehavior}。計画書 §2.5 の M6f-5A）を、文書の DOM の変化に結ぶ（文書 1 つに 1 つ）。
+ * 要素の振る舞い（拡張の {@code ElementBehavior}。計画書 §2.5 の BX-363A）を、文書の DOM の変化に結ぶ（文書 1 つに 1 つ）。
  *
  * <p><b>知らせ方</b>: 文書の木の付け外し（{@link HtmlDocument#indexSubtree}・{@link HtmlDocument#unindexSubtree}）と属性の変化で、
  * 表（{@link Table}）に載った要素の知らせ（接続・切断・属性）を起きた順に溜め、文書のマイクロタスクの checkpoint で 1 つずつ渡す（DOM の
@@ -86,7 +86,7 @@ public final class ElementReactions {
         }
     }
 
-    /** 要素の振る舞いの組（{@link NodeRare#behaviors} に置く）。作った文書の部品だけが使う（別の文書へ移した要素の組は使い回さない。M6f-10）。 */
+    /** 要素の振る舞いの組（{@link NodeRare#behaviors} に置く）。作った文書の部品だけが使う（別の文書へ移した要素の組は使い回さない。BX-374）。 */
     private static final class Slots {
         final ElementReactions owner;
         final List<Slot> list = new ArrayList<>(1);
@@ -216,7 +216,7 @@ public final class ElementReactions {
     /**
      * {@code node} の知らせをこの文書が渡してよいか。別の文書（ビュー）の部品が作った振る舞いが付いていれば、{@code node} が今この文書のものなら
      * 元の部品に切断させて手放させ、そうでなければ（この文書から出ていった後に残った知らせ）渡さない。1 つの要素に 2 つの文書の振る舞いが
-     * 同時に付くことはない（M6f-10）。
+     * 同時に付くことはない（BX-374）。
      */
     private boolean claim(HtmlNode node) {
         Slots slots = slotsOf(node);

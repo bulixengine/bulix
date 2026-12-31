@@ -23,7 +23,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import org.junit.jupiter.api.Test;
 
-/** P6 §3.1: 3D の描画器のフレームの始まり（使用位置を戻す）と、描かれなくなった世界の資源の回収。 */
+/** BX-213 §3.1: 3D の描画器のフレームの始まり（使用位置を戻す）と、描かれなくなった世界の資源の回収。 */
 class Scene3DRendererFramesTest {
 
     /** {@link RecordingGpuDevice} に、通常の GL と同じく「いつも同じフレームの実体を返す」振る舞いを足した装置。 */
@@ -62,7 +62,7 @@ class Scene3DRendererFramesTest {
         return w;
     }
 
-    /** シェーダーは、材質が世界に入ったフレームで組み立て、その材質の物が見え始めたフレームでは組み立てない（M9-13C。組み立ては数 ms かかる）。 */
+    /** シェーダーは、材質が世界に入ったフレームで組み立て、その材質の物が見え始めたフレームでは組み立てない（BX-405C。組み立ては数 ms かかる）。 */
     @Test
     void shadersAreBuiltWhenAMaterialEntersTheWorldNotWhenItIsSeen() {
         Scene3DWorld world = boxes(1, 1);
@@ -91,7 +91,7 @@ class Scene3DRendererFramesTest {
     }
 
     /**
-     * 直射の光で変わるシェーダーは、ライトが世界に入ったフレームで両方とも組み立て、点けたり消したりしたフレームでは組み立てない（M9-13D）。環境光だけの世界では、
+     * 直射の光で変わるシェーダーは、ライトが世界に入ったフレームで両方とも組み立て、点けたり消したりしたフレームでは組み立てない（BX-405D）。環境光だけの世界では、
      * 直射の光のシェーダーを組み立てない。
      */
     @Test

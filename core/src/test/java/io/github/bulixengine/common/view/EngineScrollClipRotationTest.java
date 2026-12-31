@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 長いスクロールするサイトで見つかった 3 つのエンジンの不具合:
  * 一周（360°）の回転が止まって見えた、sticky があるとスクロールするほどスクロール範囲が伸び続けた、
  * 円（角丸の箱）が祖先のクリップにかかると形が歪んだ。
- * （M6f-7T で MOD テストから :core へ移設）
+ * （BX-365H で MOD テストから :core へ移設）
  */
 public class EngineScrollClipRotationTest {
 

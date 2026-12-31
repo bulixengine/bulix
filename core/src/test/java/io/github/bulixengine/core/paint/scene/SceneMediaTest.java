@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * シーンの動画の一覧（M3b-4c-2b-2b。MOD のメディアの管理が毎ティック読む）: 表示項目の列を組まずに層の命令から読み、列の動画の項目と
+ * シーンの動画の一覧（BX-226。MOD のメディアの管理が毎ティック読む）: 表示項目の列を組まずに層の命令から読み、列の動画の項目と
  * 同じ指定・繰り返し・消音を返す。
  */
 class SceneMediaTest {
@@ -32,7 +32,7 @@ class SceneMediaTest {
                     videos.stream().map(x -> x.src() + " loop=" + x.loop() + " muted=" + x.muted()).collect(Collectors.toSet()),
                     "動画だけを、指定と属性つきで");
             assertTrue(videos.stream().allMatch(x -> x.playback() != null && x.key() == x.playback() && x.playback().src().equals(x.src())),
-                    "要素の動画は要素の再生の状態を鍵に持つ（M6f-7H-2）");
+                    "要素の動画は要素の再生の状態を鍵に持つ（BX-367B）");
             Set<String> fromList = TestItems.of(v).stream().filter(i -> i.type() == ElementType.VIDEO).map(TestItem::text)
                     .collect(Collectors.toSet());
             assertEquals(fromList, videos.stream().map(SceneVideo::src).collect(Collectors.toSet()), "列の動画の項目と同じ");

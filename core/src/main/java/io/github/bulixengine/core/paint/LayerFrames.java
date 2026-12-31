@@ -9,7 +9,7 @@ import java.util.Objects;
 
 /**
  * 描き直す範囲（{@link SceneDamage}）の部品: 前後の層の写し方（子孫の位置・変形・効果・切り抜き・重なり）が同じかの比較と、両方向を切る
- * コンテナが子孫へ渡す窓（M3b-4.29。窓の外のチャンクは対にしない）。どれも値だけで決まる関数で、状態を持たない。
+ * コンテナが子孫へ渡す窓（BX-208。窓の外のチャンクは対にしない）。どれも値だけで決まる関数で、状態を持たない。
  */
 final class LayerFrames {
     private LayerFrames() { }
@@ -24,10 +24,10 @@ final class LayerFrames {
         if (la == lb) return true;
         boolean sizeMatters = framesChildren(la) || framesChildren(lb);
         // スクロールできる範囲（scrollWidth・scrollHeight）は子孫の写し方を変えない（スクロール量は別に比べる）。変わると描き直すのは
-        // スクロールバーだけなので、枠ではなく溝の帯を足す（{@link SceneDamage}。M3b-4.29。以前は中身が伸びるたびにコンテナを丸ごと描き直した）
+        // スクロールバーだけなので、枠ではなく溝の帯を足す（{@link SceneDamage}。BX-208。以前は中身が伸びるたびにコンテナを丸ごと描き直した）
         if (sizeMatters && (la.w != lb.w || la.h != lb.h
                 || !la.edges().sameInset(lb.edges())
-                || !sameClip(la.corners(), lb.corners()))) return false; // 角丸は両方向を切る箱が子を切る形（M9-1 ⑥）
+                || !sameClip(la.corners(), lb.corners()))) return false; // 角丸は両方向を切る箱が子を切る形（BX-322 ⑥）
         return la.flags == lb.flags && la.stackingKind() == lb.stackingKind() && la.zIndex() == lb.zIndex()
                 && Objects.equals(la.transform(), lb.transform()) && sameEffects(la.effects(), lb.effects()) && sameClip(la.clip(), lb.clip())
                 && Objects.equals(la.sticky(), lb.sticky()) && Objects.equals(la.follow(), lb.follow());
@@ -45,10 +45,10 @@ final class LayerFrames {
         return x.opacity() == y.opacity() && x.blendMode() == y.blendMode()
                 && x.isolate() == y.isolate() && x.masked() == y.masked() && x.luminanceMask() == y.luminanceMask() && x.maskComposites().equals(y.maskComposites())
                 && x.filters().equals(y.filters()) && x.backdropFilters().equals(y.backdropFilters())
-                && sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録（FilterOp。M9-1 ⑥）
+                && sameClip(x.backdropShape(), y.backdropShape()); // フィルターは値で比べる記録（FilterOp。BX-322 ⑥）
     }
 
-    /** 図形を値で比べる（データの配列は中身で。描き直す範囲と保つ層の中身の比較が同じ等価を使う。M9-1 ⑥）。 */
+    /** 図形を値で比べる（データの配列は中身で。描き直す範囲と保つ層の中身の比較が同じ等価を使う。BX-322 ⑥）。 */
     static boolean sameClip(ClipShape x, ClipShape y) {
         if (x == y) return true;
         return x != null && y != null && x.kind() == y.kind() && x.evenOdd() == y.evenOdd() && java.util.Arrays.equals(x.data(), y.data());

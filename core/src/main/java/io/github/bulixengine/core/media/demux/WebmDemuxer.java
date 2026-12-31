@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * WebM（Matroska）の分離器（計画書 §3.8 M6i ②）。Cluster を前から順に読み、SimpleBlock と BlockGroup の Block を包みにする
+ * WebM（Matroska）の分離器（計画書 §3.8 BX-216 ②）。Cluster を前から順に読み、SimpleBlock と BlockGroup の Block を包みにする
  * （lacing の Xiph・EBML・固定長も分ける）。大きさの分からない Segment・Cluster（生配信の形）も読む。時刻は ffmpeg と同じく
  * Cluster の時刻＋ブロックの相対の時刻から CodecDelay を引く。シークは Cues（無ければ Cluster の時刻を前から辿る）で行う。
  */

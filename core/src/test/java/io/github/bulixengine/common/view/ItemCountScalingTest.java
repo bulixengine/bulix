@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 件数の番人（M8-22・M8-24。計画書 §1.8・決定 DO）: 560px のスクロール容器の中の表・縦の flex・折り返す flex・4 列の grid・行と float の混ざる流れで、1 件の文字の変更と hover の 1 フレーム（箱の組み立て・
+ * 件数の番人（BX-354・BX-369。計画書 §1.8・決定 DO）: 560px のスクロール容器の中の表・縦の flex・折り返す flex・4 列の grid・行と float の混ざる流れで、1 件の文字の変更と hover の 1 フレーム（箱の組み立て・
  * 整形・シーン）が組み直す箱・シーンの層の数と確保量が、項目の総数に比例しない。1,000 件と 16,000 件で同じ操作を比べる。
  */
 class ItemCountScalingTest {
@@ -42,7 +42,7 @@ class ItemCountScalingTest {
         return sb.append("</div></body></html>").toString();
     }
 
-    /** 流れの全体を 1 つに組んでいた、行・float・{@code display: contents} の混ざるブロックの流れ（M8-24）。 */
+    /** 流れの全体を 1 つに組んでいた、行・float・{@code display: contents} の混ざるブロックの流れ（BX-369）。 */
     static final List<String> FLOWS = List.of("text", "float", "inner", "hanging", "contents", "mixed", "links");
 
     private static void flow(StringBuilder sb, String kind, int n) {
@@ -203,7 +203,7 @@ class ItemCountScalingTest {
         }
     }
 
-    /** 割れない {@code n} 字の語の幅の変更 1 回の確保量（中央値。M8-24）。 */
+    /** 割れない {@code n} 字の語の幅の変更 1 回の確保量（中央値。BX-369）。 */
     private static long wordBytes(int n) {
         var mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         long tid = Thread.currentThread().threadId();

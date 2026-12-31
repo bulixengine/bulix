@@ -210,7 +210,7 @@ final class GltfBuffers {
         return e != null && e.isJsonArray() ? e.getAsJsonArray() : null;
     }
 
-    /** base64 の {@code data:} の本文（復号の前に長さで断る。M6g ⑤）。 */
+    /** base64 の {@code data:} の本文（復号の前に長さで断る。BX-263 ⑤）。 */
     private static byte[] dataUri(String uri, String what) {
         if (!DataUri.isBase64(uri)) throw new GltfException("only base64 data URIs are supported");
         byte[] bytes = DataUri.decode(uri);

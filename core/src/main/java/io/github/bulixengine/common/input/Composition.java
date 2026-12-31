@@ -4,14 +4,14 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * IME の変換 1 回（M6a-18）: 1 つの対象の、始まりから終わりまで続く 1 つの編集操作。続いている変換は {@link TextEditController} が 1 つだけ持ち、入力欄
+ * IME の変換 1 回（BX-393）: 1 つの対象の、始まりから終わりまで続く 1 つの編集操作。続いている変換は {@link TextEditController} が 1 つだけ持ち、入力欄
  * （{@link FieldComposition}）と編集の根（{@link HostComposition}）の違いは中に閉じる。
  *
  * <p>約束は 1 つ: 変換が消してよいのは、始めた時に利用者が選んでいた物と、自分の入れた文字だけ。どちらも始めた時・入れた時に印を付け、変わるたびに動かして覚える
  * （{@link io.github.bulixengine.core.dom.node.TextMark}・{@link HostTaken}）。変わった後の文字列や今の選択から、後で当てることはしない。</p>
  *
  * <p>印は、どこにあるかしか言わない。同じ節のままでも、頁は中の文字・属性・値を書き替えられる。始めに選んでいた物を消す前には、消すと文書から無くなる物の中身
- * （{@link EditContent}）を、始めた時と比べる（M6a-20）。</p>
+ * （{@link EditContent}）を、始めた時と比べる（BX-395）。</p>
  * <ul>
  *   <li>空にする・取り消す・対象を離れるのは、前の変換の後始末。自分の文字が分からなければ、頁の文章にも選択にも触れない。</li>
  *   <li>文字のある更新と確定は、利用者の新しい入力。行き先が無くなっていれば、今のキャレットへ、何も消さずに入れる。</li>

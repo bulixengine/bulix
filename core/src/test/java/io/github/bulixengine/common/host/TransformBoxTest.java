@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
- * M9-3B の 1: HTML の箱の {@code transform-box}（CSS Transforms 1 §6.2）。{@code content-box}・{@code fill-box} は内容の箱、{@code border-box}・
+ * BX-323B の 1: HTML の箱の {@code transform-box}（CSS Transforms 1 §6.2）。{@code content-box}・{@code fill-box} は内容の箱、{@code border-box}・
  * {@code stroke-box}・{@code view-box}（初期値）は境界の箱を、原点と割合の移動の基準にする。枠と余白の偏った箱で、静止・補間の途中の絵、
  * 当たり判定、CSSOM の矩形が同じ基準を使うことを照らす。
  *

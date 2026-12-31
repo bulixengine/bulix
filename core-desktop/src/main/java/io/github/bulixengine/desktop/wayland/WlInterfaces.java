@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * 生成物 {@link WlProtocol} の表を {@code libwayland-client} の読む {@code struct wl_interface}・{@code struct wl_message} の形へ写す
- * （計画書 §3.8 M6j。{@code wayland-scanner} が C で吐く表と同じ中身）。接続 1 つが 1 つ持ち、接続と一緒に消える（物を作るたびに
+ * （計画書 §3.8 BX-258。{@code wayland-scanner} が C で吐く表と同じ中身）。接続 1 つが 1 つ持ち、接続と一緒に消える（物を作るたびに
  * interface の番地を渡し、出来事の新しい物は {@code types} から作られるので、接続の間は動かさない）。
  *
  * <p>64 ビットの配置: {@code wl_message} は {name, signature, types} の 24 バイト、{@code wl_interface} は

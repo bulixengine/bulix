@@ -46,7 +46,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 5 成果物の明示の JPMS（計画書 §2.5 の M6f-7H-4）を、ビルドした JAR の実際の記述子で確かめる。
+ * 5 成果物の明示の JPMS（計画書 §2.5 の BX-367D）を、ビルドした JAR の実際の記述子で確かめる。
  *
  * <ul>
  *   <li>名前は {@code io.github.bulixengine.{core,gl,lwjgl,vulkan,desktop}}。自動モジュールでも開いたモジュールでもない。</li>
@@ -77,7 +77,7 @@ class JpmsDescriptorTest {
             ROOT + "vulkan", Path.of("core-vulkan/src/main/java"),
             ROOT + "desktop", Path.of("core-desktop/src/main/java"));
 
-    /** 一般に export する公開の面（計画書 §2.5 の M6f-1。core だけが持つ）。 */
+    /** 一般に export する公開の面（計画書 §2.5 の BX-359。core だけが持つ）。 */
     static final Set<String> PUBLIC_PACKAGES = Set.of("web", "ui", "ui.css", "host", "extension", "extension.scene3d", "platform",
             "platform.gpu", "platform.media", "platform.window", "inspect", "testing").stream().map(p -> ROOT + p).collect(Collectors.toSet());
 
@@ -127,7 +127,7 @@ class JpmsDescriptorTest {
     }
 
     /**
-     * 5 成果物の記述子はエンジンの版を持つ（M6f-7H-7B）。公式の装置は core と同じ版とだけ組む約束で、利用者（MOD の起動時の照合など）は
+     * 5 成果物の記述子はエンジンの版を持つ（BX-368A）。公式の装置は core と同じ版とだけ組む約束で、利用者（MOD の起動時の照合など）は
      * 実際に読み込まれた版を記述子から読んで比べる。以前の JAR は版を持たず（MANIFEST も空）、混ざっても見分けられなかった。
      */
     @Test
@@ -432,7 +432,7 @@ class JpmsDescriptorTest {
         String all = runConsumer(tmp, modulePath);
         assertTrue(all.contains("MODULE-PATH-SMOKE ok"), all);
         for (String name : List.of("win32", "wayland", "glfw")) assertTrue(all.contains(name), name + " の窓の系を結び付けた\n" + all);
-        // LWJGL は bulix-lwjgl の任意の依存（requires static。M6f-7H-5）: 解決の根に足さなければ GLFW は「使えない」と答える
+        // LWJGL は bulix-lwjgl の任意の依存（requires static。BX-367E）: 解決の根に足さなければ GLFW は「使えない」と答える
         // （投げずに選択から外れる）。利用者が LWJGL を解決すれば使える
         assertTrue(all.contains("glfw-unusable"), "LWJGL を解決していないので GLFW は使えない\n" + all);
         String withLwjgl = runConsumer(tmp, modulePath, "--add-modules", "org.lwjgl.glfw,org.lwjgl.opengl");
@@ -461,7 +461,7 @@ class JpmsDescriptorTest {
             }""";
 
     /**
-     * 利用者のモジュールの資源（M6f-7H-6。事前レビュー B4）: エンジンを名前のあるモジュールに載せても、利用者が自分のクラスから開く口
+     * 利用者のモジュールの資源（BX-367F。事前レビュー B4）: エンジンを名前のあるモジュールに載せても、利用者が自分のクラスから開く口
      * （{@code classpathResources(Main.class::getResourceAsStream)}）を渡せば、自分のモジュールの CSS と画像を {@code ns:path}・
      * {@code classpath:}・先頭 {@code /} で引ける（{@code opens} は要らない）。渡さない既定（文脈のクラスローダー）では、JPMS の規則どおり
      * {@code opens} しないパッケージ（資源だけのディレクトリもパッケージ）の資源は見えない。
@@ -488,7 +488,7 @@ class JpmsDescriptorTest {
     }
 
     /**
-     * Minecraft の専用サーバーのように LWJGL が無い層でも、bulix-lwjgl は解決できる（M6f-7H-5。MOD は 1 つの JAR に 3 成果物を
+     * Minecraft の専用サーバーのように LWJGL が無い層でも、bulix-lwjgl は解決できる（BX-367E。MOD は 1 つの JAR に 3 成果物を
      * jarJar で内包し、NeoForge はクライアントとサーバーの両方で全てを層に載せる）。LWJGL への依存は任意（{@code requires static}）で、
      * それ以外の依存は必須のまま。
      */
@@ -511,7 +511,7 @@ class JpmsDescriptorTest {
                 lwjglRequires, "bulix-lwjgl の requires（true は static）");
     }
 
-    /** {@code requires static} を許すのはここに書いた組だけ（注釈と、LWJGL の無い層でも解決させる bulix-lwjgl の LWJGL。M6f-7H-5）。 */
+    /** {@code requires static} を許すのはここに書いた組だけ（注釈と、LWJGL の無い層でも解決させる bulix-lwjgl の LWJGL。BX-367E）。 */
     static final Map<String, Set<String>> STATIC_REQUIRES = Map.of(
             ROOT + "core", Set.of("org.jetbrains.annotations"),
             ROOT + "lwjgl", Set.of("org.lwjgl", "org.lwjgl.glfw", "org.lwjgl.opengl"));

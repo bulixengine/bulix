@@ -4,7 +4,7 @@ import io.github.bulixengine.core.paint.scene.SceneLayer;
 
 /**
  * 1 フレームの、スクロールの中身の層になりうるコンテナ（{@link io.github.bulixengine.core.paint.scene.ScrollLayering#eligible}）ごとの、中身の
- * 違いの範囲（M9-2K）: シーンの違い（{@link SceneDamage}）が、前と今の中身を今のスクロール量で並べて比べた矩形（CSS px のビューポートの座標）を、
+ * 違いの範囲（BX-313K）: シーンの違い（{@link SceneDamage}）が、前と今の中身を今のスクロール量で並べて比べた矩形（CSS px のビューポートの座標）を、
  * コンテナの枠より {@link #MARGIN} だけ広い窓の中まで書く（中身の層は枠の外の窓の画素も持つ）。走査器は中身の層の錨で層の画素の座標へ写して
  * 層の範囲（{@link LayerDamage}）へ足す（以前は中身が変われば層の全部を描き直した。Chrome がスクロールの中身の層の変わった所だけを描き直すのと同じ）。
  * 比べられなかったコンテナ（コンテナ自身が動いた・中で範囲が全面になった）は覚えない（層の全部を描き直す）。

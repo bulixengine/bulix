@@ -2,7 +2,7 @@ package io.github.bulixengine.core.raster;
 
 /**
  * 画像のファイルが持つ向き（EXIF の {@code Orientation}、タグ 0x0112。値 1〜8）を頭から読み、保存された画素をその向きに直す（CSS Images 3
- * §5.4 {@code image-orientation: from-image}。M9-3B ②）。読むのは JPEG の APP1 {@code Exif} と、PNG の画像の画素（{@code IDAT}）より前の
+ * §5.4 {@code image-orientation: from-image}。BX-323B ②）。読むのは JPEG の APP1 {@code Exif} と、PNG の画像の画素（{@code IDAT}）より前の
  * {@code eXIf} だけ（画素の後ろの {@code eXIf} は読まない。CSS Images 3 §4.1 の「後ろの EXIF は無視する」と WPT の exif-png）。
  *
  * <p>何が壊れていたか: 以前は向きを読まず、全ての画像を保存された向きのまま描き、固有の大きさも保存された幅と高さだった（縦に撮った写真が

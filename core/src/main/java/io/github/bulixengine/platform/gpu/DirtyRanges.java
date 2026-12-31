@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.Arrays;
 
 /**
- * GPU バッファの CPU 側の写しのうち、面（リングの 1 枚。リングが無ければ 1 枚）ごとにまだ写していない範囲（M6a-7 C3。以前は GL の
+ * GPU バッファの CPU 側の写しのうち、面（リングの 1 枚。リングが無ければ 1 枚）ごとにまだ写していない範囲（BX-357 C3。以前は GL の
  * {@code GlDevice.Buffer} と Vulkan の {@code VkBuffer} が同じ記録・併合・消去を 1 つずつ持っていた）。
  *
  * <p>{@link GpuBuffer#markDirty} が 1 度も呼ばれていなければ、写すたびに全体を写す（範囲を知らない使い手との互換）。1 度でも呼ばれたら

@@ -3,7 +3,7 @@ package io.github.bulixengine.platform.gpu;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ホストが GPU を使わせる番（{@link HostGpu}。M9-8）。エンジンは GPU に触る仕事（作る・描く・消す）を全てこの口へ渡し、番の外では GPU を呼ばない。
+ * ホストが GPU を使わせる番（{@link HostGpu}。BX-398）。エンジンは GPU に触る仕事（作る・描く・消す）を全てこの口へ渡し、番の外では GPU を呼ばない。
  *
  * <p><b>ホストが守ること</b></p>
  * <ul>

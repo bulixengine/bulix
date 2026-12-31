@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 編集の根を 1 つ持つ文書と、その平文（{@link EditText}）・選択・編集の操作（{@link EditTextTest}・{@link EditPropertyTest} の道具。M6a-9）。
+ * 編集の根を 1 つ持つ文書と、その平文（{@link EditText}）・選択・編集の操作（{@link EditTextTest}・{@link EditPropertyTest} の道具。BX-381）。
  * 境界点は {@code 0/1:2}（編集の根からの子の番号と、その中の位置。根そのものは {@code .:2}）で書く。
  */
 final class EditLab implements AutoCloseable {

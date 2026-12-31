@@ -1,4 +1,4 @@
-// 外部利用例と配布候補の検査（M6f-7H-6）。エンジンのビルドに含めない単独のビルドで、エンジンは Maven の置き場所から版で引く
+// 外部利用例と配布候補の検査（BX-367F）。エンジンのビルドに含めない単独のビルドで、エンジンは Maven の置き場所から版で引く
 // （project 依存・includeBuild・ソースや出力の直接の参照を持たない）。依存は POM と JAR だけで解決し、Gradle Module Metadata へは
 // 切り替えない（利用者の Maven・素の javac と同じ情報だけで組めることを確かめる）。
 //
@@ -105,7 +105,7 @@ def variants = [
         [name: 'Java21CoreClasspath', jdk: 21, cfg: 'engineCore21', modular: false, expect: 'core'],
         [name: 'Java21CoreModulePath', jdk: 21, cfg: 'engineCore21', modular: true, expect: 'core'],
         [name: 'Java21GlClasspath', jdk: 21, cfg: 'engineGl21', modular: false, expect: 'gl'],
-        // bulix-lwjgl は LWJGL を requires static で持つ（M6f-7H-5）。モジュールパスでは利用者が LWJGL を解決の根に足す
+        // bulix-lwjgl は LWJGL を requires static で持つ（BX-367E）。モジュールパスでは利用者が LWJGL を解決の根に足す
         [name: 'Java21GlModulePath', jdk: 21, cfg: 'engineGl21', modular: true, expect: 'gl', addModules: 'ALL-MODULE-PATH'],
         [name: 'Java25DesktopClasspath', jdk: 25, cfg: 'engineDesktop25', modular: false, expect: 'desktop', nativeAccess: 'ALL-UNNAMED'],
         [name: 'Java25DesktopModulePath', jdk: 25, cfg: 'engineDesktop25', modular: true, expect: 'desktop',

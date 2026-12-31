@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * カスケードの修正（M7-3b ①）を外から見た値（{@code getComputedStyle}）で確かめる: {@code @scope} の {@code :scope} の詳細度と根からの近さ
+ * カスケードの修正（BX-318B ①）を外から見た値（{@code getComputedStyle}）で確かめる: {@code @scope} の {@code :scope} の詳細度と根からの近さ
  * （CSS Cascade 6 §2.5・§6.6。WPT {@code scope-specificity}・{@code scope-proximity} の形）、{@code all} が {@code direction}・
  * {@code unicode-bidi} を書き換えないこと（CSS Cascade 5 §3.2。WPT {@code all-prop-001}）。
  */

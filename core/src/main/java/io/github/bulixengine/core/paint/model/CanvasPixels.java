@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.core.raster.Pixmap;
 
 /**
- * {@code <canvas>} の確定した画素（M6f-7G-2）。論理の側が箱を組み立てるときに描いた画素を写した不変の値で、描画の側は {@link #pixmap()} で
+ * {@code <canvas>} の確定した画素（BX-366B）。論理の側が箱を組み立てるときに描いた画素を写した不変の値で、描画の側は {@link #pixmap()} で
  * 要素ごとに 1 つの画素の器（{@link Presenter}）へ書き移して読む（同じ大きさなら同じ器のまま版を進め、GPU は同じテクスチャへ上げ直す）。
  * 同じ中身は同じ参照（描いていなければ写し直さない）。同一性で比べる（箱の写しと描く命令の照合は参照の違いを中身の違いとみる）。
  */

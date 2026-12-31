@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.model.FontStyle;
  * 生成された型付き群の構築が、算出スタイルから 1 つの宣言を解く読み口。宣言が無い（または {@code cs} が null）ときは
  * {@link PropertyRegistry} の初期値を使う。解き方は旧 {@code ComputedStyle} の型付き読み取りと同じ。
  *
- * <p>値は解析のときに型付きにした {@link SpecifiedValue} で、長さ・キーワード・色は詰めた形をそのまま読む（M5-8b。字句を解き直すのは、
+ * <p>値は解析のときに型付きにした {@link SpecifiedValue} で、長さ・キーワード・色は詰めた形をそのまま読む（BX-240B。字句を解き直すのは、
  * 式を持つ長さなど詰めた形を持たない値だけ）。</p>
  */
 final class StyleReader {
@@ -50,7 +50,7 @@ final class StyleReader {
     }
 
     /**
-     * 単位なしの数値。解けない値（{@code auto} など）は NaN。割合は 100 分の 1 の数（{@code opacity: 50%} は 0.5）、数式は解いて（M8-4 ③。
+     * 単位なしの数値。解けない値（{@code auto} など）は NaN。割合は 100 分の 1 の数（{@code opacity: 50%} は 0.5）、数式は解いて（BX-325 ③。
      * 以前は {@code calc()} も割合も NaN で、宣言が初期値に落ちていた）、文法の範囲へ丸め、{@code <integer>} は最も近い整数へ丸める
      * （CSS Values 4 §10.12・§10.9）。
      */
@@ -75,7 +75,7 @@ final class StyleReader {
     }
 
     /**
-     * 整数（{@code <integer>}。M9-2A）。{@code auto} と解けない値は {@link Style#NO_INTEGER}。字句の整数は桁を落とさずに読み、数式は解いて
+     * 整数（{@code <integer>}。BX-313A）。{@code auto} と解けない値は {@link Style#NO_INTEGER}。字句の整数は桁を落とさずに読み、数式は解いて
      * 最も近い整数へ（半分は正の無限大の向き。CSS Values 4 §10.9）丸め、文法の範囲と int の範囲へ収める（§5.1。範囲の外の値は端へ）。
      * 以前は {@link #number} の {@code float} で読み、2^24 を超える隣の整数が同じ値になった。
      */
@@ -178,7 +178,7 @@ final class StyleReader {
     /**
      * 色 {@code id} の算出値を {@code rgb()} で書けないとき（{@link CssColor}）、群の表 {@code spaces}（大きさ {@code size}、
      * まだ無ければ null）の {@code at} に置いて返す。宣言が無ければ {@code inherited}（継承する群の親の値、ほかは null）。どの色も
-     * 以前の書き方なら表を作らない（M7-2b）。
+     * 以前の書き方なら表を作らない（BX-317B）。
      */
     static CssColor[] colorSpace(CssColor[] spaces, int size, int at, Source cs, int id, CssColor inherited) {
         CssColor c = inherited;
@@ -234,7 +234,7 @@ final class StyleReader {
     }
 
     /**
-     * 色 {@code id} の印 3 ビット（M7-6。生成した群が色ごとに 1 回呼ぶ）: 1 = 宣言がある、2 = 算出値が {@code currentcolor} か色の語
+     * 色 {@code id} の印 3 ビット（BX-328。生成した群が色ごとに 1 回呼ぶ）: 1 = 宣言がある、2 = 算出値が {@code currentcolor} か色の語
      * {@code keyword}（描くときに要素の色を使う）、4 = 色の語。宣言が無ければ {@code inherited}（継承する群の親の印。ほかは -1）、それも
      * 無ければ初期値が {@code currentcolor}（{@code initialCurrent}）かで決める。
      */
@@ -244,7 +244,7 @@ final class StyleReader {
         return keyword != null && isKeyword(cs, id, keyword) ? 7 : 1;
     }
 
-    /** 群の色空間の表 {@code spaces}（null は全て以前の書き方の sRGB）の {@code at} の値（差分が {@code equals} と同じ欄を比べる。M7-6）。 */
+    /** 群の色空間の表 {@code spaces}（null は全て以前の書き方の sRGB）の {@code at} の値（差分が {@code equals} と同じ欄を比べる。BX-328）。 */
     static CssColor colorSpaceAt(CssColor[] spaces, int at) {
         return spaces != null ? spaces[at] : null;
     }

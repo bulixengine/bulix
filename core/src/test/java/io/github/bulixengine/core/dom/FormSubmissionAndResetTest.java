@@ -178,7 +178,7 @@ public class FormSubmissionAndResetTest {
         assertEquals(List.of("form:reset:cancelable=true"), resetEvents);
         assertEquals("initial", input.getAttribute("value"), "input の値が初期値に戻ること");
         assertTrue(checkbox.hasAttribute("checked"), "checkbox が初期の checked 状態に戻ること");
-        assertEquals(List.of(), inputChanges, "リセットが知らせるのは reset だけ（input と change は利用者の入力の知らせ。M6a-15）");
+        assertEquals(List.of(), inputChanges, "リセットが知らせるのは reset だけ（input と change は利用者の入力の知らせ。BX-390）");
     }
 
     @Test

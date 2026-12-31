@@ -27,7 +27,7 @@ import io.github.bulixengine.core.css.model.BorderStyle;
 /**
  * DisplayListBuilder の出力（ディスプレイリスト）を型付きテキストとして固定するゴールデンテスト。
  *
- * <p>R6 の描画合成化（レイヤー・合成・transform）によって描画の意味が変わらないこと
+ * <p>BX-021 の描画合成化（レイヤー・合成・transform）によって描画の意味が変わらないこと
  * （および意図した変更の差分）をテキスト差分として追跡可能にする。
  */
 public class DisplayListGoldenTest {
@@ -166,7 +166,7 @@ public class DisplayListGoldenTest {
                 var block = io.github.bulixengine.core.paint.model.TextProps.blockOf(e.textProps());
                 if (block != io.github.bulixengine.core.paint.model.TextBlock.FLOW) sb.append(" block=").append(block);
                 var f = e.figure();
-                if (f != null) { // 部品の図形を項目の箱で解いた値（M9-3C ②）
+                if (f != null) { // 部品の図形を項目の箱で解いた値（BX-323C ②）
                     sb.append(" figure=[");
                     for (int k = 0; k < f.size(); k++) {
                         if (k > 0) sb.append(';');

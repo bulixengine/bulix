@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.box.BoxNode;
 
 /**
- * 不変のレイアウト出力（Engine v3 M2a）。{@code (BoxNode, ConstraintSpace) → LayoutFragment} の純粋な変換の結果で、
+ * 不変のレイアウト出力（Engine v3 BX-170）。{@code (BoxNode, ConstraintSpace) → LayoutFragment} の純粋な変換の結果で、
  * 作った後は一切書き換えない。一時的な通信欄（旧 {@code overrideWidth}・{@code floatSpace}）は持たない。
  *
  * <p>入力の {@link #box} と {@link #space} を自分で持つので、断片がそのままキャッシュのスロットになる
@@ -11,7 +11,7 @@ import io.github.bulixengine.core.box.BoxNode;
  *
  * <p>余白の相殺: 親と相殺できる上下の余白は、正の最大と負の最小の組（margin strut）として外へ出す。
  * 親はこれを兄弟の間・自分の上下と組み合わせる（{@link BlockFlow}）。子の余白と相殺して変わった箱だけが {@link Struts} を持ち、ほかは使った縁
- * （{@link #edges}）の自分の余白から答える（M9-9E。実文書 9 本の 2,217 個は、全てが自分の余白のままだった）。</p>
+ * （{@link #edges}）の自分の余白から答える（BX-399E。実文書 9 本の 2,217 個は、全てが自分の余白のままだった）。</p>
  */
 public final class LayoutFragment {
     /** 元の箱（匿名のインラインの塊は null）。 */
@@ -42,7 +42,7 @@ public final class LayoutFragment {
     /** この箱が包含ブロックとして置いた流れの外の断片（無ければ null）。 */
     public final PlacedFragment[] oof;
     /**
-     * ベースラインの組（M8-6 ④。CSS Box Alignment 3 §9.1。border-box の上端から）: 最初と最後のベースライン。整形コンテキストが決めた値
+     * ベースラインの組（BX-308 ④。CSS Box Alignment 3 §9.1。border-box の上端から）: 最初と最後のベースライン。整形コンテキストが決めた値
      * （flex・グリッドの最初の行の揃え・表の最初の行・置換要素の部品）か、行と子の流れから求めた値（{@link Baselines#derive}）。持たない（NaN）
      * ことが合成の印で、揃える側が自分の文脈の縁から合成する（{@link Baselines#resolve}）。
      */
@@ -147,7 +147,7 @@ public final class LayoutFragment {
     }
 
     /**
-     * 断片の値を名前で決める（M6a-8。以前は 16〜21 個の値を位置で並べ、余白の 4 つや {@code pending} と {@code oof} の取り違えを型が止め
+     * 断片の値を名前で決める（BX-372。以前は 16〜21 個の値を位置で並べ、余白の 4 つや {@code pending} と {@code oof} の取り違えを型が止め
      * なかった）。決めなかった値は「無し」: 余白と内容ボックスのずれは 0、中身・流れの外の箱・段組は null、ベースラインは行と子の流れから
      * 求める。
      */
@@ -316,7 +316,7 @@ public final class LayoutFragment {
 
     /**
      * 箱 {@code f} だけを原点に置いた子に持つ、箱の無い仮の根（段組の歩き手が 1 つの箱を器の並びへ切るときの根。段抜きの {@link ColumnFlow} と
-     * 流れの外の子を切る {@link OofSplit} が共有する。M6a-7 A3）。寸法は {@code f} と同じで、余白・ベースラインを持たない。
+     * 流れの外の子を切る {@link OofSplit} が共有する。BX-357 A3）。寸法は {@code f} と同じで、余白・ベースラインを持たない。
      */
     static LayoutFragment walkerRoot(LayoutFragment f) {
         ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
@@ -330,7 +330,7 @@ public final class LayoutFragment {
     }
 
     /**
-     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link Fragmenter}。M8-7 ⑥）。
+     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link Fragmenter}。BX-309 ⑥）。
      * 寸法・余白・行・ベースラインはそのまま。
      */
     LayoutFragment withPlaced(ConstraintSpace s, ChunkedFlow f, PlacedFragment[] placed) {
@@ -347,14 +347,14 @@ public final class LayoutFragment {
     }
 
     /**
-     * 段組の容器の列の間の線（{@code column-rule}。M3c）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
+     * 段組の容器の列の間の線（{@code column-rule}。BX-185）。矩形 {x, y, w, h} を border-box 基準で 4 つずつ並べた値。線が無ければ null。
      * 線の種類と幅はレイアウトの入力（{@code column-rule-style}・{@code -width}）で、色だけを描画が読む。
      */
     public float[] columnRules() {
         return columns != null ? columns.rules() : null;
     }
 
-    /** 断片化の器（{@link Fragmentainer}）を受けて組んだ段組の容器の、次の器へ移る位置（border-box の上端から。無ければ null。M8-7 ①）。 */
+    /** 断片化の器（{@link Fragmentainer}）を受けて組んだ段組の容器の、次の器へ移る位置（border-box の上端から。無ければ null。BX-309 ①）。 */
     float[] fragmentBreaks() {
         return columns != null ? columns.breaks() : null;
     }
@@ -365,7 +365,7 @@ public final class LayoutFragment {
     }
 
     /**
-     * 段組の列で切り出した断片か（M3c。同じ箱が列ごとに複数の断片になる。{@link Multicol}）。切り出した断片は制約に印を持つので、次のフレームの
+     * 段組の列で切り出した断片か（BX-185。同じ箱が列ごとに複数の断片になる。{@link Multicol}）。切り出した断片は制約に印を持つので、次のフレームの
      * 照合（{@link #reusableFor}）で箱の全体の断片として使われない。
      */
     public boolean columnSlice() {
@@ -375,7 +375,7 @@ public final class LayoutFragment {
     /**
      * 中身を持たない断片か（行の箱も流れの子も無い。float は中身、位置指定の箱と潰れた空白は中身ではない。CSS 2.2 §17.6.1.1 の空のセル）:
      * 表の行のベースライン（{@code TableFlow#baselineAligned}）と {@code empty-cells: hide}（描画。{@code SceneLayer#isEmptyCellHidden}）が
-     * 同じ判定を読む（M8-9 ④。以前の描画は層の子のタグと文字の命令を毎回たどって決めていた）。
+     * 同じ判定を読む（BX-310 ④。以前の描画は層の子のタグと文字の命令を毎回たどって決めていた）。
      */
     public boolean hasNoContent() {
         if (lines != null) return false;

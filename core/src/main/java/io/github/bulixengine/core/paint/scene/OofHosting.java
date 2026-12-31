@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 流れの外の層を組んで子の並びへ置く（{@link SceneEmitter} の部品。M9-2C で切り出した）: 包含ブロックが自分で置く層、道の上の層が主として置く層
+ * 流れの外の層を組んで子の並びへ置く（{@link SceneEmitter} の部品。BX-313C で切り出した）: 包含ブロックが自分で置く層、道の上の層が主として置く層
  * （{@link OofRouter}）、行の中のインラインの箱が主として置く層。並びの中の位置は文書の順（{@link OofOrder}）。記憶は持たない。
  */
 final class OofHosting {
@@ -44,7 +44,7 @@ final class OofHosting {
             if (SceneNodes.renderedLegend(b, p)) legend = placed.source().box;
             oofs.add(p.via(), placed, r[0], r[1]);
         }
-        for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
+        for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（BX-313 ①）
             if (r.isPlaced()) continue; // 分割された主の先の断片が置いた
             oofs.add(r.next.box, host(r, kidsIdx, flexGrid, blocksFloat), r.x, r.y);
         }
@@ -69,7 +69,7 @@ final class OofHosting {
             if (SceneNodes.renderedLegend(f.box, p)) legend = placed.source().box;
             oofs.add(p.via(), placed, placed.x, placed.y);
         }
-        for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（M9-2 ①）
+        for (OofRoute r : hosted != null ? hosted : OofRoute.NONE) { // 包含ブロックが通した流れの外の層（BX-313 ①）
             if (r.isPlaced()) continue; // 分割された主の先の断片が置いた
             SceneLayer placed = host(r, kidsIdx, flexGrid, blocksFloat);
             oofs.add(r.next.box, placed, placed.x, placed.y);
@@ -79,7 +79,7 @@ final class OofHosting {
     }
 
     /**
-     * 行の中のインラインの箱が主として置く層（{@link OofRouter#throughInlines}。M9-2C）を、その箱の下書き（{@code in}）の子の並びへ差し込み、
+     * 行の中のインラインの箱が主として置く層（{@link OofRouter#throughInlines}。BX-313C）を、その箱の下書き（{@code in}）の子の並びへ差し込み、
      * {@code hosted} から除く。塊の並び（{@link InlineDrafts#cover}）は塊の中の箱の分だけを置く。位置は並びの座標（親の border-box の {@code (ox, oy)}）
      * から（インラインの箱は座標の原点でない）。中身が流れの外の箱だけで行の無い箱の下書きは、ここで作る。
      */
@@ -119,7 +119,7 @@ final class OofHosting {
         SceneLayer placed = emitter.buildBlock(p.frag(), x, y, tries ? null : kidsIdx, flexGrid, blocksFloat, false,
                 Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY);
         Edges m = p.margins();
-        AnchorScroll follow = AnchorScroll.of(p.follow(), base); // 論理の追従の入力を物理の枠へ（M8-8 ⑤）
+        AnchorScroll follow = AnchorScroll.of(p.follow(), base); // 論理の追従の入力を物理の枠へ（BX-330 ⑤）
         if (m == null && follow == null) return placed;
         UsedEdges edges = m == null ? placed.edges() : placed.edges().withMargin(WritingModeConverter.physical(p.frag().space.writingMode, m));
         return placed.hosted(edges, StickyConstraint.of(placed.source().box.style, edges), follow);

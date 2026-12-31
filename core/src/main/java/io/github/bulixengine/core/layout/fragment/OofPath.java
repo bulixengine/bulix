@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.box.BoxNode;
 
 /**
- * 流れの外の箱（{@code position: absolute / fixed}）を包含ブロックまで持ち上げた道（M9-2 ①）: 包含ブロックの流れの子から箱自身までの箱の列
+ * 流れの外の箱（{@code position: absolute / fixed}）を包含ブロックまで持ち上げた道（BX-313 ①）: 包含ブロックの流れの子から箱自身までの箱の列
  * （外側が先）。子から持ち上げるたびに持ち上げた子を外側へ足す（{@link OutOfFlow.Pending#lift}）。不変。
  *
  * <p>先頭（{@link #box}）は包含ブロックの流れの子のうち箱を含むもの（以前の {@code via}）で、描画が流れの外の層を文書の順の位置へ差し込むのに読む。

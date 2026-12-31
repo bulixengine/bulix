@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * 配布用の枝 {@code main} の木を、開発の枝 {@code dev} の 1 つのコミットから作る（決定 CC・M6a）。JDK と git だけで動く。
+ * 配布用の枝 {@code main} の木を、開発の枝 {@code dev} の 1 つのコミットから作る（決定 CC・BX-251）。JDK と git だけで動く。
  *
  * <pre>
  *   java scripts/MakeDistribution.java &lt;コミット&gt; &lt;版&gt; --out &lt;空のディレクトリ&gt;    木を書き出すだけ（組み立てを試す）

@@ -3,7 +3,7 @@ package io.github.bulixengine.gl;
 import static io.github.bulixengine.gl.Gl.*;
 
 /**
- * 描画先・視野ごとに番号を持つ GL の状態を、エンジンが使う 0 番だけ変える口（M9-8）。番号の無い関数（{@code glViewport}・{@code glColorMask} など）は
+ * 描画先・視野ごとに番号を持つ GL の状態を、エンジンが使う 0 番だけ変える口（BX-398）。番号の無い関数（{@code glViewport}・{@code glColorMask} など）は
  * 全ての番号を同じ値にしてしまい、{@code glGet*} で読める 0 番の値を戻しても、ホストが 1 番以降に置いた値は戻らない。番号つきの関数が無い版では、
  * その状態に番号も無いので、番号の無い関数で足りる。
  */

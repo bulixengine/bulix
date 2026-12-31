@@ -7,7 +7,7 @@ import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
-/** キャレットの点滅とフォーカスの移りが、ほかに変わる物が無くてもフレームを頼むこと（P6c）。 */
+/** キャレットの点滅とフォーカスの移りが、ほかに変わる物が無くてもフレームを頼むこと（BX-213J）。 */
 class CaretFramesTest {
     private final Clock.Manual clock = new Clock.Manual(10_000_000_000L);
     private final SoftwareRenderBackend canvas = new SoftwareRenderBackend(200, 100);

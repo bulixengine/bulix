@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 配布用の枝の生成（{@code scripts/MakeDistribution.java}。M6a）: 小さい使い捨てのリポジトリで、許したものだけが入ること・開発の
+ * 配布用の枝の生成（{@code scripts/MakeDistribution.java}。BX-251）: 小さい使い捨てのリポジトリで、許したものだけが入ること・開発の
  * ものが入らないこと・作業木と index に触れないことを見る。実物の許す一覧とワークフローは、このリポジトリのファイルと照らす。
  */
 class DistributionTest {

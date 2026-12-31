@@ -32,7 +32,7 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * 軸 6「DOM と箱は別物」（W3）の検証。
+ * 軸 6「DOM と箱は別物」（BX-008）の検証。
  *
  * 矩形に出る振る舞い（匿名ブロック・{@code display: contents}・匿名表・BFC）は忠実度コーパスが
  * ブラウザと突き合わせている。ここでは箱の組み方そのものと、矩形に出ない振る舞い
@@ -46,7 +46,7 @@ public class BoxTreeTest {
     @Test
     public void testInlineRunsNextToBlocksAreWrappedInAnonymousBlocks() {
         // 匿名ブロックの効き目は位置に出る: ブロックの前後のインラインはそれぞれ自分の行に置かれ、ブロックをまたいで同じ行に並ばない。
-        // 描画用の木は匿名ブロックを節にしない（経路を 1 本にした M2c-3 以降。匿名の箱の組み方は BoxTreeCompilerTest が見る）
+        // 描画用の木は匿名ブロックを節にしない（経路を 1 本にした BX-188 以降。匿名の箱の組み方は BoxTreeCompilerTest が見る）
         TestBoxes.Box root = layout("""
                 <div id="parent" style="line-height: 20px"><span id="a">x</span><div id="block" style="height: 10px"></div><span id="b">y</span></div>
                 """);
@@ -290,7 +290,7 @@ public class BoxTreeTest {
     public void testFragmentDocumentGetsImpliedBodyWithUaMargin() {
         Document doc = DocumentLoader.parseDocument("<div id=\"a\" style=\"height: 10px;\"></div>", "", VIEWPORT_W, VIEWPORT_H);
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(doc, VIEWPORT_W, VIEWPORT_H, Map.of(), new ScrollState(), FontResolver.FALLBACK, null).scene());
-        // W7 まではパーサが body を補わず、断片だけの文書では ua.css の body { margin: 8px } が効かなかった
+        // BX-012 まではパーサが body を補わず、断片だけの文書では ua.css の body { margin: 8px } が効かなかった
         TestBoxes.Box a = findElement(root, "a");
         assertEquals("body", a.paintParent().node.tag);
         assertEquals(8, a.x(), 0.01f);

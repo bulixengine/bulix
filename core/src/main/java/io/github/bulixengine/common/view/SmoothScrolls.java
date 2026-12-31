@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
  * 減速して近づけるスクロール（ホイール・アンカーへの移動・{@code scroll-behavior: smooth} の箱へのプログラムからのスクロール）。
  * 文書ごとに 1 つ（{@link EngineView#smoothScrolls}）。目標は整数の px に揃える。
  *
- * <p>持つのは箱ごとの曲線（{@link ScrollCurve}）だけで、量はビューの時刻で曲線から引く（M9-6 ①）。論理の側はフレームごとに引いて
+ * <p>持つのは箱ごとの曲線（{@link ScrollCurve}）だけで、量はビューの時刻で曲線から引く（BX-371 ①）。論理の側はフレームごとに引いて
  * {@link ScrollState} へ書き（{@link #advanceTo}）、確定したフレームは同じ曲線（{@link #curves}）を持つので、描画の側は論理の側が塞がっている間も
  * 進める。どちらも同じ時刻に同じ量になるので、描画の側が進めた量を知らせ合わない。</p>
  */

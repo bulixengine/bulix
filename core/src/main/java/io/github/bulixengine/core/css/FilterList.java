@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code filter}・{@code backdrop-filter} の算出値（Filter Effects 1・2）を、関数の列に 1 回だけ読んだ値（M9-3A）。量（数・割合・角度）と色は
+ * {@code filter}・{@code backdrop-filter} の算出値（Filter Effects 1・2）を、関数の列に 1 回だけ読んだ値（BX-323A）。量（数・割合・角度）と色は
  * 読んでおき、長さ（{@code blur()} の半径・{@code drop-shadow()} のずれとぼかし）は式と基準のまま持って、描画がビューポートと字の大きさで解く
  * （{@link #length}）。色の行列への変換と畳み込みは描画の {@code FilterOp}。
  *
@@ -199,7 +199,7 @@ public final class FilterList {
             } else {
                 String text = CssSyntax.serialize(a).trim();
                 if (!ColorParser.isColor(text)) return null;
-                // 素の currentcolor は算出値でも語のまま（M7-6）。要素の色で描く
+                // 素の currentcolor は算出値でも語のまま（BX-328）。要素の色で描く
                 current = text.equalsIgnoreCase("currentcolor");
                 color = current ? 0 : ColorParser.parseColor(text);
             }

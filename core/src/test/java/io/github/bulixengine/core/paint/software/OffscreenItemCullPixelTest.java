@@ -13,7 +13,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * W1: クリップの範囲に掛からない項目を塗らない（{@link SceneRasterizer.Switches#cullOffscreen}。描画器ごとの設定）。省いても全フレームの全画素が、
+ * BX-034: クリップの範囲に掛からない項目を塗らない（{@link SceneRasterizer.Switches#cullOffscreen}。描画器ごとの設定）。省いても全フレームの全画素が、
  * 省かない場合と同じであること（影・あふれる文字・スクロール箱・変形を含む）、画面外の項目が実際に省かれることを確かめる。
  */
 class OffscreenItemCullPixelTest {

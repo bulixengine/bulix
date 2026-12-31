@@ -1,2 +1,2 @@
-# CssPropertyContractTest の今ある違反（M8-3。形式: 検査|プロパティ）。M8-4 で 0 にする。直ったら消す（増やさない）。
+# CssPropertyContractTest の今ある違反（BX-324。形式: 検査|プロパティ）。BX-325 で 0 にする。直ったら消す（増やさない）。
 # 書き直し: ./gradlew :core:test --tests "*CssPropertyContractTest" -Dcontract.update=true

@@ -11,7 +11,7 @@ import io.github.bulixengine.core.layout.fragment.UsedEdges;
 import io.github.bulixengine.core.paint.model.ClipShape;
 
 /**
- * 箱 1 つの描画命令を作る入力（M9-9C）: 箱の値・算出スタイル・使った大きさと縁・解いた変形と角丸・組み終えた子の並び。
+ * 箱 1 つの描画命令を作る入力（BX-399C）: 箱の値・算出スタイル・使った大きさと縁・解いた変形と角丸・組み終えた子の並び。
  * {@link SceneEmitter.OpsSource} が受け取り、命令ができたら捨てる（層は命令だけを持つ）。{@link #style} が覚える解き直しの控え
  * （角丸・書体の指定）も、命令を作る間だけ生きる。
  *
@@ -66,7 +66,7 @@ public final class BoxPaint {
     public int nodeId() { return source.nodeId(); }
     public String authorId() { return source.authorId(); }
     public DomValues values() { return source.values(); }
-    /** 置換要素の入力の写し（固有の大きさ・画像の候補。置換要素でなければ null。M9-3B ②）。 */
+    /** 置換要素の入力の写し（固有の大きさ・画像の候補。置換要素でなければ null。BX-323B ②）。 */
     public ReplacedInput replaced() { return box.replaced(); }
     public UsedEdges edges() { return source.edges; }
     public float bT() { return source.edges.bT(); }

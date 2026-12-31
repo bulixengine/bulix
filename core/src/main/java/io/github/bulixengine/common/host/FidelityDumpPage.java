@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * ブラウザで開いて箱の位置を採る比較の道具のページ（{@code fidelity-dump.html}。{@code WebFidelityTest} の期待値の出所）。
- * UA シート（{@code ua.css}）と比較の事例を埋め込んで 1 枚の HTML にする。M6a-3 で MOD の開発キットの書き出しから分けた
+ * UA シート（{@code ua.css}）と比較の事例を埋め込んで 1 枚の HTML にする。BX-340 で MOD の開発キットの書き出しから分けた
  * （開発キットは MOD のもの、比較の道具はエンジンのもの）。
  */
 public final class FidelityDumpPage {

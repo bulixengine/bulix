@@ -8,10 +8,10 @@ import java.util.List;
 
 /**
  * {@code background-origin}・{@code background-clip}・{@code mask-origin}・{@code mask-clip} の算出値（層ごとの箱のカンマ区切り）を 1 回だけ
- * 読んだ値（M9-3B）。CSS の箱を持つ要素では、{@code fill-box} を {@code content-box}、{@code stroke-box}・{@code view-box} を {@code border-box} として
+ * 読んだ値（BX-323B）。CSS の箱を持つ要素では、{@code fill-box} を {@code content-box}、{@code stroke-box}・{@code view-box} を {@code border-box} として
  * 使う（CSS Masking 1 §7.5。以前は {@code fill-box} も枠の箱だった）。マスクの {@code no-clip} と {@code border-area} は枠の箱として描く。
  * {@code text} を含む層は文字の形で切る（{@code background-clip: text}）。CSS の箱を持たない SVG の要素は {@link #svgAt} で、{@code content-box}・
- * {@code padding-box}・{@code fill-box} を {@code fill-box}、{@code border-box}・{@code stroke-box} を {@code stroke-box} として読む（M9-3B ②）。
+ * {@code padding-box}・{@code fill-box} を {@code fill-box}、{@code border-box}・{@code stroke-box} を {@code stroke-box} として読む（BX-323B ②）。
  *
  * <p>何が壊れていたか: 以前は描画が層を組むたびに区切り直し、箱の名前を大文字・小文字を区別して比べていた（{@code Padding-Box} は枠の箱）。
  * 文字で切るかは描画とシーンの層の判定が別々に区切り直していた。</p>

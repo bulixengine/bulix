@@ -2,7 +2,7 @@ package io.github.bulixengine.core.box;
 
 /**
  * 画像の固有の大きさ（CSS Images 3 §5.1 の natural dimensions と natural aspect ratio）。無い値は NaN。ラスタの画像は幅・高さ・比が揃い、
- * SVG は {@code width}・{@code height} の絶対の長さと {@code viewBox} の比だけを持つことがある（M9-3B ②）。
+ * SVG は {@code width}・{@code height} の絶対の長さと {@code viewBox} の比だけを持つことがある（BX-323B ②）。
  */
 public record NaturalSize(float width, float height, float ratio) {
 

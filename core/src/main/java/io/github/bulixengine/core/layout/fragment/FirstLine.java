@@ -4,7 +4,7 @@ import io.github.bulixengine.core.css.ComputedStyle;
 import io.github.bulixengine.core.css.Style;
 
 /**
- * {@code ::first-line}（M2c ④）: ブロックコンテナの 1 行目に載った文字の節に効くスタイル。持ち主のスタイルから受け継いだまま
+ * {@code ::first-line}（BX-176 ④）: ブロックコンテナの 1 行目に載った文字の節に効くスタイル。持ち主のスタイルから受け継いだまま
  * 上書きしていないプロパティだけを {@code ::first-line} の値に替える（旧 {@code ComputedStyle.derivedFirstLineChild} と同じ規則）。
  * レイアウト（1 行目の語を測る）と描画用の木（1 行目の語を描く）が同じ規則を使う。
  */

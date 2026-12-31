@@ -3,13 +3,13 @@ package io.github.bulixengine.core.css;
 
 /**
  * {@code transform} と個別プロパティ（{@code translate} / {@code rotate} / {@code scale}）を、算出値の関数の列（{@link TransformList}。
- * 字句はスタイルを組むときに 1 回だけ読む。M9-3A）から宣言順どおりに 2D のアフィン行列へ合成する（CSS Transforms 2 §6・§13）。
+ * 字句はスタイルを組むときに 1 回だけ読む。BX-323A）から宣言順どおりに 2D のアフィン行列へ合成する（CSS Transforms 2 §6・§13）。
  *
  * <p>値は {@code [a c e; b d f]} で、点は {@code (x, y) → (a x + c y + e, b x + d y + f)}。{@code matrix(a, b, c, d, e, f)} と同じ並び。
  * 関数は左から右へ座標系に積むので、{@code translate(10px) scale(2)} の行列は {@code T · S}（点にはまず {@code scale} が掛かる）、
  * {@code scale(2) translate(10px)} は {@code S · T} で平行移動が 20px になる。
  *
- * <p>補間は関数の列のまま {@link TransformMix} が行う（M9-4 ⑤）。描画項目が運ぶのは 平行移動・回転・せん断（skewX）・拡縮（{@link #toTrs}）。{@code skew*} と {@code matrix()} のせん断は
+ * <p>補間は関数の列のまま {@link TransformMix} が行う（BX-329 ⑤）。描画項目が運ぶのは 平行移動・回転・せん断（skewX）・拡縮（{@link #toTrs}）。{@code skew*} と {@code matrix()} のせん断は
  * この 4 つに分解して描く。
  *
  * <p>LIMITATION(制約): 3D の関数は 2D へ正射影した近似で描く。{@code rotateX/Y/3d(θ)} は 3D 回転行列の x・y の面（左上 2×2）を使うので、
@@ -46,7 +46,7 @@ public final class Transforms {
 
     /**
      * {@code translate} → {@code rotate} → {@code scale} → {@code transform} の順に合成する（個別プロパティが先、CSS Transforms 2 §6）。
-     * null・{@code none} のものは飛ばす。値はスタイルを組むときに 1 回だけ読んだ {@link TransformList}（M9-3A）。
+     * null・{@code none} のものは飛ばす。値はスタイルを組むときに 1 回だけ読んだ {@link TransformList}（BX-323A）。
      */
     public static Affine compose(TransformList translate, TransformList rotate, TransformList scale, TransformList transform, Context ctx) {
         return then(then(then(then(Affine.IDENTITY, translate, ctx), rotate, ctx), scale, ctx), transform, ctx);

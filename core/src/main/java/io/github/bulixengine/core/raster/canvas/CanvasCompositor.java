@@ -5,7 +5,7 @@ import io.github.bulixengine.core.raster.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** {@link CanvasRenderingContext2D} の被覆率の描画（塗り・合成演算・影・クリップ・消去・線の多角形化）。本体から分けた（M5-9）。 */
+/** {@link CanvasRenderingContext2D} の被覆率の描画（塗り・合成演算・影・クリップ・消去・線の多角形化）。本体から分けた（BX-242）。 */
 final class CanvasCompositor {
     private final CanvasRenderingContext2D ctx;
 

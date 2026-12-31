@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.font.SystemFonts;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 /**
- * ホストが {@link EngineView} に差し込むフック（M4-4a。計画書 §3.6）。どれも空の既定を持ち、スタンドアロンのテストは {@link #NONE} のまま使う。
+ * ホストが {@link EngineView} に差し込むフック（BX-247A。計画書 §3.6）。どれも空の既定を持ち、スタンドアロンのテストは {@link #NONE} のまま使う。
  * ホストはビューを継がず、ビューを持ってこれを渡す（以前は {@code UiView} の {@code protected} のメソッドを継承クラスが上書きしていた）。
  * ホストの状態（Minecraft のサーバー同期・HUD・キャンバス・窓）はホストの側に置き、ビューには入れない。
  */
@@ -39,17 +39,17 @@ public interface ViewHost {
 
     /**
      * フレームのスクロールの段（減速するスクロールを進め、{@code scroll} イベントを送った）の後、再スタイルの前。スクロール量はこのフレームの値に
-     * 決まっている。ポインタを持つホストは、止まったポインタの下を中身が動いたら {@code :hover} を当て直す（M6g-1。Chrome もそのフレームの
+     * 決まっている。ポインタを持つホストは、止まったポインタの下を中身が動いたら {@code :hover} を当て直す（BX-353。Chrome もそのフレームの
      * スクロール量で当て直す）。
      */
     default void afterScrollSteps() {
     }
 
-    /** 部分木 {@code subtree} が文書から外れた（外す手順の中。DOM は変えず、イベントも送らない）。ホストも、中の節のために持つ物を放す（M6a-11）。 */
+    /** 部分木 {@code subtree} が文書から外れた（外す手順の中。DOM は変えず、イベントも送らない）。ホストも、中の節のために持つ物を放す（BX-386）。 */
     default void removed(HtmlNode subtree) {
     }
 
-    /** フォーカスのある要素から、フォーカスが離れる（まだ離れていない。頁のコードが動いてよい）。ホストは、その要素で続けていた入力を終える（M6a-17）。 */
+    /** フォーカスのある要素から、フォーカスが離れる（まだ離れていない。頁のコードが動いてよい）。ホストは、その要素で続けていた入力を終える（BX-392）。 */
     default void focusLeaves() {
     }
 

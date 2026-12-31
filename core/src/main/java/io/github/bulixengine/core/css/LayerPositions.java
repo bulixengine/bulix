@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * {@code background-position}・{@code mask-position} の算出値（{@code <bg-position>#}。CSS Backgrounds 3 §3.6・CSS Values 4 §8.3）を、層ごとの
- * 横・縦の位置に 1 回だけ読んだ値（M9-3B）。1 つの軸は「始点か終点からのずれ」で、キーワードは割合に直す（{@code left}・{@code top} は始点から
+ * 横・縦の位置に 1 回だけ読んだ値（BX-323B）。1 つの軸は「始点か終点からのずれ」で、キーワードは割合に直す（{@code left}・{@code top} は始点から
  * 0%、{@code center} は 50%、{@code right}・{@code bottom} は終点から 0%）。ずれの長さは式のまま持ち（{@code %} は「配置領域 − 画像」に対して）、
  * 描くときに配置領域の寸法で解く。
  *
@@ -35,7 +35,7 @@ public final class LayerPositions {
     /** 初期値 {@code 0% 0%}（宣言の無い箱が読む）。 */
     public static final Position ORIGIN = new Position(START, START);
 
-    /** 中央 {@code center}（グラデーションの {@code at} の既定。M9-3B ②）。 */
+    /** 中央 {@code center}（グラデーションの {@code at} の既定。BX-323B ②）。 */
     public static final Position CENTERED = new Position(CENTER, CENTER);
 
     private static LengthResolver.CompiledLength percent(float p) {

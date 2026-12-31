@@ -1,4 +1,4 @@
-# 画像の load・error と動画の loadeddata・error の、Chrome 159 の結果（M6f-13）。生成物（node scripts/media-loads.mjs）。
+# 画像の load・error と動画の loadeddata・error の、Chrome 159 の結果（BX-397）。生成物（node scripts/media-loads.mjs）。
 # 行: すること => 起きたイベント（旗 b=伝わる c=止められる t=本物・型・その時の値） ・~ は静かになるまで待った所・( ) は途中の値・| はすることの終わり | 終わりの値
 # 値: 画像は complete（done・wait）と naturalWidth × naturalHeight と currentSrc、動画と音は error の code（E1〜E4。無ければ ok）
 attached => | load@i:t[done 8x6 a.png] | done 8x6 a.png

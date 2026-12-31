@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * 頁から窓を操作する Java の口（計画書 §3.8 M6c ②）: 枠なしの窓で頁が描く閉じる・最小化・最大化のボタンの処理（論理のスレッドで動く）が
+ * 頁から窓を操作する Java の口（計画書 §3.8 BX-259 ②）: 枠なしの窓で頁が描く閉じる・最小化・最大化のボタンの処理（論理のスレッドで動く）が
  * 窓を操作し、窓の状態を受け取るための口。HTML と CSS には何も足さない（Web の標準のまま）: どのボタンが何をするか・状態でボタンの絵を
  * どう変えるか・どの要素を最大化のボタンとして OS へ示すかは、利用者が Java から注入する。名前は Web の Additional Windowing Controls
  * （{@code window.maximize()}・{@code minimize()}・{@code restore()}）と {@code window.close()} にそろえた。

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 送信とリセット（HTML §4.10.21.4・§4.10.22。M6a-13）: 種類ごとの送る値、{@code select} の選んだ値と戻り先、{@code requestSubmit} の断り方、
+ * 送信とリセット（HTML §4.10.21.4・§4.10.22。BX-388）: 種類ごとの送る値、{@code select} の選んだ値と戻り先、{@code requestSubmit} の断り方、
  * 送信ボタンと欄の Enter の送信。期待する値は仕様の文から決めた。
  */
 class FormSubmissionRulesTest {

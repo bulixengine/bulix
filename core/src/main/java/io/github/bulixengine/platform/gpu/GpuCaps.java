@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * デバイスの能力。描画側は「何ができるか」だけを見て経路を選び、API の名前は見ない。描画先とテクスチャの行の向きは能力ではなく
- * RHI の約束（先頭の行が上。GL の装置も行を上から持ち、上下を返すのはウィンドウへ出す所だけ。M9-2G）。
+ * RHI の約束（先頭の行が上。GL の装置も行を上から持ち、上下を返すのはウィンドウへ出す所だけ。BX-313G）。
  *
  * @param persistentMap       永続マップ（書き込み専用の GPU メモリへ直接書く）が使える
  * @param storageBuffer       storage buffer が使える（無ければレコード列は texel buffer で引く）

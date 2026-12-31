@@ -12,7 +12,7 @@ import io.github.bulixengine.platform.gpu.ShaderProgram;
 import java.nio.ByteBuffer;
 
 /**
- * {@link VkFrame} の中の 1 つの描画パス（パイプラインと記述子を結び、鋏の矩形ごとに描く）。計画書 §3.8 M6c ⑤ で {@link VkDevice} の
+ * {@link VkFrame} の中の 1 つの描画パス（パイプラインと記述子を結び、鋏の矩形ごとに描く）。計画書 §3.8 BX-259 ⑤ で {@link VkDevice} の
  * 内側の型から分けた。
  */
 final class VkPass implements GpuPass {
@@ -28,7 +28,7 @@ final class VkPass implements GpuPass {
     private boolean done;
     /** 奥行きのずらし（どちらも 0 なら、ずらさないパイプラインを使う）。 */
     private float biasFactor, biasUnits;
-    /** パスの鋏（M3e-8。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
+    /** パスの鋏（BX-276。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
     private final VkScissor scissor;
 
     VkPass(VkDevice dev, VkFrame frame, VkTexture colorTarget, VkTexture depthTarget, VkScissor scissor) {

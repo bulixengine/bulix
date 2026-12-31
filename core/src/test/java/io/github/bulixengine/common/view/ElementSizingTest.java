@@ -10,7 +10,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** S2: ネイティブ部品・埋め込みの固有寸法（{@code ElementSizing}）を、実際のレイアウト経由で固定する。 */
+/** BX-130: ネイティブ部品・埋め込みの固有寸法（{@code ElementSizing}）を、実際のレイアウト経由で固定する。 */
 class ElementSizingTest {
 
     private static TestBoxes.Box layout(String html) {

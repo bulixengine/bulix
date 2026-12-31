@@ -7,7 +7,7 @@ import org.jetbrains.annotations.ApiStatus;
  * 面を閉じる・大きさを変える・見えない面が描画先を返す（{@link View#setVisible}）と無効になる。所有権は面にあるので、ホストは破棄しない。行はどの API でも上から並ぶ（v = 0 が面の上の辺。
  * OpenGL のテクスチャも同じ向きで、GL の既定の描画先〈下から上〉へ貼るホストは v を返す）。
  *
- * <p><b>縮めて貼る</b>（M6f-13）: テクスチャは 1 段（ミップマップは無い）で、中身の書き手はエンジンだけ。遠くの看板のように縮めて貼るホストは、
+ * <p><b>縮めて貼る</b>（BX-397）: テクスチャは 1 段（ミップマップは無い）で、中身の書き手はエンジンだけ。遠くの看板のように縮めて貼るホストは、
  * API ごとに次のようにする。</p>
  * <ul>
  * <li>OpenGL: {@code glGenerateMipmap} でミップマップを作り、読み方（{@code GL_TEXTURE_MIN_FILTER}・{@code GL_TEXTURE_MAG_FILTER}・

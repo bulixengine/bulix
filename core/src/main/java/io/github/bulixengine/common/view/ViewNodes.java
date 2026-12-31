@@ -18,6 +18,6 @@ interface ViewNodes {
 
     void requestRender();
 
-    /** CSSOM の問いに答える面（問いのスレッドで選ぶ。M8-21）。 */
+    /** CSSOM の問いに答える面（問いのスレッドで選ぶ。BX-352）。 */
     BoxLayoutQuery.Frame queryFrame();
 }

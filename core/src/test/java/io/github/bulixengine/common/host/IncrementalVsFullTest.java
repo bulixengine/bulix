@@ -12,7 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 増分で作った表示リストが、同じ面・同じ時刻で全面の再レイアウトを強いた結果と一致すること（ENGINE_REARCHITECTURE_PLAN A6b）。
+ * 増分で作った表示リストが、同じ面・同じ時刻で全面の再レイアウトを強いた結果と一致すること（ENGINE_REARCHITECTURE_PLAN BX-096A）。
  * 乱数の変更列（{@link MutationScenario}）の毎手で比べる。float や位置指定の子の増減を局所パッチで扱うと、兄弟の行の折り返し・描画順が
  * ずれる不具合（layouts 文書の種 2 / 6 / 7 / 8）の回帰テスト。
  */
@@ -52,7 +52,7 @@ public class IncrementalVsFullTest {
 
     /**
      * 中身で幅の決まる flex アイテムの子を消すと、アイテムの幅が縮む（40 → 10）。子パッチは後続の箱の位置と祖先の高さしか合わせないので、
-     * 以前はアイテム自身の背景・枠線が古い幅のまま残った（§6-108。T3 の差分ファズ nested の種 17）。幅が変わるなら全体の作り直しへ退く。
+     * 以前はアイテム自身の背景・枠線が古い幅のまま残った（§6-108。BX-134 の差分ファズ nested の種 17）。幅が変わるなら全体の作り直しへ退く。
      */
     @Test
     void removingAChildThatShrinksAFlexItemMatchesFullRelayout() {
@@ -415,7 +415,7 @@ public class IncrementalVsFullTest {
 
     /**
      * body の背景がキャンバスへ渡る文書で、子孫の :hover が body の背景を変えるとき、ホバーを外したフレームで先頭の bg_root の色が
-     * 戻ること（A6b ④。以前は 1 フレーム古い色が残った。bg_root は箱のスライスの外にあり、局所パッチが合わせていなかった）。
+     * 戻ること（BX-096A ④。以前は 1 フレーム古い色が残った。bg_root は箱のスライスの外にあり、局所パッチが合わせていなかった）。
      */
     @Test
     void canvasBackgroundFollowsBodyHoverStyleInTheSameFrame() {
@@ -445,7 +445,7 @@ public class IncrementalVsFullTest {
 
     /**
      * 記憶の無い箱（表のセルは記憶しない。記憶を切った構成ではすべての箱）を :hover の変化で描き直すとき、スクロールする箱の clip が
-     * 落ちないこと（A6b ④）。以前は描き直しの clip を祖先の記憶から探し、祖先「自身の」clip（スクロールする箱の外側＝null）を使ったので、
+     * 落ちないこと（BX-096A ④）。以前は描き直しの clip を祖先の記憶から探し、祖先「自身の」clip（スクロールする箱の外側＝null）を使ったので、
      * 箱の下端をまたぐセルがスクロールする箱の外へはみ出して描かれた（scrolllist・nomemo・種 1 の手 21）。
      */
     @Test
@@ -479,7 +479,7 @@ public class IncrementalVsFullTest {
 
     /**
      * スクロールする箱の中身を 1 つの節にまとめて平行移動する既定と、毎手全体を作り直した面の画素が毎手一致すること
-     * （A6b ⑤。M2c-2 からは参照を「前回の木と記憶を捨てた全体の作り直し」にした）。以前は 3 つの原因で食い違った: (a) 減速の途中のスクロール量が小数で、既定は小数の平行移動（縁がぼける）、作り直しは
+     * （BX-096A ⑤。BX-187 からは参照を「前回の木と記憶を捨てた全体の作り直し」にした）。以前は 3 つの原因で食い違った: (a) 減速の途中のスクロール量が小数で、既定は小数の平行移動（縁がぼける）、作り直しは
      * 整数へ丸めた位置 (b) つまみも小数の平行移動で、角の縁の画素が違った (c) 窓付きの作り直しで、インラインの入れ子の span の箱の
      * x / y が (0, 0) のまま窓の中と判定され、親（画面外の行）が省かれたのにその項目だけが出て、箱の上端に描かれた（種 7 の手 33）。
      */
@@ -495,7 +495,7 @@ public class IncrementalVsFullTest {
         assertEquals(List.of(), bad);
     }
 
-    /** ホイールで動き始めたスクロールは、減速の途中も止まった後も整数の px にいる（A6b ⑤。小数だと上の 2 つの経路の画素が違う）。 */
+    /** ホイールで動き始めたスクロールは、減速の途中も止まった後も整数の px にいる（BX-096A ⑤。小数だと上の 2 つの経路の画素が違う）。 */
     @Test
     void smoothScrollStaysOnWholePixels() {
         try (StandaloneHost v = new StandaloneHost(MutationFuzz.scrollList(), 320, 240, io.github.bulixengine.core.text.model.FontResolver.FALLBACK);
@@ -524,7 +524,7 @@ public class IncrementalVsFullTest {
     }
 
     /**
-     * 差分描画（変わった範囲だけを塗り直す）の画素が、毎フレーム全面で描いた画素と一致すること（A6b ③④）。以前は、項目の増減のフレームで
+     * 差分描画（変わった範囲だけを塗り直す）の画素が、毎フレーム全面で描いた画素と一致すること（BX-096A ③④）。以前は、項目の増減のフレームで
      * 遷移中の項目が「止まっている」と記録され、次のフレームで遷移の途中の色が残った（cards・種 6 の手 22 と 34）。
      */
     @Test

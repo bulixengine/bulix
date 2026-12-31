@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@link HtmlNode#isListenedFor} は配送が呼ぶ受け手の 3 つ（リスナー・{@code on<type>} 属性・転送の宣言）を全て数える（M6g-1）。
+ * {@link HtmlNode#isListenedFor} は配送が呼ぶ受け手の 3 つ（リスナー・{@code on<type>} 属性・転送の宣言）を全て数える（BX-353）。
  * ホバーの境界の事象とスクロールの事象は、これが偽のときに作られずに飛ばされるので、受け手を 1 つでも見落とすと事象が届かなくなる。
  */
 class ListenedForTest {
@@ -39,7 +39,7 @@ class ListenedForTest {
 
     @Test
     void dataAttributesAreNotReceivers() {
-        // M6f-7D: 転送の宣言（data-forward）は MOD の側の受け手になった。エンジンは data-* を受け手と数えない（決定 CH）
+        // BX-365D: 転送の宣言（data-forward）は MOD の側の受け手になった。エンジンは data-* を受け手と数えない（決定 CH）
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument(
                 "<ul data-forward='mouseenter' data-forward-action='row'><li id=b>t</li></ul>");
         assertFalse(byId(doc, "b").isListenedFor("mouseenter"));
@@ -56,7 +56,7 @@ class ListenedForTest {
 
     @Test
     void valueEventsNeedAReceiverLikeAnyOtherEvent() {
-        // M6f-7D: 値の部品の input・change を暗黙に転送する宣言を MOD へ移したので、受け手が無ければ数えない
+        // BX-365D: 値の部品の input・change を暗黙に転送する宣言を MOD へ移したので、受け手が無ければ数えない
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<input id=i>");
         assertFalse(byId(doc, "i").isListenedFor("input"));
         assertFalse(byId(doc, "i").isListenedFor("change"));

@@ -17,7 +17,7 @@ import java.util.ServiceLoader;
 
 /**
  * 公開 SPI の動画の復号の口（{@link VideoDecoder}・{@link VideoStream}）を、エンジンの内側の口（{@link VideoSource}・
- * {@link VideoFeed}）へ写す（計画書 §3.8 M6e。{@code core} は {@code api.spi} を知らない。{@link ApiSpiBridge} と同じ向き）。
+ * {@link VideoFeed}）へ写す（計画書 §3.8 BX-261。{@code core} は {@code api.spi} を知らない。{@link ApiSpiBridge} と同じ向き）。
  */
 public final class VideoDecoderBridge {
 
@@ -31,8 +31,8 @@ public final class VideoDecoderBridge {
     }
 
     /**
-     * クラスパスにある復号の口（{@link ServiceLoader}。デスクトップのモジュールが OS のデコーダの口を出す。M6i）。幾つもあれば、動画が要る
-     * ときに初めて {@link VideoDecoder#supported} を聞き、最初に真と答えたものを使う（M6f-10。前は再生できない口でも先頭を選んだ）。
+     * クラスパスにある復号の口（{@link ServiceLoader}。デスクトップのモジュールが OS のデコーダの口を出す。BX-216）。幾つもあれば、動画が要る
+     * ときに初めて {@link VideoDecoder#supported} を聞き、最初に真と答えたものを使う（BX-374。前は再生できない口でも先頭を選んだ）。
      * 無ければ {@link VideoDecoder#UNSUPPORTED}。
      */
     public static VideoDecoder installed() {
@@ -75,13 +75,13 @@ public final class VideoDecoderBridge {
         }
     }
 
-    /** OS のデコーダの既定の取り込みの上限（1 本の動画を取り込むバイト。M6i ④）。 */
+    /** OS のデコーダの既定の取り込みの上限（1 本の動画を取り込むバイト。BX-216 ④）。 */
     public static final long DEFAULT_MAX_BYTES = OfficialDecoders.DEFAULT_MAX_VIDEO_BYTES;
 
     /**
      * OS の関数を呼ぶ口 {@code nativeCall}（装置の契約。デスクトップのモジュールが FFM で、MOD が JNA で出す）の上に、OS のデコーダで
-     * 動画を復号する口を組む（M6f-7A: 前はデスクトップのモジュールが内部の型で組んでいた）。取り込みは {@code http}、時刻は {@code clock}、
-     * 1 本で読む位置の上限は {@code maxBytes}（開くたびに読む）。公開の口は {@link OfficialDecoders#osVideo}（M6f-7G-4）。
+     * 動画を復号する口を組む（BX-365A: 前はデスクトップのモジュールが内部の型で組んでいた）。取り込みは {@code http}、時刻は {@code clock}、
+     * 1 本で読む位置の上限は {@code maxBytes}（開くたびに読む）。公開の口は {@link OfficialDecoders#osVideo}（BX-366D）。
      */
     public static VideoDecoder os(NativeCall nativeCall, HttpFetcher http, Clock clock, java.util.function.LongSupplier maxBytes) {
         return publish(new OsVideoSource(nativeCall, http::streamRange, clock, maxBytes));

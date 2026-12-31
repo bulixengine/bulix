@@ -9,7 +9,7 @@ import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
 
 /**
- * Vulkan のパスの鋏（M3e-8。計画書 §3.5b）: 鋏は互いに重ならない矩形の列（{@link GpuFrame#beginPass}）で、消すパスは矩形ごとに消し
+ * Vulkan のパスの鋏（BX-276。計画書 §3.5b）: 鋏は互いに重ならない矩形の列（{@link GpuFrame#beginPass}）で、消すパスは矩形ごとに消し
  * （{@code vkCmdClearAttachments} に矩形を並べる）、描く命令は矩形ごとに鋏を替えて繰り返す（{@link #repeats}・{@link #apply}。複数の鋏を 1 度に
  * 渡す口は multiViewport の機能が要るので使わない）。矩形が 1 つなら開いたときの鋏のまま 1 回描く。1 つのパスの間だけ使う。
  */

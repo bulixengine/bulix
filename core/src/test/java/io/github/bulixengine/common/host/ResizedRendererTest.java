@@ -16,7 +16,7 @@ import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 /**
- * 大きさの変更（M9-12）: 描画器を作り直さず、同じ描画器の {@link RenderBackend#resize} で変える。変えた後の絵は、初めからその大きさの描画器と同じ。
+ * 大きさの変更（BX-403）: 描画器を作り直さず、同じ描画器の {@link RenderBackend#resize} で変える。変えた後の絵は、初めからその大きさの描画器と同じ。
  *
  * <p>何が遅かったか: 公開のビューだけが大きさの変更のたびに描画器を作り直し、GPU ではシェーダーを組み立て直した（1 回 7〜8 ms）。</p>
  */

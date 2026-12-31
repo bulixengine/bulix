@@ -13,7 +13,7 @@ import java.util.List;
  * <p>{@link #source} はこのチャンクを作った {@link FlowChunk}（均質なチャンクでない場合や OOF を差し込んだ場合は null）。
  * 同じ {@code FlowChunk} かつ配下の {@code BoxNode} が最新の木で分岐していなければ、チャンク全体をそのまま（{@code ==}）使い回す。</p>
  *
- * <p><b>組んでいないチャンク</b>（M3d-1。計画書 §1.12 決定 BI）: スクロールの窓と先読みの帯の外のチャンクは層を組まず、入力
+ * <p><b>組んでいないチャンク</b>（BX-271。計画書 §1.12 決定 BI）: スクロールの窓と先読みの帯の外のチャンクは層を組まず、入力
  * （{@link #input} の断片の並びと、子ごとの最新の箱）・包含矩形（断片の縦の範囲）・到達範囲だけを持つ（{@link #layers} は空、
  * {@link #isUnbuilt}）。描く・当たり判定・描き直す範囲は組んだ層だけを読む。窓の外を読む問い（要素の位置・フォーカスの巡回・
  * メディア）は {@link #readLayers} でその場で層に組み、組んだ層は記憶しない（§2.3 の鍵の外の記憶を作らない）。</p>
@@ -30,32 +30,32 @@ public final class SceneChunk {
     public final SceneLayer[] stickyDescendants;
     /**
      * 自身または子孫の包含矩形が描く位置を表さないか（sticky・アンカー追従・Top Layer・{@code content-visibility: auto}・縦書きの包み箱。
-     * カリング除外判定）。静的な変形は包含矩形に入り、補間は動いている間だけ外す（M3b-4.26。{@link MovingLayers}）。
+     * カリング除外判定）。静的な変形は包含矩形に入り、補間は動いている間だけ外す（BX-236。{@link MovingLayers}）。
      */
     public final boolean hasDynamicBounds;
     /** 自身または子孫が補間（アニメーション・遷移）を宣言しているか（{@link SceneLayer#declaresMotion}）。 */
     public final boolean declaresMotion;
-    /** 自身または子孫が {@code will-change} で層にする印を持つか（{@link SceneLayer#hintsLayer}。M3g-11）。 */
+    /** 自身または子孫が {@code will-change} で層にする印を持つか（{@link SceneLayer#hintsLayer}。BX-297）。 */
     public final boolean hintsLayer;
-    /** 層か子孫が {@code backdrop-filter} を持つか（M3b-4c-2b-3a。シーンを全部たどらずに答える）。 */
+    /** 層か子孫が {@code backdrop-filter} を持つか（BX-228。シーンを全部たどらずに答える）。 */
     public final boolean backdropBelow;
     /**
      * 親の流れのこのチャンクの子の到達範囲（{@code ScrollableOverflow#chunk}。チャンクの原点から。{@link #source} があり使い回せる値のときだけ。
-     * 無ければ null）。同じ {@link #source} でチャンクを使い回す親は、8,000 子の流れでも中を下りずに自分の到達範囲を求める（M3b-4c-2b-3a）。
+     * 無ければ null）。同じ {@link #source} でチャンクを使い回す親は、8,000 子の流れでも中を下りずに自分の到達範囲を求める（BX-228）。
      */
     public final float[] overflow;
     /**
-     * 中の層の部分木が持つ節の番号の範囲（{@link SceneLayer#nodeLo}・{@link SceneLayer#nodeHi}。M3b-4.27b。無ければ {@code nodeLo > nodeHi}）。
+     * 中の層の部分木が持つ節の番号の範囲（{@link SceneLayer#nodeLo}・{@link SceneLayer#nodeHi}。BX-237B。無ければ {@code nodeLo > nodeHi}）。
      * 節から層を引く問い（{@link SceneNodeSearch}）が、番号を含まないチャンクへ下りない。
      */
     public final int nodeLo, nodeHi;
-    /** 中の層の部分木が宣言した補間の長さの最大（{@link SceneLayer#motionMs}。M3b-4.27b）。 */
+    /** 中の層の部分木が宣言した補間の長さの最大（{@link SceneLayer#motionMs}。BX-237B）。 */
     public final int motionMs;
     /** 中の層の部分木が描く項目の数の上限（{@link SceneLayer#items}。0・1・2 は 2 つ以上。組んでいないチャンクは 2）。 */
     final byte items;
-    /** 自分が組んでいないチャンクか、中の層の部分木に組んでいないチャンクがあるか（M3d-1。窓を持つ層をたどる問いの足切り）。 */
+    /** 自分が組んでいないチャンクか、中の層の部分木に組んでいないチャンクがあるか（BX-271。窓を持つ層をたどる問いの足切り）。 */
     public final boolean unbuiltBelow;
-    /** 中の層が通す列を受けたか（{@link LayerSource#routes}。M9-2 ①）。親はこのチャンクを使い回さず組み直す（項が替われば層が持つ列も替わる）。 */
+    /** 中の層が通す列を受けたか（{@link LayerSource#routes}。BX-313 ①）。親はこのチャンクを使い回さず組み直す（項が替われば層が持つ列も替わる）。 */
     final boolean routed;
     /** 組んでいないチャンクの入力の断片の並び（組んだチャンクは null。鍵 {@link #source} は箱が分岐していれば null だが、こちらは常に持つ）。 */
     public final FlowChunk input;
@@ -100,7 +100,7 @@ public final class SceneChunk {
     }
 
     /**
-     * 組んでいないチャンク（M3d-1）。{@code source} は使い回しの鍵（箱が分岐していれば null）、{@code input} は断片の並び、{@code latest} は子ごとの
+     * 組んでいないチャンク（BX-271）。{@code source} は使い回しの鍵（箱が分岐していれば null）、{@code input} は断片の並び、{@code latest} は子ごとの
      * 最新の箱、{@code overflow} は親の流れのこのチャンクの到達範囲（{@link #overflow}）。包含矩形は断片の位置と大きさ（塗る範囲は含まない）で、
      * 節の番号の範囲は持たない（節から層を引く問いは組んだ層だけを答える）。
      */
@@ -118,13 +118,13 @@ public final class SceneChunk {
                 input, latest, from, flexGrid, blocksFloat);
     }
 
-    /** 層を組んでいないチャンクか（M3d-1。{@link #layers} は空）。 */
+    /** 層を組んでいないチャンクか（BX-271。{@link #layers} は空）。 */
     public boolean isUnbuilt() {
         return from != null;
     }
 
     /**
-     * 読み手が読む層（M3d-1）: 組んだチャンクは {@link #layers}、組んでいないチャンクはその場で入力から組んだ層（窓は掛けず、中は全部組む。
+     * 読み手が読む層（BX-271）: 組んだチャンクは {@link #layers}、組んでいないチャンクはその場で入力から組んだ層（窓は掛けず、中は全部組む。
      * 記憶しない）。{@code withOps} が偽なら描画命令を作らない（位置・寸法・スタイルを読む問い）。シーンを組む論理の側だけが呼ぶ。
      */
     public SceneLayer[] readLayers(boolean withOps) {

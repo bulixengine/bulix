@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 行の中の float と、float を避けた行の左端・幅（{@link InlineLineBuilder} の作業域。M8-16 ⑱。以前は文字の中の float で行を割り、
+ * 行の中の float と、float を避けた行の左端・幅（{@link InlineLineBuilder} の作業域。BX-345 ⑱。以前は文字の中の float で行を割り、
  * {@code Hello<float>Kitty} が 2 行になった）。float は行を割らず、折り返しの機会も作らない（CSS 2.2 §9.5.1。置き方は Chrome と同じ）:
  *
  * <ul>
@@ -82,7 +82,7 @@ final class LineFloats {
         if (h > bandH && !space.isEmpty()) band(cursor, h);
     }
 
-    /** 行の {@code x} から進むタブの右端。タブの位置は容器の内容の辺から数える（float の横の行でも。M8-16 ⑱）。 */
+    /** 行の {@code x} から進むタブの右端。タブの位置は容器の内容の辺から数える（float の横の行でも。BX-345 ⑱）。 */
     float tabStop(float x, float tabW, float spaceW) {
         float edge = inset();
         return InlineFlow.tabStop(edge + x, tabW, spaceW) - edge;
@@ -90,7 +90,7 @@ final class LineFloats {
 
     /**
      * 節 {@code m} の {@code at} 番目のぶら下がらないタブを {@code x} から置いた右端（{@code container} は行を持つ容器）。折り返さない箱なら、後ろの語とタブの間も機会でないので、
-     * 節の終わり（か改行）まで（M8-16 ⑲）。
+     * 節の終わり（か改行）まで（BX-345 ⑲）。
      */
     float tabs(TextRun.Metrics m, int at, float x, Style container) {
         String t = m.box().text;

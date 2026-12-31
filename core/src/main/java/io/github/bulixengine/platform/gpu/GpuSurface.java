@@ -3,7 +3,7 @@ package io.github.bulixengine.platform.gpu;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 描画器が描く面（M6f-7A で装置の契約にした）: 装置（{@link #device()}）と、文脈の切り替え・提示・共有のフェンス・GPU の時間の計測など
+ * 描画器が描く面（BX-365A で装置の契約にした）: 装置（{@link #device()}）と、文脈の切り替え・提示・共有のフェンス・GPU の時間の計測など
  * 窓の系やドライバに結び付く処理。エンジンの描画器は API に依らない描画をこの上に組み、窓も GL・Vulkan の型も持たない。面は
  * {@link GpuBackendProvider#openSurface}（窓の無い面）か窓の描画先（{@code PresentTarget#surface}）が作り、描画器が閉じる。
  * 呼ぶのは描画器の 1 本のスレッドだけ。

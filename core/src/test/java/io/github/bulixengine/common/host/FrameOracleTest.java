@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * K0 ③ フレームのオラクル（{@link FrameOracle}）の検証: ①健全なエンジンでは偽陽性が 0 ②<b>無効化の漏れ</b>の変異を全て殺す
+ * BX-150 ③ フレームのオラクル（{@link FrameOracle}）の検証: ①健全なエンジンでは偽陽性が 0 ②<b>無効化の漏れ</b>の変異を全て殺す
  * ③ファズで偽陽性 0 ④既知の欠陥を 1 件固定する。
  *
  * <p>変異の作り方: 変更を<b>通知なしに</b>入れる（{@code attrsForWrite()} への直接の書き込みは無効化を起こさない）。今の面は古い箱の木のまま、
@@ -57,16 +57,16 @@ class FrameOracleTest {
             // 子のスクロール: 入れ子のスクロールコンテナの内側の変更が、外のスクロール範囲へ届く
             new Scene("子のスクロール", CSS + "<div style=\"overflow:auto;height:60px;width:120px\"><div style=\"overflow:auto;height:300px;width:100px\"><div id=deep style=\"height:100px\"></div></div></div>",
                     new Change("deep", "style", "height:500px"), FrameOracle.Scope.GEOMETRY_AND_SCROLL_EXTENTS),
-            // 包含ブロック切り替え: 祖先に transform が付くと、abs 子孫の包含ブロックが変わる（C9b で特例を足した欠陥の形）
+            // 包含ブロック切り替え: 祖先に transform が付くと、abs 子孫の包含ブロックが変わる（BX-152 で特例を足した欠陥の形）
             new Scene("包含ブロック切り替え", CSS + "<div id=t style=\"width:200px;height:50px;margin:20px\"><div style=\"position:absolute;left:0;top:0;width:5px;height:5px\"></div></div>",
                     new Change("t", "style", "width:200px;height:50px;margin:20px;transform:translateX(0)"), FrameOracle.Scope.GEOMETRY),
             // 純粋性の素通し: 外へ何も読まないように見える部分木の中の変更（幅の指定）も、レイアウトへ届く
             new Scene("純粋性の素通し", CSS + "<div><div><p id=p style=\"height:10px\">hi</p><p style=\"height:10px\">there</p></div></div>",
                     new Change("p", "style", "height:10px;width:30px;margin-left:15px"), FrameOracle.Scope.GEOMETRY),
-            // 描画だけの変化（M8-3）: 背景の色・枠の色は幾何を変えない。幾何だけを比べたオラクルは漏れを見逃した
+            // 描画だけの変化（BX-324）: 背景の色・枠の色は幾何を変えない。幾何だけを比べたオラクルは漏れを見逃した
             new Scene("描画だけの変化", CSS + "<div id=c style=\"width:50px;height:20px;background-color:red;border:2px solid blue\"></div>",
                     new Change("c", "style", "width:50px;height:20px;background-color:green;border:2px solid black"), FrameOracle.Scope.FULL),
-            // 枠の幅と切り抜き（M8-3）: 枠の幅を移しても外の大きさが同じなら、幾何だけでは見えない
+            // 枠の幅と切り抜き（BX-324）: 枠の幅を移しても外の大きさが同じなら、幾何だけでは見えない
             new Scene("辺と切り抜き", CSS + "<div id=e style=\"box-sizing:border-box;width:60px;height:30px;border-left:4px solid\"></div>",
                     new Change("e", "style", "box-sizing:border-box;width:60px;height:30px;border-right:4px solid;clip-path:inset(2px)"), FrameOracle.Scope.FULL));
 
@@ -156,7 +156,7 @@ class FrameOracleTest {
     }
 
     /**
-     * M6f ⑩: {@code :has()}・{@code capitalize}（台帳の節から届く節だけを解き直す）と、カウンタ・主語でない {@code :has()}（全ての節を解き直し、
+     * BX-262 ⑩: {@code :has()}・{@code capitalize}（台帳の節から届く節だけを解き直す）と、カウンタ・主語でない {@code :has()}（全ての節を解き直し、
      * 前回の箱を渡す）の文書で、class・スタイル・文字・挿入・削除・ホバー・幅の変化の後の箱の木が、最初から作った面と一致する。
      */
     @Test
@@ -178,7 +178,7 @@ class FrameOracleTest {
     }
 
     /**
-     * M7-4b: 子孫・兄弟の範囲を規則の主語の特徴で絞る無効化（{@code InvalidationTarget}）の後の箱の木が、最初から作った面と一致する（的を外した要素の
+     * BX-312B: 子孫・兄弟の範囲を規則の主語の特徴で絞る無効化（{@code InvalidationTarget}）の後の箱の木が、最初から作った面と一致する（的を外した要素の
      * 取りこぼしが無い）。{@code targeted} の文書は class・id・タグ・属性・{@code :is()} の的、{@code +} の段、兄弟の部分木、{@code of S}、{@code lang} を持つ。
      */
     @Test
@@ -198,8 +198,8 @@ class FrameOracleTest {
     }
 
     /**
-     * M6a-11: 要素を外す・外している間に変える・戻す・移す・並べ替える、を 1 フレームに何手か重ねた後の箱の木が、最初から作った面と一致し、
-     * 層の番号は節の今の番号で、2 つの節が 1 つの番号を持たない。子が塊（32 個）を超える文書 {@link MutationFuzz#MANY} も回す（M6a-15）。
+     * BX-386: 要素を外す・外している間に変える・戻す・移す・並べ替える、を 1 フレームに何手か重ねた後の箱の木が、最初から作った面と一致し、
+     * 層の番号は節の今の番号で、2 つの節が 1 つの番号を持たない。子が塊（32 個）を超える文書 {@link MutationFuzz#MANY} も回す（BX-390）。
      */
     @Test
     void detachAndReturnFuzzHasNoDifferenceFromTheFreshSurface() {

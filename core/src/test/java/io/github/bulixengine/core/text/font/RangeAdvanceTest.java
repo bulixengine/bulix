@@ -15,7 +15,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 行を組む側が語を範囲のまま測る口（{@link FontFace#advance(String, int, int, FontStyle)}。M8-13）が、部分文字列を作って測る口と同じ
+ * 行を組む側が語を範囲のまま測る口（{@link FontFace#advance(String, int, int, FontStyle)}。BX-336）が、部分文字列を作って測る口と同じ
  * 値を返すこと（成形する書体・しない書体・簡易書体、字間、双方向の書式文字、代用対、記憶に当たる・外れる順）と、記憶の範囲の照会
  * （{@link TextMemo#get(String, int, int, Object)}）が同じ文字の並びの値だけを返すこと。
  */

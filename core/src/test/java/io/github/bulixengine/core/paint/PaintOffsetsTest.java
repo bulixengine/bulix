@@ -17,7 +17,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * C6: 描画上の平行移動の外部表（{@link PaintOffsets}）と不変リストのブロック共有、および外部表を通した
+ * BX-147: 描画上の平行移動の外部表（{@link PaintOffsets}）と不変リストのブロック共有、および外部表を通した
  * ソフトウェア描画・姿勢解決の統合を検証する。
  */
 class PaintOffsetsTest {
@@ -125,7 +125,7 @@ class PaintOffsetsTest {
             assertSame(rootBefore, view.ui().scene().root, "スクロールしてもシーンは組み直さない（中身の節の移動は描画器が足す）");
             assertFalse(TestItems.offsets(view.ui()).isEmpty());
 
-            // 新しい SoftwareRenderBackend でゼロから描いた絵と完全一致（シーンのフレーム。M3b-4.30b で列だけのフレームを消した）
+            // 新しい SoftwareRenderBackend でゼロから描いた絵と完全一致（シーンのフレーム。BX-209B で列だけのフレームを消した）
             full.render(view.ui().renderFrame(null, null, 1016));
             assertArrayEquals(full.pixmap().pixels(), inc.pixmap().pixels());
 

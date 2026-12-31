@@ -156,7 +156,7 @@ class ImageAttemptTest {
         }
     }
 
-    /** 書体 {@code tex} の文字の片に {@code t} を貼る描画器（M6f-7F。以前は内部の {@code HostTextures} の口が項目ごとに参照を返した）。 */
+    /** 書体 {@code tex} の文字の片に {@code t} を貼る描画器（BX-365F。以前は内部の {@code HostTextures} の口が項目ごとに参照を返した）。 */
     private static OverPainter hosted(io.github.bulixengine.core.paint.model.SceneDrawer.Texture t) {
         TextureFace face = new TextureFace(t);
         io.github.bulixengine.core.text.model.FontResolver fonts = family -> family != null && family.contains("tex") ? face

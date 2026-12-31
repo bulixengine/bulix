@@ -8,7 +8,7 @@ import java.lang.management.ManagementFactory;
 import org.junit.jupiter.api.Test;
 
 /**
- * B9: ホイールの宛先（スクロールする箱）を探すとき、補間状態が無い祖先ごとに {@code AnimatedValues} を確保しない。
+ * BX-091: ホイールの宛先（スクロールする箱）を探すとき、補間状態が無い祖先ごとに {@code AnimatedValues} を確保しない。
  * 以前は showcase のスクロールで毎フレーム約 2.5 KB（その 100% がこの確保）だった。
  */
 class ScrollAllocationTest {

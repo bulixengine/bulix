@@ -13,7 +13,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 
 /**
- * 応答の遅い入力（HTTP）の、続きの塊の先読みと取り直し（M6f-7H-7）。{@link MediaReader} が塊を 1 つ読むたびに次の {@link #AHEAD} 塊を裏の
+ * 応答の遅い入力（HTTP）の、続きの塊の先読みと取り直し（BX-368）。{@link MediaReader} が塊を 1 つ読むたびに次の {@link #AHEAD} 塊を裏の
  * スレッドで取っておくので、復号のスレッドは塊の境目で応答を待たない（以前は映像の包みが尽きかけてから同じスレッドで取り、配信元の応答が
  * 映像の先読みより長いと境目ごとに止まった）。1 度でも読めた入力の失敗は、間を置いて {@code retryWaits} の数だけ取り直す（以前は 1 度の失敗で
  * 動画を終わりにした）。最初の読みの失敗は取り直さない（無い・許されない URL）。

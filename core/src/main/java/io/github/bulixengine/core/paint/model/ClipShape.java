@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * {@code clip-path} の基本図形（CSS Shapes 1 / Masking 1）を、箱の座標（レイアウトの座標。{@code box.x} などと同じ）で解いたもの。
- * 字句は算出値を組むときに {@link ClipPath} が 1 回だけ読み、ここは基準の箱の寸法で解く（M9-3A。以前は層を組むたびに読み直した）。
+ * 字句は算出値を組むときに {@link ClipPath} が 1 回だけ読み、ここは基準の箱の寸法で解く（BX-323A。以前は層を組むたびに読み直した）。
  * レイヤーの合成シェーダーが、箱の座標に戻した画素の位置でこの図形の符号付き距離を計算して切る。
  *
  * <p>対応: {@code inset()}・{@code rect()}・{@code xywh()}（角丸の {@code round}・楕円の半径を含む）・{@code circle()}・{@code ellipse()}・{@code polygon()}
@@ -27,7 +27,7 @@ import java.util.List;
  *
  * <p>辺が {@link #MAX_EDGES} 本を越える多角形（{@link #rasterized}）は、シェーダーの uniform に収まらない。CPU は画素ごとの距離の代わりに
  * スキャンラインの覆い率（ラスタマスク。{@code ClipCoverage}）で切り、GPU はその層を CPU の層で描く（{@code GpuRenderBackend#beginGroup}）。
- * 以前は辺を 96 本に間引いて形を変えた（M9-3B ②）。
+ * 以前は辺を 96 本に間引いて形を変えた（BX-323B ②）。
  */
 public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
 
@@ -95,7 +95,7 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
     // ==========================================
 
     /**
-     * {@code clip-path} の算出値（{@link ClipPath}。字句はスタイルを組むときに 1 回だけ読んである。M9-3A）を、基準の箱の寸法で図形に解く。
+     * {@code clip-path} の算出値（{@link ClipPath}。字句はスタイルを組むときに 1 回だけ読んである。BX-323A）を、基準の箱の寸法で図形に解く。
      * {@code none}・読めない値・負の半径は null（切らない）。
      */
     public static ClipShape of(ClipPath value, Context ctx) {
@@ -129,7 +129,7 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
     }
 
     /**
-     * {@code clip-path: url(#id)} の文書の中の {@code <clipPath>}（箱の組み立てが写した {@link SvgReference}。M9-3B ②）を、枠の箱 {@code w × h}
+     * {@code clip-path: url(#id)} の文書の中の {@code <clipPath>}（箱の組み立てが写した {@link SvgReference}。BX-323B ②）を、枠の箱 {@code w × h}
      * （左上が原点）で辺の多角形に解く。参照先が無い・{@code <clipPath>} でなければ null（切らない。CSS Masking 1 §6.1）。形の無い
      * {@code <clipPath>}（子が無い・どの子も形を持たない）は全てを切る（大きさ 0 の矩形）。
      */
@@ -199,7 +199,7 @@ public record ClipShape(Kind kind, float[] data, boolean evenOdd) {
             case INSET -> {
                 float cx = (data[0] + data[2]) / 2f, cy = (data[1] + data[3]) / 2f;
                 float hx = Math.max(0.001f, (data[2] - data[0]) / 2f), hy = Math.max(0.001f, (data[3] - data[1]) / 2f);
-                yield sdEllipseBox(x - cx, y - cy, hx, hy, data); // 角の半径は data[4..7]（横）・data[8..11]（縦）。画素ごとに確保しない（M3g-9）
+                yield sdEllipseBox(x - cx, y - cy, hx, hy, data); // 角の半径は data[4..7]（横）・data[8..11]（縦）。画素ごとに確保しない（BX-305）
             }
             case CIRCLE -> (float) Math.hypot(x - data[0], y - data[1]) - data[2];
             case ELLIPSE -> sdEllipse(x - data[0], y - data[1], Math.max(data[2], 0.001f), Math.max(data[3], 0.001f));

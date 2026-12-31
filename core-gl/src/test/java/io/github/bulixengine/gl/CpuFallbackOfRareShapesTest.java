@@ -94,7 +94,7 @@ class CpuFallbackOfRareShapesTest {
                 "io.github.bulixengine.core.paint.gpu.BatchDevice"}) {
             assertThrows(ClassNotFoundException.class, () -> Class.forName(name), name + " は撤去した");
         }
-        Path src = Path.of("core/src/main/java/io/github/bulixengine/core/paint/gpu/GpuRenderBackend.java"); // M6f-7A: GL の包みを消し、描画器を直に見る
+        Path src = Path.of("core/src/main/java/io/github/bulixengine/core/paint/gpu/GpuRenderBackend.java"); // BX-365A: GL の包みを消し、描画器を直に見る
         if (!Files.exists(src)) src = Path.of("core").resolve(src);
         String t = Files.readString(src);
         for (String bad : new String[]{"GpuBatchPacker", "BatchDevice", "SHAPE_FRAG", "SHAPE_VERT", "shapeProgram", "dataTex", "extTex",

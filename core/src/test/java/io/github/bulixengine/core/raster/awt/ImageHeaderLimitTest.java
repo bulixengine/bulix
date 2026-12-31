@@ -16,7 +16,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
- * 画像は復号の前にヘッダの寸法を確かめる（M6g ⑤・決定 BO）。以前の {@code AwtImageDecoder#decode} は {@code ImageIO.read} を直接呼び、
+ * 画像は復号の前にヘッダの寸法を確かめる（BX-263 ⑤・決定 BO）。以前の {@code AwtImageDecoder#decode} は {@code ImageIO.read} を直接呼び、
  * 小さいファイルが巨大な寸法を名乗ると、{@link Pixmap} の上限で断る前に画素の面を確保した（数百 MB。上限の判定の前にメモリが尽きる）。
  */
 class ImageHeaderLimitTest {

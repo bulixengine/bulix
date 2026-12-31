@@ -22,7 +22,7 @@ public interface ImageDecoder {
 
     /**
      * 1 枚の画像を復号する。対応しない形式・壊れた画像・寸法が {@link Pixmap#fits} の外の画像は null。寸法はヘッダだけを読んで
-     * 画素を確保する前に確かめること（小さいファイルが巨大な寸法を名乗ってメモリを尽きさせない。M6g ⑤・決定 BO）。
+     * 画素を確保する前に確かめること（小さいファイルが巨大な寸法を名乗ってメモリを尽きさせない。BX-263 ⑤・決定 BO）。
      */
     DecodedBitmap decode(byte[] bytes) throws IOException;
 

@@ -12,7 +12,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * {@link GlDevice} のバッファ（M6a-14 で {@link GlDevice} から分けた）: CPU 側の写しと、GL のバッファ（永続マップなら面の数、そうでなければ 1 本）、
+ * {@link GlDevice} のバッファ（BX-389 で {@link GlDevice} から分けた）: CPU 側の写しと、GL のバッファ（永続マップなら面の数、そうでなければ 1 本）、
  * シェーダーが読む形ごとのバッファのテクスチャを持つ。GL の名前は {@link #names} が持ち、装置がその持ち主になる: このバッファを閉じても、
  * 装置を閉じても、同じ 1 つの一覧を 1 度だけ閉じる。
  */

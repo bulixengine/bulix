@@ -30,30 +30,30 @@ class LayoutPaintGuardTest {
     @Test
     void fragmentLayoutDoesNotReadPaintOnlyGroups() throws IOException {
         List<String> bad = checkPaintGroupReads(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/layout/fragment"));
-        assertEquals(List.of(), bad, "新経路のレイアウトが描画だけの群を読んでいる（M2c）");
+        assertEquals(List.of(), bad, "新経路のレイアウトが描画だけの群を読んでいる（BX-176）");
     }
 
     /**
-     * 描画（{@code core/paint}）とレイアウト（{@code core/layout}）は生きた DOM の木を読まない（決定 F・M8-1）。描画が読む DOM の値は箱の木が
+     * 描画（{@code core/paint}）とレイアウト（{@code core/layout}）は生きた DOM の木を読まない（決定 F・BX-320）。描画が読む DOM の値は箱の木が
      * {@code BoxNode.values}（{@code DomValues}）に写し、要素の意味（文書の根・ルート要素・{@code fieldset}・{@code legend}・{@code br}・{@code wbr}）は
      * {@code BoxNode.role}、置換要素の属性は {@code BoxNode.replaced()} から読む（DOM を読むと、箱が {@code ==} のまま DOM だけが変わったときに
-     * キャッシュが古い値を返す）。M8-8 ①: 以前は属性・文字の getter の名前と {@code .node.} の綴りだけを見て、局所の名前・別の補助
+     * キャッシュが古い値を返す）。BX-330 ①: 以前は属性・文字の getter の名前と {@code .node.} の綴りだけを見て、局所の名前・別の補助
      * （{@code DomUtils}）を通した読み・節の生成を数えなかった（計画書 §1.5 ⑤）。今はコンパイルしたクラスの定数プールの DOM の型のメンバーを
-     * 数える（{@link BoundaryGuards.Guard#DOM_READ}）。M9-3D（決定 DN）: 節の番号と鍵（{@code HtmlNode#key}・{@code #paintHandle} ほか）も数える
+     * 数える（{@link BoundaryGuards.Guard#DOM_READ}）。BX-323D（決定 DN）: 節の番号と鍵（{@code HtmlNode#key}・{@code #paintHandle} ほか）も数える
      * （確定したフレームは箱が写した番号と鍵を読み、生きた DOM を読まない）。
      */
     @Test
     void paintAndLayoutDoNotReadTheDom() throws IOException {
-        assertBoundary(BoundaryGuards.Guard.DOM_READ, "描画・レイアウトが DOM の型のメンバーを読んでいる（箱の木が写した値を読む。決定 F・M8-8 ②）");
+        assertBoundary(BoundaryGuards.Guard.DOM_READ, "描画・レイアウトが DOM の型のメンバーを読んでいる（箱の木が写した値を読む。決定 F・BX-330 ②）");
     }
 
-    /** 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義の読みは上限で止める（M9-3C で 0。箱が写した {@code def} を読む）。 */
+    /** 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義の読みは上限で止める（BX-323C で 0。箱が写した {@code def} を読む）。 */
     @Test
     void elementNamesAreReadOnlyUnderTheCeilings() throws IOException {
-        assertBoundary(BoundaryGuards.Guard.DOM_TAG, "描画・レイアウトが要素の名前・節の要素の定義を新しく読んでいる（箱の def を読む。M9-3C で 0）");
+        assertBoundary(BoundaryGuards.Guard.DOM_TAG, "描画・レイアウトが要素の名前・節の要素の定義を新しく読んでいる（箱の def を読む。BX-323C で 0）");
     }
 
-    /** レイアウトは物理の辺・寸法・事実を論理の読み口 {@code LogicalBox} と許した境界の外で読まない（M8-5 で 0。新しい読み手は 0）。 */
+    /** レイアウトは物理の辺・寸法・事実を論理の読み口 {@code LogicalBox} と許した境界の外で読まない（BX-326 で 0。新しい読み手は 0）。 */
     @Test
     void layoutReadsPhysicalStyleOnlyThroughLogicalBox() throws IOException {
         assertBoundary(BoundaryGuards.Guard.PHYSICAL_STYLE, "レイアウトが物理のスタイルを LogicalBox の外で読んでいる（論理の辺で読む）");
@@ -78,7 +78,7 @@ class LayoutPaintGuardTest {
     }
 
     /**
-     * 宣言の前処理・展開・確かめの経路は字句を読み直さない（M8-4 ①: 解析で読んだ {@code ParsedValue} を通す。以前は受け取るかの照合・
+     * 宣言の前処理・展開・確かめの経路は字句を読み直さない（BX-325 ①: 解析で読んだ {@code ParsedValue} を通す。以前は受け取るかの照合・
      * 展開・展開した値の照合のたびに読み直し、文書を開く経路でスタイルシートの字数の約 1.8 倍を余分に読んでいた）。
      */
     @Test
@@ -94,7 +94,7 @@ class LayoutPaintGuardTest {
             "\\bBaselines\\b|\\b(alignBaseline|leadingAbove|centralBaseline|baselineOf|itemBaseline)\\b|InlineFlow\\.runBaseline");
 
     /**
-     * ベースラインの規則は {@code Baselines} の 1 か所（M8-6 ④・決定 DA）: 描画（{@code core/paint}）とはみ出しの計算
+     * ベースラインの規則は {@code Baselines} の 1 か所（BX-308 ④・決定 DA）: 描画（{@code core/paint}）とはみ出しの計算
      * （{@code ScrollableOverflow}）はレイアウトが行の片に記録した文字の並びの位置を読むだけで、式を写さない。レイアウトの中でも式の名前を
      * 持つメソッドを {@code Baselines} の外に定義しない（以前は 6 か所に写しがあり、中央のベースラインを直すと写しの一部を直し忘れた）。
      */
@@ -109,12 +109,12 @@ class LayoutPaintGuardTest {
         for (String hit : checkCodeLines(main, definition)) {
             if (!hit.replace('\\', '/').startsWith("layout/fragment/Baselines.java:")) bad.add(hit);
         }
-        assertEquals(List.of(), bad, "ベースラインの式が Baselines の外にある（描画とはみ出しは行の片の記録を読む。M8-6 ④）");
+        assertEquals(List.of(), bad, "ベースラインの式が Baselines の外にある（描画とはみ出しは行の片の記録を読む。BX-308 ④）");
     }
 
     /**
-     * ベースラインの式は名前でなく形でも見る（M8-8 ①: 描画に名前の違う予備の式〔{@code (h + ascent - descent) / 2}〕が残っていた。§1.5 ⑩）。
-     * 描画とはみ出しの計算の中の、ascent と descent を同じ式で半分にする行を上限で止める（M8-8 ⑤ で 0）。
+     * ベースラインの式は名前でなく形でも見る（BX-330 ①: 描画に名前の違う予備の式〔{@code (h + ascent - descent) / 2}〕が残っていた。§1.5 ⑩）。
+     * 描画とはみ出しの計算の中の、ascent と descent を同じ式で半分にする行を上限で止める（BX-330 ⑤ で 0）。
      */
     @Test
     void baselineFormulaShapesStayBounded() throws IOException {
@@ -122,21 +122,21 @@ class LayoutPaintGuardTest {
     }
 
     /**
-     * レイアウトは出力を論理の軸のまま出し、物理の枠へは描画の出口が写す（決定 DA。M8-8 ⑤・§1.5 ⑩）。流れの外の箱の余白も論理の辺で渡す（M9-9A で 0）。
+     * レイアウトは出力を論理の軸のまま出し、物理の枠へは描画の出口が写す（決定 DA。BX-330 ⑤・§1.5 ⑩）。流れの外の箱の余白も論理の辺で渡す（BX-399A で 0）。
      */
     @Test
     void layoutLeavesPhysicalMappingToTheExit() throws IOException {
         assertBoundary(BoundaryGuards.Guard.PHYSICAL_OUT, "レイアウトが出力を物理の枠へ写している（論理のまま出し、SceneEmitter が写す）");
     }
 
-    /** 単位の表は {@code CssUnits} の 1 か所（決定 DB）。外の単位の名前の照合を上限で止める（M8-8 ①。§1.5 ⑦）。 */
+    /** 単位の表は {@code CssUnits} の 1 か所（決定 DB）。外の単位の名前の照合を上限で止める（BX-330 ①。§1.5 ⑦）。 */
     @Test
     void unitNamesAreMatchedOnlyInCssUnits() throws IOException {
         assertBoundary(BoundaryGuards.Guard.UNIT_TABLE, "CssUnits の外で単位の名前を照らしている（単位は CssUnits・CssMath で読む）");
     }
 
     /**
-     * 描画とレイアウトは文字列を受け取る {@code core.css}・{@code core.media} の補助を通して CSS の値を読み直さない（M8-8 ①: 綴りで見る
+     * 描画とレイアウトは文字列を受け取る {@code core.css}・{@code core.media} の補助を通して CSS の値を読み直さない（BX-330 ①: 綴りで見る
      * {@code css-parse} は {@code ImageSources}・{@code TransformOrigin} の中を数えなかった。§1.5 ⑦⑧）。
      */
     @Test
@@ -144,31 +144,31 @@ class LayoutPaintGuardTest {
         assertBoundary(BoundaryGuards.Guard.CSS_HELPER, "描画・レイアウトが文字列を受け取る CSS の補助を新しく呼んでいる（型付きの値を読む）");
     }
 
-    /** 箱の縁と行の高さは整形が 1 度だけ解き、描画と問い合わせは断片の値を読む（M9-9A。以前はシーンが 4 か所で解き直した）。 */
+    /** 箱の縁と行の高さは整形が 1 度だけ解き、描画と問い合わせは断片の値を読む（BX-399A。以前はシーンが 4 か所で解き直した）。 */
     @Test
     void paintReadsUsedEdgesFromFragments() throws IOException {
         assertBoundary(BoundaryGuards.Guard.USED_EDGES, "描画が箱の縁・行の高さをスタイルから解き直している（断片の UsedEdges を読む）");
     }
 
-    /** 数に換算する語の表は {@code FontValues}（字の大きさ・太さ）と {@code LineWidth}（線の幅）の 1 か所ずつ（M9-9A の続き）。 */
+    /** 数に換算する語の表は {@code FontValues}（字の大きさ・太さ）と {@code LineWidth}（線の幅）の 1 か所ずつ（BX-399A の続き）。 */
     @Test
     void valueWordsAreConvertedInOnePlace() throws IOException {
         assertBoundary(BoundaryGuards.Guard.VALUE_WORDS, "FontValues・LineWidth の外で、数に換算する語を照らしている");
     }
 
-    /** 長さの単位を px にするのはスタイルの段の {@code LengthUnits} だけ（M9-9A。以前は後の段の 36 か所がビューポートの単位を解いた）。 */
+    /** 長さの単位を px にするのはスタイルの段の {@code LengthUnits} だけ（BX-399A。以前は後の段の 36 か所がビューポートの単位を解いた）。 */
     @Test
     void unitsAreResolvedOnlyInTheStyleStage() throws IOException {
         assertBoundary(BoundaryGuards.Guard.UNIT_RESOLVE, "スタイルの段の外で長さの単位を px にしている（算出後の値は px と割合だけ）");
     }
 
-    /** ビューの大きさは使い回しの鍵（{@code ConstraintSpace}・{@code MinMaxContext}）か箱の入力に入れてから使う（M9-9B。不具合 40・42）。 */
+    /** ビューの大きさは使い回しの鍵（{@code ConstraintSpace}・{@code MinMaxContext}）か箱の入力に入れてから使う（BX-399B。不具合 40・42）。 */
     @Test
     void theViewSizeReachesLayoutOnlyThroughKeys() throws IOException {
         assertBoundary(BoundaryGuards.Guard.VIEW_SIZE, "鍵の型を通さずにビューの大きさを読んでいる（ConstraintSpace か箱の入力に入れ、変化は RestyleTargets で知らせる）");
     }
 
-    /** ビューの大きさの番人は、M9-9B で消した形（使い回しを切る例外の条件・レイアウトの作業域の欄）を数え、引数と鍵の値は数えない。 */
+    /** ビューの大きさの番人は、BX-399B で消した形（使い回しを切る例外の条件・レイアウトの作業域の欄）を数え、引数と鍵の値は数えない。 */
     @Test
     void viewSizeGuardCatchesReadersOutsideTheKeys() throws IOException {
         String compiler = "class J { boolean moved(StyleSource now) { return now.viewportW() != compiledWith.viewportW() || now.viewportH() != compiledWith.viewportH(); } }";
@@ -181,7 +181,7 @@ class LayoutPaintGuardTest {
     }
 
     /**
-     * 描画は層の控え（箱・断片・スタイルへの参照）を引かない（M9-9C・原則 12）: 層が解いて持つ値だけを読む。以前は描画と入力の 16 の型が
+     * 描画は層の控え（箱・断片・スタイルへの参照）を引かない（BX-399C・原則 12）: 層が解いて持つ値だけを読む。以前は描画と入力の 16 の型が
      * {@code SceneLayer.style} を読み返し、層が前の段への参照と写しを持ち続けていた。
      */
     @Test
@@ -189,13 +189,13 @@ class LayoutPaintGuardTest {
         assertBoundary(BoundaryGuards.Guard.LAYER_SOURCE, "描画が層の控えを引いている（値は SceneLayerProps が解いて層か LayerGroup に持たせる）");
     }
 
-    /** 当たり判定と入力への答えは、控えからスタイルを引いて値の意味を解かない（M9-9C。{@code LayerSource} が解いた答えを読む）。 */
+    /** 当たり判定と入力への答えは、控えからスタイルを引いて値の意味を解かない（BX-399C。{@code LayerSource} が解いた答えを読む）。 */
     @Test
     void inputReadsAnswersInsteadOfStyles() throws IOException {
         assertBoundary(BoundaryGuards.Guard.LAYER_STYLE, "当たり判定・入力が控えの箱・スタイルを引いている（LayerSource に答えの口を足す）");
     }
 
-    /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え（節の番号と鍵も。M9-3D）、値の読みでない口は数えない。 */
+    /** 型の参照の番人は局所の名前・メソッド参照・org.w3c.dom の口を持ち主の型で数え（節の番号と鍵も。BX-323D）、値の読みでない口は数えない。 */
     @Test
     void classGuardsCountMembersByOwnerType() throws IOException {
         ClassRefs.Refs refs;
@@ -221,7 +221,7 @@ class LayoutPaintGuardTest {
             return;
         }
         assertEquals(List.of(), BoundaryGuards.check(g, BoundaryGuards.measure(g, main), BoundaryGuards.ceilings(g)),
-                message + "（表 " + BoundaryGuards.TABLE + "。M8-3）");
+                message + "（表 " + BoundaryGuards.TABLE + "。BX-324）");
     }
 
     /** 単位と語の番人は、照合の形に依らず手書きの換算を数える（{@code <canvas>} と {@code @font-face} が持っていた形）。 */

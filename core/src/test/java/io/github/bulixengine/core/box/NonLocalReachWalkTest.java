@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M7-7: {@code :has(~ X)} の持ち主は先行する兄弟の全てなので、台帳に兄弟が並ぶと（スタイルの無効化が持ち主を台帳へ書く）、節ごとに先頭まで
+ * BX-334: {@code :has(~ X)} の持ち主は先行する兄弟の全てなので、台帳に兄弟が並ぶと（スタイルの無効化が持ち主を台帳へ書く）、節ごとに先頭まで
  * 歩くと兄弟の数の二乗になる。1 回の台帳の読みの間、限りなく歩いた兄弟で止まるので、挙げる数は兄弟の数に比例し、挙げる節の集合は変わらない。
  */
 class NonLocalReachWalkTest {

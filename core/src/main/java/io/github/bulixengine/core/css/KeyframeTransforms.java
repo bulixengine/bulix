@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * {@code @keyframes} の変形の 4 つのプロパティ（{@code translate}・{@code rotate}・{@code scale}・{@code transform}）の、プロパティごとの
- * キーフレームの列（M9-4 ⑤）。値は算出値の関数の列（{@link TransformList}。長さは px か {@code %}。{@link NamedRules}）のまま持ち、補間は描画の側が
+ * キーフレームの列（BX-329 ⑤）。値は算出値の関数の列（{@link TransformList}。長さは px か {@code %}。{@link NamedRules}）のまま持ち、補間は描画の側が
  * 関数ごとに行う（{@code TransformMix}）。
  *
  * <p>プロパティごとに、そのプロパティを宣言したキーフレームだけを並べる（CSS Animations 1 §4.2。宣言しないキーフレームは間に入らない）。
@@ -50,7 +50,7 @@ public final class KeyframeTransforms {
             List<EasingFunction> es = new ArrayList<>();
             for (KeyframeBlock block : blocks) {
                 if (!block.declaresTransform(p)) continue;
-                TransformList value = block.transform(p); // 規則を読むときに 1 度だけ読んだ関数の列（M9-4 ③）
+                TransformList value = block.transform(p); // 規則を読むときに 1 度だけ読んだ関数の列（BX-329 ③）
                 float pct = block.percent();
                 if (!ps.isEmpty() && ps.getLast() == pct) {
                     vs.set(vs.size() - 1, value);

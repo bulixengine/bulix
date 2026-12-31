@@ -11,7 +11,7 @@ import io.github.bulixengine.core.text.model.FontFace;
 import io.github.bulixengine.core.text.model.FontStyle;
 
 /**
- * 置換要素とフォーム部品（Engine v3 M2b-1）。中身を整形せず、内在の大きさ（と比）から箱の大きさを決める。供給元は旧経路と同じ
+ * 置換要素とフォーム部品（Engine v3 BX-181）。中身を整形せず、内在の大きさ（と比）から箱の大きさを決める。供給元は旧経路と同じ
  * （要素の定義の置換の種類・{@code canvas} / {@code svg} の属性・{@code img} の候補と SVG の data URI）で、入力側が
  * {@link ReplacedInput} に写したものだけを読む。計算は旧 {@code BoxMeasurer} / {@code ElementSizing} の移植（箱へ書かず断片で返す）。
  *
@@ -19,13 +19,13 @@ import io.github.bulixengine.core.text.model.FontStyle;
  *   <li>画像類（{@code img} / {@code canvas} / {@code svg} / ホストの画像）: 内在の幅・高さ。分からなければ既定の正方形（読み込み中の
  *       リモート画像は大きめ）。幅だけ指定されたら比で高さ、高さだけなら比で幅（CSS 2 §10.3.2・§10.6.2）。SVG の固有の寸法の欠けた分は
  *       比と既定の物の大きさ 300 x 150 で補い（CSS Images 3 §5.2）、比だけを持つなら包含ブロックの幅いっぱいに広がる（CSS 2 §10.3.2。
- *       内在サイズは min-content 0・max-content 300。M9-3B ②）。</li>
+ *       内在サイズは min-content 0・max-content 300。BX-323B ②）。</li>
  *   <li>3D の場面（ホストの {@code SCENE}）: 既定の大きさ、または包含ブロックの幅いっぱい。</li>
  *   <li>部品（{@code input} / {@code select} / {@code progress}）: 既定の幅（{@code size} 属性・選択肢の最長の文字）と、書体から決まる高さ。</li>
  * </ul>
  *
  * <p>範囲外: 外部の画像の大きさの解決（読み込み後の大きさ。旧経路は {@code IntrinsicSizeResolver}。読み込みの完了を台帳へ流す形で
- * M2c に入れる）・{@code object-fit}（描画の側）。{@code video} / {@code iframe} は中身を描かず既定の物体の大きさ 300 x 150
+ * BX-176 に入れる）・{@code object-fit}（描画の側）。{@code video} / {@code iframe} は中身を描かず既定の物体の大きさ 300 x 150
  * （属性の {@code width} / {@code height} があればそれ。旧経路は置換要素として扱っていない）。</p>
  */
 final class ReplacedFlow implements FormattingEngine {
@@ -73,7 +73,7 @@ final class ReplacedFlow implements FormattingEngine {
 
     /**
      * 写し（{@link ReplacedInput}）とスタイルの書体だけから内在の大きさを決める（生きた DOM は読まない）。縦書きの流れの中では論理の軸
-     * （幅はインラインの寸法＝物理の高さ）に入れ替える（M8-2。描画は物理の箱へ正立で描く）。
+     * （幅はインラインの寸法＝物理の高さ）に入れ替える（BX-307。描画は物理の箱へ正立で描く）。
      */
     private static Intrinsic intrinsic(BoxNode n, LayoutSession s) {
         Intrinsic in = physicalIntrinsic(n, s);
@@ -83,13 +83,13 @@ final class ReplacedFlow implements FormattingEngine {
 
     private static Intrinsic physicalIntrinsic(BoxNode n, LayoutSession s) {
         ReplacedInput r = n.replaced();
-        if (r.kind() == ReplacedContent.HOST_SCENE) return new Intrinsic(r.width(), r.height(), r.ratio(), r.fills()); // 拡張が属性から決めた（M6f-5C）
+        if (r.kind() == ReplacedContent.HOST_SCENE) return new Intrinsic(r.width(), r.height(), r.ratio(), r.fills()); // 拡張が属性から決めた（BX-363C）
         if (r.kind() == ReplacedContent.EMBED) return new Intrinsic(r.width(), r.height(), Float.NaN, false); // 読み込み前の既定の大きさ
         if (r.kind().image() || r.kind() == ReplacedContent.HOST_IMAGE) {
-            // ラスタの画像は image-orientation: from-image ならファイルの向き（EXIF）で幅と高さを入れ替える（CSS Images 3 §5.4。M9-3B ②）
+            // ラスタの画像は image-orientation: from-image ならファイルの向き（EXIF）で幅と高さを入れ替える（CSS Images 3 §5.4。BX-323B ②）
             if (r.width() > 0 && r.height() > 0) return new Intrinsic(r.naturalWidth(n.style), r.naturalHeight(n.style), r.naturalRatio(n.style), false);
             if (vector(r)) return defaultSized(r);
-            // 何も指さない img は場所を取らない（HTML §15.4.2。src を後で入れる img が文字の間に 16px の隙間を空けていた。M8-16 ㉓）
+            // 何も指さない img は場所を取らない（HTML §15.4.2。src を後で入れる img が文字の間に 16px の隙間を空けていた。BX-345 ㉓）
             if (r.kind() == ReplacedContent.IMAGE && r.source().isBlank()) return new Intrinsic(0, 0, Float.NaN, false);
             float fb = r.pending() ? LayoutMetrics.PENDING_IMAGE_SIZE : LayoutMetrics.FALLBACK_REPLACED_SIZE;
             return new Intrinsic(fb, fb, Float.NaN, false);
@@ -102,7 +102,7 @@ final class ReplacedFlow implements FormattingEngine {
      * 比が無ければ既定の物の大きさ 300 x 150 の側で補う。比だけなら包含ブロックの幅に広がる印を立てる（幅はレイアウトが使える幅で決め、
      * 内在サイズの問い合わせには既定の幅 300 を答える）。どれも無ければ 300 x 150。以前は文書の中の svg と画像としての SVG の欠けた寸法を
      * 300 x 150 で埋め、{@code viewBox} だけの svg が包含ブロックの幅に広がらなかった（WPT {@code align-items-007} ほか）。寸法 0 は欠けた寸法では
-     * ない（{@code <svg height="0">} は高さ 0。以前は 150 で埋めた。M9-3B ②）。
+     * ない（{@code <svg height="0">} は高さ 0。以前は 150 で埋めた。BX-323B ②）。
      */
     private static Intrinsic defaultSized(ReplacedInput r) {
         float w = r.width(), h = r.height(), ratio = r.ratio();
@@ -152,7 +152,7 @@ final class ReplacedFlow implements FormattingEngine {
         float cbw = space.availableWidth;
         BoxGeometry g = new BoxGeometry(st, space.edgeBase(), s);
         Intrinsic in = intrinsic(node, s);
-        float ratio = BoxSizing.usedRatio(st, in.ratio(), s); // aspect-ratio と内在の比（共通のサイジング核。M8-5 ④）
+        float ratio = BoxSizing.usedRatio(st, in.ratio(), s); // aspect-ratio と内在の比（共通のサイジング核。BX-326 ④）
         float pct = space.percentHeightBase;
         float specH = !Float.isNaN(space.fixedHeight) ? space.fixedHeight : g.specifiedHeight(st, pct, s);
         if (!Float.isNaN(specH) && Float.isNaN(space.fixedHeight)) specH = g.clampHeight(st, specH, pct, s); // 比で幅へ移す前に挟む
@@ -218,7 +218,7 @@ final class ReplacedFlow implements FormattingEngine {
         BoxGeometry g = new BoxGeometry(st, Float.NaN, s);
         Intrinsic in = intrinsic(node, s);
         float ratio = BoxSizing.usedRatio(st, in.ratio(), s);
-        float specH = g.specifiedHeight(st, ctx.availableBlockSize, s); // % は確定した包含ブロックのブロックの寸法が基準（M8-2b）
+        float specH = g.specifiedHeight(st, ctx.availableBlockSize, s); // % は確定した包含ブロックのブロックの寸法が基準（BX-307B）
         if (!Float.isNaN(specH)) specH = g.clampHeight(st, specH, ctx.availableBlockSize, s);
         float w = !Float.isNaN(specH) && ratio > 0 ? g.widthFromHeight(st, ratio, specH) : in.w() + g.hdec();
         if (Float.isNaN(specH) && ratio > 0 && Float.isNaN(g.specifiedWidth(st, Float.NaN, s))) {

@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7: 段組の容器と同じ整形コンテキストの子孫の {@code column-span: all}（スパナー）は、入れ子の箱の中にあっても全幅に置き、その前後を別々の
+ * BX-309: 段組の容器と同じ整形コンテキストの子孫の {@code column-span: all}（スパナー）は、入れ子の箱の中にあっても全幅に置き、その前後を別々の
  * 列の並びにする（CSS Multicol 1 §6.1）。スパナーの祖先は前後の列の並びで別々の断片になる。箱の中身の下の余り（指定した高さ）は列の下端で
  * 切る。スパナーの後ろの最後の列の並びは、確定した高さの残りを列の高さにする（§7）。
  */
@@ -52,7 +52,7 @@ class MulticolSpannerTest {
     @Test
     void theSpannersAncestorKeepsItsTopEdgeBeforeAndItsBottomEdgeAfter() {
         // w（枠線 2）: 上の辺 + 行 c1 + 行 c2 | スパナー 30 | 行 d1 + 行 d2 + 下の辺。前の並びは 22 と 20、後ろの並びは 20 と 22（辺は隣の行と離さない）。
-        // 並びの中で次の列へ続く断片は列の下端（釣り合わせた高さ 22）まで伸びる（CSS Fragmentation 3 §4.4。M8-7 ③）
+        // 並びの中で次の列へ続く断片は列の下端（釣り合わせた高さ 22）まで伸びる（CSS Fragmentation 3 §4.4。BX-309 ③）
         TestBoxes.Box root = TestBoxes.layout(CSS + "<div id=m style='columns:2;column-gap:0;width:200px'><div id=w style='border:2px solid #000'>"
                 + line("c1") + line("c2") + "<div id=s style='column-span:all;height:30px'></div>" + line("d1") + line("d2") + "</div></div>",
                 400, 300);

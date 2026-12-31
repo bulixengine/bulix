@@ -19,7 +19,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * 1 つの物から強い参照をたどって届く物（M6a-10）。閉じた物の取っ手から中身へ届かないことを、GC を待たずに確かめ、届いたときは道を言う。
+ * 1 つの物から強い参照をたどって届く物（BX-382）。閉じた物の取っ手から中身へ届かないことを、GC を待たずに確かめ、届いたときは道を言う。
  *
  * <p>エンジンの型は欄を、JDK の入れ物は公開の口（{@link Map}・{@link Collection}・配列ほか）を読む。弱い参照・スレッド・クラスはたどらない
  * （static の欄は見ない）。JVM のフラグは要らない。</p>

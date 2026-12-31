@@ -16,13 +16,13 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * M6f-7A: 公式のモジュール（GL・LWJGL・Vulkan・デスクトップ）の本体は、外の利用者と同じく公開の面（{@link PublicFaces#PACKAGES}。
+ * BX-365A: 公式のモジュール（GL・LWJGL・Vulkan・デスクトップ）の本体は、外の利用者と同じく公開の面（{@link PublicFaces#PACKAGES}。
  * 装置の契約は {@code platform}）だけで書く。エンジンの内部（{@code core.*}・{@code common.*}）の型を import・完全名・静的 import で
  * 参照しない・内部のパッケージに型を置かない（同じパッケージの名前で内部へ届かない）。注釈と文字列の中の名前は数えない。
  *
  * <p>エンジンの描画器・窓の描画器・動画の復号器はエンジンが装置の契約の上に組み（{@code GpuBackends}・{@code WindowRenderer}・
  * {@code VideoDecoderBridge#os}）、公式のモジュールは装置（面・窓・OS の呼び出し）だけを出す。MOD は移行の台帳
- * （{@code mod-internal-imports.txt}）で M6f-7B・7C に移す。</p>
+ * （{@code mod-internal-imports.txt}）で BX-365B・BX-365C に移す。</p>
  */
 class OfficialModulesUsePublicFacesTest {
 
@@ -31,7 +31,7 @@ class OfficialModulesUsePublicFacesTest {
             "core-gl/src/main/java", "core-lwjgl/src/main/java", "core-vulkan/src/main/java", "core-desktop/src/main/java");
 
     private static final Pattern INTERNAL_REF = Pattern.compile("\\bio\\.github\\.bulixengine\\.(core|common|internal)\\b(\\.\\w+)*");
-    /** モジュールの記述子の {@code requires}（モジュールの名前 {@code io.github.bulixengine.core} はパッケージの参照でない。M6f-7H-4）。 */
+    /** モジュールの記述子の {@code requires}（モジュールの名前 {@code io.github.bulixengine.core} はパッケージの参照でない。BX-367D）。 */
     private static final Pattern REQUIRES = Pattern.compile("\\brequires\\s+(?:(?:static|transitive)\\s+)*[\\w.]+\\s*;");
     private static final Pattern PACKAGE_DECL = Pattern.compile("^\\s*package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
 

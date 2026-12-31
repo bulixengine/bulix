@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M7-7: 兄弟を対象にする {@code :has()}（{@code :has(+ X)}・{@code :has(~ X)}）の無効化と照合。変わった要素から見た持ち主は {@code +} の段の数の
+ * BX-334: 兄弟を対象にする {@code :has()}（{@code :has(+ X)}・{@code :has(~ X)}）の無効化と照合。変わった要素から見た持ち主は {@code +} の段の数の
  * 先行する兄弟だけで、全ての先行する兄弟ではない。照合は相対セレクタの形で候補を絞り、どの手もゼロから組んだ結果（{@link FrameOracle}）と一致する。
  */
 class SiblingHasInvalidationTest {

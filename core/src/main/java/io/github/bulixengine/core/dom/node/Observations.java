@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code ResizeObserver} か {@code IntersectionObserver} 1 つの観測の並び（始めた順。M6a-11）。観測は対象の節が持ち（{@link NodeRare#observations}）、
+ * {@code ResizeObserver} か {@code IntersectionObserver} 1 つの観測の並び（始めた順。BX-386）。観測は対象の節が持ち（{@link NodeRare#observations}）、
  * 観測者は対象を弱く、対象は観測者を強く指す: 観測をやめずに捨てた要素は残らず、利用者が観測者を持ち続けなくても、対象がある間は知らせが届く
  * （Resize Observer §3.5・Intersection Observer §3.2.1 の寿命）。文書がビューから離れたら、その文書の節の観測は終わる（{@link LayoutObservers#end}）。
  */

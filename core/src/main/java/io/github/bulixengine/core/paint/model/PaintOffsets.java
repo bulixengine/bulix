@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import java.util.Arrays;
 
 /**
- * 描画の上だけの平行移動（MOD のデスクトップのウィンドウのドラッグ）を {@link PaintItem} の外に持つ不変の表（C6。M3f-6 から不変の値）。
+ * 描画の上だけの平行移動（MOD のデスクトップのウィンドウのドラッグ）を {@link PaintItem} の外に持つ不変の表（BX-147。BX-273 から不変の値）。
  * 項目を完全に不変に保ったまま、変わる移動量だけをここに集める。
  *
  * <p>ビューは今の表を 1 つ参照で持ち、変えるたびに {@link #with}・{@link #without} が作る新しい表に差し替える（変わらなければ同じ実体を返す）。

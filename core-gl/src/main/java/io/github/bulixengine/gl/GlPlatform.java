@@ -1,7 +1,7 @@
 package io.github.bulixengine.gl;
 
 /**
- * GL のコンテキストと、それを出す窓の口（計画書 §3.8 M6c ③）。コンテキストを作る・現在にする・表示する（swap）・窓のイベントを
+ * GL のコンテキストと、それを出す窓の口（計画書 §3.8 BX-259 ③）。コンテキストを作る・現在にする・表示する（swap）・窓のイベントを
  * 回す、だけを持ち、描く命令は {@link #gl()} の口から {@link GlSurface} と {@link GlDevice} が呼ぶ。実装は LWJGL のモジュール
  * （GLFW の窓と、ホストのコンテキストをそのまま借りる形）と、デスクトップのモジュール（FFM の WGL・EGL）。
  *
@@ -12,7 +12,7 @@ public interface GlPlatform extends AutoCloseable {
     /** このコンテキストの関数の口。 */
     GlApi gl();
 
-    /** ホストのコンテキストを借りているか（真なら窓もコンテキストも作っておらず、描くたびにホストの GL の状態を覚えて戻す。M9-8）。 */
+    /** ホストのコンテキストを借りているか（真なら窓もコンテキストも作っておらず、描くたびにホストの GL の状態を覚えて戻す。BX-398）。 */
     default boolean borrowed() {
         return false;
     }

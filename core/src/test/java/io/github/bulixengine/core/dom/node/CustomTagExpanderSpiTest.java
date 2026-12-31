@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /** CustomTagExpander は具体的なタグを持たず、ホストが登録したマクロだけを展開する。 */
 class CustomTagExpanderSpiTest {
 
-    /** 新しい文脈（global とは独立）で {@code body} を流す。タグマクロは文脈ごと（A13。以前は static の登録表と後始末）。 */
+    /** 新しい文脈（global とは独立）で {@code body} を流す。タグマクロは文脈ごと（BX-107。以前は static の登録表と後始末）。 */
     private static void withContext(UnaryOperator<HostServices> host, Runnable body) {
         EngineContext ctx = new EngineContext();
         ctx.updateHost(host);

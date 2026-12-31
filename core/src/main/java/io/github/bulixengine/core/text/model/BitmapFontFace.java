@@ -81,7 +81,7 @@ public abstract class BitmapFontFace implements FontFace {
     @Override
     public float advance(String text, FontStyle style) {
         if (text == null || text.isEmpty()) return 0;
-        // 双方向の書式文字は描かず幅も持たない（M8-6。OutlineFontFace と同じ）
+        // 双方向の書式文字は描かず幅も持たない（BX-308。OutlineFontFace と同じ）
         if (BidiFormat.has(text)) {
             text = BidiFormat.strip(text);
             if (text.isEmpty()) return 0;
@@ -92,7 +92,7 @@ public abstract class BitmapFontFace implements FontFace {
     }
 
     /**
-     * {@code text} の {@code [start, end)} の送り幅（M8-13）。覚えた語の幅と ASCII の 1 字は部分文字列を作らずに引き、外れたときと
+     * {@code text} の {@code [start, end)} の送り幅（BX-336）。覚えた語の幅と ASCII の 1 字は部分文字列を作らずに引き、外れたときと
      * 珍しい形（双方向の書式文字を含む・長い）だけ文字列を作る。値は {@link #advance(String, FontStyle)} と同じ。
      */
     @Override

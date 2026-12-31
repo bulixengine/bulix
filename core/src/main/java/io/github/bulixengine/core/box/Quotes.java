@@ -18,7 +18,7 @@ import java.util.Map;
  * <p>入れ子の深さは文書順に積み上がる非局所の状態（{@link Counters#quoteDepth}）。{@code content} に引用符の語を持つ規則がある文書は
  * カウンタを使う文書と同じく文書順に数える（規則の字句で分かれば始めから、{@code var()} の中なら読まれてから。{@link Counters#asked}）ので、深さは要素ごとに {@code ::marker}・
  * {@code ::before}・子・{@code ::after} の順に読み書きする。語を持つ規則が無い文書の引用符は {@code <q>} の UA のもの（{@code StyleResolver} が
- * {@code content} を補う。M8-16 ㉓）だけで、必ず対になるので、深さは囲む {@code q} の数で決まり、全体を作り直さない。
+ * {@code content} を補う。BX-345 ㉓）だけで、必ず対になるので、深さは囲む {@code q} の数で決まり、全体を作り直さない。
  * LIMITATION(制約): 一部の {@code q} だけ引用符を消す規則（{@code q.plain::before, q.plain::after { content: none }}）では、その中の {@code q} も 1 段
  * 深く数える（規則が引用符の語を書けば文書順に数える）。</p>
  *

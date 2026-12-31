@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M6f-3H: テキスト欄の重ね描き（{@link TextFieldOverlay}）と {@code contenteditable}（{@link EditLines}）が
+ * BX-361H: テキスト欄の重ね描き（{@link TextFieldOverlay}）と {@code contenteditable}（{@link EditLines}）が
  * 要素の言語を書体解決の鍵に渡し、キャレット位置が言語別字形の送り幅と一致することを検証する。
  */
 class ElementLanguageOverlayTest {

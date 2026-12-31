@@ -8,7 +8,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 
 /**
  * 他のパッケージのテストが、ビューの直近のフレームを、描画器と同じ入力（シーン・平行移動の表）で走査器にたどらせる口
- * （M3b-4.6。描画の経路と同じ呼び出し）。
+ * （BX-217。描画の経路と同じ呼び出し）。
  */
 public final class SceneWalkAccess {
     private SceneWalkAccess() { }

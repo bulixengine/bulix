@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * 1 本の動画の流れ（{@link DemuxFeed}）の寿命（M6a-14）: 分離器と復号器の呼び出しが 1 つ失敗しても、復号のスレッドは終わり、分離器と
+ * 1 本の動画の流れ（{@link DemuxFeed}）の寿命（BX-389）: 分離器と復号器の呼び出しが 1 つ失敗しても、復号のスレッドは終わり、分離器と
  * 復号器を 1 度ずつ閉じ、開くのを待つスレッドを必ず起こす。
  */
 class MediaStreamLifetimeTest {

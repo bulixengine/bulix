@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code background-size}・{@code mask-size} の算出値（{@code <bg-size>#}。CSS Backgrounds 3 §3.9）を層ごとに 1 回だけ読んだ値（M9-3B）。
+ * {@code background-size}・{@code mask-size} の算出値（{@code <bg-size>#}。CSS Backgrounds 3 §3.9）を層ごとに 1 回だけ読んだ値（BX-323B）。
  * 長さは式のまま持ち（{@code %} は配置領域の寸法に対して）、描くときに解く。{@code auto} の軸は null。
  *
  * <p>何が壊れていたか: 以前は描画が層を組むたびに空白で区切り直していたので、{@code calc(50% + 4px)} が割れて {@code auto} 扱いになり、
@@ -48,7 +48,7 @@ public final class LayerSizes {
          * 配置領域 {@code areaW × areaH} に置く 1 枚のタイルの {@code [幅, 高さ]}（CSS Backgrounds 3 §3.9 と CSS Images 3 §5.3 の既定の大きさの
          * 決め方。既定の物の大きさは配置領域）。{@code natW}・{@code natH}・{@code natRatio} は画像の固有の幅・高さ・比（無い値は NaN。
          * グラデーションは全て NaN）。HTML の箱の層（{@code LayerTileSize}）と SVG の要素のマスクの層（{@code SvgMaskLayers}）が同じ 1 か所で
-         * 決める（M9-3B ②）。
+         * 決める（BX-323B ②）。
          */
         public float[] tile(float areaW, float areaH, float natW, float natH, float natRatio) {
             boolean ratio = natRatio > 0;

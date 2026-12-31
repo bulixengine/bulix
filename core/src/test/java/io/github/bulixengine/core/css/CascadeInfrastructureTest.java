@@ -35,7 +35,7 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * R4 のカスケードの土台（{@code @import} の {@code layer()} / {@code supports()}、ユーザー起源、
+ * BX-019 のカスケードの土台（{@code @import} の {@code layer()} / {@code supports()}、ユーザー起源、
  * 規則の索引、無効化セット、キーワードの型）を固定する。
  */
 public class CascadeInfrastructureTest {
@@ -118,7 +118,7 @@ public class CascadeInfrastructureTest {
     }
 
     /**
-     * M6f ⑩: {@code :has()} の持ち主の範囲。主語（{@code :is()}・{@code :not()} の中の主語も同じ要素）なら祖先、先頭が {@code +}・{@code ~} なら
+     * BX-262 ⑩: {@code :has()} の持ち主の範囲。主語（{@code :is()}・{@code :not()} の中の主語も同じ要素）なら祖先、先頭が {@code +}・{@code ~} なら
      * 兄弟も（{@code +} の連なりの数だけ前。{@code ~} は限り無し）。主語でない・{@code of S} の中・引数の入れ子が結合子を持つなら絞れない。
      */
     @Test

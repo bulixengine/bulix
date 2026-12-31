@@ -10,7 +10,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B ②: {@code mask-composite}（CSS Masking 1 §7.8）。マスクの層は下（最後に書いた層）から順に、上の層を自分の演算で下の層の結果へ重ねる
+ * BX-323B ②: {@code mask-composite}（CSS Masking 1 §7.8）。マスクの層は下（最後に書いた層）から順に、上の層を自分の演算で下の層の結果へ重ねる
  * （{@code add} は source-over・{@code subtract} は source-out・{@code intersect} は source-in・{@code exclude} は xor）。演算は層の全体の絵に
  * 掛ける（タイルごとではない）。一番下の層の演算は使わない（重ねる先が無い）。以前は全ての層を {@code add} で重ねた。
  */

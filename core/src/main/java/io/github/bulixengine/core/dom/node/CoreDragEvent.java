@@ -7,7 +7,7 @@ import io.github.bulixengine.web.EventTarget;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@link DragEvent} の実装（HTML §6.11.3・§6.11.5。M6f-3F）。
+ * {@link DragEvent} の実装（HTML §6.11.3・§6.11.5。BX-361F）。
  */
 public final class CoreDragEvent extends CoreEvent.CoreMouseEvent implements DragEvent {
 

@@ -23,7 +23,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * {@code contenteditable} の編集の根の編集（M6a-9）。
+ * {@code contenteditable} の編集の根の編集（BX-381）。
  *
  * <p>どのコマンドも同じ道を通る（{@link HostEdit}）: 変える範囲を平文の上で決め（{@link EditText}）→ {@code beforeinput} → DOM を変え（{@link EditDelete}・
  * {@link EditInsert}・{@link EditSplit}）→ 組み直した平文の位置へキャレットを置き → {@code input}。DOM の変更は {@link EditTree} が 1 つずつ履歴へ

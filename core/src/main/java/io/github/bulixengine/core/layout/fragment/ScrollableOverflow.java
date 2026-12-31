@@ -9,7 +9,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.Map;
 
 /**
- * 断片の到達範囲（Engine v3 M2b-1。旧 {@code ScrollExtentCalc.updateScrollExtent} の移植）。断片木から求める純粋な関数で、結果は {@link Reach}。
+ * 断片の到達範囲（Engine v3 BX-181。旧 {@code ScrollExtentCalc.updateScrollExtent} の移植）。断片木から求める純粋な関数で、結果は {@link Reach}。
  *
  * <ul>
  *   <li>中身の到達範囲: 流れの子と行の原子・インライン要素の箱の margin-box の右端と下端、文字片の右端と下端（ベースライン ＋ descent
@@ -18,7 +18,7 @@ import java.util.Map;
  *   <li>{@code scroll = max(自分の大きさ, 中身の到達範囲 ＋ 終わりの padding と border, 子孫のはみ出し)}。</li>
  * </ul>
  *
- * <p>描画（M2c）の入力になる値で、今は一時アダプタが旧描画の {@code scrollWidth} などへ写す。1 回の写しの間だけの表
+ * <p>描画（BX-176）の入力になる値で、今は一時アダプタが旧描画の {@code scrollWidth} などへ写す。1 回の写しの間だけの表
  * {@code memo}（断片 → 結果）で子の結果を使い回す（断片は不変なので値は変わらない）。</p>
  */
 public final class ScrollableOverflow {
@@ -26,7 +26,7 @@ public final class ScrollableOverflow {
 
     /**
      * 断片の到達範囲（断片の軸。どれも自分の border-box の左上が基準）。前のフレームの値を持つ物（シーンの層の控え）は、写しを作らずに自分で答える
-     * （M9-9C: 以前は 4 つの数の配列で、使い回した子のたびに作った）。
+     * （BX-399C: 以前は 4 つの数の配列で、使い回した子のたびに作った）。
      */
     public interface Reach {
         /** スクロールできる幅と高さ。 */
@@ -47,7 +47,7 @@ public final class ScrollableOverflow {
     /**
      * {@link #of(LayoutFragment, Map, LayoutSession)} と同じ値。{@code chunks} は流れのチャンク {@code k} の到達範囲（{@link #chunk}。
      * 呼び手が作ったか、使い回したチャンクが持っていた値。null の要素・配列はその場で求める）。8,000 子の流れでも、使い回したチャンクの
-     * 中は下りない（M3b-4c-2b-3a）。
+     * 中は下りない（BX-228）。
      */
     public static Reach of(LayoutFragment f, Map<LayoutFragment, Reach> memo, LayoutSession s, float[][] chunks) {
         Reach r = memo.get(f);
@@ -120,13 +120,13 @@ public final class ScrollableOverflow {
         if (f.box == null) return new Extent(w, h, w, h);
         if (OrthogonalFlow.isOuter(f)) return outer(f, memo, s);
         Style st = f.box.style;
-        // 縁は要る辺だけを読む（BoxGeometry を作らない。M3d-9: 作ると C2 がインライン化して脱出解析で消すかどうかが実行ごとに揺れ、
-        // 1 フレームの確保が 2 つの値を取った）。断片の書字方向の論理の辺（M8-2）
+        // 縁は要る辺だけを読む（BoxGeometry を作らない。BX-292: 作ると C2 がインライン化して脱出解析で消すかどうかが実行ごとに揺れ、
+        // 1 フレームの確保が 2 つの値を取った）。断片の書字方向の論理の辺（BX-307）
         float cbw = f.space.edgeBase();
         int wm = f.space.writingMode;
         float endR = edge(st, LogicalBox.padding(st, LogicalBox.RIGHT, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.RIGHT, wm), cbw, s);
         BreakToken cut = f.space.breakToken();
-        // 次の断片へ続く断片は下の枠線・パディングを持たない（切り口。M8-7）
+        // 次の断片へ続く断片は下の枠線・パディングを持たない（切り口。BX-309）
         float endB = cut != null && cut.continues() ? 0
                 : edge(st, LogicalBox.padding(st, LogicalBox.BOTTOM, wm), cbw, s) + edge(st, LogicalBox.borderWidth(st, LogicalBox.BOTTOM, wm), cbw, s);
         Acc a = new Acc(f.insetLeft, f.insetTop, w, h);
@@ -155,7 +155,7 @@ public final class ScrollableOverflow {
                 FlowChunk c = cs[k];
                 if (f.flow.isKeyed(k) && (cs.length > 1 || given != null && given.length > k && given[k] != null)) {
                     // 一様なチャンクはチャンクの原点からの値を足す（使い回したチャンクは呼び手が持っていた値。中を下りない）。1 つだけのチャンクは
-                    // 使い回す先が無いので、チャンクの値を作らずに子をたどる（M8-22）
+                    // 使い回す先が無いので、チャンクの値を作らずに子をたどる（BX-354）
                     float[] e = given != null && k < given.length && given[k] != null ? given[k] : chunk(f, k, memo, s);
                     int fl = (int) e[C_FLAGS];
                     float ox = f.insetLeft, oy = f.insetTop + f.flow.chunkY[k];
@@ -166,7 +166,7 @@ public final class ScrollableOverflow {
                     if ((fl & F_ANY) != 0) any = true;
                     continue;
                 }
-                // 塊の値を足すときと同じ順に足す（順番が違うと、文字の幅の端数で、塊の分かれ方によって値の末尾の桁が変わる。M8-24）
+                // 塊の値を足すときと同じ順に足す（順番が違うと、文字の幅の端数で、塊の分かれ方によって値の末尾の桁が変わる。BX-369）
                 float r0 = a.extR, b0 = a.extB, r1 = a.descR, b1 = a.descB;
                 a.set(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY);
                 for (int i = 0; i < c.frags.length; i++) {
@@ -202,7 +202,7 @@ public final class ScrollableOverflow {
             return new Extent(Math.max(w, startL + endR), Math.max(h, startT + endB), w, h);
         }
         // 箱と行の位置は LayoutUnit の格子に載るが、行の幅は載らない。終わりの側へ寄せた行（rtl・text-align: right）の端は箱より格子の半分まで
-        // 外へ出るので、比べる前に同じ格子へ載せる（M9-9B。以前は、あふれていない rtl の箱がスクロールできると答えた）
+        // 外へ出るので、比べる前に同じ格子へ載せる（BX-399B。以前は、あふれていない rtl の箱がスクロールできると答えた）
         return new Extent(Math.max(w, LayoutUnit.snap(Math.max(a.extR + endR, a.descR))), Math.max(h, LayoutUnit.snap(Math.max(a.extB + endB, a.descB))),
                 a.descR, a.descB);
     }
@@ -254,7 +254,7 @@ public final class ScrollableOverflow {
     }
 
     /**
-     * 書字方向の根の外の断片 {@code f}（M8-2。親の軸）: 中の断片の到達範囲（根の軸）を、同じ物理の矩形を親の軸で見た矩形へ写す。ブロックの
+     * 書字方向の根の外の断片 {@code f}（BX-307。親の軸）: 中の断片の到達範囲（根の軸）を、同じ物理の矩形を親の軸で見た矩形へ写す。ブロックの
      * 向きが逆（{@code vertical-rl} の根の左へのはみ出しなど）で原点より前へ出る分は、スクロールで届かないので数えない。
      */
     private static Reach outer(LayoutFragment f, Map<LayoutFragment, Reach> memo, LayoutSession s) {
@@ -268,16 +268,16 @@ public final class ScrollableOverflow {
     }
 
     /**
-     * 行の文字片・インライン要素の箱・原子（行の原点が {@code (ox, oy)}）。文字片の縦はレイアウトが記録した並びの位置を読む（M8-6 ④。
+     * 行の文字片・インライン要素の箱・原子（行の原点が {@code (ox, oy)}）。文字片の縦はレイアウトが記録した並びの位置を読む（BX-308 ④。
      * ベースラインの式を写さず、書体も引かない）。並びの下は行の高さか、字を描くベースラインに書体の descent を足した位置の下の方。
      */
     private static void lines(LineFragment[] lines, float ox, float oy, Acc a, Map<LayoutFragment, Reach> memo, LayoutSession s) {
         for (LineFragment l : lines) {
             float lx = ox + l.x(), ly = oy + l.y();
-            // 行末にぶら下がる空白は溢れに数えない（CSS Text 3 §4.1.3。スクロールバーを作らない。M8-16 ⑬）: 行の幅はぶら下がる分を除いた
+            // 行末にぶら下がる空白は溢れに数えない（CSS Text 3 §4.1.3。スクロールバーを作らない。BX-345 ⑬）: 行の幅はぶら下がる分を除いた
             // 中身の幅（入らない語の行はその語まで、両端揃えの行は行の幅）なので、片の右端をそこで止める
             float lineR = lx + l.width();
-            a.ext(lineR, ly + l.height()); // 片を持たない行（改行だけ・ぶら下がらないタブ）も場所を取る（M8-16 ⑲）
+            a.ext(lineR, ly + l.height()); // 片を持たない行（改行だけ・ぶら下がらないタブ）も場所を取る（BX-345 ⑲）
             a.desc(lx, ly + l.height()); // 行の幅は原子の余白を含むので、子孫のはみ出しの右端は片と原子から決める
             for (LinePiece p : l.pieces()) {
                 float top = ly + p.top();
@@ -286,7 +286,7 @@ public final class ScrollableOverflow {
                 a.desc(r, b);
             }
             for (LineFragment.Span sp : l.spans()) {
-                // ぶら下がる空白を載せた箱も行の幅まで（M8-16 ㉓）。負の余白で行の幅より右へ出た箱は数える
+                // ぶら下がる空白を載せた箱も行の幅まで（BX-345 ㉓）。負の余白で行の幅より右へ出た箱は数える
                 float r = lx + sp.x() + sp.width(), b = ly + sp.y() + sp.height();
                 if (l.hangs()) r = Math.min(r, lineR);
                 a.ext(r, b);

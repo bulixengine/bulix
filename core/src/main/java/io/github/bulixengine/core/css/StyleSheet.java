@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public class StyleSheet {
 
-    /** カスケード順に並んだ規則の不変の集合（M3f-2）。規則が変わるときは集合ごと差し替える。 */
+    /** カスケード順に並んだ規則の不変の集合（BX-285）。規則が変わるときは集合ごと差し替える。 */
     private RuleSet rules = RuleSet.EMPTY;
     /** 名前 → {@code @keyframes}。同じ名前は後のものが勝つ。 */
     public final Map<String, Keyframes> keyframes = new LinkedHashMap<>();
@@ -30,7 +30,7 @@ public class StyleSheet {
     private List<String> fontFaces = List.of();
     public final LayerTree layers = new LayerTree();
 
-    final DeclarationMemo declarationMemo = new DeclarationMemo(); // 宣言の解析の記憶（style 属性が引く。§2.3 の L1。M5-8b）
+    final DeclarationMemo declarationMemo = new DeclarationMemo(); // 宣言の解析の記憶（style 属性が引く。§2.3 の L1。BX-240B）
     private CssParser.MediaEnvironment mediaEnvironment = CssParser.MediaEnvironment.of(0, 0);
 
     /** カスケード順に並んだ規則の不変の集合。シートの規則が変わると別の集合になる（読み手は {@code ==} で比べる）。 */
@@ -60,7 +60,7 @@ public class StyleSheet {
         return rules.usesPositionalSelectors();
     }
 
-    /** {@code @starting-style} の中の規則があるか。あれば、前のスタイルの無い要素の遷移の始まりを解き直す（M7-3b）。 */
+    /** {@code @starting-style} の中の規則があるか。あれば、前のスタイルの無い要素の遷移の始まりを解き直す（BX-318B）。 */
     public boolean usesStartingStyle() {
         return rules.usesStartingStyle();
     }
@@ -78,13 +78,13 @@ public class StyleSheet {
     }
 
     /**
-     * 読み直す前のシート {@code before} から見て、組んだ断片が古くなるか（M7-9）: {@code @font-face} は、箱のスタイルに載らずにレイアウトが読む。
+     * 読み直す前のシート {@code before} から見て、組んだ断片が古くなるか（BX-370）: {@code @font-face} は、箱のスタイルに載らずにレイアウトが読む。
      */
     public boolean changesLayoutInputs(StyleSheet before) {
         return !fontFaces.equals(before.fontFaces);
     }
 
-    /** 読み直す前のシート {@code before} と中身の同じ {@code @keyframes} は、前の実体を使う（補間と描画は実体で比べる。M7-9）。 */
+    /** 読み直す前のシート {@code before} と中身の同じ {@code @keyframes} は、前の実体を使う（補間と描画は実体で比べる。BX-370）。 */
     public void keepKeyframes(StyleSheet before) {
         keyframes.replaceAll((name, now) -> now.equals(before.keyframes.get(name)) ? before.keyframes.get(name) : now);
     }
@@ -175,7 +175,7 @@ public class StyleSheet {
         /** 規則が掛かる疑似要素。要素自身に掛かる規則は null。 */
         public PseudoType pseudoElement;
 
-        /** 宣言（宣言順。不変）。規則を作るときに決まり、書き換えない（M3f-2。以前は書き換えを数える版を持つ表だった）。 */
+        /** 宣言（宣言順。不変）。規則を作るときに決まり、書き換えない（BX-285。以前は書き換えを数える版を持つ表だった）。 */
         public final Map<String, String> properties;
 
         private volatile CompiledDeclarations compiled;
@@ -189,11 +189,11 @@ public class StyleSheet {
 
         /**
          * {@code @scope} の中の規則なら、根のセレクタ（いちばん内側の {@code @scope} の。{@code :where(<根>)}）。カスケードは詳細度の後・
-         * 出現順の前に、主語から最も近い根までの世代の数（近い方が勝つ）で比べる（CSS Cascade 6 §6.6。M7-3b）。スコープの外の規則は null。
+         * 出現順の前に、主語から最も近い根までの世代の数（近い方が勝つ）で比べる（CSS Cascade 6 §6.6。BX-318B）。スコープの外の規則は null。
          */
         Selector scopeRoot;
         /**
-         * {@code @starting-style} の中の規則か（CSS Transitions 2 §3.2。M7-3b）。普段の照合は外し、前のスタイルの無い要素（初めて箱を作る・
+         * {@code @starting-style} の中の規則か（CSS Transitions 2 §3.2。BX-318B）。普段の照合は外し、前のスタイルの無い要素（初めて箱を作る・
          * {@code display: none} から現れた）の遷移の始まりのスタイルを解くときだけ掛ける（{@code StyleSource}）。
          */
         boolean startingStyle;
@@ -207,7 +207,7 @@ public class StyleSheet {
         private String sheetName;
         private int sheetIndex = -1;
 
-        /** 規則がどの CSS の物か（文書のシートに置いた作者の規則だけ。UA・利用者の層の規則と、CSS 1 枚を解析しただけの規則は null。M7-10）。 */
+        /** 規則がどの CSS の物か（文書のシートに置いた作者の規則だけ。UA・利用者の層の規則と、CSS 1 枚を解析しただけの規則は null。BX-409）。 */
         public SheetRef from() {
             return sheetIndex < 0 ? null : new SheetRef(sheetName, sheetIndex);
         }

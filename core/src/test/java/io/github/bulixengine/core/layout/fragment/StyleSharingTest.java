@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M3f-4（計画書 §2.3 の L2）: 1 回の箱の木の組み立ての間、照合の結果（{@code MatchedRules}）・親・{@code hidden}・容器が同じ要素は
+ * BX-289（計画書 §2.3 の L2）: 1 回の箱の木の組み立ての間、照合の結果（{@code MatchedRules}）・親・{@code hidden}・容器が同じ要素は
  * 算出スタイルを共有する。共有した値は、共有せずに要素ごとに解いた値（組み立ての外で {@link StyleSource#element} を呼ぶ独立の面）と
  * 全ての要素で等しい。要素に依る入力（入力欄・{@code revert}・数値バインディングの直接の書き込み）は共有しない。
  */

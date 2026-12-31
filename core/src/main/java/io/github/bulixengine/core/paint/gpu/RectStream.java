@@ -15,7 +15,7 @@ import java.util.Arrays;
 /**
  * バックエンドが受け取る角丸矩形・枠線・影・グラデーション・字形・画像を、{@link GpuRecordStore} の
  * プリミティブとして RHI 経由で GPU へ流す API 非依存ストリーム。溜めた図形のうち、後から来た不透明な画像に全て隠れるものは描かず、描く範囲を全て
- * 覆う画像は貼るだけの命令で描く（{@link #pushCover}。M9-13F）。
+ * 覆う画像は貼るだけの命令で描く（{@link #pushCover}。BX-405F）。
  */
 public final class RectStream implements AutoCloseable {
     private static final float GRID_EPS = 1e-3f;
@@ -254,7 +254,7 @@ public final class RectStream implements AutoCloseable {
     }
 
     /**
-     * 画像（引数は {@link #pushImage} と同じ。受け取れることは先に確かめる）を積む前に、覆う画素を見る（M9-13F）。画像が不透明（{@code opaque}）なら、
+     * 画像（引数は {@link #pushImage} と同じ。受け取れることは先に確かめる）を積む前に、覆う画素を見る（BX-405F）。画像が不透明（{@code opaque}）なら、
      * 欠けずに塗る画素の中に全て隠れる図形を、溜めた列の後ろから抜く（隠れない図形で止まるので、抜く数と画像の数にしか比例しない）。描く範囲（鋏
      * {@code scissor}。null は全面 {@code viewW × viewH}）を全て塗る画像は、貼るだけの命令にして積み終える（1 回の {@link #drain} に 1 枚。続く画像は
      * いつもの図形で積む）。
@@ -314,7 +314,7 @@ public final class RectStream implements AutoCloseable {
             trees.setExtFloat(ext, 16 + i, rx[i]);
             trees.setExtFloat(ext, 20 + i, ry[i]);
         }
-        // 敷き詰めの格子（M9-3B ②。並べない軸の間隔は 0 で、シェーダーは畳まない）
+        // 敷き詰めの格子（BX-323B ②。並べない軸の間隔は 0 で、シェーダーは畳まない）
         trees.setExtFloat(ext, 24, tiling.x());
         trees.setExtFloat(ext, 25, tiling.y());
         trees.setExtFloat(ext, 26, tiling.stepX());

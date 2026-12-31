@@ -7,7 +7,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 
 /**
- * CPU で描いた画素を窓へ写す所（{@code SetDIBitsToDevice}。M6a-14 で {@link Win32Window} から分けた）。最後に出した画素を覚え、窓の描き直しに使う。
+ * CPU で描いた画素を窓へ写す所（{@code SetDIBitsToDevice}。BX-389 で {@link Win32Window} から分けた）。最後に出した画素を覚え、窓の描き直しに使う。
  * ネイティブの面は大きくなるときだけ作り直し、前の面はその場で返す（以前は窓を閉じるまで残し、窓を広げる間に増え続けた）。
  */
 final class Win32Pixels implements AutoCloseable {

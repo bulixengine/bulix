@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * ショートハンドの展開（M5-8b で要素ごとの展開 {@code ShorthandPlan} を置き換えた）。宣言は解析のときにロングハンドへ展開し
+ * ショートハンドの展開（BX-240B で要素ごとの展開 {@code ShorthandPlan} を置き換えた）。宣言は解析のときにロングハンドへ展開し
  * （{@link CompiledDeclarations}）、カスケードはロングハンドを宣言の順に重ねるので、後に書いた宣言が勝つ（CSS Cascade 5 §6.4）。
  * 要素ごとに展開するのは、{@code var()} を含み置き換えるまで解けないショートハンド（CSS Variables 1 §3.1 の
  * pending-substitution value）だけ。展開の結果は覚えない（プロセスで共有する表を持たない）。
@@ -108,7 +108,7 @@ final class Shorthands {
 
     /**
      * 展開器が分けた直下の値 {@code parts} が、どれもそのプロパティ（ロングハンドは文法と受理の関数、入れ子のショートハンドは文法）の値か
-     * （M8-4 ②: 展開した後の確かめ。展開器が文法と食い違って、語を別のロングハンドへ入れた値を通さない）。空なら偽。
+     * （BX-325 ②: 展開した後の確かめ。展開器が文法と食い違って、語を別のロングハンドへ入れた値を通さない）。空なら偽。
      */
     static boolean partsAccepted(Map<String, ParsedValue> parts) {
         if (parts.isEmpty()) return false;
@@ -134,8 +134,8 @@ final class Shorthands {
 
     /**
      * ショートハンドの宣言を確かめて、入れ子をたどって展開した表（名前 → 字句）を返す。解けなければ null。文法を宣言したショートハンドは
-     * その文法で確かめ、展開した直下の値もロングハンドの文法で確かめる（M8-4 ②）。文法の無いショートハンドは展開したロングハンドの値を
-     * 全てロングハンドの文法で確かめる（M7-2a。文法の代わり）。
+     * その文法で確かめ、展開した直下の値もロングハンドの文法で確かめる（BX-325 ②）。文法の無いショートハンドは展開したロングハンドの値を
+     * 全てロングハンドの文法で確かめる（BX-317A。文法の代わり）。
      */
     private static Map<String, ParsedValue> validated(int id, ParsedValue value) {
         String name = ComputedStyle.CssPropertyId.name(id);
@@ -188,7 +188,7 @@ final class Shorthands {
                 for (String l : longhands) scratch.putIfAbsent(l, keyword);
                 continue;
             }
-            // 置き換えた後の値（保留の展開）も、文法と展開した直下の値で確かめる（M8-4 ②。以前は展開器だけで、文法に合わない値を通した）
+            // 置き換えた後の値（保留の展開）も、文法と展開した直下の値で確かめる（BX-325 ②。以前は展開器だけで、文法に合わない値を通した）
             Map<String, ParsedValue> parts = !strict && p.grammar() != null && !p.grammar().matches(value.values()) ? Map.of() : p.expander().apply(value);
             if (!strict && !parts.isEmpty() && !partsAccepted(parts)) parts = Map.of();
             if (parts.isEmpty()) {
@@ -210,7 +210,7 @@ final class Shorthands {
 
     /**
      * 要素の表に残った、{@code var()} を置き換えた後のショートハンドを展開する。後に書いたショートハンドから順に展開し、まだ値の無い
-     * ロングハンドだけを書く（後に書いたロングハンドは表に先に入っているので残る。重なるショートハンドは後に書いた方が勝つ。M8-4 ②。
+     * ロングハンドだけを書く（後に書いたロングハンドは表に先に入っているので残る。重なるショートハンドは後に書いた方が勝つ。BX-325 ②。
      * 以前は展開の表の固定の順で、先に書いた {@code border-top} が後に書いた {@code border-width} に勝った）。展開したショートハンドは
      * 表から外す。
      */

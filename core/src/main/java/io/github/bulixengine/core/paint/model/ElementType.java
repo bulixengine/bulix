@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.model;
 
 /**
- * 描く項目の種類。原始的な命令だけを持つ（M9-3C ②・決定 DM）: 節の錨・矩形（背景・角丸・部品の図形 {@link ItemFigure}）・文字・画像と外の中身
+ * 描く項目の種類。原始的な命令だけを持つ（BX-323C ②・決定 DM）: 節の錨・矩形（背景・角丸・部品の図形 {@link ItemFigure}）・文字・画像と外の中身
  * （画像・動画・キャンバス・3D の場面）・円の枠・角丸の枠。フォームの部品の種類は持たない（部品の関数が矩形・文字・図形を出し、描画器は部品を知らない）。
  */
 public enum ElementType {

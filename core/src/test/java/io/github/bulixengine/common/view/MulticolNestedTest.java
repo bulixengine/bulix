@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7 ①: 入れ子の段組（外側の段組の列の中の段組の容器）は、外側の列の残りの高さと列の高さ（断片化の器。{@code Fragmentainer}）で列の並びに
+ * BX-309 ①: 入れ子の段組（外側の段組の列の中の段組の容器）は、外側の列の残りの高さと列の高さ（断片化の器。{@code Fragmentainer}）で列の並びに
  * 分かれ、並びごとに外側の列へ続く（CSS Multicol 1 §8.1・CSS Fragmentation 3）。最後の並びだけを釣り合わせ（§7）、外側の列の先頭でない並びは
  * 収まらない分けない箱を次の外側の列へ送る（WPT multicol-nested-013）。
  */

@@ -12,7 +12,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
- * B12: パスとして読めない画像の名前（ホストの描き手が無い面の {@code item:minecraft:beacon}。Windows の {@code Path.of} は
+ * BX-100: パスとして読めない画像の名前（ホストの描き手が無い面の {@code item:minecraft:beacon}。Windows の {@code Path.of} は
  * {@code ':'} で投げる。NUL はどの OS でも投げる）は「無い」と覚える。以前は覚えずに、描くたび（毎フレーム）例外を作って読み直していた。
  */
 class UnreadableImageSourceCacheTest {
@@ -45,7 +45,7 @@ class UnreadableImageSourceCacheTest {
     }
 
     /**
-     * M9-2K P2: 途中で切れた {@code data:} の PNG（復号が {@code IOException} で失敗する）も「無い」と覚える。中身は変わらないので、以前は
+     * BX-313K の重さ「中」の不具合: 途中で切れた {@code data:} の PNG（復号が {@code IOException} で失敗する）も「無い」と覚える。中身は変わらないので、以前は
      * 描くたびに base64 と PNG を復号し直していた（1 回 1.2 ms）。
      */
     @Test
@@ -61,7 +61,7 @@ class UnreadableImageSourceCacheTest {
     }
 
     /**
-     * M9-2K P2: 描くたびに画像を引くとき、{@code data:} の URI を写さない（以前は SVG かを見るのに本文ごと小文字に写し、100 KB の画像で 1 回
+     * BX-313K の重さ「中」の不具合: 描くたびに画像を引くとき、{@code data:} の URI を写さない（以前は SVG かを見るのに本文ごと小文字に写し、100 KB の画像で 1 回
      * 0.2 ms・200 KB を確保した）。
      */
     @Test

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.gpu;
 
 /**
- * M3e-8 の場面（GL・Vulkan の画素一致 {@code GpuPartialRepaintTest} と、RHI の命令を見る {@link GpuPartialRepaintRecordingTest} が共に使う）:
+ * BX-276 の場面（GL・Vulkan の画素一致 {@code GpuPartialRepaintTest} と、RHI の命令を見る {@link GpuPartialRepaintRecordingTest} が共に使う）:
  * 散らばった 20 個の動く部品（ほかの動く部品と合わせて塊の上限 16 を超えるので合わせる）、2 つの塊にまたがる不透明度の層（層の鋏は塊ごとに 2 px 広げる）、止まったぼかしの層に
  * かかる動く部品（層は全面、重ねるのは塊の中だけ）、混合の層、角丸の切り抜きの中で動く部品、止まったカード。
  */

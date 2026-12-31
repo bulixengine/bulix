@@ -29,7 +29,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * IME の変換の途中に頁が割り込んでも、変換は始めた文書の始めた対象の、自分の文字だけを変える（M6a-17。不具合 21・22）。入力は公開の {@link HostInput} だけを使う。OS の IME が
+ * IME の変換の途中に頁が割り込んでも、変換は始めた文書の始めた対象の、自分の文字だけを変える（BX-392。不具合 21・22）。入力は公開の {@link HostInput} だけを使う。OS の IME が
  * 同じ順で知らせを送るかは、ここでは見ない。
  */
 class InterruptedCompositionTest {

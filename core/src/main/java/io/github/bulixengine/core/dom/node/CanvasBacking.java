@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom.node;
 import io.github.bulixengine.web.CanvasRenderingContext2D;
 
 /**
- * {@code <canvas>} の描く文脈と画素の持ち主（M6f-7G-2）。実装は上の層（{@code core.box.CanvasContext2D}）にあり、{@link Factory}（SPI）で作る
+ * {@code <canvas>} の描く文脈と画素の持ち主（BX-366B）。実装は上の層（{@code core.box.CanvasContext2D}）にあり、{@link Factory}（SPI）で作る
  * （ノードの型が描画・ラスタの型を知らずに済むよう。{@code raster.ColorSyntax} と同じ逆転）。要素ごとに 1 つ。
  */
 public interface CanvasBacking {

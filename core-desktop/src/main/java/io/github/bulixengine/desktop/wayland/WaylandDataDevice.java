@@ -29,7 +29,7 @@ import java.util.function.Supplier;
 
 /**
  * Wayland の {@code wl_data_device}・{@code wl_data_offer}・{@code wl_data_source} による
- * ドラッグ＆ドロップ（M6f-3G）。
+ * ドラッグ＆ドロップ（BX-361G）。
  *
  * <p>通信口を {@link Wire} に切り出し、実接続（{@link RealWire}）と偽の接続（試験）で同じ処理を通す。
  * {@code enter} / {@code motion} では {@code receive} を呼ばずメタデータだけを使い、{@code drop} のときだけ

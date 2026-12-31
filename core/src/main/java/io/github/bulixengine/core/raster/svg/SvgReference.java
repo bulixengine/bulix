@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 /**
  * 文書の要素の {@code clip-path: url(#id)}・{@code mask-image: url(#id)} が指す文書の中の {@code <clipPath>}・{@code <mask>} の不変の写し
- * （CSS Masking 1 §6.1・§7.1。M9-3B ②）。箱を作るときに 1 度だけ部分木と規則の宣言を写し（{@link SvgSnapshot}）、シーンと描画は写しだけを読む
+ * （CSS Masking 1 §6.1・§7.1。BX-323B ②）。箱を作るときに 1 度だけ部分木と規則の宣言を写し（{@link SvgSnapshot}）、シーンと描画は写しだけを読む
  * （生きた DOM を読まない。決定 F）。
  *
  * <p>座標は参照する要素の枠の箱が基準（左上が原点、1 単位が CSS px。{@code objectBoundingBox} の 0〜1 は枠の箱の幅と高さ）。長さの割合も

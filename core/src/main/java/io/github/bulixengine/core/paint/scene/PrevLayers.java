@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 前回の層の子を引く口（{@link SceneEmitter}。M3b-4.27b）: 鍵 {@code 断片 ==} で使い回す層を、外れたら {@code 箱 ==}・{@code 節 ==} で
+ * 前回の層の子を引く口（{@link SceneEmitter}。BX-237B）: 鍵 {@code 断片 ==} で使い回す層を、外れたら {@code 箱 ==}・{@code 節 ==} で
  * 前回の同じ子（子を引き継ぐ相手）を引く。鍵は §2.3 の L4a のままで、引き方だけを選ぶ。
  *
  * <p>子を前回と同じ順に問う流れ（使い回すチャンクの無い流れ。1 つの塊で並ぶ flex・grid・表はチャンクを使い回せない）は、前回の同じ位置の子を
@@ -45,7 +45,7 @@ final class PrevLayers {
 
     /** 根の層 {@code root} だけを引く口（{@link SceneEmitter#emit}）。 */
     static PrevLayers ofRoot(SceneLayer root) {
-        // 断片を持つ根は 1 つの層なので、表を作らずに直接比べる（M6g-1。組み直すフレームごとに表を作っていた）
+        // 断片を持つ根は 1 つの層なので、表を作らずに直接比べる（BX-353。組み直すフレームごとに表を作っていた）
         if (root.source().frag != null) return new PrevLayers(null, null, null, false, root);
         Map<Object, SceneLayer> m = new IdentityHashMap<>();
         index(root, m);

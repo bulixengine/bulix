@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * flex・グリッドの余りの配り方が、実機の Chrome と 1/64 px まで同じ（M6a-15）。表は {@code flex-chrome/shares.html} を Chrome 143 で開いて取った
+ * flex・グリッドの余りの配り方が、実機の Chrome と 1/64 px まで同じ（BX-390）。表は {@code flex-chrome/shares.html} を Chrome 143 で開いて取った
  * 項目の左上で、向き（reverse・rtl）・折り返し・auto 余白・間隔・割り切れない大きさ・はみ出す大きさを組み合わせる。
  */
 class FreeSpaceChromeParityTest {

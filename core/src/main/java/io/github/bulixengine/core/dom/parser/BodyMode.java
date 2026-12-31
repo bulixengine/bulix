@@ -13,7 +13,7 @@ import java.util.Set;
 /**
  * 本文の挿入モード（in body、§13.2.6.4.7）: 開始タグ・終了タグごとの暗黙の終了・書式要素の再構築・入れ子の深さの上限。
  * 表の中の「その他」も {@link TableModes} からここへ回る。終了タグの一般規則（{@link #anyOtherEndTag}）は adoption agency
- * （{@link ActiveFormatting}）も使う。スタックと挿入は {@link TreeBuilder} のもの（M5-3a で {@code TreeBuilder} から出した）。
+ * （{@link ActiveFormatting}）も使う。スタックと挿入は {@link TreeBuilder} のもの（BX-164A で {@code TreeBuilder} から出した）。
  */
 final class BodyMode {
 

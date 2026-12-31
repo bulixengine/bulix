@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link MemoryAndLatencyGate} の単体検証・保持ヒープ検査・交互 A/B レイテンシ検査（計画書 §3.1 Phase M0）。
+ * {@link MemoryAndLatencyGate} の単体検証・保持ヒープ検査・交互 A/B レイテンシ検査（計画書 §3.1 段 BX-165）。
  */
 class MemoryAndLatencyGateTest {
 
@@ -77,7 +77,7 @@ class MemoryAndLatencyGateTest {
         assertEquals(1, abFail.size(), abFail.toString());
     }
 
-    /** 決定 T（M3b-5a）: latency は基準の仕事との比で判定する。機械が一様に遅くなっただけなら通り、場面だけが遅くなれば落ちる。 */
+    /** 決定 T（BX-173A）: latency は基準の仕事との比で判定する。機械が一様に遅くなっただけなら通り、場面だけが遅くなれば落ちる。 */
     @Test
     void latencyIsJudgedByRatioToReferenceWork() {
         Map<String, BaselineEntry> base = Map.of("latency:x:child", new BaselineEntry(0.5, 1.0));
@@ -139,15 +139,15 @@ class MemoryAndLatencyGateTest {
     }
 
     /**
-     * 手で置いた上限が基準の表に残っている: M5 の完了ゲート（M5-3b。計画書 §3.7）のヒープ 13.5 / 4.1 MB（M3b-5b の 28.0 / 9.0 MB〔決定 J〕から
-     * M5-4 ②③ を見送った後の実測の 1.1 倍へ締めた）・{@code child} の比 0.58
-     * （M3b-5a の実測の比の 1.5 倍）・showcase の hover / 文字の交互 A/B 0.70 / 0.30 と、M5 で締めた {@code fontsize} の比 9.9・
-     * {@code inherited} の比 4.3（M5-8b・M5-10・M5-4 ④ の後の実測の比の 1.5 倍。2026-12-02）と、M5-4 のゲートの DOM・ビュー・箱の木・
+     * 手で置いた上限が基準の表に残っている: BX-164 の完了ゲート（BX-164B。計画書 §3.7）のヒープ 13.5 / 4.1 MB（BX-173B の 28.0 / 9.0 MB〔決定 J〕から
+     * BX-221 ②③ を見送った後の実測の 1.1 倍へ締めた）・{@code child} の比 0.58
+     * （BX-173A の実測の比の 1.5 倍）・showcase の hover / 文字の交互 A/B 0.70 / 0.30 と、BX-164 で締めた {@code fontsize} の比 9.9・
+     * {@code inherited} の比 4.3（BX-240B・BX-243・BX-221 ④ の後の実測の比の 1.5 倍。2026-12-02）と、BX-221 のゲートの DOM・ビュー・箱の木・
      * 断片木の段の合計 10.7 / 4.1 MB（②③ を見送った後の実測の 1.1 倍。2026-12-03）。{@code -Pgate.update} は上限を
      * 実測から置き直すので、緩めた表をそのまま入れるとここで落ちる（緩めるなら計画書の目標を先に改める）。
      */
     @Test
-    void m3bCompletionGateCeilingsStayInTheBaseline() throws IOException {
+    void retentionAndLatencyCeilingsStayInTheBaseline() throws IOException {
         Map<String, BaselineEntry> e = MemoryAndLatencyGate.readBaseline(MemoryAndLatencyGate.BASELINE);
         Map<String, Double> ceilings = new java.util.HashMap<>(Map.of(
                 "heap:varied-list-2000:open", 13.5, "heap:varied-list-2000:hover", 13.5,
@@ -159,7 +159,7 @@ class MemoryAndLatencyGateTest {
         for (Map.Entry<String, Double> c : ceilings.entrySet()) {
             BaselineEntry b = e.get(c.getKey());
             assertTrue(b != null, "基準の表に行が無い: " + c.getKey());
-            assertTrue(b.maxAllowed() <= c.getValue() + 1e-9, "上限が M3b の完了ゲートより緩い: " + c.getKey() + " " + b.maxAllowed() + " > " + c.getValue());
+            assertTrue(b.maxAllowed() <= c.getValue() + 1e-9, "上限が BX-173 の完了ゲートより緩い: " + c.getKey() + " " + b.maxAllowed() + " > " + c.getValue());
         }
     }
 

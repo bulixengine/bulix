@@ -12,8 +12,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 窓の系 1 つの上の窓（複数）を回す（計画書 §3.8 M6c ①）: 出来事を配り、閉じるよう求められた窓を閉じ、残りの窓のフレームを描く。
- * 描くものが無い間は、出来事・知らせ（{@link WindowSystem#wakeUp}）・いちばん早いタイマーの期限まで眠る（M6a-1。静止した画面は起きない）。
+ * 窓の系 1 つの上の窓（複数）を回す（計画書 §3.8 BX-259 ①）: 出来事を配り、閉じるよう求められた窓を閉じ、残りの窓のフレームを描く。
+ * 描くものが無い間は、出来事・知らせ（{@link WindowSystem#wakeUp}）・いちばん早いタイマーの期限まで眠る（BX-338。静止した画面は起きない）。
  * 全ての窓が閉じたら {@link #run()} が戻る。窓を開いたスレッドだけが触る。
  */
 public final class WindowApp implements AutoCloseable {
@@ -46,7 +46,7 @@ public final class WindowApp implements AutoCloseable {
         return add(new WindowedView(system, spec, view, fonts, clock));
     }
 
-    /** 公開の {@code View} の中身 {@code view} を窓に出す（窓を閉じてもビューは閉じない。{@link ViewWindow}。M6f-7W）。 */
+    /** 公開の {@code View} の中身 {@code view} を窓に出す（窓を閉じてもビューは閉じない。{@link ViewWindow}。BX-365I）。 */
     WindowedView openBorrowed(WindowSpec spec, StandaloneHost view) {
         return add(new WindowedView(system, spec, view, null, clock, false));
     }

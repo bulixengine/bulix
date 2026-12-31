@@ -3,7 +3,7 @@ package io.github.bulixengine.desktop.wayland;
 import io.github.bulixengine.platform.OwnedResources;
 
 /**
- * Wayland の接続 1 つの EGL の画面（計画書 §3.8 M6j ③）: 窓の系の {@code wl_display} の {@code EGLDisplay} と OpenGL の窓の形
+ * Wayland の接続 1 つの EGL の画面（計画書 §3.8 BX-258 ③）: 窓の系の {@code wl_display} の {@code EGLDisplay} と OpenGL の窓の形
  * （{@code EGLConfig}）を持つ。{@code EGLDisplay} は接続ごとに 1 つで、{@code eglTerminate} はその上の全てのコンテキストを消すので、窓の系が
  * 持って全ての窓の後に閉じる（窓ごとのコンテキストと面は {@link EglPlatform}）。LWJGL を使わない。窓の系のスレッドだけが触る。
  */

@@ -11,7 +11,7 @@ import io.github.bulixengine.core.dom.node.NodeType;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * DOM の境界点と、編集の根の中の選択の読み方（M6f-3E）。編集の位置の計算（移動・行・削除の範囲）は {@link EditText} が持つ。状態は持たない。
+ * DOM の境界点と、編集の根の中の選択の読み方（BX-361E）。編集の位置の計算（移動・行・削除の範囲）は {@link EditText} が持つ。状態は持たない。
  */
 final class DomSelectionNav {
     private DomSelectionNav() {}

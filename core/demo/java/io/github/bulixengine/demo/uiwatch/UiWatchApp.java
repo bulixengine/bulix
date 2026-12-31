@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 保存ごとの前後の比較（監視モード。P8f-8c）。フォルダの HTML・CSS・台本を見張り、保存するたびに起動時の版（比べる元）と比べて
+ * 保存ごとの前後の比較（監視モード。BX-384D）。フォルダの HTML・CSS・台本を見張り、保存するたびに起動時の版（比べる元）と比べて
  * 報告を書き直す。報告の {@code index.html} をブラウザで開いておくと、2 秒ごとに読み直して最新の結果を見せる。
  * Enter で今の版を比べる元にし、{@code q} で終わる。エンジンの外の開発用の道具で、アプリの実行には関わらない。
  * <pre>

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-5 ④: アンカーの矩形を、包含ブロックの書字方向・向きの文脈で読む番人（{@link Anchors}・{@link AnchorPlacement}）。
+ * BX-326 ④: アンカーの矩形を、包含ブロックの書字方向・向きの文脈で読む番人（{@link Anchors}・{@link AnchorPlacement}）。
  * 書字方向の根の中のアンカー・rtl の包含ブロックの論理の語（{@code anchor(start)}・{@code position-area} の {@code inline-start}）。
  */
 class AnchorContextTest {

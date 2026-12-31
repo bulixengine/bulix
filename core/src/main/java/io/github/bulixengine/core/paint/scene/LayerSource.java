@@ -19,7 +19,7 @@ import io.github.bulixengine.core.layout.fragment.UsedEdges;
 import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 
 /**
- * 層 {@link SceneLayer} の控え（M9-9C）: 層を作った箱と断片への参照、要素への戻り道、到達範囲、使い回しで照らす値。読むのは、シーンの組み立て・
+ * 層 {@link SceneLayer} の控え（BX-399C）: 層を作った箱と断片への参照、要素への戻り道、到達範囲、使い回しで照らす値。読むのは、シーンの組み立て・
  * 当たり判定・入力・問い合わせで、描画は読まない（描画が要る値は、層か {@link LayerGroup} が解いた形で持つ。
  * {@code LayoutPaintGuardTest#paintingDoesNotReadLayerSources}）。
  *
@@ -31,7 +31,7 @@ public final class LayerSource implements ScrollableOverflow.Reach {
     public final BoxNode box;
     /** 層の断片（行に出たインラインの箱と文字は、行の片から作るので null）。 */
     public final LayoutFragment frag;
-    /** 使った縁（物理の辺）。断片か行の箱の分が持つ値を写すだけで、縁の無い層は {@link UsedEdges#NONE}（M9-9A 手順 3）。 */
+    /** 使った縁（物理の辺）。断片か行の箱の分が持つ値を写すだけで、縁の無い層は {@link UsedEdges#NONE}（BX-399A 手順 3）。 */
     public final UsedEdges edges;
     /** スクロールできる範囲（物理の軸）。 */
     public final float scrollWidth, scrollHeight;
@@ -40,7 +40,7 @@ public final class LayerSource implements ScrollableOverflow.Reach {
      */
     private final float overflowR, overflowB;
     /**
-     * 通す列（M9-2 ①。{@link OofRoute}）: 包含ブロックとの間の重ねの文脈の層の子に置く流れの外の層へ、この層が受け渡した項（道の層と、置いた主の層
+     * 通す列（BX-313 ①。{@link OofRoute}）: 包含ブロックとの間の重ねの文脈の層の子に置く流れの外の層へ、この層が受け渡した項（道の層と、置いた主の層
      * だけが持つ。無ければ null）。層の記憶の鍵の一部（§2.3）。
      */
     final OofRoute[] routes;
@@ -90,8 +90,8 @@ public final class LayerSource implements ScrollableOverflow.Reach {
     @Override public float bottom() { return overflowB; }
 
     /**
-     * 層の DOM の節。生成した箱の層は null（持ち主の要素は {@link #element()}、鍵は {@link #key()}。M8-8 ②: 以前はシーンが持ち主の下に仮の節を
-     * 作って繋いだ）。当たり判定は中身を読まない不透明な参照で（M9-3D・決定 DN。番号・鍵は箱が写した値）、要素として使うのは入力を受け取る論理の側だけ。
+     * 層の DOM の節。生成した箱の層は null（持ち主の要素は {@link #element()}、鍵は {@link #key()}。BX-330 ②: 以前はシーンが持ち主の下に仮の節を
+     * 作って繋いだ）。当たり判定は中身を読まない不透明な参照で（BX-323D・決定 DN。番号・鍵は箱が写した値）、要素として使うのは入力を受け取る論理の側だけ。
      * 番号でなく参照を渡すので、番号を再利用した新しい要素と取り違えない。
      */
     public HtmlNode node() { return box.generated() ? null : box.node; }
@@ -100,13 +100,13 @@ public final class LayerSource implements ScrollableOverflow.Reach {
     public HtmlNode element() { return box.node; }
 
     /**
-     * 文書内の DOM 要素の数値 ID（生成した箱は 0）。箱を作るときに写した番号（{@code BoxNode#number}。M9-3D・決定 DN）で、フレームを
+     * 文書内の DOM 要素の数値 ID（生成した箱は 0）。箱を作るときに写した番号（{@code BoxNode#number}。BX-323D・決定 DN）で、フレームを
      * 確定した後に節を外しても番号を振り直しても変わらない。
      */
     public int nodeId() { return box.generated() ? 0 : box.number; }
 
     /**
-     * 層の要素の定義（箱が作るときに引いた {@code BoxNode#def}。M9-3C・決定 DM）。描画・当たり判定は要素の名前を読まず、これの欄を読む。
+     * 層の要素の定義（箱が作るときに引いた {@code BoxNode#def}。BX-323C・決定 DM）。描画・当たり判定は要素の名前を読まず、これの欄を読む。
      * 生成した箱は文字なら {@code StandardElements#TEXT}、ほかは {@code StandardElements#GENERIC}。
      */
     public ElementDefinition def() { return box.def; }
@@ -123,30 +123,30 @@ public final class LayerSource implements ScrollableOverflow.Reach {
     public DomValues values() { return box.values; }
 
     /**
-     * 層の鍵（箱を作るときに写した節の鍵 {@code BoxNode#key()}。M9-3D: 以前は描くたびに生きた節の {@code key()} を読み、フレームを確定した後の
+     * 層の鍵（箱を作るときに写した節の鍵 {@code BoxNode#key()}。BX-323D: 以前は描くたびに生きた節の {@code key()} を読み、フレームを確定した後の
      * {@code id} の変更が古いフレームに現れた。生成した箱は持ち主の鍵と種類から決めた ID。どちらも無ければ空）。
      */
     public String key() { return generatedKey != null ? generatedKey : box.key(); }
 
-    /** 作者の {@code id}（箱を作るときに写した値。生成した箱・id の無い要素は空。拡張の描き手へ渡す。M6f-7F）。 */
+    /** 作者の {@code id}（箱を作るときに写した値。生成した箱・id の無い要素は空。拡張の描き手へ渡す。BX-365F）。 */
     public String authorId() { return box.generated() ? "" : box.authorId(); }
 
-    /** 層の節が DOM に無い使い捨ての節（画像のマーカーの {@code img}）か（{@code BoxNode#virtualNode}。M9-3D）。 */
+    /** 層の節が DOM に無い使い捨ての節（画像のマーカーの {@code img}）か（{@code BoxNode#virtualNode}。BX-323D）。 */
     public boolean virtualNode() { return !box.generated() && box.virtualNode(); }
 
     /**
-     * 描画項目の整数鍵に使う節の番号（{@code BoxNode#paintHandle}。M9-3D。文書に繋がっていなかった節・生成した箱の層は 0 で、鍵は {@link #key()} の
+     * 描画項目の整数鍵に使う節の番号（{@code BoxNode#paintHandle}。BX-323D。文書に繋がっていなかった節・生成した箱の層は 0 で、鍵は {@link #key()} の
      * 文字列から導く）。
      */
     public int paintHandle() { return box.generated() ? 0 : box.paintHandle(); }
 
-    /** 段組の列の間の線（矩形 {x, y, w, h} を border-box 基準で 4 つずつ。無ければ null。M3c）。 */
+    /** 段組の列の間の線（矩形 {x, y, w, h} を border-box 基準で 4 つずつ。無ければ null。BX-185）。 */
     public float[] columnRules() { return frag != null ? frag.columnRules() : null; }
 
     /**
      * 段組の列で切り出した断片の、物理の辺 {上, 右, 下, 左} ごとの「残す」印（1 は残す、0 は切り口。{@code box-decoration-break: slice}）。
      * 前の断片から続く（{@code resumed}）なら論理の上の辺、次の断片へ続く（{@code continues}）なら論理の下の辺が切り口で、描画の出口が書字方向に
-     * 従って物理の辺へ写す（M8-8 ⑤: 以前は断片が写した）。切り出した断片でなければ null。切り口の角丸を落とすのに読む（縁は断片が落としてある。{@link UsedEdges}）。
+     * 従って物理の辺へ写す（BX-330 ⑤: 以前は断片が写した）。切り出した断片でなければ null。切り口の角丸を落とすのに読む（縁は断片が落としてある。{@link UsedEdges}）。
      */
     float[] sliceKeep() {
         BreakToken k = frag == null || frag.space == null ? null : frag.space.breakToken();
@@ -156,14 +156,14 @@ public final class LayerSource implements ScrollableOverflow.Reach {
 
     /**
      * フォームの部品（input・select）の文字のベースライン（border-box の上端から）。レイアウトが断片に記録した最初のベースライン
-     * （{@code Baselines#controlText}）で、描画と編集の重ね描きが書体の指標から縦の位置を決め直さずに読む（M8-8 ⑤）。縦書きの流れの断片は
+     * （{@code Baselines#controlText}）で、描画と編集の重ね描きが書体の指標から縦の位置を決め直さずに読む（BX-330 ⑤）。縦書きの流れの断片は
      * 論理のブロックの軸の値なので持たない（NaN）。
      */
     public float textBaseline() {
         return frag == null || frag.space == null || WritingModes.isVertical(frag.space.writingMode) ? Float.NaN : frag.firstBaseline;
     }
 
-    /** 段組の列で切り出した断片の層か（同じ節の層が列ごとにある。M3c）。 */
+    /** 段組の列で切り出した断片の層か（同じ節の層が列ごとにある。BX-185）。 */
     public boolean columnSlice() { return frag != null && frag.space != null && frag.columnSlice(); }
 
     /** 枠線を重ねる表か、そのセルか（枠線は表の層の {@link LayerGroup#tableBorders} が描く）。 */
@@ -178,7 +178,7 @@ public final class LayerSource implements ScrollableOverflow.Reach {
                 && display().inner() == Display.Inner.TABLE_CELL && !collapsesBorders() && frag.hasNoContent();
     }
 
-    // ---- 入力（当たり判定・カーソル・窓の役）への答え。スタイルの値の意味はここだけで解く（M9-9C） ----
+    // ---- 入力（当たり判定・カーソル・窓の役）への答え。スタイルの値の意味はここだけで解く（BX-399C） ----
 
     /** ポインタの的になりうるか（{@code pointer-events: none} でも {@code visibility} で隠れてもいない）。 */
     public boolean takesPointer() {

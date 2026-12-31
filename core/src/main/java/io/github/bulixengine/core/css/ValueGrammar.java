@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * CSS の値定義の記法（CSS Values 4 §2）で書いた文法と、宣言の値の照合（M7-2a。計画書 §1.3 決定 CR）。プロパティの文法は宣言の表
+ * CSS の値定義の記法（CSS Values 4 §2）で書いた文法と、宣言の値の照合（BX-317A。計画書 §1.3 決定 CR）。プロパティの文法は宣言の表
  * （{@code core/src/cssgen} の {@code PropertySpecs}）に書き、解析のときに {@link CompiledDeclarations#accepts} がここで照合する。
  *
  * <p>書ける記法: キーワード（{@code auto}）・型（{@code <length>}・範囲つき {@code <length [0,∞]>}・名前つきの生成規則
@@ -20,12 +20,12 @@ import java.util.function.Consumer;
  * この順に強く結ぶ）・回数（{@code ?} {@code *} {@code +} {@code #} {@code {m,n}} {@code #{m,n}}）・空でない群 {@code !}。</p>
  *
  * <p>照合は空白を除いた値の並びで、後戻りしながら全体に合う読み方を探す。後戻りの手数は 1 回の照合につき値の大きさに比例する上限
- * （{@link Run#limitFor}）までで、使い切ったら合わないと答える（M7-5。{@code ||} と {@code #} を重ねた文法〔{@code <bg-layer>} など〕は、層ごとに 2 通りに読める
+ * （{@link Run#limitFor}）までで、使い切ったら合わないと答える（BX-327。{@code ||} と {@code #} を重ねた文法〔{@code <bg-layer>} など〕は、層ごとに 2 通りに読める
  * 値の末尾を壊すと読み方の組み合わせが層の数の指数で増え、以前は長い不正な値で止まらなかった）。手数は値と文法だけで決まるので、
  * 答えは決定的。</p>
  *
  * <p>文法は不変で、ビューやスレッドをまたいで共有する。文法の字句を節の木に読むのは最初の照合のとき（{@link #lazy}。登録表の 301 件を
- * 起動のときに全部読まない。M7-5）。書き誤りと参照の欠けは {@code ValueGrammarTest} と生成の検査が止める。</p>
+ * 起動のときに全部読まない。BX-327）。書き誤りと参照の欠けは {@code ValueGrammarTest} と生成の検査が止める。</p>
  */
 public final class ValueGrammar {
 
@@ -86,7 +86,7 @@ public final class ValueGrammar {
     }
 
     /**
-     * 文法の文字列を、最初に照合するときに読む（宣言の表から生成する登録表 {@code PropertyTable} が使う。M7-5）。書き誤りは最初の照合の
+     * 文法の文字列を、最初に照合するときに読む（宣言の表から生成する登録表 {@code PropertyTable} が使う。BX-327）。書き誤りは最初の照合の
      * 例外になるので、表の全ての文法は {@code ValueGrammarTest#everyDeclaredGrammarParsesAndResolvesItsReferences} が読んで確かめる。
      */
     public static ValueGrammar lazy(String syntax) {

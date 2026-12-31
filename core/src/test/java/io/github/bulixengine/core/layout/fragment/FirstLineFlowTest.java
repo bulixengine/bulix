@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 新経路の {@code ::first-line}（M2c ④）: 書体の指定は 1 行目の語の幅と折り返しに効き、1 行目を閉じたら 2 行目以降は節の本来の書体で
+ * 新経路の {@code ::first-line}（BX-176 ④）: 書体の指定は 1 行目の語の幅と折り返しに効き、1 行目を閉じたら 2 行目以降は節の本来の書体で
  * 測る。規則の付け外しは増分のレイアウトへ届き（全再計算と一致）、色だけの {@code ::first-line} はレイアウトの入力を変えない。
  */
 class FirstLineFlowTest {

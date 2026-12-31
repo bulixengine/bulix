@@ -16,7 +16,7 @@ public class Document {
     public StyleSheet sheet;
 
     /**
-     * 文書の CSS の並び（M7-10）: 呼び手が渡した CSS、その後ろに、文書の {@code <style>}・{@code <link>} と Java から採用したシート
+     * 文書の CSS の並び（BX-409）: 呼び手が渡した CSS、その後ろに、文書の {@code <style>}・{@code <link>} と Java から採用したシート
      * （{@link HtmlDocument#pageSheets}）。1 枚ずつ解析して、この順に重ねる。
      */
     public List<PageSheet> sheets;

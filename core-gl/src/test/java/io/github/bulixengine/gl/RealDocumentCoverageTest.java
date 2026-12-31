@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** 同梱の実文書は、どの図形も CPU 層へ落ちず GPU が受け取る（被覆率 100%。B4）。 */
+/** 同梱の実文書は、どの図形も CPU 層へ落ちず GPU が受け取る（被覆率 100%。BX-097）。 */
 class RealDocumentCoverageTest {
     private static final Path DIR = TestDocuments.DIR;
 

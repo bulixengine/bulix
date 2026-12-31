@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * - リンク: <a href="..." onclick="...">...</a>
  * - 水平線: <hr />
  *
- * 通常の読み込みと {@code innerHTML} はこの変換を通さない（M6f-5B）。使うのは明示した {@code view.load(source, DocumentTransform.markdown())}
+ * 通常の読み込みと {@code innerHTML} はこの変換を通さない（BX-363B）。使うのは明示した {@code view.load(source, DocumentTransform.markdown())}
  * と、それを呼ぶホストだけ。
  */
 public final class MarkdownParser {

@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@link DisplayScene} と {@link SceneEmitter} の契約の検証（M3b-2。計画書 §3.4）:
+ * {@link DisplayScene} と {@link SceneEmitter} の契約の検証（BX-196。計画書 §3.4）:
  * 数値 {@code nodeId} 索引・チャンク境界による二分探索カリング・スクロール外 {@code stickyDescendants} の回収・
  * CSS 2.2 付録 E の重なり順・{@code FlowChunk ==} によるチャンク使い回し・スクロール不変性を確かめる。
  */
@@ -39,7 +39,7 @@ class DisplaySceneTest {
         return compile(html, w, h, null, 0f);
     }
 
-    /** {@code scrolledId}（null 可）の要素を縦に {@code scrollY} スクロールした位置で組む（シーンはスクロールの窓と帯だけ組む。M3d-1）。 */
+    /** {@code scrolledId}（null 可）の要素を縦に {@code scrollY} スクロールした位置で組む（シーンはスクロールの窓と帯だけ組む。BX-271）。 */
     private static DisplayScene compile(String html, int w, int h, String scrolledId, float scrollY) {
         Document doc = DocumentLoader.parseDocument(html, "", w, h);
         LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
@@ -81,14 +81,14 @@ class DisplaySceneTest {
         int pseudoCount = 0;
         for (SceneChunk c : la.children.chunks) {
             for (SceneLayer child : c.layers) {
-                if (child.node() == null && child.source().box != null && child.source().box.generated()) { // 生成した箱の層は節を持たない（M8-8 ②）
+                if (child.node() == null && child.source().box != null && child.source().box.generated()) { // 生成した箱の層は節を持たない（BX-330 ②）
                     assertEquals(0, child.nodeId());
                     pseudoCount++;
                 }
             }
         }
         assertTrue(pseudoCount >= 2, "::before / ::after が存在する");
-        // 節 → 層の索引は 1 対多で答える（M3b-4.24b。決定 V）: 層が 1 つの節は 1 つ、索引の全部は描く順で節の層だけ
+        // 節 → 層の索引は 1 対多で答える（BX-206B。決定 V）: 層が 1 つの節は 1 つ、索引の全部は描く順で節の層だけ
         assertEquals(java.util.List.of(la), scene.layersByNodeId(a.nodeId()));
         assertEquals(java.util.List.of(), scene.layersByNodeId(0), "番号 0（疑似要素）は索引に入らない");
         assertTrue(scene.nodeLayers().indexOf(la) < scene.nodeLayers().indexOf(lb), "描く順");
@@ -100,7 +100,7 @@ class DisplaySceneTest {
         StringBuilder sb = new StringBuilder("<style>body{margin:0}#sc{height:120px;overflow-y:auto}.r{height:20px}</style><div id=sc><ul id=ul style='margin:0;padding:0'>");
         for (int i = 0; i < 8000; i++) sb.append("<li class=r id=r").append(i).append(">row</li>");
         sb.append("</ul></div>");
-        DisplayScene scene = compile(sb.toString(), W, H, "sc", 50_000f); // 窓をスクロール位置へ（窓の外のチャンクは組まない。M3d-1）
+        DisplayScene scene = compile(sb.toString(), W, H, "sc", 50_000f); // 窓をスクロール位置へ（窓の外のチャンクは組まない。BX-271）
 
         SceneLayer ul = findById(scene.root, "ul");
         assertNotNull(ul);
@@ -159,7 +159,7 @@ class DisplaySceneTest {
 
         try (StandaloneHost sv = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
             SoftwareRenderBackend be = new SoftwareRenderBackend(W, H, 1f);
-            // Top Layer の所属は対話状態が決める（M9-2A。z-index と fixed を書いただけの開いたダイアログは入らない）
+            // Top Layer の所属は対話状態が決める（BX-313A。z-index と fixed を書いただけの開いたダイアログは入らない）
             ((io.github.bulixengine.core.dom.node.HtmlElement) sv.root().ownerDocumentField().getElementById("dlg")).showModal();
             sv.frame(1000, be, true);
             // #sc は z-index: auto なのでスタッキングコンテキストを作らない。#neg (z=-1) は #blk の後ろに描かれる

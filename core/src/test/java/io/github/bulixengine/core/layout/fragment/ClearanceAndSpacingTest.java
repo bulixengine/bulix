@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-6 ② の第 2 段: clearance（CSS 2.2 §9.5.2）・使った高さが auto の高さと違う親の余白の相殺（§8.3.1）・{@code letter-spacing}（字ごとに後ろへ
+ * BX-308 ② の第 2 段: clearance（CSS 2.2 §9.5.2）・使った高さが auto の高さと違う親の余白の相殺（§8.3.1）・{@code letter-spacing}（字ごとに後ろへ
  * 足す・% は自分の {@code font-size} が基準）。期待値は手で求めた物理の座標（{@link SpikeView#find} の [x, y, w, h]）。
  *
  * <p>前の版は clear の箱を「流れの位置が float の下端より上なら」float の下端へ下げてから自分の上の余白を足し（clear の要らない箱まで下げ、要る箱

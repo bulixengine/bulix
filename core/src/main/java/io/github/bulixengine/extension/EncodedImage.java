@@ -3,7 +3,7 @@ package io.github.bulixengine.extension;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * エンジンが復号する画像のファイルの中身（M6f-7G）。ホストが取り寄せた本文（HTTP・ゲームの資源・データベース）をそのまま渡すと、エンジンが
+ * エンジンが復号する画像のファイルの中身（BX-366）。ホストが取り寄せた本文（HTTP・ゲームの資源・データベース）をそのまま渡すと、エンジンが
  * 自分の画像と同じ規則で読む: ラスタの画像（PNG・JPEG・GIF〈最初のフレーム〉ほかエンジンの復号器が読む形式）は画素と EXIF の向き、
  * SVG は描く大きさごとにラスタライズするベクターの画像（固有の大きさは文書の {@code width}・{@code height}・{@code viewBox}）。
  *

@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Win32 の窓の M6c ② を確かめる: Per-Monitor DPI v2（別の DPI の画面へ移したときの大きさと倍率。{@code WM_DPICHANGED} を窓へ送って
+ * Win32 の窓の BX-259 ② を確かめる: Per-Monitor DPI v2（別の DPI の画面へ移したときの大きさと倍率。{@code WM_DPICHANGED} を窓へ送って
  * 真似る）、{@code WM_NCHITTEST} の答え（頁の {@code app-region}・枠なしの縁）、枠なしの窓の全面が中であること、ポインタの形
  * （{@code WM_SETCURSOR}）、IME のメッセージの写し（文字列の読み方を差し替えて OS の IME なしで）と窓から IME を外すこと。見えない窓で行う。
  */

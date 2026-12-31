@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * 標準の要素の定義の表（M9-3C・決定 DM）。不変の表で、プロセスに 1 つの可変の登録表は持たない（ホストの要素は文脈の
+ * 標準の要素の定義の表（BX-323C・決定 DM）。不変の表で、プロセスに 1 つの可変の登録表は持たない（ホストの要素は文脈の
  * 文脈の語彙 {@code HostVocabulary} が同じ形の定義を持ち、{@code ElementRegistry} が引く）。標準の要素を足す・直すときは、この表の 1 行と
  * {@code ua.css} だけを書く（部品の見た目は {@link Part} の関数、CSS の既定は {@code ua.css}）。
  *

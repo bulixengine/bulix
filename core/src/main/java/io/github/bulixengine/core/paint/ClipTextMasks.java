@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * {@code background-clip: text} の箱 1 つの、背景を切るマスクの文字（M9-3B ②）。走査が箱を組む間だけ組み立て（{@link ItemComposer#clipText}）へ
+ * {@code background-clip: text} の箱 1 つの、背景を切るマスクの文字（BX-323B ②）。走査が箱を組む間だけ組み立て（{@link ItemComposer#clipText}）へ
  * 渡し、組み立ては背景の項目の並びの直後に {@link #emit} で文字を差し込む。文字は箱と流れの中・浮動の子孫の文字（位置指定で流れの外へ出た子孫は
  * 含めない。CSS Backgrounds 4 §2.3 {@code text}）で、初めて要る時に 1 度だけ作る（毎回の走査で作る: 子孫の文字が変われば次の走査が拾う）。
  *
@@ -82,7 +82,7 @@ final class ClipTextMasks implements ItemComposer.ClipTextMask {
         for (WalkBox child : box.paintChildren()) {
             if (child.displayNone() || child.layer.isAbsolute() || child.layer.isFixed()) continue;
             if (child.def.role() == io.github.bulixengine.core.dom.element.ElementRole.TEXT) {
-                boolean self = child.layer.runsFromSelf(); // 断片の座標の基準（M3b-5b）
+                boolean self = child.layer.runsFromSelf(); // 断片の座標の基準（BX-173B）
                 out.add(new BoxItemPainter.MaskText(BoxPaint.of(child.layer), self ? child.x() : child.originX(), self ? child.y() : child.originY()));
             } else {
                 collect(child, out);

@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 要素の見える範囲（{@link FrameSnapshot#visibleBounds}）と {@code IntersectionObserver} の {@code intersectionRect} は、同じ 1 つの式（M6f-13）。値は、同じ頁を実機の
+ * 要素の見える範囲（{@link FrameSnapshot#visibleBounds}）と {@code IntersectionObserver} の {@code intersectionRect} は、同じ 1 つの式（BX-397）。値は、同じ頁を実機の
  * Chrome の {@code IntersectionObserver} で測ったもの。
  */
 class VisibleBoundsTest {

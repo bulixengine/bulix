@@ -17,10 +17,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 計画書 §1.1 の P0（M8-10）: 白い 160×120 の画面で、静的な 80×80 の親の中に青い 40×40 の流れの外の子（左・上 10px）を置く。親が
+ * 計画書 §1.1 の 重さ「重大」の不具合（BX-332）: 白い 160×120 の画面で、静的な 80×80 の親の中に青い 40×40 の流れの外の子（左・上 10px）を置く。親が
  * {@code block} なら描けて、原子的インライン（{@code inline-block}・{@code inline-flex}・{@code inline-grid}）だと子が消えていた（非白色 0 画素）。
  * 行に置いた原子の断片の未解決の位置指定を行の持ち主へ渡していなかったため（{@code OofThroughAtomTest}）。6 通りとも、白地の非白色 1,600 画素・
- * 位置・当たり判定の先が {@code block} の親と同じになる。親の不透明度 .5 は流れの外の箱も受ける（M9-2C。道が原子を通る）。
+ * 位置・当たり判定の先が {@code block} の親と同じになる。親の不透明度 .5 は流れの外の箱も受ける（BX-313C。道が原子を通る）。
  */
 class OofInAtomicInlinePaintTest {
     private static final int W = 160, H = 120, BLUE = 0xFF0000FF, HALF_BLUE = 0xFF8080FF, WHITE = 0xFFFFFFFF;
@@ -74,7 +74,7 @@ class OofInAtomicInlinePaintTest {
     }
 
     /**
-     * 親の不透明度 .5 でも子は消えず、同じ 40×40 に描き（配置の保存。M8-10）、親の不透明度を受けて {@code #8080FF} になる（M9-2C。以前は
+     * 親の不透明度 .5 でも子は消えず、同じ 40×40 に描き（配置の保存。BX-332）、親の不透明度を受けて {@code #8080FF} になる（BX-313C。以前は
      * 道が原子で止まり、原子的インラインの親では青のままだった）。
      */
     @Test

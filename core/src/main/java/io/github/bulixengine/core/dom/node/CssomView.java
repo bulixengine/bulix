@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * {@link Element} のうち CSSOM View（§6〜7: 箱の位置・大きさ・スクロール）の中身。{@link HtmlElement} の同名の公開メソッドが呼ぶ
- * （M5-3b で上位の {@code ElementCssomView} から委譲の部品にした。計画書 §1.4 決定 L）。値はつながっている文書のレイアウトの問い合わせ
+ * （BX-164B で上位の {@code ElementCssomView} から委譲の部品にした。計画書 §1.4 決定 L）。値はつながっている文書のレイアウトの問い合わせ
  * （{@link LayoutQuery}）から読み、文書に繋がっていない・まだ並べていない要素は 0 か空を返す。
  */
 final class CssomView {
@@ -42,7 +42,7 @@ final class CssomView {
 
     /**
      * 文書をスクロールする要素（{@code document.scrollingElement}: 標準モードのルート要素）なら、ビューポートの箱を持つ文書の根（その要素の
-     * スクロールの口はビューポートを読み書きする。CSSOM View §7）。そうでなければ null（M8-23）。
+     * スクロールの口はビューポートを読み書きする。CSSOM View §7）。そうでなければ null（BX-356）。
      */
     @Nullable
     static HtmlNode viewportOf(HtmlElement el) {
@@ -84,7 +84,7 @@ final class CssomView {
         LayoutQuery.BoxMetrics m = query != null ? query.metrics(el) : null;
         if (m == null) return 0;
         LayoutQuery.BoxMetrics parent = m.offsetParent() != null ? query.metrics(m.offsetParent()) : null;
-        if (parent == null) { // 初期包含ブロックから: ビューポートのスクロールを戻す（M8-23）
+        if (parent == null) { // 初期包含ブロックから: ビューポートのスクロールを戻す（BX-356）
             float scrolled = doc == null ? 0 : horizontal ? query.scrollLeft(doc) : query.scrollTop(doc);
             return Math.round((horizontal ? m.x() : m.y()) + scrolled);
         }

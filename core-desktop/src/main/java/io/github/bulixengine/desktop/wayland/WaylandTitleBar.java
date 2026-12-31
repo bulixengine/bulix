@@ -11,10 +11,10 @@ import io.github.bulixengine.web.Element;
 import java.util.function.LongSupplier;
 
 /**
- * 自前の枠の題の棒（計画書 §3.8 M6j ②）: エンジン自身が小さな文書として描く。棒は {@code app-region: drag}・ボタンは {@code no-drag}
+ * 自前の枠の題の棒（計画書 §3.8 BX-258 ②）: エンジン自身が小さな文書として描く。棒は {@code app-region: drag}・ボタンは {@code no-drag}
  * で、どこを掴むと窓が動くかは頁と同じ当たり判定（公開のフレームの {@code regionAt}）で決め、ボタンの押下は文書の {@code click} を
  * Java から受けて窓の操作にする（HTML と CSS には何も足さない。決定 CH）。最大化・前面か・使えるボタンは {@code body} の class で
- * 見た目を替える。公開のビュー（M6f-7A）が CPU で描いた画素（{@link #pixels()}）を枠が窓の面の画素へ合成する。窓の系のスレッドだけが触る（論理の側も呼び手の
+ * 見た目を替える。公開のビュー（BX-365A）が CPU で描いた画素（{@link #pixels()}）を枠が窓の面の画素へ合成する。窓の系のスレッドだけが触る（論理の側も呼び手の
  * スレッドで回す）。
  */
 final class WaylandTitleBar implements AutoCloseable {
@@ -75,7 +75,7 @@ final class WaylandTitleBar implements AutoCloseable {
         this.clock = clock;
         this.width = width;
         this.scale = scale;
-        // 公開のビュー（M6f-7A。前は内部の StandaloneHost と CPU の描画先）: 呼び手方式・手で進める時計で、窓の系のスレッドが論理も描画も回す
+        // 公開のビュー（BX-365A。前は内部の StandaloneHost と CPU の描画先）: 呼び手方式・手で進める時計で、窓の系のスレッドが論理も描画も回す
         this.view = mine.own(BulixEngine.html(PAGE).size(width, HEIGHT).devicePixelRatio(scale).clearColor(0).manualTime().build()); // 専用のエンジンも閉じる
         try {
             view.post(w -> {

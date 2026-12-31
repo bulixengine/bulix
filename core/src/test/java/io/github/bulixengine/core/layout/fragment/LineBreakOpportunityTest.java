@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-16 ⑰: 折り返しの機会の不整合。
+ * BX-345 ⑰: 折り返しの機会の不整合。
  *
  * <ul>
  *   <li>ゼロ幅の空白（ZW）・単語結合子（WJ）を箱の中身から除いていたので、UAX #14 の LB8（ZW の後ろで割れる）・LB11（WJ の前後で割らない）が

@@ -1,4 +1,4 @@
-# Real-window consumer check driver (M6f-7H-6 / 7W). Windows only.
+# Real-window consumer check driver (BX-367F / BX-365I). Windows only.
 # Starts "java @ArgFile" (example.consumer.WindowCheck), waits for the first frame, finds the process's
 # top-level window titled "Bulix", posts a mouse click to the middle of its client area, waits for the
 # click and the redrawn frame, then posts WM_CLOSE and expects the process to exit with 0 after

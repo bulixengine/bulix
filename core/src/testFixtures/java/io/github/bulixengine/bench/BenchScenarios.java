@@ -17,7 +17,7 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Chrome と交互に測る場面の一覧（計画書 M6g-0。{@code run-matrix.sh pair} が回す行）。両側が読む文書の本文はここで 1 回だけ作り
+ * Chrome と交互に測る場面の一覧（計画書 BX-331。{@code run-matrix.sh pair} が回す行）。両側が読む文書の本文はここで 1 回だけ作り
  * （{@link #documentText}）、{@link #exportJson} が Chrome 側へ写す。行を足すときは両側の入力の実装（{@link CoreTrial} と
  * {@code chrome-trial.js}）が種類を知っていることを {@code BenchScenariosTest} が確かめる。
  */
@@ -37,11 +37,11 @@ public final class BenchScenarios {
     /** ホイールの暖機（両側で同じ。周期 36 フレームの倍数）。 */
     static final int WHEEL_WARMUP = 36 * 5;
 
-    /** 表示の照合の走りの長さと、記録するフレーム（M6g-1）。 */
+    /** 表示の照合の走りの長さと、記録するフレーム（BX-353）。 */
     static final int CHECK_FRAMES = 48;
     static final List<Integer> CHECK_AT = List.of(23, 47);
     /**
-     * 照合の既定の許容（M6g-1）: 矩形 1 px、升の色の差 32 を超える升が 1% まで。2026-12-18 の開発機（Chrome 159・Arial・40 場面）で決めた:
+     * 照合の既定の許容（BX-353）: 矩形 1 px、升の色の差 32 を超える升が 1% まで。2026-12-18 の開発機（Chrome 159・Arial・40 場面）で決めた:
      * 矩形の差は最大 0.36 px（補間の途中の位置 0.20 px）、升の色の差は書体のヒンティングの違いで文字の多い升が 11〜32、ホイールの途中の
      * フレームだけ 54 の升が 0.3%。場面ごとの例外は {@link #check} で理由とともに書く。
      */
@@ -49,7 +49,7 @@ public final class BenchScenarios {
     static final int CELL_LEVEL = 32;
     static final double CELL_SHARE = 0.01;
     /**
-     * varied-list の矩形の許容（M6g-1）: 行ごとに文字の大きさが違い {@code line-height: normal} の行の高さの丸め（1/64 px 未満）が行を重ねて
+     * varied-list の矩形の許容（BX-353）: 行ごとに文字の大きさが違い {@code line-height: normal} の行の高さの丸め（1/64 px 未満）が行を重ねて
      * 累積し、300 行目（約 21,500 px 下・画面の外）で 3 px 違う。画面の中の行は 0.0 px で揃う。
      */
     static final float VARIED_RECT_PX = 4f;
@@ -70,7 +70,7 @@ public final class BenchScenarios {
     }
 
     /**
-     * 全行に、GL の場面の CPU 描画の写し（{@link BenchScenario#onCpu}）を足した一覧（低性能 PC で CPU・GPU の両方を測る。M6g-1。
+     * 全行に、GL の場面の CPU 描画の写し（{@link BenchScenario#onCpu}）を足した一覧（低性能 PC で CPU・GPU の両方を測る。BX-353。
      * {@code run-matrix.sh} の {@code PAIR_CPU=all}）。CPU の行が既にある場面は足さない。
      */
     public static List<BenchScenario> withCpuCopies() {
@@ -125,8 +125,8 @@ public final class BenchScenarios {
         out.add(steady(vl, Input.RESIZE, Backend.GL, 1f, List.of(), List.of(), ""));
         out.add(steady("animation_test.html", Input.IDLE, Backend.GL, 1f, List.of(), List.of(), ""));
         out.add(open("voidwave.html"));
-        // M6g-1 の大きな表・grid・flex（計画書 M8-22 の負荷）: 見えている 1 件の文字・hover・見えている行の前の挿入と削除・スクロール・
-        // CSSOM の問い（scrollTop を変えてすぐに画面外の行の矩形を読む。M8-21）
+        // BX-353 の大きな表・grid・flex（計画書 BX-354 の負荷）: 見えている 1 件の文字・hover・見えている行の前の挿入と削除・スクロール・
+        // CSSOM の問い（scrollTop を変えてすぐに画面外の行の矩形を読む。BX-352）
         for (String doc : List.of("table-2000", "grid-2000", "flex-2000")) {
             String parent = doc.startsWith(Workloads.TABLE) ? "tbody" : doc.startsWith(Workloads.GRID) ? "#grid" : "#list";
             String text = doc.startsWith(Workloads.TABLE) ? "#item-10 td" : "#item-10";
@@ -213,7 +213,7 @@ public final class BenchScenarios {
         }
         html = Workloads.withFont(html, FONT);
         // 本エンジンは常に標準のモードで組む。doctype の無い生成の文書は Chrome では互換モード（quirks）になり、行の高さや
-        // 裸の :hover（リンクだけに当たる）が変わって仕事が揃わない（M6g-0 の照合で見つけた）ので、無ければ先頭に足す
+        // 裸の :hover（リンクだけに当たる）が変わって仕事が揃わない（BX-331 の照合で見つけた）ので、無ければ先頭に足す
         return html.stripLeading().regionMatches(true, 0, "<!doctype", 0, 9) ? html : "<!DOCTYPE html>" + html;
     }
 

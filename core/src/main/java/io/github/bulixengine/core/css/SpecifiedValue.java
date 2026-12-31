@@ -4,7 +4,7 @@ import io.github.bulixengine.core.css.ValueComputer.CssWideKeyword;
 import io.github.bulixengine.core.css.model.CssKeywords;
 
 /**
- * 1 つの宣言の値を、解析のときに 1 回だけ型付きにした不変の値（M5-8b）。カスケードの表（{@link StyleTable}）はこれを添字で持ち、
+ * 1 つの宣言の値を、解析のときに 1 回だけ型付きにした不変の値（BX-240B）。カスケードの表（{@link StyleTable}）はこれを添字で持ち、
  * 算出（{@link ValueComputer}）と群の構築（{@link StyleReader}）は文字列を解き直さずに読む。
  *
  * <p>規則の宣言は解析のときに作り、照合した全ての要素が同じ値を共有する。要素ごとに作るのは、要素に依って値が変わるもの
@@ -13,7 +13,7 @@ import io.github.bulixengine.core.css.model.CssKeywords;
  * <p>型付きの形はプロパティの種類（{@link #kindOf}）で決まる: 長さは {@link CssLength} の詰めた値（式を持つ値は持たない）、
  * キーワードの値は {@link CssKeywords} の enum、色は ARGB。字句から分かる事実（全域キーワード・{@code var()}・ビューポートの単位・
  * 算出で書き換わる単位・{@code currentcolor}）も、ここで 1 回だけ求める。群が型で持つ値（{@code Storage.VALUE}。変形・フィルタ・
- * {@code clip-path}・画像の層ほか）も、ここで 1 回だけ型にする（{@link TypedValues}。M9-3A）。</p>
+ * {@code clip-path}・画像の層ほか）も、ここで 1 回だけ型にする（{@link TypedValues}。BX-323A）。</p>
  */
 final class SpecifiedValue {
     static final byte K_NONE = 0, K_LENGTH = 1, K_KEYWORD = 2, K_COLOR = 3, K_NUMBER = 4;
@@ -28,7 +28,7 @@ final class SpecifiedValue {
     final boolean hasVar;
     /** 算出で px に解く単位（{@code em}・{@code rem}・コンテナの単位・絶対長さ）を含むか（{@link UnitText#absolutizeUnits}）。 */
     final boolean absolutize;
-    /** 書字方向で軸の決まる単位（{@code vi}・{@code vb}・{@code cqi}・{@code cqb}）を含むか（M8-4 ①。親の書字方向が変われば解き直す）。 */
+    /** 書字方向で軸の決まる単位（{@code vi}・{@code vb}・{@code cqi}・{@code cqb}）を含むか（BX-325 ①。親の書字方向が変われば解き直す）。 */
     final boolean writingAxis;
     /** 値の中に {@code currentcolor} の語があるか。 */
     final boolean currentColor;

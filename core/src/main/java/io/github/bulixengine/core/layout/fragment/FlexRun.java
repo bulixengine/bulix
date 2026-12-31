@@ -11,7 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * flex の項目の要約（M8-22）: 箱の塊 1 つの流れの項目の、行に分ける前に決まる値（CSS Flexbox §9.2 の flex base size・仮の主軸の大きさ・
+ * flex の項目の要約（BX-354）: 箱の塊 1 つの流れの項目の、行に分ける前に決まる値（CSS Flexbox §9.2 の flex base size・仮の主軸の大きさ・
  * 主軸の最小と最大・伸び縮みの係数・主軸の余白、column なら幅と内容の高さで整形した断片）。不変で、行の区画の断片
  * （{@link FlowChunk#input} の {@link FlexSegment.Input}）が持ち、次のフレームは同じ塊・同じ文脈（{@link Context}）ならそのまま使う。
  *
@@ -25,7 +25,7 @@ final class FlexRun implements RunInput.Run {
      * 項目の値を決める容器の文脈（容器の中で 1 つ。値を比べるのは {@link #of} だけで、要約とは {@code ==} で比べる）: 内容ボックスの大きさ・主軸の向き・
      * 折り返すか（1 行の容器だけが、行の大きさを決める前に項目を伸ばせる）・揃えの既定（同じ理由）・legend。
      *
-     * <p>{@code legend} は別の塊の子が変わっても替わる（{@code <fieldset>} の最初の legend）ので、塊からは決まらない。書字方向は入れない（M9-9E）: 項目の
+     * <p>{@code legend} は別の塊の子が変わっても替わる（{@code <fieldset>} の最初の legend）ので、塊からは決まらない。書字方向は入れない（BX-399E）: 項目の
      * 箱が置かれた流れの書字方向を持ち（{@code BoxNode} の文脈の符号。親の書字方向が変われば箱が替わる）、要約は箱の塊を {@code ==} で比べる。</p>
      */
     record Context(float cw, float ch, boolean row, boolean wrap, Alignment alignItems, BoxNode legend) {

@@ -1,4 +1,4 @@
-# 頁のコードから始めた操作の途中で受け手が頁を変えたときの、Chrome 159 の結果（M6a-16）。生成物（node scripts/handler-reentrance.mjs）。
+# 頁のコードから始めた操作の途中で受け手が頁を変えたときの、Chrome 159 の結果（BX-391）。生成物（node scripts/handler-reentrance.mjs）。
 # 行: 操作 受け手のイベント@的 変化 => 操作の呼び出しの間に起きたイベント | 戻った時の、欄 a の値・x のチェック・dialog・フォーカス
 go.click => click@go submit@f formdata@f | A off closed -
 go.click click@go prevent => click@go | A off closed -

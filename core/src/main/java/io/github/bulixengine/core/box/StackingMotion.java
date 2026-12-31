@@ -6,12 +6,12 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import java.util.Arrays;
 
 /**
- * 走っている補間の重ねの文脈（M3g-7。計画書 §3.5d）: {@code transform}・{@code opacity} を動かす補間（遷移・キーフレーム）が今 current か
+ * 走っている補間の重ねの文脈（BX-306。計画書 §3.5d）: {@code transform}・{@code opacity} を動かす補間（遷移・キーフレーム）が今 current か
  * in effect（遅延の間・走っている間・{@code animation-fill-mode: forwards} で止まった値）の節の集合。値が none（不透明度 1）でも重ねの文脈を
  * 作る（Chrome の {@code HasCurrentTransformAnimation}・{@code HasCurrentOpacityAnimation}。Web Animations 1 の補間の副作用の節は、
  * current か in effect の補間の対象のプロパティを {@code will-change} に足したように振る舞えと定める）。
  *
- * <p>補間の表（{@link MotionTable} の描画の側のチャネルの曲線。M9-4 ⑦）から時刻ごとに作る不変の値で、箱の木（{@link BoxTreeCompiler}）は箱を作る節にだけ写す
+ * <p>補間の表（{@link MotionTable} の描画の側のチャネルの曲線。BX-329 ⑦）から時刻ごとに作る不変の値で、箱の木（{@link BoxTreeCompiler}）は箱を作る節にだけ写す
  * （{@link BoxNode#motionStacking}）。集合が変わった節はビューが台帳（{@code ChangeKind.MOTION}。スタイルは解き直さず箱だけを作り直す）で
  * 届けるので、シーンの記憶の鍵（{@code (LayoutFragment ==, 最新の BoxNode ==)}）は変わらない。描画だけが読む印で、レイアウトの入力の照合に
  * 入れない（Chrome は変形の補間で {@code position: fixed} の包含ブロックも変えるが、ここでは変えない）。</p>
@@ -46,7 +46,7 @@ public final class StackingMotion {
      */
     public static int keyOf(BoxNode b) {
         if (b == null || b.node == null) return 0;
-        // 箱を作るときに写した番号（M9-3D。確定したフレームの鍵は後の DOM の変更で変わらない）
+        // 箱を作るときに写した番号（BX-323D。確定したフレームの鍵は後の DOM の変更で変わらない）
         if (!b.generated()) return keyOf(b.paintHandle(), MotionTable.ELEMENT);
         if (b.kind == BoxKind.TEXT) return 0;
         return b.pseudo == BoxNode.Pseudo.BEFORE ? keyOf(b.paintHandle(), MotionTable.BEFORE)

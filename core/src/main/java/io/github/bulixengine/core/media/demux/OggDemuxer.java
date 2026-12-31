@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Ogg（Opus・Vorbis の音声）の分離器（計画書 §3.8 M6i ②）。ページを前から読み、ページを跨ぐ包みをつなぐ。Opus・Vorbis 以外の流れ
+ * Ogg（Opus・Vorbis の音声）の分離器（計画書 §3.8 BX-216 ②）。ページを前から読み、ページを跨ぐ包みをつなぐ。Opus・Vorbis 以外の流れ
  * （Theora・FLAC ほか）は読み飛ばす。時刻は ffmpeg と同じく、流れの始め（とシークの後）は最初のページの granule からそのページで終わる包みの
  * 長さの和を引き、Opus はさらに pre-skip を引く。最後のページ（EOS）の包みは granule の終わりで切る。シークは granule の二分探索。
  * Vorbis のシークの後の最初の包みは前の窓を見ていないので長さ（と始まり）が仮で、終わりと次の包みからは通して読んだときと同じ

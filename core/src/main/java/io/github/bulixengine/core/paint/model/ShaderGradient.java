@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import java.util.Arrays;
 
 /**
- * シェーダーが画素ごとに計算して描く多段のグラデーション（{@code Gradients#shaderGradient}。1 つの描く命令。M9-3B ②）。帯や格子に刻まない
+ * シェーダーが画素ごとに計算して描く多段のグラデーション（{@code Gradients#shaderGradient}。1 つの描く命令。BX-323B ②）。帯や格子に刻まない
  * ので、継ぎ目も段もない。色はプリマルチプライドで補間する。
  *
  * <p>画素の位置から、停止点の位置と同じ尺度の値 {@code u} を求める。
@@ -15,7 +15,7 @@ import java.util.Arrays;
  * 繰り返し（{@code repeatPeriod > 0}）なら {@code u} を {@code [repeatOrigin, repeatOrigin + repeatPeriod)} に畳む。
  *
  * <p>敷き詰め（{@link Tiling}）を持てば、{@code u} を求める前に画素の位置を最初のタイルへ畳み、タイルの間の隙間（{@code background-repeat:
- * space}）は塗らない。背景・マスクの層の全てのタイルが 1 つの命令になる（M9-3B ②）。
+ * space}）は塗らない。背景・マスクの層の全てのタイルが 1 つの命令になる（BX-323B ②）。
  *
  * <p>停止点 {@code positions}（{@code u} の尺度。減らない並び。2 つ以上）・色 {@code colors}（ARGB）・区間ごとの補間のヒントの指数
  * {@code hints}（区間 {@code i} は停止点 {@code i}〜{@code i+1}。無ければ 1）。{@code u} を塗る区間は、位置が {@code u} 以下の最後の停止点
@@ -142,7 +142,7 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
         if (mx == 0f) return (float) Math.atan2(y, x); // 符号つきゼロの扱いは標準と同じ（中心の画素の色を変えない）
         float z = Math.min(ax, ay) / mx, z2 = z * z;
         // 斜め 45° ちょうど（正方形の中心からの対角線）は近似の誤差〈8e-5 rad〉の無い値にする。円錐の停止点がそこにあると（from 45deg の 25% 刻み
-        // など）、線の上の画素が停止点の手前の色になった（以前は区間が重なる幅が隠していた。M9-3B ②）
+        // など）、線の上の画素が停止点の手前の色になった（以前は区間が重なる幅が隠していた。BX-323B ②）
         float r = ax == ay ? QUARTER_PI : z * (C1 + z2 * (C3 + z2 * (C5 + z2 * C7)));
         if (ay > ax) r = HALF_PI - r;
         if (x < 0f) r = PI - r;
@@ -151,7 +151,7 @@ public record ShaderGradient(int kind, float g0, float g1, float g2, float g3, f
 
     /**
      * 形の値 {@code i}（0〜2。{@code g0}〜{@code g2}）を、座標を {@code (dx, dy)} ずらした座標系で読んだ値（描く項目の基準のずれ
-     * {@code PaintItem#shapeShiftX} を足すときに、オブジェクトを作らずに同じ値を読む。M3b-4.30f）。
+     * {@code PaintItem#shapeShiftX} を足すときに、オブジェクトを作らずに同じ値を読む。BX-209F）。
      */
     public float shifted(int i, float dx, float dy) {
         float v = i == 0 ? g0 : i == 1 ? g1 : g2;

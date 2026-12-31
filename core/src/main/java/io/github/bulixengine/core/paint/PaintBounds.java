@@ -3,8 +3,8 @@ package io.github.bulixengine.core.paint;
 import io.github.bulixengine.core.paint.scene.BoxPaint;
 
 /**
- * 項目の生成器が描いている層 1 つの置き場所（M3b-4c-1a）と、描画中の部分矩形（インライン断片の背景・{@code <fieldset>} の
- * {@code <legend>} 補正）だけを一時的に差し替える上書き（S7 ①）。
+ * 項目の生成器が描いている層 1 つの置き場所（BX-202）と、描画中の部分矩形（インライン断片の背景・{@code <fieldset>} の
+ * {@code <legend>} 補正）だけを一時的に差し替える上書き（BX-139 ①）。
  *
  * <p>生成器は {@link BoxPaint} の値だけを読み、層の位置は層に無い（親相対）ので、ここに置いた値から読む。層の記憶（{@code LayerOps}）は
  * 層を位置 0・原点の節 0 に置き、キャンバスの背景・{@code ::backdrop}・{@code background-clip: text} のマスクの文字は、走査の側が今の位置に置く。

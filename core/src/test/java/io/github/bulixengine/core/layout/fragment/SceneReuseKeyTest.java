@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 層を使い回す鍵は {@code (断片 ==, 最新の箱 ==)} だけ（M3b-4c-1c。計画書 §1.6 決定 U・§2.3 L4a）。親の文脈で決まる値が、鍵の当たった層で
+ * 層を使い回す鍵は {@code (断片 ==, 最新の箱 ==)} だけ（BX-204。計画書 §1.6 決定 U・§2.3 L4a）。親の文脈で決まる値が、鍵の当たった層で
  * 古いまま残らないこと:
  *
  * <ul>
@@ -90,7 +90,7 @@ class SceneReuseKeyTest {
 
     @Test
     void blockTextLayersAreReusedByTheKeyAloneWhenTheyMove() {
-        // M3b-5b: flex・grid の子の文字（ブロックの文字の層）は断片を層自身の座標で持つ。前の兄弟が伸びて位置だけ変わっても、
+        // BX-173B: flex・grid の子の文字（ブロックの文字の層）は断片を層自身の座標で持つ。前の兄弟が伸びて位置だけ変わっても、
         // 鍵が当たれば前回の命令を使う（以前は断片の座標が層の位置を含むので、毎回作り直した）。描く項目は作り直したシーンと同じ
         SpikeView v = new SpikeView("<html><head><style>body{margin:0} .x{width:40px;height:12px;background:#09f}"
                 + "</style></head><body><div id=c style='display:flex;flex-direction:column'><div id=a class=x>a</div>"
@@ -118,7 +118,7 @@ class SceneReuseKeyTest {
 
     @Test
     void anonymousTableBoxesAreReusedByTheKeyAloneAndKeepUniqueIds() {
-        // M3b-5b: 表の匿名の箱の ID は包んだ子から決まる箱の値。前に匿名の箱が増えても、後ろの匿名の箱の層は鍵だけで使い回す
+        // BX-173B: 表の匿名の箱の ID は包んだ子から決まる箱の値。前に匿名の箱が増えても、後ろの匿名の箱の層は鍵だけで使い回す
         // （以前は走査の順の通し番号で、番号がずれると作り直した）
         // ブロックの流れの中のセルの並びは、匿名の表（の中の匿名の行）で包まれる。前の匿名の表は高さ 0（空のセル）なので、消しても
         // 後ろの断片は同じで、変わるのは前の匿名の箱の数だけ

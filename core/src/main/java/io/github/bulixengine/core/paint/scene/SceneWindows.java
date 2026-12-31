@@ -12,7 +12,7 @@ import io.github.bulixengine.core.layout.model.ScrollPositions;
 import java.util.function.Consumer;
 
 /**
- * シーンをスクロールの窓と先読みの帯だけ組む規則（M3d-1。計画書 §1.12 決定 BI・§3.5a の候補 ⑧）。
+ * シーンをスクロールの窓と先読みの帯だけ組む規則（BX-271。計画書 §1.12 決定 BI・§3.5a の候補 ⑧）。
  *
  * <p>縦に切るスクロールコンテナ（横書き）は、自分のスクロール量で見える範囲に帯 {@link #band} を上下へ足した窓を決め、窓を子へ
  * 位置の分だけずらして渡す。一様なブロックの流れ（{@code ChunkedFlow#isKeyed}）のチャンクのうち、断片の縦の範囲が窓と
@@ -25,7 +25,7 @@ import java.util.function.Consumer;
  * （チャンクは {@code FlowChunk ==} の鍵で使い回すので、組むのは新しく窓に入ったチャンクだけ）。</p>
  */
 public final class SceneWindows {
-    /** 先読みの帯の最小（CSS px）。帯はスクロールポートの高さとこれの大きいほう（M3d-1 の実測で決めた）。 */
+    /** 先読みの帯の最小（CSS px）。帯はスクロールポートの高さとこれの大きいほう（BX-271 の実測で決めた）。 */
     static final float MIN_BAND = 400f;
 
     private SceneWindows() { }

@@ -1,4 +1,4 @@
-// 頁のコードから始めた操作の途中で、イベントの受け手が頁を変えたときの続きを、実機の Chrome で測って表へ書く（M6a-16。HandlerReentranceChromeParityTest が読む）。
+// 頁のコードから始めた操作の途中で、イベントの受け手が頁を変えたときの続きを、実機の Chrome で測って表へ書く（BX-391。HandlerReentranceChromeParityTest が読む）。
 //   node scripts/handler-reentrance.mjs [chrome の場所] [表]   … 表の既定は core/src/test/resources/activation/chrome-handlers.txt
 //
 // 組は 操作 × その操作で起きるイベント × 変化 の全て。操作と変化を足すときは、ここと HandlerReentranceChromeParityTest の両方に同じ名前で書いてから走らせる。
@@ -99,7 +99,7 @@ await chromePages(chrome, 1, async tab => {
   await tab.js(`document.open(); document.write('<!DOCTYPE html><body>'); document.close(); (() => { ${RIG} })()`);
   const rows = await tab.js('all()');
   const version = (await tab.js('navigator.userAgent')).match(/Chrome\/(\d+)/)[1];
-  writeFileSync(table, `# 頁のコードから始めた操作の途中で受け手が頁を変えたときの、Chrome ${version} の結果（M6a-16）。生成物（node scripts/handler-reentrance.mjs）。\n`
+  writeFileSync(table, `# 頁のコードから始めた操作の途中で受け手が頁を変えたときの、Chrome ${version} の結果（BX-391）。生成物（node scripts/handler-reentrance.mjs）。\n`
     + '# 行: 操作 受け手のイベント@的 変化 => 操作の呼び出しの間に起きたイベント | 戻った時の、欄 a の値・x のチェック・dialog・フォーカス\n' + rows.join('\n') + '\n');
   console.log(rows.length + ' 件');
 });

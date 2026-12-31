@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css.model;
 import java.util.Locale;
 
 /**
- * {@code display} の算出値（CSS Display 3 §2）。外側の表示型・内側の表示型・{@code list-item} の 3 つに分けて持つ（M7-2b。以前は
+ * {@code display} の算出値（CSS Display 3 §2）。外側の表示型・内側の表示型・{@code list-item} の 3 つに分けて持つ（BX-317B。以前は
  * 文字列のまま持ち、箱の種類・独立した整形文脈・表の部品・マーカーの判定が読むたびに字句を切っていた）。
  *
  * <p>表と ruby の内部の表示型（{@code table-row} など）は {@link #inner} だけで決まり、外側は {@link DisplayOutside#BLOCK} を置く。

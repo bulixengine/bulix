@@ -9,8 +9,8 @@ import io.github.bulixengine.web.HTMLInputElement;
 import org.junit.jupiter.api.Test;
 
 /**
- * 取り消しとやり直しの単位（{@link EditHistory}。M6a-9）: 履歴は文書に 1 本で、1 回の操作（欄の間の移動も）は 1 つの単位。結果・選択・フォーカス・
- * イベントの順は、実機の Chrome で測ったもの（移動の途中のイベントの順だけは違う。両方へ聞いてから変える。M6a-12）。頁が途中で中身を組み直すときは
+ * 取り消しとやり直しの単位（{@link EditHistory}。BX-381）: 履歴は文書に 1 本で、1 回の操作（欄の間の移動も）は 1 つの単位。結果・選択・フォーカス・
+ * イベントの順は、実機の Chrome で測ったもの（移動の途中のイベントの順だけは違う。両方へ聞いてから変える。BX-387）。頁が途中で中身を組み直すときは
  * {@link EditIntegrityTest}。
  */
 class EditHistoryTest {

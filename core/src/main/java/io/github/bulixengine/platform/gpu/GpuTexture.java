@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * テクスチャ（描画先にもなる）。画素は左上原点・事前乗算アルファ。
  *
- * <p><b>物理寸法と使う範囲</b>（M9-2H。計画書 §1.3 決定 DI）: {@link #width}・{@link #height} は確保した物理寸法。描画先・鋏・領域の座標と
+ * <p><b>物理寸法と使う範囲</b>（BX-313H。計画書 §1.3 決定 DI）: {@link #width}・{@link #height} は確保した物理寸法。描画先・鋏・領域の座標と
  * ビューポートは、使う範囲 {@link #usedWidth}×{@link #usedHeight} の大きさのテクスチャとして扱う（既定は物理寸法の全部）。使う範囲は
  * テクスチャの API の原点の側に置く（GL は下端、Vulkan は上端）ので、描画先の画素の位置 {@code gl_FragCoord} は使う範囲の画素の位置で、
  * それを物理寸法で割ればどの API でも同じ画素を引く。使う範囲の外の画素は前に使ったときの中身のままで、読む側が引かない。</p>
@@ -48,7 +48,7 @@ public interface GpuTexture extends AutoCloseable {
 
     /**
      * 内容を読み書き（{@code writePixels}・{@code readPixels}）できる形式か確かめる: RGBA8・RGBA8_SRGB・R8 の単一サンプルだけ（実装の共通の検査。
-     * M6a-7 B5）。{@code samples} は実装が持つサンプル数。
+     * BX-357 B5）。{@code samples} は実装が持つサンプル数。
      */
     static void checkContent(GpuTexture t, int samples) {
         TextureFormat f = t.format();

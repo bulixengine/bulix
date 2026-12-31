@@ -16,12 +16,12 @@ import java.util.function.Supplier;
 
 /**
  * クラスパスにある装置の実装（{@link GpuBackendProvider}）から面を開き、その上にエンジンの描画器 {@link GpuRenderBackend} を載せる
- * （M6f-7A: 実装は装置と面だけを作り、描画器はここで組む）。
+ * （BX-365A: 実装は装置と面だけを作り、描画器はここで組む）。
  */
 public final class GpuBackends {
     private GpuBackends() {}
 
-    /** 開いた文脈と、それを開いた実装（エンジンが持つ。M6f-4C）。 */
+    /** 開いた文脈と、それを開いた実装（エンジンが持つ。BX-362C）。 */
     public record Opened(GpuContext context, GpuBackendProvider provider) {}
 
     /** 見つかった実装（優先度順）。 */
@@ -32,7 +32,7 @@ public final class GpuBackends {
     static List<GpuBackendProvider> providers(Iterable<GpuBackendProvider> source) {
         List<GpuBackendProvider> out = new ArrayList<>();
         for (GpuBackendProvider p : source) out.add(p);
-        // 大きいほど先、同じなら名前順（WindowSystem#choose と同じ向き。M6f-7H-3）
+        // 大きいほど先、同じなら名前順（WindowSystem#choose と同じ向き。BX-367C）
         out.sort(Comparator.comparingInt(GpuBackendProvider::priority).reversed().thenComparing(GpuBackendProvider::id));
         return out;
     }
@@ -108,7 +108,7 @@ public final class GpuBackends {
     public static GpuRenderBackend open(GpuBackendProvider provider, int cssW, int cssH, float devicePixelRatio, HostGpu host, GpuContext context, GpuShared shared) {
         if (!(devicePixelRatio > 0f)) throw new IllegalArgumentException("devicePixelRatio must be > 0");
         var request = new GpuBackendProvider.SurfaceRequest(px(cssW, devicePixelRatio), px(cssH, devicePixelRatio), host, context);
-        // ホストの場所を借りる面は、作るところからホストの番の中（M9-8）
+        // ホストの場所を借りる面は、作るところからホストの番の中（BX-398）
         return new GpuRenderBackend(host == null ? provider.openSurface(request) : lent(host.turn(), () -> provider.openSurface(request)), cssW, cssH, devicePixelRatio, shared);
     }
 
@@ -117,7 +117,7 @@ public final class GpuBackends {
         return new GpuRenderBackend(lent(host.turn(), () -> host::device), cssW, cssH, devicePixelRatio, shared);
     }
 
-    /** {@code opener} が作る面を、ホストの番 {@code turn} の中だけで使う面にする（{@code opener} も番の中で呼ぶ。M9-8）。 */
+    /** {@code opener} が作る面を、ホストの番 {@code turn} の中だけで使う面にする（{@code opener} も番の中で呼ぶ。BX-398）。 */
     public static GpuSurface lent(HostTurn turn, Supplier<? extends GpuSurface> opener) {
         return LentSurface.open(turn, opener);
     }

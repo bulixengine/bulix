@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * {@code grid-template-columns}・{@code grid-template-rows}・{@code grid-auto-columns}・{@code grid-auto-rows} の算出値（CSS Grid 2
- * §7.2・§7.6。M8-9 ①）: トラックの並び（線の名前・トラックの寸法の関数・{@code repeat()}）か、{@code subgrid} の線の名前の並び。
+ * §7.2・§7.6。BX-310 ①）: トラックの並び（線の名前・トラックの寸法の関数・{@code repeat()}）か、{@code subgrid} の線の名前の並び。
  *
  * <p>何が壊れていたか: 以前は文字列のまま持ち、グリッドを組むたびにレイアウトが空白・括弧で切り、{@code Integer.parseInt}・
  * {@code LengthResolver.parseDim} で読み直していた（決定 DB。§1.4 ①）。サブグリッドの線の名前は正規表現で読んでいた。不定の空間の

@@ -14,7 +14,7 @@ import java.lang.invoke.MethodHandle;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Win32 の呼び出しの部品（FFM。計画書 §3.8 M6c ②）: 窓のホストが使う user32・gdi32・kernel32 の関数と、構造体の大きさと位置。
+ * Win32 の呼び出しの部品（FFM。計画書 §3.8 BX-259 ②）: 窓のホストが使う user32・gdi32・kernel32 の関数と、構造体の大きさと位置。
  * 64 ビットの Windows だけ（ハンドル・ポインタ・{@code WPARAM}・{@code LPARAM} は 64 ビットの整数で渡す。整数の引数と同じレジスタ）。
  * 関数の口は不変で、このクラスを初期化する（関数を引く）のは Windows の上だけ（{@link Win32Window#available()} で確かめてから。
  * 他の OS では初期化が落ちる）。定数はコンパイル時の値なので、どの OS でも初期化せずに読める。

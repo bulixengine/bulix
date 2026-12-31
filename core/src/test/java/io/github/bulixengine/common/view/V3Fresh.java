@@ -25,7 +25,7 @@ public final class V3Fresh {
         return TestItems.of(scene(ui), PropertyTrees.of(ui.scrollState().offsets(), ui.rootW(), ui.rootH()), ui.document().sheet.keyframes);
     }
 
-    /** ビューの今の状態からゼロから組んだシーン（層の描画命令も作る。M9-9C: 命令の無い層は何も描かない）。 */
+    /** ビューの今の状態からゼロから組んだシーン（層の描画命令も作る。BX-399C: 命令の無い層は何も描かない）。 */
     public static DisplayScene scene(EngineView ui) {
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();

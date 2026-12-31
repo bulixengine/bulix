@@ -30,7 +30,7 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
- * 外部利用例（M6f-7H-6）。公開の面だけで、窓なしの利用例を順に試し、1 件ずつ {@code CHECK <名前> PASS|FAIL|SKIP <詳細>} を出す。
+ * 外部利用例（BX-367F）。公開の面だけで、窓なしの利用例を順に試し、1 件ずつ {@code CHECK <名前> PASS|FAIL|SKIP <詳細>} を出す。
  * 1 件でも FAIL なら終了コード 1。
  *
  * <pre>

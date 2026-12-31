@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * フォーカスのある要素が IME・仮想キーボードへ伝える助言（HTML §6.8 の {@code inputmode}・{@code enterkeyhint}・{@code autocapitalize}・
- * {@code autocorrect}・{@code spellcheck}。M6f-3D）。値は {@code HTMLElement} の同名のプロパティと同じ（既知の値に限り、無ければ空）。
+ * {@code autocorrect}・{@code spellcheck}。BX-361D）。値は {@code HTMLElement} の同名のプロパティと同じ（既知の値に限り、無ければ空）。
  * ホストはこれで入力の種類・Enter キーの表示・大文字化・訂正・綴りの検査を切り替えてよい（エンジンは綴りの検査器を持たない）。
  *
  * @param inputMode      {@code inputmode}（{@code numeric}・{@code email} ほか。既定は空）

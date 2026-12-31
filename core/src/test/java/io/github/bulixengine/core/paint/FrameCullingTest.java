@@ -13,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 描くフレームのチャンクのカリング（M3b-4c-2b-2c。{@link FrameComposer}・{@code SceneAdapterBox#paintChildren}）。
+ * 描くフレームのチャンクのカリング（BX-227。{@link FrameComposer}・{@code SceneAdapterBox#paintChildren}）。
  *
  * <ul>
  *   <li>長いリストは見えるチャンクだけを組む（文書のスクロールでも、中身をスクロール 0 で組む内側のコンテナのスクロールでも）。</li>
@@ -125,7 +125,7 @@ class FrameCullingTest {
 
     /**
      * 中身をスクロール 0 で組むコンテナの中の sticky の見出しは、組む位置（貼り付く前）と描く位置（貼り付いた後）が違う。見出しの子（文字）を
-     * 組む位置で飛ばすと、貼り付いた見出しの文字が欠ける（2b-2c の作業で見つけた。sticky の下はカリングしない）。
+     * 組む位置で飛ばすと、貼り付いた見出しの文字が欠ける（BX-227 の作業で見つけた。sticky の下はカリングしない）。
      */
     @Test
     void stickyHeadersKeepTheirContentWhenStuckFarFromTheirPlace() {

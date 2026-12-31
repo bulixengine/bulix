@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-1 の置換要素とフォーム部品（計画書 §3.4.1）: 新経路の {@link ReplacedFlow} が内在の大きさと比から箱の大きさを決め、
+ * BX-181 の置換要素とフォーム部品（計画書 §3.4.1）: 新経路の {@link ReplacedFlow} が内在の大きさと比から箱の大きさを決め、
  * 大きさの入力（属性・選択肢）の変化が増分でも届くこと（{@link io.github.bulixengine.core.box.ReplacedInput}）。
  */
 class ReplacedTest {
@@ -45,7 +45,7 @@ class ReplacedTest {
         float[] s = at("<svg id=s viewBox='0 0 40 20' width=80 style='" + RESET + "'></svg>", "s");
         assertEquals(80, s[2], EPS);
         assertEquals(40, s[3], EPS);
-        assertEquals(0, at("<img id=i style='" + RESET + "'>", "i")[2], EPS); // 何も指さない img は場所を取らない（M8-16 ㉓）
+        assertEquals(0, at("<img id=i style='" + RESET + "'>", "i")[2], EPS); // 何も指さない img は場所を取らない（BX-345 ㉓）
         assertEquals(16, at("<img id=i src='no-such-file.png' style='" + RESET + "'>", "i")[2], EPS);
         assertEquals(32, at("<img id=i src='https://example.invalid/a.png' style='" + RESET + "'>", "i")[2], EPS);
     }

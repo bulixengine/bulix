@@ -29,7 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Vulkan 1.1 インスタンス・物理/論理デバイス・グラフィックスキューの管理（G3。計画書 §3.8 M6c ⑤ で LWJGL から FFM へ移した）。
+ * Vulkan 1.1 インスタンス・物理/論理デバイス・グラフィックスキューの管理（BX-077。計画書 §3.8 BX-259 ⑤ で LWJGL から FFM へ移した）。
  *
  * <p>必須拡張なしでヘッドレス（窓なし）に初期化でき、検証レイヤ（{@code VK_LAYER_KHRONOS_validation}）が利用可能かつ有効化された場合は
  * {@code VK_EXT_debug_utils} でエラー／警告件数を捕捉する。関数は {@link VkLoader} がローダから引いた {@link VkFunctions} で呼ぶ。
@@ -73,11 +73,11 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
     private volatile boolean closed;
     /**
      * キューへの送出・提示・装置の待ちを直列にする鍵（Vulkan はキューと {@code vkDeviceWaitIdle} に外からの同期を求める。エンジンの
-     * 1 つの装置を複数のビューが別々のスレッドから使う。M6f-4C）。
+     * 1 つの装置を複数のビューが別々のスレッドから使う。BX-362C）。
      */
     final Object queueLock = new Object();
 
-    /** ホストが作った Vulkan のハンドルを借りる（A14）。インスタンス・デバイスはホストのもので、{@link #close} は破棄しない。 */
+    /** ホストが作った Vulkan のハンドルを借りる（BX-108）。インスタンス・デバイスはホストのもので、{@link #close} は破棄しない。 */
     VkContext(VkProcs loader, long instanceHandle, long physicalDeviceHandle, long deviceHandle, int queueFamily, long queueHandle) {
         mine.own(loader);
         mine.own(surfaces);
@@ -280,7 +280,7 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
         return List.of(VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
     }
 
-    /** Wayland の面を作るのに要るインスタンスの拡張（{@code VK_KHR_surface}・{@code VK_KHR_wayland_surface}。計画書 §3.8 M6j ③）。 */
+    /** Wayland の面を作るのに要るインスタンスの拡張（{@code VK_KHR_surface}・{@code VK_KHR_wayland_surface}。計画書 §3.8 BX-258 ③）。 */
     public static List<String> waylandSurfaceExtensions() {
         return List.of(VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME);
     }
@@ -309,7 +309,7 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
 
     /**
      * Wayland の面 {@code wl_surface}（接続 {@code wl_display}）の {@code VkSurfaceKHR} を作る（{@link #waylandSurfaceExtensions()} 付きで
-     * 作ったコンテキストだけ。計画書 §3.8 M6j ③）。面の大きさはクライアントが決める（スワップチェーンの大きさが窓の面の大きさになる）。
+     * 作ったコンテキストだけ。計画書 §3.8 BX-258 ③）。面の大きさはクライアントが決める（スワップチェーンの大きさが窓の面の大きさになる）。
      * 面はこのコンテキストが持ち、{@link #close} で壊す。
      */
     public long createWaylandSurface(long display, long surface) {
@@ -336,7 +336,7 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
 
     /**
      * 選んだデバイスが CPU 上のソフトウェア実装（Mesa の lavapipe など）か。GPU が無い環境では、これしか選べないことがある。
-     * 試験の側が、ソフトウェア実装を GPU の比較から外すのに使う（WSL の lavapipe は backdrop-filter のぼかしのパイプラインを作るところで落ちる。T2b）。
+     * 試験の側が、ソフトウェア実装を GPU の比較から外すのに使う（WSL の lavapipe は backdrop-filter のぼかしのパイプラインを作るところで落ちる。BX-133A）。
      */
     public boolean isCpuDevice() {
         return deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;

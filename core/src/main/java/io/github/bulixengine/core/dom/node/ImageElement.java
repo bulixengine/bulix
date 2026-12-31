@@ -8,7 +8,7 @@ import io.github.bulixengine.web.HTMLImageElement;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code <img>}（M6f-13）。候補の属性か文書が変わると選び直しを頼み（{@link ResourceLoads#changed}。HTML §4.8.4.3.5 update the image data の、マイクロタスクを
+ * {@code <img>}（BX-397）。候補の属性か文書が変わると選び直しを頼み（{@link ResourceLoads#changed}。HTML §4.8.4.3.5 update the image data の、マイクロタスクを
  * 待つ所から後ろ）、結果が届いたら {@code load} か {@code error} を受ける。{@code complete}・{@code naturalWidth} もその結果から答える。
  * 描く絵とは別の答え: 箱の無い（表示していない・木の外の）画像も要求し、イベントを受ける。
  */

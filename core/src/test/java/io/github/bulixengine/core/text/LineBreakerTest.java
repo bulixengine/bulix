@@ -184,7 +184,7 @@ public class LineBreakerTest {
     }
 
     /**
-     * 和文の括弧と約物は手で並べた数十字の外も UAX #14 のクラスで扱う（M8-16。WPT css-text/i18n の line-break-opclns）。以前は表に無い括弧を
+     * 和文の括弧と約物は手で並べた数十字の外も UAX #14 のクラスで扱う（BX-345。WPT css-text/i18n の line-break-opclns）。以前は表に無い括弧を
      * 英字として扱い、開き括弧の後ろ・閉じ括弧の手前で折り返した。期待値は LineBreak.txt のクラスと LB13・LB14・LB21 から決めた。
      */
     @Test
@@ -217,14 +217,14 @@ public class LineBreakerTest {
         assertEquals(LineBreaker.Cls.ID, LineBreakClasses.of(0x4E00));
         assertEquals(LineBreaker.Cls.ID, LineBreakClasses.of(0x2A6E0)); // 表に無い拡張の表意文字の領域は既定の ID
         assertEquals(LineBreaker.Cls.CJ, LineBreakClasses.of(0x3041));  // 小書きの仮名は line-break で決めるので CJ のまま
-        assertEquals(LineBreaker.Cls.SA, LineBreakClasses.of(0x0E01));  // SA は畳まない（M8-16 ⑰）
+        assertEquals(LineBreaker.Cls.SA, LineBreakClasses.of(0x0E01));  // SA は畳まない（BX-345 ⑰）
         assertEquals(LineBreaker.Cls.CM, LineBreakClasses.of(0x0E34));  // SA の Mn は結合文字（LB1）
         assertEquals(LineBreaker.Cls.GL, LineBreakClasses.of(0x00A0));
         assertEquals(LineBreaker.Cls.AL, LineBreakClasses.of(0x10FFFF));
     }
 
     /**
-     * 複雑な文脈の字（SA。タイ語・クメール語ほか）は辞書を持たない代わりに字のまとまりの間で割る（M8-16 ⑰。CSS Text 3 §5.1。以前は英字と
+     * 複雑な文脈の字（SA。タイ語・クメール語ほか）は辞書を持たない代わりに字のまとまりの間で割る（BX-345 ⑰。CSS Text 3 §5.1。以前は英字と
      * 同じで、WPT line-breaking-023〜027 の段落が 1 語のまま行からはみ出した）。結合文字は前の字から離さず、英字・数字との間は英字と同じ。
      */
     @Test
@@ -240,7 +240,7 @@ public class LineBreakerTest {
     }
 
     /**
-     * {@code line-break}（CSS Text 3 §5.3。M8-16）: 小書きの仮名と長音（CJ）・和文のハイフンの手前は auto と strict で割らず、normal と loose で
+     * {@code line-break}（CSS Text 3 §5.3。BX-345）: 小書きの仮名と長音（CJ）・和文のハイフンの手前は auto と strict で割らず、normal と loose で
      * 割れる。踊り字・中点の約物・リーダーの間・幅の広い接尾と接頭の記号は loose だけが割る。以前はプロパティを読まず、いつも auto だった。
      */
     @Test

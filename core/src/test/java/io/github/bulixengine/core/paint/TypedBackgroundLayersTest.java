@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * M9-3B ①: 背景・マスクの層の値（{@code *-position}・{@code *-size}・{@code *-repeat}・{@code *-origin}・{@code *-clip}・{@code mask-mode}・
+ * BX-323B ①: 背景・マスクの層の値（{@code *-position}・{@code *-size}・{@code *-repeat}・{@code *-origin}・{@code *-clip}・{@code mask-mode}・
  * {@code border-image-source}）は、宣言を読むときに 1 回だけ型にし、描画は層の番号で引くだけ。以前は描画が層を組むたびに算出値を空白で
  * 区切り直し（括弧を見ないので {@code calc(100% - 10px)} が 3 語に割れて中央になった）、箱の名前を大文字・小文字を区別して比べ
  * （{@code Content-Box} は枠の箱）、位置と敷き方の読みをプロセスに 1 つの表に覚えていた。
@@ -179,7 +179,7 @@ class TypedBackgroundLayersTest {
 
     /**
      * 伸ばしたタイルの縁の画素は自分の画像の端の色で、隣のタイルの画素と混ざらない（参照の 1 枚ずつの画像と同じ）。描画器は位置を最初のタイルへ
-     * 畳んでから標本を取る（M9-3B ②）。以前の並べた 1 枚を伸ばす描き方は、継ぎ目の画素に隣のタイルの色が 1/4 混ざった（WPT の
+     * 畳んでから標本を取る（BX-323B ②）。以前の並べた 1 枚を伸ばす描き方は、継ぎ目の画素に隣のタイルの色が 1/4 混ざった（WPT の
      * background-repeat-space-6）。
      */
     @Test

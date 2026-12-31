@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * GPU の試験が緑のまま中断したことを落とす検査 {@code scripts/CiAbortedTests.java}（M6a-8）が、走っていない形を見逃さないこと。
+ * GPU の試験が緑のまま中断したことを落とす検査 {@code scripts/CiAbortedTests.java}（BX-372）が、走っていない形を見逃さないこと。
  */
 class CiAbortedTestsTest {
     @TempDir

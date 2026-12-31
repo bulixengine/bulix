@@ -9,7 +9,7 @@ import io.github.bulixengine.core.css.model.Position;
 import java.util.List;
 
 /**
- * 包含ブロックがグリッドの容器である位置指定の箱を置く（CSS Grid 2 §10。M8-9 ③で {@link GridFlow} から分けた）。
+ * 包含ブロックがグリッドの容器である位置指定の箱を置く（CSS Grid 2 §10。BX-310 ③で {@link GridFlow} から分けた）。
  *
  * <p>包含ブロックはグリッドの線が示す領域（§10.1）で、子だけでなく子孫の箱（流れの子から持ち上がった静的位置）も同じ。auto の側・グリッドに
  * 無い線の側は padding の箱の端。グリッドが固定位置の箱の包含ブロック（{@code transform} ほか。{@code StyleFacts#containsFixed}）なら

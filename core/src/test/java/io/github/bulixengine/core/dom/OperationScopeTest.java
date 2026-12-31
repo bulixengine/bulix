@@ -28,7 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * 1 つの操作は、始まった文書の中だけで続く（M6a-16）。不具合 19（公開 API から始めたクリックの既定の動作が、受け手が要素を移した先のビューで行われた）と 20
+ * 1 つの操作は、始まった文書の中だけで続く（BX-391）。不具合 19（公開 API から始めたクリックの既定の動作が、受け手が要素を移した先のビューで行われた）と 20
  * （{@code showModal()} の途中で dialog を移すと、移した先のビューのフォーカスを奪った）と、同じ点検で見つけた個別の不具合。Chrome と同じ所は、実機で確かめた。
  * 組み合わせの全ては {@link io.github.bulixengine.common.input.ScriptedChangeMatrixTest}。
  */

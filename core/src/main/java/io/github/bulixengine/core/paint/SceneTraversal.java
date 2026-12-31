@@ -27,7 +27,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * シーンを描く順にたどる（M3b-4.24b。計画書 §3.4。以前の一時アダプタ {@code SceneDisplayListAdapter} が表示項目の列と列の階層
+ * シーンを描く順にたどる（BX-206B。計画書 §3.4。以前の一時アダプタ {@code SceneDisplayListAdapter} が表示項目の列と列の階層
  * {@code FrameStructure} を組んでいたのを、層をたどりながら受け手 {@link Visitor} へ渡す形にした）。{@link DisplayScene} を CSS 2.2 付録 E の
  * 段の順にたどり、層の描画命令にその場の文脈（位置・クリップ・親の錨）を足して項目にし（{@link ItemComposer}）、節の錨（{@link WalkAnchor}）と
  * 一緒に渡す。項目の親・保持層の範囲・マスクの項目は、層のたどりの入れ子がそのまま決める（列の位置で後から求めない）。
@@ -44,14 +44,14 @@ public final class SceneTraversal {
 
         /**
          * 描く項目。{@code parent} は親の錨（無ければ null）、{@code mask} はマスク画像の項目（親の錨の箱のマスク用の描画先へ描く）。
-         * {@code item} は呼び出しの間だけ有効（使い回す読み口。M3b-4.29。持ち続けるなら自分の読み口へ写す: {@link OpItem#copyFrom}。M3b-4.30f）。
+         * {@code item} は呼び出しの間だけ有効（使い回す読み口。BX-208。持ち続けるなら自分の読み口へ写す: {@link OpItem#copyFrom}。BX-209F）。
          */
         void item(OpItem item, WalkAnchor parent, boolean mask);
 
         /**
          * 箱の子をたどる前（子の親の錨 {@code anchor} を渡した後。中身を 1 つの節にまとめたスクロールコンテナなら中身の節の錨、ほかは箱の錨）:
          * 子をたどる範囲（ビューポートの座標の矩形の列。{@link WalkBox#cullTo}）を返す。null なら受けた範囲のまま（既定）。錨が保つ層で中身を描く
-         * フレームは層の描き直す範囲（窓の全部か、窓がずれて出た帯と中身の違い。M9-2F・M9-2K。M9-2K でスクロールの中身でない保つ層も）。
+         * フレームは層の描き直す範囲（窓の全部か、窓がずれて出た帯と中身の違い。BX-313F・BX-313K。BX-313K でスクロールの中身でない保つ層も）。
          */
         default float[] childCull(WalkAnchor anchor) { return null; }
     }
@@ -66,7 +66,7 @@ public final class SceneTraversal {
 
     private record ZEntry(WalkBox box, ClipRect clip, String parentId, AnchorSlot parentRef, boolean hoist) { }
 
-    /** 中身を 1 つの節にまとめたスクロールコンテナの中身（スクロールの中身の保つ層の錨。M9-2F）。 */
+    /** 中身を 1 つの節にまとめたスクロールコンテナの中身（スクロールの中身の保つ層の錨。BX-313F）。 */
     public static final class Content implements AnchorSlot {
         final WalkBox box;
         final HtmlNode node;
@@ -135,7 +135,7 @@ public final class SceneTraversal {
     private static final int KIDS_ROOT = 0, KIDS_STACKING = 1, KIDS_PLAIN = 2, KIDS_BLOCKS = 3;
     /**
      * 中身を続けて描くスクロールコンテナ（{@link WalkSupport#flowsAsOne}）の子: 流れの段に続けて、重ねの文脈の位置指定の段へ出る子孫
-     * （z-index が auto・0）もここで描く（重ねの文脈の位置指定の段では飛ばす。間に塗る箱が無いので絵は同じ。M9-2K）。
+     * （z-index が auto・0）もここで描く（重ねの文脈の位置指定の段では飛ばす。間に塗る箱が無いので絵は同じ。BX-313K）。
      */
     private static final int KIDS_FLOW = 4;
 
@@ -143,7 +143,7 @@ public final class SceneTraversal {
     private final BoxItemPainter painter;
     private final OpList scratch = new OpList();
     private final ItemComposer composer = new ItemComposer();
-    /** {@code background-clip: text} の箱の背景を切るマスクの文字（M9-3B ②。{@link #drawOwn} が箱ごとに組み立てへ渡す）。 */
+    /** {@code background-clip: text} の箱の背景を切るマスクの文字（BX-323B ②。{@link #drawOwn} が箱ごとに組み立てへ渡す）。 */
     private final ClipTextMasks clipTextMasks;
     private int rootW, rootH;
     private float devicePixelRatio = 1f;
@@ -197,7 +197,7 @@ public final class SceneTraversal {
     }
 
     /**
-     * スクロールの窓の外の組んでいないチャンク（M3d-1）も、その場で組んでたどるか（既定は偽: 描く範囲だけ）。文書の全部の項目を読む読み手
+     * スクロールの窓の外の組んでいないチャンク（BX-271）も、その場で組んでたどるか（既定は偽: 描く範囲だけ）。文書の全部の項目を読む読み手
      * （テストの道具が増分と最初から組んだシーンを項目で比べる）が使う。組んだ層は記憶しない。
      */
     public SceneTraversal readUnbuilt(boolean on) {
@@ -210,7 +210,7 @@ public final class SceneTraversal {
     private WalkBox viewport;
 
     /**
-     * {@link #walk(DisplayScene, PropertyTrees, float[], Visitor)} の、補間でカリングから外す範囲 {@code motion} を渡す版（M3b-4.26。
+     * {@link #walk(DisplayScene, PropertyTrees, float[], Visitor)} の、補間でカリングから外す範囲 {@code motion} を渡す版（BX-236。
      * 走査器が前に描いたシーンと動いている節から作る）。
      */
     void walk(DisplayScene scene, PropertyTrees dynamicState, float[] cull, Visitor v, WalkMotion motion) {
@@ -230,14 +230,14 @@ public final class SceneTraversal {
                 canvas = scene.canvas;
                 if (canvas != null) drawCanvas(top);
                 Ctx cc = enterChildren(top, null, null, null);
-                if (top.content != null) { // ビューポートの中身の節（キャンバスの上。M8-23 ④）
+                if (top.content != null) { // ビューポートの中身の節（キャンバスの上。BX-356 ④）
                     viewport = top;
                     contentNode(top);
                 }
                 kids(top, cc, KIDS_ROOT);
-                // ビューポートのスクロールバーは全ての中身の上（M8-23。ホストが消せば描かない）
+                // ビューポートのスクロールバーは全ての中身の上（BX-356。ホストが消せば描かない）
                 if (top.layer.wantsScrollbars() && scene.viewportScrollbars) drawScrollbars(top, null);
-            } else if (top.def.role() == ElementRole.SCENE_PANEL) { // 3D の板の絵: 板を重ねの文脈として描く（P6c）
+            } else if (top.def.role() == ElementRole.SCENE_PANEL) { // 3D の板の絵: 板を重ねの文脈として描く（BX-213J）
                 emitStacking(top, null, null, null);
             } else if (isVisible(top)) {
                 boolean paintsValue = top.def.paintsValue();
@@ -264,7 +264,7 @@ public final class SceneTraversal {
 
     /**
      * 箱 {@code box} の子を描く段（{@code mode}）。子の親の錨（中身をまとめたコンテナは中身の節の錨、ほかは箱の錨）があれば、子をたどる範囲を
-     * 受け手に聞く（M9-2F。M9-2K で箱の錨も: 保つ層の中身は層の描き直す範囲でたどる）。
+     * 受け手に聞く（BX-313F。BX-313K で箱の錨も: 保つ層の中身は層の描き直す範囲でたどる）。
      */
     private void kids(WalkBox box, Ctx cc, int mode) {
         Content c = box.content;
@@ -304,7 +304,7 @@ public final class SceneTraversal {
     }
 
     private void emitStacking(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref) {
-        boolean hasNode = box.layer.hasNode(); // 効果は自分を描くかに依らず、節を出す箱が掛ける（M9-2G）
+        boolean hasNode = box.layer.hasNode(); // 効果は自分を描くかに依らず、節を出す箱が掛ける（BX-313G）
         LayerSpec spec = hasNode ? layerOf(box) : null;
         if (box.maskedOut) return; // マスクが何も通さない
         boolean paintsValue = box.def.paintsValue();
@@ -334,10 +334,10 @@ public final class SceneTraversal {
     }
 
     /**
-     * 箱 {@code box} の層の指定（効果・マスク。1 度だけ求める）。マスクの命令は層が持つ（{@link SceneLayer#maskOps}。M9-9C: 以前は走査のたびに
+     * 箱 {@code box} の層の指定（効果・マスク。1 度だけ求める）。マスクの命令は層が持つ（{@link SceneLayer#maskOps}。BX-399C: 以前は走査のたびに
      * スタイルから作った）。描く命令が無ければ、どの層も透明な黒（読めない・読み込み中の画像、
      * {@code <mask>} でない参照。CSS Masking 1 §7.1）なので、箱と子孫を描かない（{@link WalkBox#maskedOut}。以前はマスクを外して素のまま描いた。
-     * M9-3B ②）。
+     * BX-323B ②）。
      */
     private LayerSpec layerOf(WalkBox box) {
         if (box.specDone) return box.spec;
@@ -365,7 +365,7 @@ public final class SceneTraversal {
         List<ZEntry> entries = new ArrayList<>();
         collectZPass(rootBox, cc.clip(), cc.parentId(), cc.parentRef(), mask, entries);
         if (entries.isEmpty()) return;
-        entries.sort((a, b) -> SceneLayer.compareStackOrder(a.box.layer, b.box.layer)); // 当たり判定と同じ順（M9-2A）
+        entries.sort((a, b) -> SceneLayer.compareStackOrder(a.box.layer, b.box.layer)); // 当たり判定と同じ順（BX-313A）
         for (ZEntry e : entries) {
             barsBeforeEscaper(rootBox, e.box);
             if (e.hoist && e.box.layer.backdrop() != null) drawBackdrop(e);
@@ -422,13 +422,13 @@ public final class SceneTraversal {
                 boolean paintsValue = child.def.paintsValue();
                 Ctx cc = paintsValue ? null : enterChildren(child, cClip, ctx.parentId(), ctx.parentRef());
                 if (child.layer.hasNode()) drawOwn(child, cClip, ctx.parentId(), ctx.parentRef(), null);
-                if (!paintsValue) kids(child, cc, WalkSupport.flowsAsOne(child) ? KIDS_FLOW : KIDS_BLOCKS); // 中身を続けて描く（M9-2K）
+                if (!paintsValue) kids(child, cc, WalkSupport.flowsAsOne(child) ? KIDS_FLOW : KIDS_BLOCKS); // 中身を続けて描く（BX-313K）
             } else if (k == StackingKind.INLINE && !child.def.paintsValue()
                     && (child.layer.children.propagatedLayers & SceneLayer.LAYER_BLOCK) != 0) {
                 emitBlocksPass(child, inlineAware(child, cClip, ctx.parentId(), ctx.parentRef(), false));
             }
         }
-        if (WalkSupport.tableBorderOps(scratch, container, ctx.clip(), dynamic.scroll)) composer.composeFinal(scratch, container); // 重ねた枠線はセルの背景の後（M8-9 ④）
+        if (WalkSupport.tableBorderOps(scratch, container, ctx.clip(), dynamic.scroll)) composer.composeFinal(scratch, container); // 重ねた枠線はセルの背景の後（BX-310 ④）
     }
 
     private void emitFloatsPass(WalkBox container, Ctx ctx) {
@@ -503,7 +503,7 @@ public final class SceneTraversal {
 
     /**
      * キャンバスの背景: 色（背景を譲った要素の色。無ければ既定）と、背景の画像の層（CSS Backgrounds 3 §2.11.1。根の要素の箱を基準に、キャンバスの
-     * うち見えている所〔ビューポート〕だけに敷く。文書の長さに比例させない。文書のスクロールは全面を描き直す。M9-3B ②）。根の要素が合成の効果を
+     * うち見えている所〔ビューポート〕だけに敷く。文書の長さに比例させない。文書のスクロールは全面を描き直す。BX-323B ②）。根の要素が合成の効果を
      * 持つなら、画像は根のグループの中に根の要素が描く（{@link CanvasBackground#insideRootGroup}）。
      */
     private void drawCanvas(WalkBox top) {
@@ -532,7 +532,7 @@ public final class SceneTraversal {
 
     private void drawOwn(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, LayerSpec spec) {
         WalkBox origin = WalkSupport.originNodeBox(pref);
-        // background-clip: text の背景は、組み立てが背景の項目の並びの直後にマスクの文字を差し込む（M9-3B ②）
+        // background-clip: text の背景は、組み立てが背景の項目の並びの直後にマスクの文字を差し込む（BX-323B ②）
         if (box.layer.clipsBackgroundToText()) composer.clipText = clipTextMasks.begin(box, origin, out);
         try {
             // 層に記憶した命令に、今の位置・クリップ・親の錨・祖先の文字色を足す
@@ -581,7 +581,7 @@ public final class SceneTraversal {
 
     /**
      * ビューポートの中身を 1 つの節にまとめた走査で、ビューポートに留まる層（根の子と、深い位置に基準を付けて置いた fixed の層。{@link ViewportContent#pinned}）は
-     * 中身の節の外（根の段）に描く（M8-23 ④。描く順で中身の後に続けて描かれることは層割りの判定が見た）。
+     * 中身の節の外（根の段）に描く（BX-356 ④。描く順で中身の後に続けて描かれることは層割りの判定が見た）。
      */
     private boolean outsideContent(WalkBox container, WalkBox child) {
         return viewport != null && ViewportContent.pinned(viewport.layer, container.layer, child.layer);
@@ -621,7 +621,7 @@ public final class SceneTraversal {
 
     /**
      * 箱 {@code box} を描く前の段の子の文脈: クリップは箱の子のまま、親の錨は外側を素通し（箱の錨は後の段で出る）。インラインの箱の中のブロック・float
-     * （CSS 2.1 付録 E。M8-7 ⑥）と、負の z-index の段の全ての箱（{@code blocksToo}。M9-2C ②）。スクロールをまとめた中身の錨はそのまま。
+     * （CSS 2.1 付録 E。BX-309 ⑥）と、負の z-index の段の全ての箱（{@code blocksToo}。BX-313C ②）。スクロールをまとめた中身の錨はそのまま。
      */
     private Ctx inlineAware(WalkBox box, ClipRect clip, String parentId, AnchorSlot pref, boolean blocksToo) {
         Ctx own = enterChildren(box, clip, parentId, pref);
@@ -631,7 +631,7 @@ public final class SceneTraversal {
 
     /**
      * 重ねの文脈のスクロールコンテナ {@code container} のスクロールバーを、包含ブロックが外にある最初の流れの外の子（{@link ScrollbarOrder#firstEscaper}。
-     * 当たり判定と同じ値。M9-2D）より先に描く（M9-2C ②。Chrome と同じく、含む子孫の後・外へ逃げる子の前。逃げる子はスクロールバーの上）。
+     * 当たり判定と同じ値。BX-313D）より先に描く（BX-313C ②。Chrome と同じく、含む子孫の後・外へ逃げる子の前。逃げる子はスクロールバーの上）。
      */
     private void barsBeforeEscaper(WalkBox container, WalkBox child) {
         if (barsOf != container || child.layer != barsBefore) return;

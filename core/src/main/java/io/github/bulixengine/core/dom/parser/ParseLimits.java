@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.parser;
 
 /**
- * {@link HtmlParser} の資源上限（解析の資源の上限はここ 1 か所。M6a-6）。文字の節・属性の値の長さは上限に持たない（標準にも Chrome にも無い。
+ * {@link HtmlParser} の資源上限（解析の資源の上限はここ 1 か所。BX-351）。文字の節・属性の値の長さは上限に持たない（標準にも Chrome にも無い。
  * 以前は属性 4,096 字・文字の節 16,384 字・{@code <style>} の中身 1 MiB で黙って切り、長い {@code data:} の画像や本文が壊れた）。
  *
  * @param maxTokens 処理するトークン数（開始タグ・終了タグ・文字列・コメントの合計）の上限

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.text.model.FontStyle;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 字形をホストが描く書体（拡張の {@code HostFont}）の、{@code canvas} の口（M6f-13）。{@code canvas} は論理の側がその場で画素へ描くので、描画の側だけの口
+ * 字形をホストが描く書体（拡張の {@code HostFont}）の、{@code canvas} の口（BX-397）。{@code canvas} は論理の側がその場で画素へ描くので、描画の側だけの口
  * （{@code HostTextFace}。GPU のテクスチャも返す）では描けない。以前は輪郭を持たない書体の {@code fillText} が何も描かず、何も知らせなかった。
  */
 public interface HostCanvasFace {

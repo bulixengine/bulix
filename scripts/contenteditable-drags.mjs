@@ -1,4 +1,4 @@
-// 文字のドラッグ＆ドロップと取り消しの操作の並びを実機の Chrome で動かし、結果を表へ書く（M6a-9）。表は場合の一覧も兼ねる: 場合を足すときは、結果の無い塊を書き足して
+// 文字のドラッグ＆ドロップと取り消しの操作の並びを実機の Chrome で動かし、結果を表へ書く（BX-381）。表は場合の一覧も兼ねる: 場合を足すときは、結果の無い塊を書き足して
 // から走らせる。
 //   node scripts/contenteditable-drags.mjs [chrome の場所] [表]   … 表の既定は core/src/test/resources/contenteditable/chrome-drags.txt
 //

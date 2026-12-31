@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@code display} の型付きの算出値（{@link CssDisplay}。M7-2b）: 複数語の構文を読み、算出値は短い書き方で書き、箱の種類は字句の
+ * {@code display} の型付きの算出値（{@link CssDisplay}。BX-317B）: 複数語の構文を読み、算出値は短い書き方で書き、箱の種類は字句の
  * 1 語ではなく外側・内側の表示型から決まる。
  */
 class CssDisplayTest {

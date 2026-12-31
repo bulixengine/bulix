@@ -11,7 +11,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B ②: {@code background-clip: text}（CSS Backgrounds 4 §2.3）。箱の背景だけを、箱と流れの中・浮動の子孫の文字の形で切る。箱は重ねの文脈を
+ * BX-323B ②: {@code background-clip: text}（CSS Backgrounds 4 §2.3）。箱の背景だけを、箱と流れの中・浮動の子孫の文字の形で切る。箱は重ねの文脈を
  * 作らず、子孫の背景・枠と位置指定の子（{@code z-index} が負の子を含む）は切らない。文字の無い断片には背景を描かない。
  *
  * <p>以前は箱を重ねの文脈にして部分木全体を 1 枚の層に描き、その層を文字の形で切った（WPT {@code clip-text-out-of-flow-child}）。文字の無い
@@ -68,7 +68,7 @@ class BackgroundClipTextTest {
         assertTrue(count(clip, GREEN) > 100, "字が描かれる");
     }
 
-    /** 色と画像の両方を文字の形で切る箱は、2 つを 1 枚の層に重ねてから 1 度だけ切る（別々に切ると字の縁が濃くなる。M9-9C）。 */
+    /** 色と画像の両方を文字の形で切る箱は、2 つを 1 枚の層に重ねてから 1 度だけ切る（別々に切ると字の縁が濃くなる。BX-399C）。 */
     @Test
     void aColorAndAnImageAreCutOnce() {
         int[] both = render("<div style='font-size:40px;background:linear-gradient(green,green) green;" + CLIP + "'>Clip text</div>");

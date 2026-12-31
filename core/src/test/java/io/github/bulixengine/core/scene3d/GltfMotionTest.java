@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
-/** P6d: glTF のスキンと節の動き（{@link GltfMotion}）。 */
+/** BX-213K: glTF のスキンと節の動き（{@link GltfMotion}）。 */
 class GltfMotionTest {
     private static final class Loaded {
         final Scene3DWorld w = new Scene3DWorld();
@@ -46,7 +46,7 @@ class GltfMotionTest {
         }
     }
 
-    /** 登録の途中で失敗したら（形の置き場のメモリが無い）、足したノード・形・材質を捨てて、世界は前のまま（M6a-10）。 */
+    /** 登録の途中で失敗したら（形の置き場のメモリが無い）、足したノード・形・材質を捨てて、世界は前のまま（BX-382）。 */
     @Test
     void aLoadThatFailsHalfwayLeavesTheWorldAsItWas() {
         int[] left = {Integer.MAX_VALUE};

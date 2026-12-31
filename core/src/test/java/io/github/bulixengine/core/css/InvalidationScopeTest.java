@@ -10,7 +10,7 @@ import io.github.bulixengine.core.dom.parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 
 /**
- * M7-4b: 無効化セットの範囲は、規則の主語の特徴で子孫・兄弟の的を絞り（Blink の invalidation set の特徴）、兄弟は {@code +} の段の数までに
+ * BX-312B: 無効化セットの範囲は、規則の主語の特徴で子孫・兄弟の的を絞り（Blink の invalidation set の特徴）、兄弟は {@code +} の段の数までに
  * 限る。状態は全 31 ビットをビットごとの表で引く。以前は子孫・兄弟を関係の種類だけで持ち、部分木・後続の兄弟を全て解き直していた。
  */
 class InvalidationScopeTest {

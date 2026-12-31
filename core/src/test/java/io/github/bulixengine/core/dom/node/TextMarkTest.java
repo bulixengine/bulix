@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 文字の印（{@link TextMark}。M6a-18）: 指した文字に、内容ではなく由来で付いて行く。変換の側から見た形は {@code CompositionModelTest}。 */
+/** 文字の印（{@link TextMark}。BX-393）: 指した文字に、内容ではなく由来で付いて行く。変換の側から見た形は {@code CompositionModelTest}。 */
 class TextMarkTest {
     private HtmlDocument document;
     private HtmlElement root;

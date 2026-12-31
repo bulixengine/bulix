@@ -7,7 +7,7 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * ホストのコンテキストをそのまま借りる {@link GlPlatform}（M9-8。{@link io.github.bulixengine.platform.gpu.HostGpu#openGl}）。窓もコンテキストも作らず、
+ * ホストのコンテキストをそのまま借りる {@link GlPlatform}（BX-398。{@link io.github.bulixengine.platform.gpu.HostGpu#openGl}）。窓もコンテキストも作らず、
  * 切り替えもしない: ホストの番の中で現在のコンテキストの関数を呼ぶだけ。GLFW には触らないので、コンテキストを作った道具を問わない。
  *
  * <p>LWJGL の関数は、スレッドに付いた能力（{@link GLCapabilities}）を通して呼ばれる。ホストが付けてあればそれを使い、LWJGL を使わずにコンテキストを

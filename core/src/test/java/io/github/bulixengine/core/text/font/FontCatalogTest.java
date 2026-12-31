@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * 書体の目録（Track P1）: 走査の結果をそのまま写し、フォルダが変わったら必ず捨てること。
+ * 書体の目録（Track BX-066）: 走査の結果をそのまま写し、フォルダが変わったら必ず捨てること。
  * 目録から作った {@link SystemFonts} が走査から作ったものと同じ面を同じ順で持つ（解決の結果が目録の有無で変わらない）ことを確かめる。
  */
 class FontCatalogTest {

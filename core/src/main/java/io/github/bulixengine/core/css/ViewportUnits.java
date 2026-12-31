@@ -2,7 +2,7 @@ package io.github.bulixengine.core.css;
 
 /**
  * 値がビューポート（{@code vw} / {@code vh} …）・コンテナ（{@code cqw} …）の単位、{@code var()}、{@code env()} を使い得るかの判定
- * （M5-8a で {@code StyleResolver} から分けた）。ビューポートの大きさが変わったときに解き直す要素を決める入力
+ * （BX-240A で {@code StyleResolver} から分けた）。ビューポートの大きさが変わったときに解き直す要素を決める入力
  * （{@link StyleFacts#usesViewportUnits}）。正規表現（{@code Matcher}）を作らずに判定する。
  */
 public final class ViewportUnits {

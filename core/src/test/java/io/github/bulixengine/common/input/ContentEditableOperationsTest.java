@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 続けて行う編集・移動・クリックの結果を、実機の Chrome の結果の表（{@code contenteditable/chrome-operations.txt}。
- * {@code scripts/contenteditable-operations.mjs} が書く）と照合する（M6a-9）。操作は公開の入力（{@link HostInput}）で送り、結果は DOM と選択で読む。
+ * {@code scripts/contenteditable-operations.mjs} が書く）と照合する（BX-381）。操作は公開の入力（{@link HostInput}）で送り、結果は DOM と選択で読む。
  *
  * <p>一致は 2 段で見る: 要素まで同じか、<b>見え方</b>（行の文字と物の並び・選択の両端の位置・キャレットの矩形）が同じか。要素まで同じでない行は、全て
  * {@code operation-differences.txt} に理由の符号と共に載せる。載っていない違い・載っているのに一致した行・書いてある見え方と違う行は、どれも落ちる。

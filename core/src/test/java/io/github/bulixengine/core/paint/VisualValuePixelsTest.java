@@ -10,7 +10,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B の 5: 背景・勾配・枠・切り抜きの値の解き方を画素で確かめる。期待値は CSS Backgrounds 3・Images 4・Masking 1・Contain 1 から計算した
+ * BX-323B の 5: 背景・勾配・枠・切り抜きの値の解き方を画素で確かめる。期待値は CSS Backgrounds 3・Images 4・Masking 1・Contain 1 から計算した
  * もので、WPT の合格の一覧（{@code wpt/tiers}）が同じ不具合の本物の試験を見張る。
  */
 class VisualValuePixelsTest {

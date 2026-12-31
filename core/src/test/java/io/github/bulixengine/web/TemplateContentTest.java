@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * {@code <template>} の不活性な中身（HTML §4.12.3。M6f-7D で公開の型 {@link HTMLTemplateElement} を足した）。公開 API だけを使う。
+ * {@code <template>} の不活性な中身（HTML §4.12.3。BX-365D で公開の型 {@link HTMLTemplateElement} を足した）。公開 API だけを使う。
  */
 class TemplateContentTest {
 

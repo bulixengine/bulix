@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * メディア取得の SSRF 防御のうち、:core の取得口の形（REFACTORING_PLAN Phase 0 / 監査 2026-10-25）。以前は MOD の
- * {@code MediaRedirectTest} が :core のソースを読んで確かめていた（M6a-2 で :core へ移した。MOD の側の取得は MOD の試験が見る）。
+ * {@code MediaRedirectTest} が :core のソースを読んで確かめていた（BX-339 で :core へ移した。MOD の側の取得は MOD の試験が見る）。
  */
 class SafeFetchSourceTest {
     private static final Path SAFE_CLIENT_SOURCE = Path.of("core/src/main/java/io/github/bulixengine/core/net/SafeHttpClient.java");

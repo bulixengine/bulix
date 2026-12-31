@@ -39,12 +39,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 入力・イベント・スクロール・テキスト選択・描画属性の純エンジン単体試験。
- * （M6f-7T で MOD テストから :core へ移設）
+ * （BX-365H で MOD テストから :core へ移設）
  */
 public class InteractionPipelineTest {
 
     @Test
-    @DisplayName("F5-1: 子要素クリック時に親コンテナの onclick がバブリングで発火する")
+    @DisplayName("BX-005: 子要素クリック時に親コンテナの onclick がバブリングで発火する")
     void testContainerOnclickBubbling() {
         HtmlDocument doc = (HtmlDocument) DocumentLoader.parseDocument("<div id=container onclick=parentAction><span id=child></span></div>", "", 100, 100).root;
         List<String> invokedActions = new ArrayList<>();
@@ -58,7 +58,7 @@ public class InteractionPipelineTest {
     }
 
     @Test
-    @DisplayName("F5-2: 不透明な前面要素がヒットテストで背後要素を遮蔽し貫通しない")
+    @DisplayName("BX-005: 不透明な前面要素がヒットテストで背後要素を遮蔽し貫通しない")
     void testOpaqueElementOccludesUnderlyingButton() {
         Document doc = DocumentLoader.parseDocument(
                 "<html><body style=\"margin:0\">"
@@ -73,7 +73,7 @@ public class InteractionPipelineTest {
     }
 
     @Test
-    @DisplayName("F5-2: pointer-events: none が指定された前面要素はヒットテストを透過して背後要素に届く")
+    @DisplayName("BX-005: pointer-events: none が指定された前面要素はヒットテストを透過して背後要素に届く")
     void testPointerEventsNoneAllowsPassThrough() {
         Document doc = DocumentLoader.parseDocument(
                 "<html><body style=\"margin:0\">"
@@ -87,7 +87,7 @@ public class InteractionPipelineTest {
     }
 
     @Test
-    @DisplayName("F5-3: スクロール状態（ScrollState）の更新とクランプの検証")
+    @DisplayName("BX-005: スクロール状態（ScrollState）の更新とクランプの検証")
     void testScrollStateUpdate() {
         ScrollState state = new ScrollState();
         HtmlNode container = HtmlElement.create("div");
@@ -104,7 +104,7 @@ public class InteractionPipelineTest {
     }
 
     @Test
-    @DisplayName("F5-4: テキスト選択モデル（TextSelection）のドラッグ選択・全選択・クリア検証")
+    @DisplayName("BX-005: テキスト選択モデル（TextSelection）のドラッグ選択・全選択・クリア検証")
     void testTextSelectionModel() {
         TextSelection sel = new TextSelection();
         assertTrue(sel.isEmpty(), "初期状態は空であること");

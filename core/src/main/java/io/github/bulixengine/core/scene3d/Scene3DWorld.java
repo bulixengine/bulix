@@ -13,7 +13,7 @@ import java.util.function.IntFunction;
  * <p>見た目に効く変更は全て {@link #touch} を通り、直近の写しを捨てて、写しの後の最初の 1 回だけを {@link #onChange} の口へ知らせる
  * （ビューは変更台帳へ「この世界が変わった」と書く）。変更の回数は数えない。</p>
  *
- * <p>この物が世界の中身の全部で、利用者の取っ手は {@link #ref} だけを持つ（M6a-10）。終わると道が切れて、中身は丸ごと消える。</p>
+ * <p>この物が世界の中身の全部で、利用者の取っ手は {@link #ref} だけを持つ（BX-382）。終わると道が切れて、中身は丸ごと消える。</p>
  */
 public final class Scene3DWorld {
     private static final NodeChunk[] NO_NODES = {};

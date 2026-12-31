@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ビューの 1 つのフレームの不変の写し（計画書 §2.5 の M6f-4）。{@link ViewFrames#committed} は論理の側が最後に確定したフレーム、
+ * ビューの 1 つのフレームの不変の写し（計画書 §2.5 の BX-362）。{@link ViewFrames#committed} は論理の側が最後に確定したフレーム、
  * {@link ViewFrames#drawn} は描画の側が最後に描いたフレーム（描いた時刻の姿勢）。問いは全て、そのフレームのシーンを、描画と同じ変形・
  * 切り抜き・重なりの順で読んで答える（描いたフレームなら画素と同じ位置）。座標はビューの左上を原点にした CSS px で、装置の画素
  * （{@link View.Builder#devicePixelRatio}）には依らない。
@@ -57,7 +57,7 @@ public interface FrameSnapshot {
     List<HitResult> scrollContainersAt(double x, double y);
 
     /**
-     * 点の下の窓の役（CSS の {@code app-region}。M6f-7A）: 点の下で {@code app-region} を持つ最も手前の箱が {@code drag} なら
+     * 点の下の窓の役（CSS の {@code app-region}。BX-365A）: 点の下で {@code app-region} を持つ最も手前の箱が {@code drag} なら
      * {@link WindowEvents.Region#CAPTION}、{@code no-drag} か持つ箱が無ければ {@link WindowEvents.Region#CLIENT}。値を持たない箱は
      * 通り抜けるので、ボタンの中の文字や子の箱もボタンの役。窓の枠を自前で描くホストが OS の当たり判定に使う（最大化のボタンの役は窓の
      * 操作の口が示すもので、ここでは答えない）。

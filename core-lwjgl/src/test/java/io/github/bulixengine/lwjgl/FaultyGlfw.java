@@ -7,7 +7,7 @@ import java.util.function.LongSupplier;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * 失敗を注入できる GLFW の口（M6a-14）。{@code real} なら数えてから実物の GLFW を呼び（窓の試験）、そうでなければ作った物と今の
+ * 失敗を注入できる GLFW の口（BX-389）。{@code real} なら数えてから実物の GLFW を呼び（窓の試験）、そうでなければ作った物と今の
  * コンテキストだけを覚える偽物になる。
  */
 final class FaultyGlfw extends Glfw {

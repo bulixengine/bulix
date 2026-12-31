@@ -28,16 +28,16 @@ public class StyleResolver {
     public static StyleTable resolveDeclarations(HtmlNode node, Style inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, inheritedStyle, sheet, stateLookup); }
     public static StyleTable resolveDeclarations(HtmlNode node, Map<String, String> inheritedStyle, StyleSheet sheet, StateLookup stateLookup) { return resolveDeclarations(node, null, Style.ofMap(inheritedStyle), sheet, stateLookup); }
 
-    /** 要素 {@code node} に掛かる規則と style 属性の組（照合。{@link #cascade} の入力。M3f-4）。 */
+    /** 要素 {@code node} に掛かる規則と style 属性の組（照合。{@link #cascade} の入力。BX-289）。 */
     public static MatchedRules matchElement(HtmlNode node, StyleSheet sheet, StateLookup stateLookup) { return match(node, null, sheet, stateLookup, false); }
 
     /**
      * {@link #matchElement} に {@code @starting-style} の規則を加えた照合（前のスタイルの無い要素の遷移の始まり。CSS Transitions 2 §3.2。
-     * M7-3b）。
+     * BX-318B）。
      */
     public static MatchedRules matchStartingStyle(HtmlNode node, StyleSheet sheet, StateLookup stateLookup) { return match(node, null, sheet, stateLookup, true); }
 
-    /** 照合の結果 {@code matched} を親 {@code parent} のもとで重ねた、要素 {@code node} の宣言の表（カスケード。M3f-4）。 */
+    /** 照合の結果 {@code matched} を親 {@code parent} のもとで重ねた、要素 {@code node} の宣言の表（カスケード。BX-289）。 */
     public static StyleTable cascadeElement(MatchedRules matched, HtmlNode node, Style parent, StyleSheet sheet) { return cascade(matched, node, null, parent, sheet); }
 
     /**
@@ -70,7 +70,7 @@ public class StyleResolver {
      * @param node                持ち主の要素
      * @param parentComputedStyle 持ち主の算出スタイル
      * @param in                  規則・状態・環境変数・単位の基準
-     * @param animated            宣言に重ねる遷移・キーフレームの今の値（プロパティ → 値。{@link StyleAnimator#sample}。無ければ空。M9-4 ②）
+     * @param animated            宣言に重ねる遷移・キーフレームの今の値（プロパティ → 値。{@link StyleAnimator#sample}。無ければ空。BX-329 ②）
      * @return 箱を作るなら算出スタイル。{@code ::before} / {@code ::after} は {@code content} が {@code none} / {@code normal}、
      *         または {@code display: none} なら null（CSS 2.2 §12.1）。{@code ::marker} / {@code ::placeholder} は
      *         規則が 1 つも掛からなければ null
@@ -85,7 +85,7 @@ public class StyleResolver {
 
     /**
      * {@code ::before}・{@code ::after} の {@code @starting-style} の規則を加えて解いたスタイル（初めて箱を作る疑似要素の遷移の始まり。
-     * CSS Transitions 2 §3.2。M9-4 ④。以前は要素だけが始まりのスタイルを持ち、疑似要素は終点へ飛んだ）。当たる {@code @starting-style} の
+     * CSS Transitions 2 §3.2。BX-329 ④。以前は要素だけが始まりのスタイルを持ち、疑似要素は終点へ飛んだ）。当たる {@code @starting-style} の
      * 規則が無い・箱を作らないなら null。
      */
     static ComputedStyle resolveStartingPseudoStyle(HtmlNode node, PseudoType type, ComputedStyle parentComputedStyle,
@@ -109,7 +109,7 @@ public class StyleResolver {
 
     /**
      * 疑似要素 {@code type} に掛かる規則があり得るか: 規則が 1 つでもあるか、UA の規則が引用符を出す {@code <q>} の {@code ::before} /
-     * {@code ::after}（HTML §15.3.4。UA のスタイルシートに書くと、どの文書の要素も疑似要素のカスケードを解くことになるので、ここで補う。M8-16 ㉓）。
+     * {@code ::after}（HTML §15.3.4。UA のスタイルシートに書くと、どの文書の要素も疑似要素のカスケードを解くことになるので、ここで補う。BX-345 ㉓）。
      */
     public static boolean pseudoRules(HtmlNode node, PseudoType type, StyleSheet sheet) {
         return sheet.index().hasPseudoRules(type) || uaContent(node, type) != null;
@@ -130,7 +130,7 @@ public class StyleResolver {
             boolean overridesUa = false;
             if (type.marker()) for (String p : DerivedStyles.MARKER_UA) overridesUa |= raw.containsKey(p);
             if (!overridesUa && !declaresAnything(raw, parent)) return null;
-            if (type.marker()) { // UA の ::marker の規則は作者の宣言より弱い（CSS Lists 3 付録 A。M8-16 ⑯。以前は作者の値を上書きした）
+            if (type.marker()) { // UA の ::marker の規則は作者の宣言より弱い（CSS Lists 3 付録 A。BX-345 ⑯。以前は作者の値を上書きした）
                 for (String p : DerivedStyles.MARKER_UA) if (!raw.containsKey(p)) raw.put(p, DerivedStyles.markerUa(p, parent));
             }
             if (type == PseudoType.FIRST_LETTER) { // 行の中の箱（float なら浮動の箱）で、表示型と位置指定は効かない（CSS Pseudo 4 §3.6）
@@ -223,13 +223,13 @@ public class StyleResolver {
 
     /**
      * 照合: 要素（{@code pseudo} が null でなければその疑似要素）に掛かる規則を、候補の並び（カスケード順。弱い順）のまま集め、style 属性の
-     * 宣言の組を添える（M3f-4 でカスケードから分けた。結果は {@link #cascade} の入力の全部）。
+     * 宣言の組を添える（BX-289 でカスケードから分けた。結果は {@link #cascade} の入力の全部）。
      */
     static MatchedRules match(HtmlNode node, PseudoType pseudo, StyleSheet sheet, StateLookup stateLookup, boolean starting) {
         StateLookup lookup = stateLookup != null ? stateLookup : SelectorMatcher.STATIC_ATTRIBUTES;
         List<StyleRule> candidates = sheet != null && node != null && node.nodeType != NodeType.TEXT ? sheet.index().candidates(node) : List.of();
 
-        // style 属性を持つ要素は少ないので、インラインの宣言は属性があるときだけ引く（節が属性の字句の実体と一緒に持つ組。M3f-2）
+        // style 属性を持つ要素は少ないので、インラインの宣言は属性があるときだけ引く（節が属性の字句の実体と一緒に持つ組。BX-285）
         CompiledDeclarations inlineNormal = null;
         CompiledDeclarations inlineImportant = null;
         boolean trackRevert = false;
@@ -260,9 +260,9 @@ public class StyleResolver {
                 scoped |= rule.scopeRoot != null;
             }
         }
-        // @scope の規則は、詳細度が同じなら根からの近さで並べ直す（要素ごとに決まる。M7-3b）
+        // @scope の規則は、詳細度が同じなら根からの近さで並べ直す（要素ごとに決まる。BX-318B）
         if (scoped) ScopeProximity.order(matched, count, node, lookup);
-        // 表現の属性（HTML §15.3。作者の規則の前の詳細度 0 の宣言。M8-4 ⑤）は要素だけ
+        // 表現の属性（HTML §15.3。作者の規則の前の詳細度 0 の宣言。BX-325 ⑤）は要素だけ
         String hintsText = pseudo == null ? PresentationalHints.text(node) : null;
         CompiledDeclarations hints = PresentationalHints.of(hintsText, sheet != null ? sheet.declarationMemo : null);
         if (hints != null) trackOrigins |= hints.mentionsRevert;
@@ -276,7 +276,7 @@ public class StyleResolver {
      */
     static StyleTable cascade(MatchedRules m, HtmlNode node, PseudoType pseudo, Style inheritedStyle, StyleSheet sheet) {
         Style parent = inheritedStyle != null ? inheritedStyle : Style.DEFAULT;
-        // 表は要素が宣言した値だけを持つ。継承する値は算出スタイルを組むときに親の型付きの群から写す（M5-8a）
+        // 表は要素が宣言した値だけを持つ。継承する値は算出スタイルを組むときに親の型付きの群から写す（BX-240A）
         StyleTable result = CascadeState.start(parent, sheet);
         StyleTable uaValues = m.trackOrigins ? result.copy() : null;
         StyleTable userValues = m.trackOrigins ? result.copy() : null;
@@ -405,7 +405,7 @@ public class StyleResolver {
                 viewportH, container, null);
     }
 
-    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（M8-6 ②。null なら {@link GlyphUnits} の既定）。 */
+    /** {@code glyphFonts} は {@code ch}・{@code ex} を測るビューの書体の解決（BX-308 ②。null なら {@link GlyphUnits} の既定）。 */
     public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
                                                            Map<String, String> env, Style parentStyle,
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,
@@ -416,7 +416,7 @@ public class StyleResolver {
                 viewportW, viewportH, container, glyphFonts, null);
     }
 
-    /** {@code ownLanguage} は要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示。M6f-3H）。 */
+    /** {@code ownLanguage} は要素自身が宣言した言語（{@link ElementLanguage#own}。未指定は null、空文字は不明の明示。BX-361H）。 */
     public static ComputedStyle finalizeComputedStyleOwned(StyleTable rawStyle, StyleSheet sheet,
                                                            Map<String, String> env, Style parentStyle,
                                                            float parentFontSize, float rootFontSize, float rootLineHeight,

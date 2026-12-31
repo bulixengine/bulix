@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * 要素の、祖先の切り抜きとビューポートで切った後の見える範囲（M6f-13）。公開のフレームの照会（{@code FrameSnapshot#visibleBounds}）と
+ * 要素の、祖先の切り抜きとビューポートで切った後の見える範囲（BX-397）。公開のフレームの照会（{@code FrameSnapshot#visibleBounds}）と
  * {@code IntersectionObserver} の 2 つが、この 1 つの式を読む。
  *
  * <p>シーンの道（{@link SceneQuery#pathTo}）を要素から根へたどり、層ごとに、その層の座標のまま切ってから、今の姿勢（{@link TransformTree#local}）で

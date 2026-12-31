@@ -17,7 +17,7 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 
 /**
- * M8-8 ①: 番人を名前・正規表現でなく型の参照で判定するための、コンパイルしたクラスの定数プールの読み手。
+ * BX-330 ①: 番人を名前・正規表現でなく型の参照で判定するための、コンパイルしたクラスの定数プールの読み手。
  *
  * <p>javac は欄の読み・メソッドの呼び出し・メソッド参照（{@code X::m}）を、受け手の式の静的な型を持ち主にした参照
  * （{@code CONSTANT_Fieldref}・{@code Methodref}・{@code InterfaceMethodref}）として定数プールに書く。局所の名前に受けても、
@@ -39,7 +39,7 @@ public final class ClassRefs {
 
     /**
      * 1 つのクラスファイルが参照する欄・メソッドと型。{@code strings} は定数プールの全ての UTF-8 の定数（記述子・総称の署名・
-     * ラムダの型の記述子・文字列の定数を含む。M6f-1: 公開 API の型が署名や本体で内部の型を名指すかを、型の参照の外まで見る）。
+     * ラムダの型の記述子・文字列の定数を含む。BX-359: 公開 API の型が署名や本体で内部の型を名指すかを、型の参照の外まで見る）。
      */
     public record Refs(Set<Member> members, Set<String> classes, Set<String> strings) {}
 

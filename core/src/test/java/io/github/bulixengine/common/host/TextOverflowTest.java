@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@code text-overflow}（CSS Overflow 4 §4。M8-16 ㉒）の、切る位置（{@code InlineChromeParityTest} の表が Chrome と比べる）以外: 書き換えた後の絵が
+ * {@code text-overflow}（CSS Overflow 4 §4。BX-345 ㉒）の、切る位置（{@code InlineChromeParityTest} の表が Chrome と比べる）以外: 書き換えた後の絵が
  * 最初から作った絵と同じこと・行の中身の位置が変わらないこと・1 行の欄と、編集している間は切らないこと。
  */
 class TextOverflowTest {

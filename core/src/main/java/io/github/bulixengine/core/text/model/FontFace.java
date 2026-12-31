@@ -15,14 +15,14 @@ public interface FontFace {
 
     /**
      * {@code text} の {@code [start, end)} の送り幅（{@code advance(text.substring(start, end), style)} と同じ値）。行を組む側が語を
-     * 測る口で、実装は部分文字列を作らずに覚えた値を引いてよい（M8-13）。
+     * 測る口で、実装は部分文字列を作らずに覚えた値を引いてよい（BX-336）。
      */
     default float advance(String text, int start, int end, FontStyle style) {
         return advance(start == 0 && end == text.length() ? text : text.substring(start, end), style);
     }
 
     /**
-     * 縦書きで正立させる字を縦に並べた送り（px。M8-2。字送りを含む）。既定は字ごとに ascent + descent（縦の計量を持たない書体の
+     * 縦書きで正立させる字を縦に並べた送り（px。BX-307。字送りを含む）。既定は字ごとに ascent + descent（縦の計量を持たない書体の
      * 代わりの値。Blink と同じ）。
      */
     default float verticalAdvance(String text, FontStyle style) {
@@ -32,9 +32,9 @@ public interface FontFace {
     }
 
     /**
-     * 正立させた先頭の 1 字の縦の原点（px。M8-2）: 縦の送りの上端からベースラインまでの距離（書体の {@code VORG}・{@code vmtx}）。書体が縦の
+     * 正立させた先頭の 1 字の縦の原点（px。BX-307）: 縦の送りの上端からベースラインまでの距離（書体の {@code VORG}・{@code vmtx}）。書体が縦の
      * 計量を持たなければ字の箱（ascent + descent）を縦の送りの中央に寄せた位置（{@link #centeredVerticalOrigin}。描画は書体が決めたこの値を
-     * 読むだけ。M8-8 ⑤）。
+     * 読むだけ。BX-330 ⑤）。
      */
     default float verticalOrigin(String text, FontStyle style) {
         return centeredVerticalOrigin(text, style);
@@ -51,7 +51,7 @@ public interface FontFace {
     float ascent(FontStyle style);
 
     /**
-     * 最初の書体（代替の前）が字 {@code cp} を持つか（{@code hyphenate-character: auto} が U+2010 と U+002D を選ぶ。M8-6 ②）。既定は持つ。
+     * 最初の書体（代替の前）が字 {@code cp} を持つか（{@code hyphenate-character: auto} が U+2010 と U+002D を選ぶ。BX-308 ②）。既定は持つ。
      */
     default boolean primaryHasGlyph(int cp, FontStyle style) {
         return true;
@@ -115,7 +115,7 @@ public interface FontFace {
             int width = 0;
             for (int i = 0; i < text.length(); i++) {
                 char c = text.charAt(i);
-                if (ZeroWidth.is(c)) continue; // &shy;・ZWSP・書式文字は幅 0（描画と同じ判定。M8-6 ②）
+                if (ZeroWidth.is(c)) continue; // &shy;・ZWSP・書式文字は幅 0（描画と同じ判定。BX-308 ②）
                 if (c == 'l' || c == 'i' || c == '!' || c == '.' || c == ':' || c == '|') width += 3;
                 else if (c == ' ') width += 4;
                 else if (c <= 0x00FF) width += 7;

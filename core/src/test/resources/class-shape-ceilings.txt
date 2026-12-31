@@ -1,4 +1,4 @@
-# ClassShapeRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ②③）: ソースの相対パス | pubMut | methods | setters | pubStatic
+# ClassShapeRatchetTest の表（ENGINE_REARCHITECTURE_PLAN BX-132 ②③）: ソースの相対パス | pubMut | methods | setters | pubStatic
 #   pubMut    = public で static でも final でもないインスタンス欄（外側の型も public のもの）
 #   methods   = 最上位の型が宣言するメソッド数（合成のメソッドを除く）。100 以下なら 0 と書く
 #   setters   = public static void setXxx(...)（static な配線）

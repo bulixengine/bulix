@@ -40,7 +40,7 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
-/** G1 段 2: {@link GlDevice} のパイプラインと描画（{@code tex} プログラム。画面と同じ位置の画素を範囲だけ重ねる）。 */
+/** BX-092 段 2: {@link GlDevice} のパイプラインと描画（{@code tex} プログラム。画面と同じ位置の画素を範囲だけ重ねる）。 */
 class GlDeviceDrawTest {
     private static GpuRenderBackend host;
     private static String unavailable;
@@ -175,7 +175,7 @@ class GlDeviceDrawTest {
     }
 
     /**
-     * 行の向き（M9-2G）: GL の装置もテクスチャと描画先の行を上から持つ（Vulkan と同じ。上下を返すのはウィンドウへ出す所だけ）。上げた画素の
+     * 行の向き（BX-313G）: GL の装置もテクスチャと描画先の行を上から持つ（Vulkan と同じ。上下を返すのはウィンドウへ出す所だけ）。上げた画素の
      * 先頭の行も、描いた絵の上の行も、GL のテクスチャの行 0（{@code glGetTexImage} の先頭）にある。以前は GL だけ下から持ち、上げる・読む・
      * 鋏・写す・シェーダーの各所で上下を返していた。
      */

@@ -30,7 +30,7 @@ class EngineContextTest {
         assertSame(EngineContext.global(), EngineContext.current());
     }
 
-    /** S1 ②: 文脈は public な可変の欄を持たない（差し込み口は不変の値で、updateHost が丸ごと差し替える）。 */
+    /** BX-129 ②: 文脈は public な可変の欄を持たない（差し込み口は不変の値で、updateHost が丸ごと差し替える）。 */
     @Test
     void contextHasNoPublicMutableFields() {
         for (java.lang.reflect.Field f : EngineContext.class.getDeclaredFields()) {

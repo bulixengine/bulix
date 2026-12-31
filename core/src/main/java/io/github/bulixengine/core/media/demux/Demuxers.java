@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media.demux;
 import java.io.IOException;
 
 /**
- * 中身の先頭で入れ物の形式（MP4・WebM・Ogg・MP3）を見分けて分離器を開く入口（計画書 §3.8 M6i ②）。拡張子と Content-Type は信じない。
+ * 中身の先頭で入れ物の形式（MP4・WebM・Ogg・MP3）を見分けて分離器を開く入口（計画書 §3.8 BX-216 ②）。拡張子と Content-Type は信じない。
  */
 public final class Demuxers {
     private Demuxers() {}

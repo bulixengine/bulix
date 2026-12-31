@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 値の置き換え（{@code var()}・{@code env()}）・{@code :root} の変数・単位の無い数・{@code element.style} を、文書を描いて
- * 外から見た値（{@code getComputedStyle}・CSSOM）で確かめる（M7-2a）。
+ * 外から見た値（{@code getComputedStyle}・CSSOM）で確かめる（BX-317A）。
  */
 class CssValueStrictnessTest {
 

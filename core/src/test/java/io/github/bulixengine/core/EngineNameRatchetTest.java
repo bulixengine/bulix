@@ -21,12 +21,12 @@ import org.junit.jupiter.api.Test;
 
 /**
  * エンジンの旧名（EnderFrameLib のパッケージ・{@code EnderEngine}・{@code enderframe.*} の起動引数・資源と道の名前）が
- * エンジンのモジュールに戻らないことを守る番人（計画書 M6a-4。名前は記録 09 の「M6a の名前」）。
+ * エンジンのモジュールに戻らないことを守る番人（計画書 BX-341。名前は記録 09 の「BX-251 の名前」）。
  *
  * <p>見る範囲は {@code :core}・{@code :core-gl}・{@code :core-lwjgl}・{@code :core-vulkan}・{@code :core-desktop} の
  * 全てのソースセットの文字のファイルとファイルの道（{@code META-INF/services} の名前を含む）。MOD（別のリポジトリ）は名前と
- * パッケージ {@code com.nishiyu.enderframelib} を EnderFrameLib のまま持つ（M6a-4）。POM の scm も
- * 新しい場所（{@code bulixengine/bulix}）を指す（M6f-10）。</p>
+ * パッケージ {@code com.nishiyu.enderframelib} を EnderFrameLib のまま持つ（BX-341）。POM の scm も
+ * 新しい場所（{@code bulixengine/bulix}）を指す（BX-374）。</p>
  */
 public class EngineNameRatchetTest {
 
@@ -60,7 +60,7 @@ public class EngineNameRatchetTest {
     static final Map<String, String> ALLOWED_FILES = Map.of(
             "core/src/test/java/io/github/bulixengine/core/EngineNameRatchetTest.java", "この番人（旧名の形を持つ）",
             "core/src/test/java/io/github/bulixengine/core/RemovedTypesGuardTest.java", "消した旧型の名前（EnderFrameStandalone ほか）を戻さない番人",
-            "core/src/test/java/io/github/bulixengine/core/StaticStateRatchetTest.java", "M6a-3 で MOD へ移した設定の型の名前（経緯の注釈）");
+            "core/src/test/java/io/github/bulixengine/core/StaticStateRatchetTest.java", "BX-340 で MOD へ移した設定の型の名前（経緯の注釈）");
 
     @Test
     void engineSourcesCarryNoOldName() throws IOException {
@@ -70,7 +70,7 @@ public class EngineNameRatchetTest {
         hits.forEach((file, lines) -> {
             if (!ALLOWED_FILES.containsKey(file)) bad.add(file + "\n      " + String.join("\n      ", lines));
         });
-        assertTrue(bad.isEmpty(), "エンジンのモジュールに旧名が残っている（計画書 M6a-4。名前は Bulix・io.github.bulixengine・bulix.*）:\n  "
+        assertTrue(bad.isEmpty(), "エンジンのモジュールに旧名が残っている（計画書 BX-341。名前は Bulix・io.github.bulixengine・bulix.*）:\n  "
                 + String.join("\n  ", bad));
         Set<String> stale = new TreeSet<>(ALLOWED_FILES.keySet());
         stale.removeAll(hits.keySet());

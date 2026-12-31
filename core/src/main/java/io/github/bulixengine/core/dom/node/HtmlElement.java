@@ -25,7 +25,7 @@ import java.util.List;
  *
  * <p>{@code classList} は {@link HtmlDOMTokenList}、{@code style} は {@link HtmlCSSStyleDeclaration}、dialog / popover の
  * Top Layer の操作は {@link TopLayerOps}、制約の検証とフォームは {@link ConstraintValidator} / {@link FormController}、
- * CSSOM View（箱の位置・大きさ・スクロール）は {@link CssomView} にある（M5-3b で上位クラスから委譲の部品にした）。</p>
+ * CSSOM View（箱の位置・大きさ・スクロール）は {@link CssomView} にある（BX-164B で上位クラスから委譲の部品にした）。</p>
  */
 public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
@@ -41,7 +41,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
     }
 
     /**
-     * 名前 {@code tag} の要素を作る（解析・{@code createElement}・複製の共通の入口。M6f-3A）。種類の決まった要素は種類ごとの公開の型
+     * 名前 {@code tag} の要素を作る（解析・{@code createElement}・複製の共通の入口。BX-361A）。種類の決まった要素は種類ごとの公開の型
      * （{@code input} なら {@link io.github.bulixengine.web.HTMLInputElement}）を実装する型で作る。
      */
     public static HtmlElement create(String tag) {
@@ -96,10 +96,10 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
     @Override public void scrollIntoView(ScrollIntoViewOptions options) { CssomView.scrollIntoView(this, options != null ? options : new ScrollIntoViewOptions()); }
 
-    /** ResizeObserver が読む content box（padding box の左上が原点）。レイアウトされていなければ null（内部の口。M6f-4 で inspect の断片の照会へ）。 */
+    /** ResizeObserver が読む content box（padding box の左上が原点）。レイアウトされていなければ null（内部の口。BX-362 で inspect の断片の照会へ）。 */
     @Nullable public DOMRect contentRect() { return CssomView.contentRect(this); }
 
-    /** IntersectionObserver が読む見えている部分（祖先の切り取りと {@code root}・ビューポートで切る。内部の口。M6f-4 で inspect へ）。 */
+    /** IntersectionObserver が読む見えている部分（祖先の切り取りと {@code root}・ビューポートで切る。内部の口。BX-362 で inspect へ）。 */
     public DOMRect visibleClientRect(@Nullable HtmlElement root) { return CssomView.visibleClientRect(this, root); }
 
     /** {@code template} 要素か。{@code cloneNode} と直列化が中身の置き場を切り替える。 */
@@ -455,17 +455,17 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
         FormController.reset(EventScope.of(this), this);
     }
 
-    // ---- 再生の操作（HTMLMediaElement。M6i ⑤。状態は要素が今の src ごとに持つ MediaPlayback。M6f-7H-2） ----
+    // ---- 再生の操作（HTMLMediaElement。BX-216 ⑤。状態は要素が今の src ごとに持つ MediaPlayback。BX-367B） ----
 
     /**
      * 今の {@code src} の再生の操作と様子（無ければ作る。{@code src} が替わっていれば新しい実体）。{@code video}・{@code audio} でない・
-     * {@code src} の無い要素は null。箱を作るときに描画の値の写しへ参照を写す（ホストの再生の鍵。M6f-7H-2）。
+     * {@code src} の無い要素は null。箱を作るときに描画の値の写しへ参照を写す（ホストの再生の鍵。BX-367B）。
      */
     public io.github.bulixengine.core.media.MediaPlayback mediaPlayback() { return MediaElementOps.shown(this); }
 
     /**
      * ホストの場面の要素の描き手（無ければ作る。描き手の無い要素・終わった文書では null）。描いた画素は描き手の中にあるので、要素を手放せば一緒に消え、
-     * 文書が終われば要素を持ち続けても残らない（M6a-10）。箱を作るときに参照を写し、描画の側はそれを呼ぶ。
+     * 文書が終われば要素を持ち続けても残らない（BX-382）。箱を作るときに参照を写し、描画の側はそれを呼ぶ。
      */
     public HostDrawer hostDrawer() {
         CustomElementPainter host = definition().host();

@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * {@code text-transform: capitalize} の語の頭は、前の節の文字で決まる（M9-9B・不具合 47）: {@code capitalize} をどこに書いても（規則・{@code style}
+ * {@code text-transform: capitalize} の語の頭は、前の節の文字で決まる（BX-399B・不具合 47）: {@code capitalize} をどこに書いても（規則・{@code style}
  * 属性・{@code var()}）、前の文字が変われば後ろの字も最初から組んだ頁と同じになる。
  */
 class CapitalizeAcrossNodesTest {

@@ -30,7 +30,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * GL の装置と物を作る・使う・閉じる間の全ての GL の呼び出しを 1 つずつ失敗させる（M6a-14。偽物は {@link FaultyGl}）。どの位置で失敗しても、
+ * GL の装置と物を作る・使う・閉じる間の全ての GL の呼び出しを 1 つずつ失敗させる（BX-389。偽物は {@link FaultyGl}）。どの位置で失敗しても、
  * 残る物 0・ホストの結び付けと状態の差 0・消した回数は各 1 で、装置は次のフレームを描ける。
  */
 class GlFailureInjectionTest {
@@ -64,7 +64,7 @@ class GlFailureInjectionTest {
             GpuTexture fresh = d.createTexture(TextureDesc.rgba8(8, 8, true));
             GpuFrame f = d.beginFrame();
             try {
-                GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareTexture(image); // 分け合う画像（M9-7）
+                GpuTexture image = d.createImage(TextureDesc.rgba8Linear(4, 4, false), direct(64)), shared = d.shareTexture(image); // 分け合う画像（BX-396）
                 things.add(shared);
                 image.close(); // 作った側が先に閉じる
                 GpuPass p = f.beginPass(color, i == 1 ? depth2 : depth, LoadOp.CLEAR, 0xFF112233, 1f, null);
@@ -160,7 +160,7 @@ class GlFailureInjectionTest {
         assertEquals(0, wrong.size(), () -> wrong.size() + " 箇所: " + String.join("\n", wrong.subList(0, Math.min(12, wrong.size()))));
     }
 
-    /** 文脈を分け合う 2 つの装置（M9-12）: 1 つ目の描く口と画像を 2 つ目も使い、1 つ目が先に閉じても 2 つ目は描ける。 */
+    /** 文脈を分け合う 2 つの装置（BX-403）: 1 つ目の描く口と画像を 2 つ目も使い、1 つ目が先に閉じても 2 つ目は描ける。 */
     private static final class Pair {
         GlDevice first, second;
 

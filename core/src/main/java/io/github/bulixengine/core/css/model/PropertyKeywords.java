@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css.model;
 import io.github.bulixengine.core.css.model.CssKeywords.Keyword;
 
 /**
- * キーワードだけを値に取るロングハンドの、算出の値の列挙（M8-4 ④。以前は 22 件を {@code String} の欄に持ち、読み手がそれぞれ
+ * キーワードだけを値に取るロングハンドの、算出の値の列挙（BX-325 ④。以前は 22 件を {@code String} の欄に持ち、読み手がそれぞれ
  * 文字列を比べ直していた）。定数名は {@link CssKeywords} と同じ規則で、{@code __} は値の中の空白（{@code COLUMN__DENSE} は
  * {@code column dense}）。古い書き方・順不同の 2 語は {@link #canonical} が算出の値の書き方へ寄せる（{@code tb-rl} は
  * {@code vertical-rl}、{@code distribute} は {@code inter-character}）。
@@ -31,14 +31,14 @@ public final class PropertyKeywords {
     /** {@code font-kerning}。 */
     public enum FontKerning implements Keyword { AUTO, NORMAL, NONE }
 
-    /** {@code hyphens}（M8-6 ②）。 */
+    /** {@code hyphens}（BX-308 ②）。 */
     public enum Hyphens implements Keyword { NONE, MANUAL, AUTO }
 
     /** {@code text-align-last}。 */
     public enum TextAlignLast implements Keyword {
         AUTO, START, END, LEFT, RIGHT, CENTER, JUSTIFY, MATCH_PARENT;
 
-        /** 同じ揃えの {@code text-align} の語（{@link #AUTO} は null。M8-8 ④: レイアウトが名前で引き直さない）。 */
+        /** 同じ揃えの {@code text-align} の語（{@link #AUTO} は null。BX-330 ④: レイアウトが名前で引き直さない）。 */
         public TextAlign align() {
             return switch (this) {
                 case AUTO -> null;
@@ -68,7 +68,7 @@ public final class PropertyKeywords {
     /** {@code word-break}。 */
     public enum WordBreak implements Keyword { NORMAL, BREAK_ALL, KEEP_ALL, MANUAL, AUTO_PHRASE, BREAK_WORD }
 
-    /** {@code line-break}（CSS Text 3 §5.3。M8-16）。 */
+    /** {@code line-break}（CSS Text 3 §5.3。BX-345）。 */
     public enum LineBreak implements Keyword { AUTO, LOOSE, NORMAL, STRICT, ANYWHERE }
 
     /** {@code direction}。 */

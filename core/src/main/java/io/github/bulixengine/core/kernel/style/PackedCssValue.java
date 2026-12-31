@@ -19,7 +19,7 @@ public final class PackedCssValue {
     private PackedCssValue() {}
 
     public static final int K_NONE = 0, K_LENGTH = 1, K_NUMBER = 2, K_COLOR = 3, K_KEYWORD = 4, K_CALC = 5;
-    /** 長さの単位。算出後に残るのは px と {@code %} だけ（ほかの単位は {@code css.LengthUnits} が px にする。M9-9A）。 */
+    /** 長さの単位。算出後に残るのは px と {@code %} だけ（ほかの単位は {@code css.LengthUnits} が px にする。BX-399A）。 */
     public static final int U_NONE = 0, U_PX = 1, U_PERCENT = 2;
     public static final int FLAG_IMPORTANT = 1;
 

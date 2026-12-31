@@ -7,7 +7,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 
 
 /**
- * カスケードを重ねていく途中の状態（M5-8a で {@code StyleResolver} から分けた）。規則の宣言を、オリジンとレイヤーが変わるたびに
+ * カスケードを重ねていく途中の状態（BX-240A で {@code StyleResolver} から分けた）。規則の宣言を、オリジンとレイヤーが変わるたびに
  * 巻き戻し先のスナップショットを取りながら、宣言順に適用する。
  *
  * <p>表に書くのは要素が宣言した値だけで、継承する値は持たない（継承は算出スタイルを組むときに親の型付きの群から写す。
@@ -209,7 +209,7 @@ final class CascadeState {
                 target.writeAll(expansion);
                 continue;
             }
-            // 論理プロパティも宣言の順のまま重ねる（物理へ写すのは writing-mode・direction が決まった算出の前。M7-3a）
+            // 論理プロパティも宣言の順のまま重ねる（物理へ写すのは writing-mode・direction が決まった算出の前。BX-318A）
             SpecifiedValue value = keyword == CssWideKeyword.REVERT ? UNSET : decls.values[i];
             if (id >= 0) target.put(id, value);
             else target.putExtra(key, value.text);
@@ -233,7 +233,7 @@ final class CascadeState {
     }
 
     /**
-     * 1 つのプロパティを巻き戻す。論理と物理の組に入るプロパティで巻き戻し先に宣言が無ければ {@code unset} を書く（M8-4 ③。以前は宣言を
+     * 1 つのプロパティを巻き戻す。論理と物理の組に入るプロパティで巻き戻し先に宣言が無ければ {@code unset} を書く（BX-325 ③。以前は宣言を
      * 消したので、同じ層で先に書いた相方〔{@code margin-inline-start: 5px; margin-left: revert-layer} の論理の側〕が残って勝っていた）。
      */
     private static void revertOne(StyleTable target, int id, String name, StyleTable source) {
@@ -242,7 +242,7 @@ final class CascadeState {
             return;
         }
         SpecifiedValue v = source.value(id);
-        // 物理のプロパティを戻す先に値が無く、先に書いた論理の宣言が同じ辺へ写るなら、unset を後の順で書いて論理の値に勝たせる（M8-4 ③。
+        // 物理のプロパティを戻す先に値が無く、先に書いた論理の宣言が同じ辺へ写るなら、unset を後の順で書いて論理の値に勝たせる（BX-325 ③。
         // 以前は値を消すだけで、先の margin-inline-start が残った）。論理のプロパティを戻す先に値が無ければ消すだけ（戻す先の起点の物理の
         // 値が残る。unset を書くと UA の物理の枠線を消した: WPT compute-kind-widget-fallback-props-revert-001）
         if (v == null && !LogicalProperties.isLogical(id) && target.hasLogical() && LogicalProperties.targetSlot(id) >= 0) {
@@ -268,7 +268,7 @@ final class CascadeState {
         }
         for (String longhand : PropertyRegistry.allLonghands()) {
             if (LogicalProperties.isLogical(ComputedStyle.idOf(longhand))) continue; // 物理の対が書き換わる
-            // 親の値を写さず、個別の宣言と同じ全域キーワードで置く（算出が親から受け取り、継承の手がかりにも載る。M8-24。以前はここで親の値を
+            // 親の値を写さず、個別の宣言と同じ全域キーワードで置く（算出が親から受け取り、継承の手がかりにも載る。BX-369。以前はここで親の値を
             // 写し、親だけが変わったときに古い値のまま残った）
             boolean fromParent = keyword == CssWideKeyword.INHERIT
                     || (keyword != CssWideKeyword.INITIAL && PropertyRegistry.isInherited(longhand));
@@ -294,7 +294,7 @@ final class CascadeState {
      *
      * <p>何が壊れていたか: 以前は UA のスタイルシートが select の角を常に丸め、{@code menulist-button} と作者が枠線・背景を書いた select が
      * Chrome と違って丸かった（WPT の {@code css-ui/appearance-menulist-button-002}。参照の {@code -webkit-appearance} が捨てられていた間は
-     * 偽って合格していた）。textarea も同じ規則にした（M8-16 ⑳。中身を流れの文字として角の内側で切り抜くので、枠を消した欄の端の字が丸く
+     * 偽って合格していた）。textarea も同じ規則にした（BX-345 ⑳。中身を流れの文字として角の内側で切り抜くので、枠を消した欄の端の字が丸く
      * 欠けた。WPT css-text/white-space/textarea-pre-wrap-014）。</p>
      */
     private static void roundNativeBox(HtmlNode node, StyleTable result, boolean authorDecoration) {

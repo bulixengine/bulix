@@ -8,7 +8,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M8-5 ③: 書字方向の文脈（{@code BoxTreeCompiler.writingRoot}）と匿名の表の箱の文脈を、増分更新と作り直しで一致させる番人。
+ * BX-326 ③: 書字方向の文脈（{@code BoxTreeCompiler.writingRoot}）と匿名の表の箱の文脈を、増分更新と作り直しで一致させる番人。
  * 親の書字方向・表示型を途中で変えても、子孫の根の印・匿名箱の流れが前回の木に引きずられない。
  */
 class ContextContractTest {

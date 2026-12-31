@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 字形をホストが描く書体（{@link HostFont}・{@code ExtensionResources#fonts}。M6f-7F）の契約: 測定は書体の送り幅、描画は書体が返した中身を
+ * 字形をホストが描く書体（{@link HostFont}・{@code ExtensionResources#fonts}。BX-365F）の契約: 測定は書体の送り幅、描画は書体が返した中身を
  * 片の矩形へ貼る。{@code font-family} の並びの順（ビューの書体・{@code @font-face} との先後）、答えの記憶と {@code invalidate().fonts()}、
  * 描き手の例外、欄の文字を聞かないことを公開の口だけで確かめる。以前は MOD がエンジンの内部の書体の解決とフレームごとの中身の集め
  * （{@code HostTextures}）で同じことをしていた。
@@ -126,7 +126,7 @@ class HostFontContractTest {
 
     @Test
     void theElementLanguageStillReachesOutlineFontsWhenAHostFontIsInstalled() throws IOException {
-        // M6f-3H: 要素の言語は輪郭の書体の locl へ届く。ホストの書体の拡張を入れたビューでも、ホストが答えない名前は言語つきで解決する
+        // BX-361H: 要素の言語は輪郭の書体の locl へ届く。ホストの書体の拡張を入れたビューでも、ホストが答えない名前は言語つきで解決する
         byte[] locl = Files.readAllBytes(Path.of("core/src/test/resources/fonts/shaping/lang-locl-test.ttf"));
         String body = "<span id='ja' lang='ja' style='font-family:\"LangLocl Test\";font-size:100px'>漢</span><br>"
                 + "<span id='ko' lang='ko' style='font-family:\"LangLocl Test\";font-size:100px'>漢</span>";

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * コンテナクエリのコンテナは要素の算出値で決まる（M9-9B・不具合 41）: 規則に {@code container-type} の宣言が無く、{@code style} 属性か
+ * コンテナクエリのコンテナは要素の算出値で決まる（BX-399B・不具合 41）: 規則に {@code container-type} の宣言が無く、{@code style} 属性か
  * {@code var()} だけがコンテナを作る頁でも、{@code cqw}・{@code cqh}・{@code @container} はそのコンテナを基準にする。
  */
 class ContainerInStyleAttributeTest {

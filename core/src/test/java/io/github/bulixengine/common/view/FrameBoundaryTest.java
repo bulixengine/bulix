@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-5a: 論理と描画の境界。描画の側へ渡すフレームの値（{@link EngineView#renderFrame}）は不変で、論理の側があとでスクロールを動かしても
+ * BX-248A: 論理と描画の境界。描画の側へ渡すフレームの値（{@link EngineView#renderFrame}）は不変で、論理の側があとでスクロールを動かしても
  * 前に取ったフレームは取ったときの量のまま描ける（以前はフレームの動的な値がビューのライブの {@link ScrollState} を持っていた）。
  * スクロール量の写し {@link ScrollOffsets} は量が変わったときだけ作り直す。
  */

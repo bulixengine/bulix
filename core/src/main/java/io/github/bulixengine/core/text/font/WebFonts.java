@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * {@code @font-face} で読み込んだ書体の登録簿（計画書 M6a-0: ビューごと）。
+ * {@code @font-face} で読み込んだ書体の登録簿（計画書 BX-337: ビューごと）。
  *
  * <p>面（{@code EngineSurface}）は自分の登録簿を持ち、文脈（{@code HostServices#webFonts}）と書体の目録
  * （{@link SystemFonts#withWebFonts}）の両方へ渡す。閉じるときに {@link #clear} で捨てる。登録簿を渡さない文脈
@@ -165,7 +165,7 @@ public final class WebFonts {
     }
 
     /**
-     * 文書を替える・ビューを閉じる: 前の文書の {@code @font-face} の面と読み直す出所の並びを捨てる（M6f-2。登録簿はそのまま次の文書が使う）。
+     * 文書を替える・ビューを閉じる: 前の文書の {@code @font-face} の面と読み直す出所の並びを捨てる（BX-360。登録簿はそのまま次の文書が使う）。
      */
     public void close() {
         clear();

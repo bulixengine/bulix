@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
-/** 取り消しとやり直しのできる変更 1 つ（{@link EditHistory}。M6a-12）。行う前に {@link EditTrial} が、今の文書が記録のとおりかを確かめるので、行う側は確かめない。 */
+/** 取り消しとやり直しのできる変更 1 つ（{@link EditHistory}。BX-387）。行う前に {@link EditTrial} が、今の文書が記録のとおりかを確かめるので、行う側は確かめない。 */
 sealed interface EditStep {
     /** 変えた節（この節を変えた新しい操作を残したまま、この変更だけを戻すことはできない）。 */
     List<HtmlNode> touched();

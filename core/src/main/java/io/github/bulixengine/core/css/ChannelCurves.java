@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 描画の側のチャネル（不透明度・変形・文字色・背景色）の次の曲線を、スタイルの変化から決める純な関数（M9-4 ⑦。書き手 {@link StyleAnimator} が
+ * 描画の側のチャネル（不透明度・変形・文字色・背景色）の次の曲線を、スタイルの変化から決める純な関数（BX-329 ⑦。書き手 {@link StyleAnimator} が
  * 再スタイルで動かすプロパティの補間と同じ始動の時点に呼ぶ）。
  *
  * <p><b>始まりはスタイルの変化</b>（CSS Transitions 1 の「スタイルの変化の時点」）: スタイルの解決の段が節を解き直して新旧の {@link Style} が
@@ -36,7 +36,7 @@ final class ChannelCurves {
 
     /**
      * スタイル {@code style} の {@code animation-name} が今指す {@code @keyframes}（在る名前のうち最後のもの）が、曲線 {@code cur}（無ければ null）の
-     * 動かしているものと同じか（M7-9: シートの {@code @keyframes} だけが替わると、スタイルは同じ実体のまま）。
+     * 動かしているものと同じか（BX-370: シートの {@code @keyframes} だけが替わると、スタイルは同じ実体のまま）。
      */
     static boolean sameKeyframes(MotionCurve cur, Style style, Map<String, Keyframes> keyframes) {
         MotionList names = style.visual.animationName;
@@ -74,7 +74,7 @@ final class ChannelCurves {
             }
         }
         if (sameAnim && changed == 0 && !cancels(cur, specs)) return cur; // 補間する値も、走っている遷移の組も変わっていない
-        // 同じ名前の間は、@keyframes の中身が替わっても開始時刻を保つ（M7-9。論理の側の StyleAnimator#updateAnimation と同じ）
+        // 同じ名前の間は、@keyframes の中身が替わっても開始時刻を保つ（BX-370。論理の側の StyleAnimator#updateAnimation と同じ）
         boolean continues = cur != null && timing != null && cur.animation() != null && cur.animation().name().equals(timing.name());
         double animStart = continues ? cur.animStartTime() : now;
         // animation-play-state: 止めたら止めた時刻を覚え、動かしたら止めていた分だけ開始を後ろへずらす（CSS Animations 1 §3.10）
@@ -87,7 +87,7 @@ final class ChannelCurves {
         return MotionCurve.next(cur, prior, target, now, changed, specs, timing, source, animStart, pausedAt);
     }
 
-    /** 曲線 {@code curve} のキーフレーム（{@code @keyframes} の実体）が変形か不透明度を宣言しているか（走っている間は重ねの文脈。M3g-7）。 */
+    /** 曲線 {@code curve} のキーフレーム（{@code @keyframes} の実体）が変形か不透明度を宣言しているか（走っている間は重ねの文脈。BX-306）。 */
     static boolean keyframesStack(MotionCurve curve) {
         if (curve.animation() == null || !(curve.animationSource() instanceof Keyframes kf)) return false;
         for (KeyframeBlock block : kf.blocks()) {
@@ -115,7 +115,7 @@ final class ChannelCurves {
     }
 
     /**
-     * スタイル {@code s} の補間する算出値。変形は 4 つのプロパティの関数の列（長さは px か {@code %}）のまま持つ（M9-4 ⑤。以前は箱の大きさ 3 通りで解いて平行移動の 1 次式の係数を求め、移動・回転・拡大の数へ潰した）。
+     * スタイル {@code s} の補間する算出値。変形は 4 つのプロパティの関数の列（長さは px か {@code %}）のまま持つ（BX-329 ⑤。以前は箱の大きさ 3 通りで解いて平行移動の 1 次式の係数を求め、移動・回転・拡大の数へ潰した）。
      */
     static MotionCurve.Values valuesOf(Style s) {
         VisualStyle v = s.visual;

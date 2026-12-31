@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M6f-1 の台帳で別の型へ移すと決めた DOM のメンバーの、移した先（M6f-3A）での動作。旧い入口（{@code Element#getContentRect}・
+ * BX-359 の台帳で別の型へ移すと決めた DOM のメンバーの、移した先（BX-361A）での動作。旧い入口（{@code Element#getContentRect}・
  * {@code getVisibleClientRect}・{@code Document.LayoutObserver}・{@code MutationObserver.Factory}・{@code Element} の制約の検証）は消した。
  * 公開の面（{@link View#window()} と Web IDL の型）だけで書く。
  */

@@ -17,8 +17,8 @@ class LineHeightPxTest {
         assertEquals(30f, px("30px", 20f), 1e-4);
         assertEquals(30f, px("150%", 20f), 1e-4);
         assertEquals(2f * 16f, px("2rem", 20f), 1e-4);
-        assertEquals(24f, px("3vw", 20f), 1e-4, "ビューポートの単位（M9-9A。以前は normal になった）");
-        assertEquals(26f, px("calc(1em + 1vh)", 20f), 1e-4, "数式（M9-9A。以前は normal になった）");
+        assertEquals(24f, px("3vw", 20f), 1e-4, "ビューポートの単位（BX-399A。以前は normal になった）");
+        assertEquals(26f, px("calc(1em + 1vh)", 20f), 1e-4, "数式（BX-399A。以前は normal になった）");
         assertEquals(40f, px("calc(1 + 1)", 20f), 1e-4, "数の式は数");
         assertEquals(LengthUnits.normalLineHeight(20f), px("normal", 20f), 1e-4);
         assertEquals(LengthUnits.normalLineHeight(20f), px("bogus value", 20f), 1e-4, "読めない値は normal");

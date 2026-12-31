@@ -1,4 +1,4 @@
-# copy・cut・paste のイベントと、受け手がしたことの後の、Chrome 159 の結果（M6f-12）。生成物（node scripts/clipboard-events.mjs）。
+# copy・cut・paste のイベントと、受け手がしたことの後の、Chrome 159 の結果（BX-376）。生成物（node scripts/clipboard-events.mjs）。
 # 行: キー 所（フォーカスと選択） 受け手のすること => 起きたイベント（旗 b=伝わる c=止められる o=境界を越える・中身。受け手が変えたら > の後） | 変わった値 | フォーカスと選択 | 終わった後の clipboardData | クリップボードの中身
 copy host 1-4 none => copy@host:bco{} | = | host 1-4 | after {} | board {text/plain=bcd +html}
 copy host 1-4 prevent => copy@host:bco{} | = | host 1-4 | after {} | board {text/plain=H,application/x-own=OWN +html}

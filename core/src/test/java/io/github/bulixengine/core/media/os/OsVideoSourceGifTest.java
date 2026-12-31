@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 取得をホストに任せた面（MOD）では、遠くの GIF（{@code <img src="https://….gif">}）は復号の口へ動画として渡る。公式の OS のデコーダは
- * GIF を OS のデコーダに頼らず純 Java で流す（M6f-7H-7。MOD の頁で GIF が「再生できない」の画になっていた）。
+ * GIF を OS のデコーダに頼らず純 Java で流す（BX-368。MOD の頁で GIF が「再生できない」の画になっていた）。
  */
 class OsVideoSourceGifTest {
 
@@ -46,7 +46,7 @@ class OsVideoSourceGifTest {
         }
     }
 
-    /** 単調な時計は負の値も返す。止めている間は進まず、続きから再開する（M6f-9。以前は「止めた時刻が 0 以上」で止めたかを見分けた）。 */
+    /** 単調な時計は負の値も返す。止めている間は進まず、続きから再開する（BX-373。以前は「止めた時刻が 0 以上」で止めたかを見分けた）。 */
     @Test
     void pausingWorksWhenTheMonotonicClockIsNegative() throws Exception {
         byte[] gif = GifAnimationTest.gif(4, 3, 10);

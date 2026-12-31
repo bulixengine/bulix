@@ -1,4 +1,4 @@
-// M6f-3C: 公開 Java API の上の ECMAScript の束縛（Web IDL §3）。Web IDL と Java の対応表から作った定義（meta）だけに従って、
+// BX-361C: 公開 Java API の上の ECMAScript の束縛（Web IDL §3）。Web IDL と Java の対応表から作った定義（meta）だけに従って、
 // インターフェースのオブジェクト・プロトタイプの鎖・属性・操作・定数・コンストラクターを作る。DOM の動作は全て Java の公開 API が持ち、
 // ここは値の変換（ラッパーの同一性・添字・例外・コールバック）だけを行う。試験ごとの分岐や代わりの DOM は持たない。
 // 呼ばれ方: (function(bridge, metaJson) { ... }) を Java が 1 度だけ呼ぶ。bridge はこの関数の中だけに残り、大域には出さない。

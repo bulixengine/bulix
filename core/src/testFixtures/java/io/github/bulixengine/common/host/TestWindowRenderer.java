@@ -4,7 +4,7 @@ import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.platform.window.PresentTarget;
 
 /**
- * 窓の系の試験の描画器（M6f-7A）: 窓の描画先 {@link PresentTarget} に、{@link WindowedView} と同じエンジンの描画器
+ * 窓の系の試験の描画器（BX-365A）: 窓の描画先 {@link PresentTarget} に、{@link WindowedView} と同じエンジンの描画器
  * （{@link WindowRenderer}）を載せる。ビューを通さずに窓を開く試験が、描いて出す・大きさを変えるのに使う。
  */
 public final class TestWindowRenderer implements AutoCloseable {

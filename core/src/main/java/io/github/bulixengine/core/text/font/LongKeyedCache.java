@@ -3,7 +3,7 @@ package io.github.bulixengine.core.text.font;
 import java.util.Arrays;
 
 /**
- * {@code long} の鍵 → 値の、上限つきの覚え（開番地法・線形探索。M6f-7L で fastutil の {@code Long2ObjectOpenHashMap} から替えた）。
+ * {@code long} の鍵 → 値の、上限つきの覚え（開番地法・線形探索。BX-365G で fastutil の {@code Long2ObjectOpenHashMap} から替えた）。
  * 引くときに鍵を箱に詰めないので、描くたびに引くカラー字形の覚え（{@link ColorGlyphs}）が確保しない。消すのは {@link #clear} だけ
  * （1 件ずつは消さない）。上限 {@code limit} 件を超えて足すと、足す前に全てを捨てる（以前の覚えと同じ破棄の条件）。
  *

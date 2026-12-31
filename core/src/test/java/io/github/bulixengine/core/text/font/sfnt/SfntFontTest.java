@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** M6b: 純 Java の sfnt の読み手。試験の中で組み立てた書体（{@link TestFonts}）の値を、仕様から決まる値と比べる。 */
+/** BX-215: 純 Java の sfnt の読み手。試験の中で組み立てた書体（{@link TestFonts}）の値を、仕様から決まる値と比べる。 */
 class SfntFontTest {
 
     private static SfntFont open(byte[] bytes, long index) {
@@ -162,7 +162,7 @@ class SfntFontTest {
     }
 
     /**
-     * M8-2: 縦書きの計量。{@code vhea} の長い計量の数 2 の {@code vmtx}（字形 0・1 は表の値、2 以降は最後の値）と、{@code VORG}（字形 1 だけ表に
+     * BX-307: 縦書きの計量。{@code vhea} の長い計量の数 2 の {@code vmtx}（字形 0・1 は表の値、2 以降は最後の値）と、{@code VORG}（字形 1 だけ表に
      * あり、他は既定の値）。表の無い書体は -1・{@link Integer#MIN_VALUE}（呼ぶ側が ascent + descent と中央寄せで代える）。
      */
     @Test

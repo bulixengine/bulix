@@ -22,7 +22,7 @@ import io.github.bulixengine.core.css.model.BorderStyle;
  *
  * <p>計算値は {@code rgb(10, 20, 30)} や {@code matrix(1, 0, 0, 1, 0, 0)} のように
  * 空白を含む。空白を列区切りにすると値が途中で切れ、比較が「ブラウザ matrix(1,」対
- * 「エンジン matrix(1, 0, 0, 1, 0, 0)」のような誤った差になる（R0 で実際に踏んだ）。
+ * 「エンジン matrix(1, 0, 0, 1, 0, 0)」のような誤った差になる（BX-015 で実際に踏んだ）。
  */
 public class FidelityDumpFormatTest {
 

@@ -14,7 +14,7 @@ import java.util.concurrent.RejectedExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 復号の口だけを読む {@link VideoPlayer}（M6e）の寿命: 開く・閉じるのは実行器で、開く前の {@code loop} を覚えて渡し、
+ * 復号の口だけを読む {@link VideoPlayer}（BX-261）の寿命: 開く・閉じるのは実行器で、開く前の {@code loop} を覚えて渡し、
  * 開いている間に閉じられた流れも返す。実行器は手で回す列にして、仕事の順を決める（実時間を待たない）。
  */
 class VideoPlayerTest {

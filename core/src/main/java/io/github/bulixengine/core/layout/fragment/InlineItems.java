@@ -10,13 +10,13 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * インライン整形の文脈（IFC）の内容を、文書の順に平らに並べた項目の列（M8-6 ②。Chrome の {@code InlineItem} の列に当たる）。
+ * インライン整形の文脈（IFC）の内容を、文書の順に平らに並べた項目の列（BX-308 ②。Chrome の {@code InlineItem} の列に当たる）。
  * {@link InlineItemsBuilder} が IFC ごとに 1 回作る不変の値で、行を組む側（{@link InlineLineBuilder}）・内在サイズ（{@link InlineMeasure}）・
  * 段落の双方向の段（{@link InlineBidi}）の 3 つが同じ列を先頭から読む（以前は 3 つがそれぞれ箱の木を再帰で辿り、辿り方の規則を写していた）。
  *
  * <p>項目の種類: 文字の節 {@link #TEXT}・インライン要素の開始 {@link #OPEN} と終了 {@link #CLOSE}・インライン水準の原子 {@link #ATOM}・
  * {@code <br>} {@link #BREAK}・{@code <wbr>} {@link #WBR}・流れの外の箱 {@link #OOF}・行を割るブロック {@link #SPLIT}
- * （CSS 2.1 §9.2.1.1）・行の中で置く float {@link #FLOAT}（行を割らず、折り返しの機会も作らない。{@link LineFloats}。M8-16 ⑱）。
+ * （CSS 2.1 §9.2.1.1）・行の中で置く float {@link #FLOAT}（行を割らず、折り返しの機会も作らない。{@link LineFloats}。BX-345 ⑱）。
  * {@code display: contents} は項目を作らず中身を続けて並べ、{@code display: none} は並べない。
  * {@link #whiteSpace} は項目の親（インラインの持ち主）の {@code white-space}（原子の前後と {@code <wbr>} の機会を決める）。</p>
  *
@@ -101,7 +101,7 @@ final class InlineItems {
 
     /**
      * 項目 {@code from}（文字・原子）と後ろの項目 {@code to} の最も近い共通の祖先の {@code white-space}（CSS Text 3 §5.1: 2 字の境目の
-     * 折り返しの機会は共通の祖先の {@code white-space} が決める。M8-16 ⑰。以前は後ろの節の値で、{@code <span style="white-space:pre">X</span>&#x200B;<span
+     * 折り返しの機会は共通の祖先の {@code white-space} が決める。BX-345 ⑰。以前は後ろの節の値で、{@code <span style="white-space:pre">X</span>&#x200B;<span
      * style="white-space:pre">X</span>} の ZWSP の後ろで割らなかった）。間で閉じる箱のうち最も外の箱の親が共通の祖先。{@code from} が負なら
      * {@code to} の親の値。
      */
@@ -138,7 +138,7 @@ final class InlineItems {
 
     /**
      * 並べる途中で、まだ閉じていない（{@link #pair} の前の）開始の項目: {@code before}（前の {@link #SPLIT} の所の分）の残りと {@code [from, to)} の分。
-     * 前の区間から続けるので、区間の数を掛けた見直しをしない（M8-24。以前は区間ごとに列の頭から探した）。
+     * 前の区間から続けるので、区間の数を掛けた見直しをしない（BX-369。以前は区間ごとに列の頭から探した）。
      */
     private int[] open(int[] before, int from, int to) {
         int n = 0;
@@ -161,7 +161,7 @@ final class InlineItems {
 
     /**
      * 改行（{@code <br>} の項目 {@code i}・改行を保った文字の項目 {@code i} の {@code at} 番目の字）の直後に続けて閉じるインライン要素の数。その
-     * 終了端は改行と同じ行に入る（M8-16 ⑲）。改行の後ろに同じ項目の字があれば 0。
+     * 終了端は改行と同じ行に入る（BX-345 ⑲）。改行の後ろに同じ項目の字があれば 0。
      */
     int closingAfterBreak(int i, int at) {
         return kind(i) == TEXT && at < box(i).text.length() - 1 ? 0 : closingAfter(i);
@@ -185,7 +185,7 @@ final class InlineItems {
 
     /**
      * インライン要素 {@code n} が行を割るブロックで終わり、その後ろに続く分（終了端・畳まれる空白・中身の無いインラインの箱）が次の行に何も足さないか。
-     * 流れの外の箱（同じ連なりの項目）が続かなければ、そこで連なりを閉じても行は変わらない（M8-24: ブロックを包むリンクの並びを塊に分ける。以前は並びの全体が 1 つの連なりで、1 件の編集が全ての
+     * 流れの外の箱（同じ連なりの項目）が続かなければ、そこで連なりを閉じても行は変わらない（BX-369: ブロックを包むリンクの並びを塊に分ける。以前は並びの全体が 1 つの連なりで、1 件の編集が全ての
      * 行とブロックを組み直した）。{@code container} は行の持ち主のスタイル、{@code cw} は % の辺の基準。
      */
     static boolean endsWithBlock(BoxNode n, Style container, float cw, LayoutSession s) {
@@ -210,7 +210,7 @@ final class InlineItems {
     /**
      * インライン要素 {@code n} の内容にある行を割るブロックを、文書の順に {@code out} へ足す（項目の列と同じ規則）。{@code rel} には
      * 同じ順に、箱を囲むインライン要素（{@code n} を含む）の相対位置のずれの和 {dx, dy}（無ければ null）を足す: 相対位置のインラインのずれは
-     * 中のブロックにも掛かる（CSS 2.1 §9.2.1.1。M8-16 ⑮）。% の基準は行の持ち主の内容ボックス {@code cbw}・{@code cbh}（行の中の箱と同じ）。
+     * 中のブロックにも掛かる（CSS 2.1 §9.2.1.1。BX-345 ⑮）。% の基準は行の持ち主の内容ボックス {@code cbw}・{@code cbh}（行の中の箱と同じ）。
      */
     static void collect(BoxNode n, List<BoxNode> out, List<float[]> rel, float dx, float dy, float cbw, float cbh, LayoutSession s) {
         float[] own = OutOfFlow.relativeOffset(n.style, cbw, cbh, s);

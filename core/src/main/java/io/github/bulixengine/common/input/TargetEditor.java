@@ -10,7 +10,7 @@ import io.github.bulixengine.web.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 編集の対象の 1 つの種類の編集（M6a-9）: 入力欄（{@link FieldEditor}。値の文字列の上）と、編集の根（{@link HostEditor}。平文の上）。
+ * 編集の対象の 1 つの種類の編集（BX-381）: 入力欄（{@link FieldEditor}。値の文字列の上）と、編集の根（{@link HostEditor}。平文の上）。
  *
  * <p>編集は、いつも今の選択に行う（打つ・貼る・切り取る・ドラッグで消す。落とすときだけは、点から決めた {@link Place}）。選択の正本は 1 つで（欄なら要素、編集の
  * 根なら文書）、呼び手は範囲を覚えない。DOM の境界点・イベントの順・選択の持ち主の違いは実装の中に閉じるので、クリックの数え・点滅・取り消し・クリップボード（{@code TextEditController}）とドラッグの移動
@@ -29,7 +29,7 @@ interface TargetEditor {
 
     /**
      * 選択から取った物（写してから消す: 切り取りとドラッグ）。頁は途中で選択も中身も替えられるので、消してよいのは、今選んでいるのが取った物そのもの
-     * （同じ所の同じ中身）のときだけ。文字が同じでも、別の所や別の中身なら、消すと頁の別の物が失われる（M6a-15）。
+     * （同じ所の同じ中身）のときだけ。文字が同じでも、別の所や別の中身なら、消すと頁の別の物が失われる（BX-390）。
      */
     interface Taken {
         /** 取った対象。 */
@@ -44,7 +44,7 @@ interface TargetEditor {
 
     /**
      * 編集 1 つ。頁へ聞くこと・変えること・知らせることを分ける: 頁のコードが動くのは {@link #ask} と {@link #tell} の中だけで、{@link #make} の中では動かない。
-     * 1 つずつなら {@link EditHistory#perform} が続けて行い、移動は消す編集と入れる編集を、両方へ聞いてから続けて行う（{@code DragTextEdit}。M6a-12）。
+     * 1 つずつなら {@link EditHistory#perform} が続けて行い、移動は消す編集と入れる編集を、両方へ聞いてから続けて行う（{@code DragTextEdit}。BX-387）。
      */
     interface Edit {
         /** 今の文書で行えるなら {@code beforeinput} を送る。行ってよいか。 */

@@ -30,7 +30,7 @@ import java.util.Random;
 import java.util.function.Supplier;
 
 /**
- * P6f: 材質の重ね方・縮小した画像・画像の一部の更新・霧の形を、公開 API で組んだ場面を描いて確かめる（CPU・GL・Vulkan の試験が同じ場面を使う）。
+ * BX-213M: 材質の重ね方・縮小した画像・画像の一部の更新・霧の形を、公開 API で組んだ場面を描いて確かめる（CPU・GL・Vulkan の試験が同じ場面を使う）。
  * 期待する色は、設定の意味（線形の光での足し算・掛け算、奥行きの比べ方）の式から求める。描いた絵は呼び手へ返し、描画器どうしでも比べる。
  */
 public final class SceneMaterialCheck {
@@ -189,7 +189,7 @@ public final class SceneMaterialCheck {
     }
 
     /**
-     * 別のシェーダーで描く種類（色だけ・光の表を引く・照明を受ける。M9-13C）の材質で、斜めの球の同じ面を重ねる。位置が 1 ビットでも違えば、奥行きが同じ所だけを
+     * 別のシェーダーで描く種類（色だけ・光の表を引く・照明を受ける。BX-405C）の材質で、斜めの球の同じ面を重ねる。位置が 1 ビットでも違えば、奥行きが同じ所だけを
      * 描く 2 枚目に穴が空く。
      */
     private static void overlays(List<Case> out) {

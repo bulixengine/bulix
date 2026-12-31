@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M8-9 ④: 行・行グループの背景はセルの中だけ（{@link TablePartBackground}。CSS 2.2 §17.5.1）。間隔 0 の表と block になった行グループの
+ * BX-310 ④: 行・行グループの背景はセルの中だけ（{@link TablePartBackground}。CSS 2.2 §17.5.1）。間隔 0 の表と block になった行グループの
  * 2 件を除き、直す前のコードでは落ちる（その 2 件は番人: セルが行を覆うときに箱いっぱいの 1 枚で描く足切りと、{@code display} の値ではなく
  * 整形の箱の種類で行を選ぶこと。途中の版で WPT left-applies-to-002・float-applies-to-001 ほか 16 本を落とした）。
  */

@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 数を値に持つ入力（{@code <input type=range>}・{@code <input type=number>}）の、今の {@code min}・{@code max}・{@code step} と、そこから決まる値
- * （HTML §4.10.5.1.12・§4.10.5.1.13・§4.10.5.3.8。M6f-14）。描画・ドラッグ・キー・検証・{@code value} の読み出しは、どれも、ここだけに聞く。
+ * （HTML §4.10.5.1.12・§4.10.5.1.13・§4.10.5.3.8。BX-402）。描画・ドラッグ・キー・検証・{@code value} の読み出しは、どれも、ここだけに聞く。
  *
  * <p>何が壊れていたか: つまみの丸めを描画・ドラッグ・検証が別々に持ち、ドラッグだけが {@code step} を見ずに整数へ丸めた。{@code value} の無い
  * つまみの値を読むと、中央の値でなく空文字だった。</p>

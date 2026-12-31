@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 値定義の記法の型（M7-2a）: 1 つのコンポーネント値で決まる組み込みの型（{@code <length>}・{@code <color>} ほか）と、
+ * 値定義の記法の型（BX-317A）: 1 つのコンポーネント値で決まる組み込みの型（{@code <length>}・{@code <color>} ほか）と、
  * 複数の値にわたる名前つきの生成規則（{@code <position>}・{@code <shadow>} ほか。CSS の各仕様の定義を写す）。
  * プロパティごとの文法は宣言の表 {@code PropertySpecs} にあり、ここは複数のプロパティが共有する部品だけを持つ。
  */
@@ -41,7 +41,7 @@ final class ValueTypes {
                     + " || <visual-box> || [ <visual-box> | border-area | text ]"},
             {"final-bg-layer", "[ <image> | none ] || <bg-position> [ / <bg-size> ]? || <repeat-style> || [ scroll | fixed | local ]"
                     + " || <visual-box> || [ <visual-box> | border-area | text ] || <color>"},
-            // CSS Masking 1 §7.1（箱は <coord-box>、2 つ目は no-clip も。合成と読み方も層の成分。M8-4 ②）
+            // CSS Masking 1 §7.1（箱は <coord-box>、2 つ目は no-clip も。合成と読み方も層の成分。BX-325 ②）
             {"mask-layer", "[ <image> | none ] || <position> [ / <bg-size> ]? || <repeat-style> || <coord-box> || [ <coord-box> | no-clip ]"
                     + " || [ add | subtract | intersect | exclude ] || [ alpha | luminance | match-source ]"},
             {"coord-box", "<visual-box> | fill-box | stroke-box | view-box"},

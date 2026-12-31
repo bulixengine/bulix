@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Chrome との比較の場面（計画書 M6g-0）: 本エンジン側の駆動が定義どおりの仕事をすること（入力の数・スクロールの終わり・終わりの状態）と、
+ * Chrome との比較の場面（計画書 BX-331）: 本エンジン側の駆動が定義どおりの仕事をすること（入力の数・スクロールの終わり・終わりの状態）と、
  * Chrome 側（{@code chrome-trial.js}）が同じ定義・同じ記録の形を使うことを確かめる。Chrome そのものはここでは動かさない
  * （{@code run-matrix.sh pair} が両側を回し、{@link PairSummary} が組ごとに仕事の値を照合する）。
  */
@@ -70,7 +70,7 @@ class BenchScenariosTest {
             }
             TrialRecord.Work w = r.work;
             check(bad, s, "docHash", BenchScenarios.hash(BenchScenarios.documentText(s)), w.docHash);
-            // ページから見える寸法と倍率（M6g-1。前は倍率を描画器にだけ渡し、ページの devicePixelRatio は 1 のままだった）
+            // ページから見える寸法と倍率（BX-353。前は倍率を描画器にだけ渡し、ページの devicePixelRatio は 1 のままだった）
             check(bad, s, "view", s.viewWidthAfter(s.input() == Input.OPEN ? 0 : s.frames()) + "x" + s.height() + "@" + s.dpr(), w.width + "x" + w.height + "@" + w.dpr);
             if (s.input() != Input.OPEN) check(bad, s, "inputs", String.valueOf(s.expectedInputs()), String.valueOf(w.inputs));
             check(bad, s, "reflected", String.valueOf(expectedReflected(s)), String.valueOf(w.reflected));
@@ -144,14 +144,14 @@ class BenchScenariosTest {
         }
         BenchScenario dpr2 = BenchScenarios.byId("showcase/hover/cpu@2");
         assertEquals(2f, dpr2.dpr());
-        // M6g-1 の表・grid・flex の 1 件の変更・hover・挿入と削除・スクロール・CSSOM の問い
+        // BX-353 の表・grid・flex の 1 件の変更・hover・挿入と削除・スクロール・CSSOM の問い
         for (String doc : List.of("table-2000", "grid-2000", "flex-2000")) {
             for (String kind : List.of("text", "hover", "child", "scroll", "query")) BenchScenarios.byId(doc + "/" + kind + "/gl");
         }
     }
 
     /**
-     * 低性能 PC の一覧（{@code PAIR_CPU=all}。M6g-1）: 全ての GL の場面に CPU 描画の写しが 1 つずつあり（既に CPU の行がある場面は重ねない）、
+     * 低性能 PC の一覧（{@code PAIR_CPU=all}。BX-353）: 全ての GL の場面に CPU 描画の写しが 1 つずつあり（既に CPU の行がある場面は重ねない）、
      * 写しは描画器と Chrome の型だけが違い、書き出しにも載る。
      */
     @Test
@@ -176,7 +176,7 @@ class BenchScenariosTest {
         assertEquals(wide.size(), arr.size());
     }
 
-    /** 倍率 2 の場面で、ページの {@code devicePixelRatio} と {@code @media (resolution)} が 2 になる（M6g-1。前は 1 で、描画器だけが 2 だった）。 */
+    /** 倍率 2 の場面で、ページの {@code devicePixelRatio} と {@code @media (resolution)} が 2 になる（BX-353。前は 1 で、描画器だけが 2 だった）。 */
     @Test
     void theScenarioDprReachesThePage() {
         BenchScenario s = BenchScenarios.byId("showcase/hover/cpu@2");
@@ -271,7 +271,7 @@ class BenchScenariosTest {
                 if (!check.matches("(?s).*\\b" + f.getName() + "\\b\\s*:.*") && !check.contains(f.getName() + ",")) missing.add("欄 " + c.getSimpleName() + "." + f.getName());
             }
         }
-        // 本エンジンと同じ重ねるスクロールバー（M6g-1）
+        // 本エンジンと同じ重ねるスクロールバー（BX-353）
         if (!common.contains("OverlayScrollbar")) missing.add("重ねるスクロールバーの指定");
         // ホイールの前のポインタの移動（本エンジンの TrialDriver#prepare の mouseMove と同じ。無いと Chrome だけ :hover が付かない）
         if (!common.contains("send({ type: 'move', x: wheelAt[0], y: wheelAt[1] })")) missing.add("ホイールの前のポインタの移動");

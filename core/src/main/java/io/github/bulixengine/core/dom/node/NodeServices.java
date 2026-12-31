@@ -6,7 +6,7 @@ import java.util.ServiceLoader;
 /**
  * ノードが、上の層（セレクタ・HTML の解析・対話状態）へ頼む口（SPI）。実装は {@code core.dom.DomNodeServices}（同梱）で、
  * {@link ServiceLoader} で見つける。ノードの型がセレクタ・算出スタイル・パーサの型を知らずに済むようにするため
- * （S5・S8: {@code dom.node} を最下層にする）。
+ * （BX-137・BX-140: {@code dom.node} を最下層にする）。
  */
 public interface NodeServices {
     /** {@code root} の下で最初に {@code selectors} に当たるノード（無ければ null）。 */
@@ -30,7 +30,7 @@ public interface NodeServices {
     /** HTML の文書を解析する（スクリプトを動かさない。根は文書。{@code DOMParser} の既定）。 */
     HtmlNode parseDocument(String html);
 
-    /** 要素の入れ子の深さの上限（解析と同じ {@code ParseLimits#maxDepth}。DOM API の挿入もこの値で断る。M6a-6）。 */
+    /** 要素の入れ子の深さの上限（解析と同じ {@code ParseLimits#maxDepth}。DOM API の挿入もこの値で断る。BX-351）。 */
     int maxDepth();
 
     /** {@code style} 属性の宣言 1 つ。名前は {@code --*} 以外を小文字にしたもの、値は前後の空白を除いた字句。 */

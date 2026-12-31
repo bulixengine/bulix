@@ -13,7 +13,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * M5-8a: カスケードの表は要素が宣言した値だけを持ち、継承する値は算出スタイルを組むときに親の型付きの群から写す。
+ * BX-240A: カスケードの表は要素が宣言した値だけを持ち、継承する値は算出スタイルを組むときに親の型付きの群から写す。
  *
  * <p>判定は CSS の継承の定義そのもの（旧経路との突き合わせではない）: 宣言しない継承プロパティの算出値は親の算出値、宣言しない
  * 継承しないプロパティは初期値、宣言した値（絶対値だけを使う）は親が無いときに同じ宣言を解いた値。あわせて、継承する値を読む
@@ -137,7 +137,7 @@ class TypedInheritanceTest {
     void currentColorAndLineHeightUnitsReadTheParentWhenUndeclared() {
         ComputedStyle parent = resolve("section", "section { color: #ff0000; line-height: 2; }", null);
         ComputedStyle child = resolve("p", "p { box-shadow: 1px 1px currentcolor; font-size: 20px; padding-top: 1lh; }", parent);
-        // 算出値の currentcolor は語のまま（CSS Color 4 §4.3。M7-6）。解いた値は継承した要素の色
+        // 算出値の currentcolor は語のまま（CSS Color 4 §4.3。BX-328）。解いた値は継承した要素の色
         assertEquals("1px 1px currentcolor", child.get("box-shadow"));
         assertTrue(StyleProperties.getCssom(child.typed(), "box-shadow").contains("rgb(255, 0, 0)"),
                 StyleProperties.getCssom(child.typed(), "box-shadow"));
@@ -152,12 +152,12 @@ class TypedInheritanceTest {
         ComputedStyle spacing = resolve("section", "section { letter-spacing: 2vw; }", null);
         assertTrue(spacing.usesViewportUnits());
         ComputedStyle spaced = resolve("p", "p { width: 5px; }", spacing);
-        assertFalse(spaced.usesViewportUnits(), "継いだ字間は px（変わったら、親の変化として継ぎ直す。M9-9A）");
+        assertFalse(spaced.usesViewportUnits(), "継いだ字間は px（変わったら、親の変化として継ぎ直す。BX-399A）");
         assertEquals(16f, spaced.typed().inherited.fontStyleSpec.letterSpacingPx(), 1e-4f);
 
         ComputedStyle custom = resolve("section", "section { --gap: 3vh; }", null);
         ComputedStyle child = resolve("p", "p { width: 5px; }", custom);
-        assertFalse(child.usesViewportUnits(), "--* を継いだだけなら、大きさの変更で解き直さない（M8-24）");
+        assertFalse(child.usesViewportUnits(), "--* を継いだだけなら、大きさの変更で解き直さない（BX-369）");
         assertTrue(resolve("p", "p { width: var(--gap); }", custom).usesViewportUnits(), "使った宣言は、置き換えた後の値で数える");
         assertSame(custom.typed().custom, child.typed().custom, "書き換えない --* は親の表をそのまま共有する");
     }

@@ -13,7 +13,7 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 
 /**
- * WGL の呼び出しの部品（FFM。計画書 §3.8 M6c ③）: opengl32 の {@code wgl*} の関数と、{@code wglGetProcAddress} で引く拡張
+ * WGL の呼び出しの部品（FFM。計画書 §3.8 BX-259 ③）: opengl32 の {@code wgl*} の関数と、{@code wglGetProcAddress} で引く拡張
  * （{@code wglCreateContextAttribsARB}・{@code wglSwapIntervalEXT}）、GL の関数の番地の引き方。Win32 の窓の DC の上に GL の
  * コンテキストを直に作るので、見えない窓を使わない（{@link WglPlatform}）。初期化するのは Windows の上だけ。
  */

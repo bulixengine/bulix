@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * フォームの部品の無効と検証の状態の無効化（M6a-13。{@link StyleInvalidation} の部品）。どちらも、変わった要素の属性のほかに、離れた要素で決まる:
+ * フォームの部品の無効と検証の状態の無効化（BX-388。{@link StyleInvalidation} の部品）。どちらも、変わった要素の属性のほかに、離れた要素で決まる:
  * 無効は祖先の {@code fieldset}・{@code select}・{@code optgroup}、検証は中の選択肢・ラジオボタンの組・持ち主が自分である部品
  * （{@link FormRules}・{@link SelectOptions}）。ここは、変わった所から状態の替わり得る要素を求め、それぞれについて規則の及ぶ範囲を書く。
  * 書く数は中の部品と選択肢の数に比例し、部品でない中身には比例しない。

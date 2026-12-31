@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * セレクタを {@link Selector} にするパーサ（M7-4a。CSS Syntax 3 のトークンとコンポーネント値の上で読む）。
+ * セレクタを {@link Selector} にするパーサ（BX-312A。CSS Syntax 3 のトークンとコンポーネント値の上で読む）。
  *
  * <p>何が壊れていたか: 以前はセレクタを文字列のまま 1 文字ずつ走査し、結合子での分割・括弧の対応・エスケープの読み飛ばしを手で書き、
  * {@code @scope} の {@code :scope} は正規表現で文字列を置き換えていた。そのためコメント（{@code a/**}{@code /.b} を子孫結合子と読んだ）・

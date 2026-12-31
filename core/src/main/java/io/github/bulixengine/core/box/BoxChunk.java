@@ -3,7 +3,7 @@ package io.github.bulixengine.core.box;
 import io.github.bulixengine.core.css.ParentChange;
 
 /**
- * 子の不変チャンク（Engine v3 M2a）。最大 {@link BoxChildren#MAX_CHUNK} 個の {@link BoxNode} を持つ。
+ * 子の不変チャンク（Engine v3 BX-170）。最大 {@link BoxChildren#MAX_CHUNK} 個の {@link BoxNode} を持つ。
  * 子が {@link BoxChildren#CHUNK} 個以下の親では、これがそのまま子の並び（{@link BoxChildren}）になる。
  *
  * <p>レイアウトはチャンク単位で {@code (BoxChunk ==, ConstraintSpace)} を鍵に {@code FlowChunk} を使い回す。
@@ -16,19 +16,19 @@ public final class BoxChunk extends BoxChildren {
     private final BoxNode[] items;
     /** 中身の事実（構築時に 1 回だけ求める不変の導出値）: インライン水準の子・ブロック水準の子があるか。 */
     private final boolean inline, block, floats, contents, ordinals, table;
-    /** {@code display: contents} の子のどれかの中身が 2 塊以上か（中身のそのまた中身も。レイアウトは中身の塊ごとに分けて組む。M8-24）。 */
+    /** {@code display: contents} の子のどれかの中身が 2 塊以上か（中身のそのまた中身も。レイアウトは中身の塊ごとに分けて組む。BX-369）。 */
     private final boolean longContents;
     /** 項目でないかもしれない子の部分木の中に、この並びの項目と同じ {@code list-item} カウンタで数えるマーカーがあるか（{@link MarkerBoxes#renumber}）。 */
     private final boolean nested;
     /**
      * 流れの中のブロック水準の子（float・流れの外の箱でないもの）があるか・インライン要素として辿る子の内容の中にそれか float があるか
-     * （インラインの中のブロック。CSS 2.1 §9.2.1.1。G1。float は M8-5 ③から: 持ち主のブロックの流れが float として置く）。辿る規則は
+     * （インラインの中のブロック。CSS 2.1 §9.2.1.1。G1。float は BX-326 ③から: 持ち主のブロックの流れが float として置く）。辿る規則は
      * 行を組む側（{@code InlineItems#descends}）と同じで、ブロック水準の箱（float を含む）の中へは降りない。
      */
     private final boolean inFlowBlock, blockInInline;
-    /** 全ての子が自分自身をレイアウトの入力とするか（{@link BoxNode#layout}。M2c）。 */
+    /** 全ての子が自分自身をレイアウトの入力とするか（{@link BoxNode#layout}。BX-176）。 */
     private final boolean self;
-    /** 子かその部分木（{@link BoxNode#flow}）のどれかが補間を宣言しているか（{@code StyleFacts#declaresMotion}。M3d-2）。 */
+    /** 子かその部分木（{@link BoxNode#flow}）のどれかが補間を宣言しているか（{@code StyleFacts#declaresMotion}。BX-278）。 */
     private final boolean motion;
 
     /** {@code items} の所有権を受け取る（呼び出し側は以後書き換えない）。 */
@@ -79,11 +79,11 @@ public final class BoxChunk extends BoxChildren {
         this.motion = mo;
     }
 
-    /** 全ての子が自分自身をレイアウトの入力とするか（M2c）。 */
+    /** 全ての子が自分自身をレイアウトの入力とするか（BX-176）。 */
     boolean self() { return self; }
 
     /**
-     * 子を {@link BoxNode#layout} に替えたチャンク（M2c）。{@code prev}（前回のレイアウトの入力の側の同じ位置のチャンク）と中身が同じなら
+     * 子を {@link BoxNode#layout} に替えたチャンク（BX-176）。{@code prev}（前回のレイアウトの入力の側の同じ位置のチャンク）と中身が同じなら
      * その参照（描画だけの変化でレイアウトのチャンク単位の照合を外さない）。
      */
     BoxChunk layoutChunk(BoxChunk prev) {
@@ -145,7 +145,7 @@ public final class BoxChunk extends BoxChildren {
         return false;
     }
 
-    /** 要素の子 {@code b} が、親から受け取った継承しない値の変化で解き直しになるか（文字の節は親の継承群だけで決まる。M8-24）。 */
+    /** 要素の子 {@code b} が、親から受け取った継承しない値の変化で解き直しになるか（文字の節は親の継承群だけで決まる。BX-369）。 */
     static boolean asks(BoxNode b, ParentChange change) {
         return b.node.nodeType == io.github.bulixengine.core.dom.node.NodeType.ELEMENT && b.style.asks(change);
     }

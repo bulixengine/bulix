@@ -8,13 +8,13 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 /** エンジン再設計 Milestone 4 の番人（機械的ゲート）。 */
-class Milestone4GateTest {
+class GpuKernelGuardTest {
 
     private static final Path MAIN = Path.of("core/src/main/java/io/github/bulixengine");
 
     /**
      * GPU のカーネルは LWJGL を知らず Device 越しにだけ触る（:core の本体全体が LWJGL を持たないことは
-     * {@code ModuleDependencyGuardTest#coreAndVulkanMainHaveNoLwjgl}。M6b）。
+     * {@code ModuleDependencyGuardTest#coreAndVulkanMainHaveNoLwjgl}。BX-215）。
      * Minecraft・プレビュー API の禁止は {@code ModuleDependencyGuardTest#coreModuleBoundaryPurity} が全体で見る。
      */
     @Test

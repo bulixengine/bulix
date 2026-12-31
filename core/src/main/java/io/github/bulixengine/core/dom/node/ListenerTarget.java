@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * 配送の経路に立つ EventTarget の内部の口（節 {@link HtmlNode}・{@link DomWindow}・{@link DomAbortSignal}）。{@link EventDispatcher} は
- * 経路の各点のリスナーをこの口で読む（M6f-3A。節でない的にも同じ規則で配る）。
+ * 経路の各点のリスナーをこの口で読む（BX-361A。節でない的にも同じ規則で配る）。
  */
 public interface ListenerTarget extends EventTarget {
 

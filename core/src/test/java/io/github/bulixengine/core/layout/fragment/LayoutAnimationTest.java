@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-1: レイアウトに効くアニメーション（計画書 §3.4.2-5）。トランジションと {@code @keyframes} の補間値は {@code StyleSource} が
+ * BX-181: レイアウトに効くアニメーション（計画書 §3.4.2-5）。トランジションと {@code @keyframes} の補間値は {@code StyleSource} が
  * {@code StyleAnimator} で目標値に重ね、動いている節は駆動側が毎フレーム台帳へ {@code STYLE} を足す（{@code SpikeView.frame} が
  * {@code StyleSource.appendAnimating} を呼ぶ）。時刻は {@code InteractionState.setAnimationTime} で止めて進め、実時間を待たない。
  */

@@ -18,7 +18,7 @@ public record SurfaceImage(int width, int height, int[] argb, float cssWidth, fl
 
     public SurfaceImage {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("size must be positive");
-        // int の積は 65536 × 65537 などで小さな数に戻る（M6f-7H-3）。long で照合する
+        // int の積は 65536 × 65537 などで小さな数に戻る（BX-367C）。long で照合する
         if (argb == null || argb.length != (long) width * height) {
             throw new IllegalArgumentException("argb must hold width*height pixels: " + width + "x" + height + " needs " + (long) width * height
                     + ", got " + (argb == null ? "null" : argb.length));

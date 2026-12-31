@@ -53,7 +53,7 @@ public class CounterStyleTest {
 
     @Test
     public void armenianAndGeorgianAreAdditiveWithinTheirRanges() {
-        // CSS 2.1 の定義済みで足りなかった 2 つ（CSS Counter Styles 3 §6.1。M8-16 ⑧）
+        // CSS 2.1 の定義済みで足りなかった 2 つ（CSS Counter Styles 3 §6.1。BX-345 ⑧）
         CounterStyles styles = CounterStyles.builtins();
         assertEquals("\u0531", styles.representation(1, "armenian"));
         assertEquals("\u053A", styles.representation(10, "armenian"));

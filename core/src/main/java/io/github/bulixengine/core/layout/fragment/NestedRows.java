@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 外側の列の器で分けた入れ子の段組の容器（M8-7 ①・⑧。CSS Multicol 1 §8.1）。外側の歩き手（{@link Fragmenter}）は、列に丸ごと収まらない入れ子の
+ * 外側の列の器で分けた入れ子の段組の容器（BX-309 ①・⑧。CSS Multicol 1 §8.1）。外側の歩き手（{@link Fragmenter}）は、列に丸ごと収まらない入れ子の
  * 段組に当たると、今の列の残りと列の高さを断片化の器（{@link Fragmentainer}）にして段組の容器を組み直させ（{@link #of}）、返った列の並び（行）を
  * 1 つずつ外側の列へ置く。行 {@code j} は border-box の {@code [b[j], b[j+1])} を持つ。最初の行は上の辺を、最後の行は下の辺を持つ
  * （{@link BreakToken} の印で描画が切り口を描き分ける）。

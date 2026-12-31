@@ -5,7 +5,7 @@ import io.github.bulixengine.web.Node;
 import java.util.List;
 
 /**
- * 選択範囲の、描画に沿った文字列（{@code Selection.toString()} とコピーの平文。M6f-11）。空白のまとめ方・{@code text-transform}・表の区切りは
+ * 選択範囲の、描画に沿った文字列（{@code Selection.toString()} とコピーの平文。BX-375）。空白のまとめ方・{@code text-transform}・表の区切りは
  * {@link RenderedText} と同じで、次が違う（どれも Chrome の実測どおり）。
  * <ul>
  *   <li>範囲の外の文字を出さない。ブロックの境目の改行は、範囲が次のブロックへ入ったときだけ出す。</li>

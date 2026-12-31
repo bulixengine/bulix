@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * {@code ::first-letter} の箱（M8-16。CSS Pseudo 4 §3.2・CSS 2.2 §5.12.2）。DOM に疑似の節は作らず、ブロックコンテナの最初の行の最初の文字を、
+ * {@code ::first-letter} の箱（BX-345。CSS Pseudo 4 §3.2・CSS 2.2 §5.12.2）。DOM に疑似の節は作らず、ブロックコンテナの最初の行の最初の文字を、
  * 持ち主の {@link BoxNode#flow} の中で「文字の箱（{@link BoxNode.Pseudo#FIRST_LETTER}）＋残りの文字」に分けて表す。
  *
  * <p>最初の文字を持つ文字の箱は、流れを文書順に辿って探す（{@link #walk}）: マーカー・float・流れの外の箱・空白だけの文字は飛ばし、インライン

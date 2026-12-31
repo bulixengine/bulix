@@ -48,7 +48,7 @@ public final class SoftwareScene3DRasterizer {
     /**
      * 1 枚描く。{@code width}・{@code height} は画素。計算の値の HDR（float・事前乗算）へ描き、{@link Bloom3D#finish} が背景・ブルーム・トーンマップを
      * 掛けて 8 bit の sRGB にする（GPU 版と同じ 1 つの経路）。ワールドの写しだけを読み、
-     * カメラは描く範囲の縦横比を入れた作業用のものを使う（M4-5b。以前はライブのワールドで変形を解き、カメラに縦横比を書き込んでいた）。
+     * カメラは描く範囲の縦横比を入れた作業用のものを使う（BX-248B。以前はライブのワールドで変形を解き、カメラに縦横比を書き込んでいた）。
      */
     public static Pixmap render(ViewportSnapshot view, int width, int height) {
         return render(view, PanelPixels.NONE, width, height);
@@ -284,7 +284,7 @@ public final class SoftwareScene3DRasterizer {
         }
 
         /**
-         * タイルごとの三角形の番号を 1 本の列に詰めたもの（M6f-7L。以前はタイルごとの可変長の整数のリスト）。タイル {@code t} の三角形は
+         * タイルごとの三角形の番号を 1 本の列に詰めたもの（BX-365G。以前はタイルごとの可変長の整数のリスト）。タイル {@code t} の三角形は
          * {@code tris[start[t]] 〜 tris[start[t + 1] - 1]} で、番号の昇順（描く順）。
          */
         private record Bins(int[] start, int[] tris) { }

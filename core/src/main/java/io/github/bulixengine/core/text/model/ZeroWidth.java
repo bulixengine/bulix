@@ -2,7 +2,7 @@ package io.github.bulixengine.core.text.model;
 
 /**
  * 送り幅を持たず描かない字（制御文字・{@code &shy;}・ZWSP/ZWNJ/ZWJ・双方向の書式文字・単語結合子ほか・BOM）。書体の幅の計算
- * （{@code OutlineFontFace}）と描画（{@code TextRaster}・{@code CanvasText}）が同じこの 1 つの判定で飛ばす（M8-6 ②。以前は描画が空白と
+ * （{@code OutlineFontFace}）と描画（{@code TextRaster}・{@code CanvasText}）が同じこの 1 つの判定で飛ばす（BX-308 ②。以前は描画が空白と
  * 双方向の書式文字だけを飛ばし、幅 0 で測った {@code &shy;} の字形〔書体によってはハイフンの形〕を描いていた）。Chrome も幅 0 で描かない。
  */
 public final class ZeroWidth {

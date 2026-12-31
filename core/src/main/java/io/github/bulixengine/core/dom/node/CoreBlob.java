@@ -15,7 +15,7 @@ import java.util.concurrent.CompletionStage;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * File API の {@link Blob} / {@link File} 実装（M6f-3F）。バイト列は不変の防御的コピーとして保持する。
+ * File API の {@link Blob} / {@link File} 実装（BX-361F）。バイト列は不変の防御的コピーとして保持する。
  */
 public class CoreBlob implements Blob {
 
@@ -42,7 +42,7 @@ public class CoreBlob implements Blob {
 
     /**
      * 中身を読めなかった {@link File}（OS のドラッグで渡ったファイルが消えた・権限が無いなど）。名前・種類・時刻・大きさは分かる値のままで、
-     * {@code text()}・{@code bytes()} は {@code NotReadableError} で失敗する（File API §7.1。空のファイルと区別できるように。M6f-10）。
+     * {@code text()}・{@code bytes()} は {@code NotReadableError} で失敗する（File API §7.1。空のファイルと区別できるように。BX-374）。
      */
     public static File createUnreadableFile(String name, FilePropertyBag options, long size, Throwable cause) {
         return new UnreadableFile(options.getType(), name, options.getLastModified(), size, cause);

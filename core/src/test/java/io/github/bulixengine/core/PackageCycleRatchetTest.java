@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 同一層の中のパッケージ循環（SCC）と、使われていないワイルドカード {@code import} のラチェット
- * （ENGINE_REARCHITECTURE_PLAN S5 ①）。層間の逆参照は {@link LayerDependencyRatchetTest} が見る。ここは「層が同じでも、
+ * （ENGINE_REARCHITECTURE_PLAN BX-137 ①）。層間の逆参照は {@link LayerDependencyRatchetTest} が見る。ここは「層が同じでも、
  * パッケージが互いを参照し合って 1 つの塊になる」ことを見張る。
  *
  * <p>表は {@code package-cycles.txt}（1 行 = 1 つの循環の塊。パッケージをコンマで並べる）。塊は <b>広がってはならない</b>
@@ -42,7 +42,7 @@ class PackageCycleRatchetTest {
     }
 
     /**
-     * 起動用の橋のパッケージ（M6f-7H-4。モジュールが export しない）。公開の面の型（{@code host}・{@code inspect}）が本体でこれを呼び、橋は
+     * 起動用の橋のパッケージ（BX-367D。モジュールが export しない）。公開の面の型（{@code host}・{@code inspect}）が本体でこれを呼び、橋は
      * 公開の面の型で口を書くので、パッケージの循環が必ずできる（橋を公開の面に置けば export され、型を書かなければ型の検査を失う）。
      * そこで橋から出る辺だけを数えない。代わりに {@link #theBridgePackageHoldsOnlyTheBridgeAndNamesOnlyPublicFaces} が、橋の中身を
      * 決めた 2 つの口に、橋の参照先を公開の面に限る（橋に実装を足して循環を隠せない）。
@@ -101,7 +101,7 @@ class PackageCycleRatchetTest {
         if (RatchetSupport.UPDATE) {
             List<String> rows = new ArrayList<>();
             for (TreeSet<String> c : found) rows.add(describe(c));
-            RatchetSupport.write(RatchetSupport.table(TABLE), "# PackageCycleRatchetTest の表（ENGINE_REARCHITECTURE_PLAN S5 ①）: 代表のパッケージ | 循環の塊（パッケージをコンマ区切り）\n"
+            RatchetSupport.write(RatchetSupport.table(TABLE), "# PackageCycleRatchetTest の表（ENGINE_REARCHITECTURE_PLAN BX-137 ①）: 代表のパッケージ | 循環の塊（パッケージをコンマ区切り）\n"
                     + "#   同一層の中でパッケージが互いを参照し合う塊。広げない。解消したら下げる（-Dratchet.update=true）。目標は空。", rows);
             return;
         }

@@ -10,7 +10,7 @@ import java.util.ServiceLoader;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * エンジン: 作業スレッド・画素の資源の総予算・動画の復号の口を持ち、その上にビュー（{@link View}）を作る（計画書 §2.5 の M6f-2）。
+ * エンジン: 作業スレッド・画素の資源の総予算・動画の復号の口を持ち、その上にビュー（{@link View}）を作る（計画書 §2.5 の BX-360）。
  * 同じエンジンのビューは作業スレッドと予算を分け合い、寸法・DPR・入力・描画先・時計・資源の解決・翻訳・書体はビューごとに持つ。
  *
  * <pre>{@code
@@ -47,7 +47,7 @@ public final class BulixEngine implements AutoCloseable {
     }
 
     private final EngineInstance impl;
-    /** 既定の拡張のファクトリ（ビューごとに作る。M6f-5）。 */
+    /** 既定の拡張のファクトリ（ビューごとに作る。BX-363）。 */
     private final List<java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension>> defaultExtensions;
 
     private BulixEngine(EngineSpec spec,
@@ -82,7 +82,7 @@ public final class BulixEngine implements AutoCloseable {
 
     /**
      * ビューに属さない文書を作る {@code DOMParser}（{@link io.github.bulixengine.web.DOMParser}）。エンジンの既定の拡張
-     * （{@link Builder#extension}）の独自要素を展開する。閉じたエンジンでも作れる（文書はエンジンの資源を使わない）。M6f-7E
+     * （{@link Builder#extension}）の独自要素を展開する。閉じたエンジンでも作れる（文書はエンジンの資源を使わない）。BX-365E
      */
     public io.github.bulixengine.web.DOMParser newDOMParser() {
         List<io.github.bulixengine.extension.Extension> extensions = new java.util.ArrayList<>();
@@ -91,7 +91,7 @@ public final class BulixEngine implements AutoCloseable {
     }
 
     /**
-     * OS の書体の一覧の走査（数十〜百数十ミリ秒）を裏のスレッドで始める（M6f-7G-4）。最初の文書の文字を測るフレームが走査で止まらないよう、
+     * OS の書体の一覧の走査（数十〜百数十ミリ秒）を裏のスレッドで始める（BX-366D）。最初の文書の文字を測るフレームが走査で止まらないよう、
      * ホストの起動の途中で呼ぶ。一覧はプロセスで 1 つで、何度呼んでも走査は 1 回だけ。呼ばなくても、初めて文字を測るときに同じ走査が走る。
      */
     public static void preloadSystemFonts() {
@@ -182,7 +182,7 @@ public final class BulixEngine implements AutoCloseable {
         }
 
         /**
-         * 全てのビューの画素の資源の上限（計画書 M9-2J。CPU のヒープの画素と GPU の論理容量のバイト。{@link ResourceBudget#UNLIMITED} は上限なし。
+         * 全てのビューの画素の資源の上限（計画書 BX-313J。CPU のヒープの画素と GPU の論理容量のバイト。{@link ResourceBudget#UNLIMITED} は上限なし。
          * 既定は上限なし）。使用量は {@link BulixEngine#budget}、低メモリの知らせは {@link ResourceBudget#trim}、上限の縮小・復旧は
          * {@link ResourceBudget#limits}。
          *
@@ -208,7 +208,7 @@ public final class BulixEngine implements AutoCloseable {
         }
 
         /**
-         * 全てのビューに入れる既定の拡張（M6f-5）。ビューを作るたびに {@code factory} で新しい拡張を作り、ビューで足した拡張より先に
+         * 全てのビューに入れる既定の拡張（BX-363）。ビューを作るたびに {@code factory} で新しい拡張を作り、ビューで足した拡張より先に
          * {@code install} する。ビューは {@code View.Builder#withoutDefaultExtension}・{@code withoutDefaultExtensions} で外せる。既定は無し。
          */
         public Builder extension(java.util.function.Supplier<? extends io.github.bulixengine.extension.Extension> factory) {

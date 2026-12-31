@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * 部品の種類（{@code input} の {@code type}）は箱の木が 1 回決め、レイアウトは決めた種類だけを読む（M8 完了ゲート。番人 {@code css-parse}・
+ * 部品の種類（{@code input} の {@code type}）は箱の木が 1 回決め、レイアウトは決めた種類だけを読む（BX-319 完了ゲート。番人 {@code css-parse}・
  * {@code dom-tag} の {@code ReplacedFlow}）。{@code type} は ASCII の大文字小文字を区別しない列挙の属性（HTML §2.3.3）で、以前は
  * レイアウトの幅と高さが文字列をそのまま比べ、{@code type=CHECKBOX} のチェックボックスを文字の入力欄の大きさ（幅 90）で組んだ
  * （ベースラインの判定と描画は大文字小文字を区別しない）。

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * コンテナ問い合わせ（{@code @container}・{@code cqw} などの単位）に答える {@link StateLookup}（Engine v3 M2b-5）。要素の状態
+ * コンテナ問い合わせ（{@code @container}・{@code cqw} などの単位）に答える {@link StateLookup}（Engine v3 BX-179）。要素の状態
  * （{@code :hover} など）は元の問い合わせ先へ渡し、{@link #containerOf} はコンパイル中の祖先の列から答える。
  *
  * <p>{@link BoxTreeCompiler} は根から下へ辿るので、解いている節の祖先は必ずこの列に載っている（{@link #push} / {@link #pop}）。
@@ -27,7 +27,7 @@ final class ContainerScope implements StateLookup {
     private final StateLookup base;
     private final List<HtmlNode> nodes = new ArrayList<>();
     private final List<Style> styles = new ArrayList<>();
-    /** 兄弟を対象にする {@code :has()} の作業域（{@link #beginPass} から {@link #endPass} まで。M7-7）。 */
+    /** 兄弟を対象にする {@code :has()} の作業域（{@link #beginPass} から {@link #endPass} まで。BX-334）。 */
     private SiblingHasScan siblingHas;
 
     ContainerScope(StateLookup base) {

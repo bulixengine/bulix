@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * ホストが持ち込む置換要素（{@code <mc-fluid>} など）の採寸と描画入力を、エンジン本体のタグ名の直書きなしに
- * 差し込む窓口。{@code HostServices#withReplacedElement} か拡張の {@code ElementSpec#image}（M6f-5A）で文脈に登録し、要素の定義（{@link ElementDefinition#host}）になる。
+ * 差し込む窓口。{@code HostServices#withReplacedElement} か拡張の {@code ElementSpec#image}（BX-363A）で文脈に登録し、要素の定義（{@link ElementDefinition#host}）になる。
  *
  * <p>描画の分岐（画像として描くか、シーンとして描くか）は {@link #kind()} で決まり、ホスト固有の部分は
  * 画像の参照先の解決（{@link #resolveSrc}）と、場面の固有の大きさ（{@link #sceneSize}）と中身（{@link #drawer}）に限る。
@@ -23,7 +23,7 @@ public interface CustomElementPainter {
     }
 
     /**
-     * {@link ReplacedKind#SCENE} の固有の大きさ（箱を作るときに属性から 1 度だけ求める。属性が変われば求め直す。M6f-5C）。
+     * {@link ReplacedKind#SCENE} の固有の大きさ（箱を作るときに属性から 1 度だけ求める。属性が変われば求め直す。BX-363C）。
      *
      * @param attributes 要素の属性（名前は小文字。変更不可）
      */
@@ -33,7 +33,7 @@ public interface CustomElementPainter {
 
     /**
      * {@link ReplacedKind#SCENE} の要素 1 つの中身を描画の側で用意する描き手を、新しく作る（要素が 1 つ持つ。{@code HtmlElement#hostDrawer}。描く口は
-     * 描画の層の {@code SceneDrawer}。無ければ null: 固有の大きさだけの要素・エンジンの 3D の世界。M6f-5C・M6a-10）。
+     * 描画の層の {@code SceneDrawer}。無ければ null: 固有の大きさだけの要素・エンジンの 3D の世界。BX-363C・BX-382）。
      */
     default HostDrawer drawer() {
         return null;

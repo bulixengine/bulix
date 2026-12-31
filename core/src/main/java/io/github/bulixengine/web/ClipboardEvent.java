@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * クリップボードの操作のイベント（{@code copy}・{@code cut}・{@code paste}。Clipboard API and events §7 Interface ClipboardEvent。M6f-12）。
+ * クリップボードの操作のイベント（{@code copy}・{@code cut}・{@code paste}。Clipboard API and events §7 Interface ClipboardEvent。BX-376）。
  *
  * <p>利用者のコピー・切り取り・貼り付けのキーで、選択の始まりを含む要素（文字の欄の中なら欄。選択が無ければフォーカスのある要素か {@code body}）へ届く。
  * {@code copy} と {@code cut} の受け手は、{@link #getClipboardData} に書いて {@link #preventDefault()} を呼ぶと、選んだ文字の代わりにそれをクリップボードへ置く（何も書かずに

@@ -15,7 +15,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 差分ファズ（{@link MutationFuzz}）で見つかった種を、毎回の CI で固定の種として回す（ENGINE_REARCHITECTURE_PLAN T3 ③）。
+ * 差分ファズ（{@link MutationFuzz}）で見つかった種を、毎回の CI で固定の種として回す（ENGINE_REARCHITECTURE_PLAN BX-134 ③）。
  * 表は {@code mutation-seeds.txt}。夜間の {@code mutationFuzz} がずれた種を見つけたら、その行を表へ足して同じコミットで直す。
  */
 class MutationSeedRegressionTest {

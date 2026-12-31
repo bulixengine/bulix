@@ -143,13 +143,13 @@ public class FontLifecycleTest {
 
     @Test
     void asyncWarmUpIsIdempotent() {
-        io.github.bulixengine.host.BulixEngine.preloadSystemFonts(); // 公開の口（M6f-7G-4）
+        io.github.bulixengine.host.BulixEngine.preloadSystemFonts(); // 公開の口（BX-366D）
         io.github.bulixengine.host.BulixEngine.preloadSystemFonts();
         SystemFonts.warmUpAsync();
         assertFalse(SystemFonts.system().isEmpty());
     }
 
-    /** 公開の低メモリの知らせ {@code ResourceBudget#trim} は、使っていない書体のファイルも閉じる（M6f-7G-4。MOD が資源の読み直しで呼ぶ）。 */
+    /** 公開の低メモリの知らせ {@code ResourceBudget#trim} は、使っていない書体のファイルも閉じる（BX-366D。MOD が資源の読み直しで呼ぶ）。 */
     @Test
     void theBudgetTrimClosesFontFilesAndTheyReopenOnUse() {
         LoadedFace loaded = opened();

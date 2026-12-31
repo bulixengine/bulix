@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import java.util.Arrays;
 
 /**
- * 1 つの列（器）の区切りを決める（CSS Fragmentation 3 §3・§4。M8-7 ⑧）。上から組む歩き手（{@link Fragmenter}）が列の上端から列の下端の少し先まで
+ * 1 つの列（器）の区切りを決める（CSS Fragmentation 3 §3・§4。BX-309 ⑧）。上から組む歩き手（{@link Fragmenter}）が列の上端から列の下端の少し先まで
  * 歩いて足した、分けられる単位（原子: 行・分けない箱・箱の辺・中身の下の余り）の上端と下端と区切りの印から、列に入れる原子と、次の列が始まる
  * 区切りの線を決める。原子は列ごとに作り直す（全体を集めない）。
  *
@@ -25,7 +25,7 @@ final class ColumnBreaker {
     float[] top = new float[32], bot = new float[32];
     /**
      * 原子ごとの列の下端の上限（列の座標。無ければ正の無限）と、次に足す原子の上限 {@link #capNext}。表が続く列では、表の中の原子は繰り返す脚注の
-     * 行の分だけ上で区切る（M8-7 ⑨。{@link TableRepeat}）。
+     * 行の分だけ上で区切る（BX-309 ⑨。{@link TableRepeat}）。
      */
     float[] cap = new float[32];
     float capNext = Float.POSITIVE_INFINITY;
@@ -261,7 +261,7 @@ final class ColumnBreaker {
 
     /**
      * 前の区切れる位置（避けたい区切り・辺の原子との間・同じ行の項目の間を飛ばす。戻れなければ避けるのをやめ、それでも無ければ -1）。行の項目の間で
-     * 区切ると、区切りの線と同じ上端の項目が前の列に残る（行は行ごとに送る。M8-7 ⑨）。
+     * 区切ると、区切りの線と同じ上端の項目が前の列に残る（行は行ごとに送る。BX-309 ⑨）。
      */
     private int back(int p, int minBrk) {
         int brk = p;

@@ -2,7 +2,7 @@ package io.github.bulixengine.web;
 
 import org.jetbrains.annotations.ApiStatus;
 
-/** ファイルを表す {@link Blob}（File API §4 Interface File。M6f-3F）。 */
+/** ファイルを表す {@link Blob}（File API §4 Interface File。BX-361F）。 */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface File extends Blob {

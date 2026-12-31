@@ -215,7 +215,7 @@ class SurfaceInputTest {
         }
     }
 
-    // ---- 台帳（M6f-1）の利用例: M6f-4 で view.input() へ移すとき、この試験も移す ----
+    // ---- 台帳（BX-359）の利用例: BX-362 で view.input() へ移すとき、この試験も移す ----
 
     @Test
     void keyUpFollowsKeyDownWithTheSameModifiers() {

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-2G の完了条件: 座標の境界（GL も描画先の行を上から持ち、上下を返すのはウィンドウへ出す所だけ）と効果の組を、CPU・GL・Vulkan の 3 者で
+ * BX-313G の完了条件: 座標の境界（GL も描画先の行を上から持ち、上下を返すのはウィンドウへ出す所だけ）と効果の組を、CPU・GL・Vulkan の 3 者で
  * 比べる。非等方の拡縮、複数のフィルターと {@code clip-path} の併用、多数の入れ子の切り抜きを、行の数が奇数の面（上下の返し方の 1 行のずれを
  * 拾う）と DPR 1・1.5 で描く。
  */
@@ -75,7 +75,7 @@ class VkBoundaryEffectsTest {
 
     private static void requireVk() {
         try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            // 作れれば良い（CPU で動く lavapipe でも描く。M6a-8）
+            // 作れれば良い（CPU で動く lavapipe でも描く。BX-372）
         } catch (Throwable t) {
             Assumptions.abort("Vulkan を使えない: " + t);
         }
@@ -105,7 +105,7 @@ class VkBoundaryEffectsTest {
                     int[] gc = diff(gl, cpu), vc = diff(vk, cpu), vg = diff(vk, gl);
                     String line = s[0] + " dpr " + dpr + ": GL~CPU " + gc[0] + ", VK~CPU " + vc[0] + ", VK~GL " + vg[0]
                             + "（GPU が描いた " + accepted + "・CPU が持った " + declined + "）";
-                    System.out.println("M9-2G 3 者 " + line);
+                    System.out.println("BX-313G 3 者 " + line);
                     if (gc[0] > 8 || vc[0] > 8 || vg[0] > 4) bad.add(line);
                     if (accepted == 0) bad.add(line + ": GPU が何も描いていない");
                     if (s[1] == FILTERS_AND_CLIP_PATH && declined > 0) bad.add(line + ": フィルターと clip-path を CPU が持った");

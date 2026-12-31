@@ -4,7 +4,7 @@ import static io.github.bulixengine.core.paint.model.BlendMode.*;
 
 /**
  * {@code mix-blend-mode} の仕様の式（Compositing and Blending 1 §10）を浮動小数点でそのまま書いた参照（テスト専用）。色は 0〜1 の sRGB
- * （アルファで割ったストレートな値）。CPU の描画器の整数の式 {@code PixelBlend}（M3g-4）はこれと 1 以内で一致する（{@code PixelBlendTest}）。
+ * （アルファで割ったストレートな値）。CPU の描画器の整数の式 {@code PixelBlend}（BX-302）はこれと 1 以内で一致する（{@code PixelBlendTest}）。
  * 以前は本番の {@code BlendMode} が持ち、CPU の描画器が画素ごとに配列を作って呼んでいた。
  */
 public final class BlendFormula {

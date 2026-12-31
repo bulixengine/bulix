@@ -17,7 +17,7 @@ import java.util.function.DoubleToIntFunction;
 /**
  * CSS のグラデーション（CSS Images 3 / 4）を描く形に直す: 宣言を読んだときに型にした値（{@link io.github.bulixengine.core.css.CssGradient}。
  * {@code ImageLayers} が層ごとに持つ）の停止点の位置・半径・中心を箱の寸法で解き、シェーダーの区間 {@link ShaderGradient} にする。
- * 字句は読まない（M9-3B ②。以前はここで層の書き方を読み、プロセスに 1 つの表 {@code PARSE_CACHE} に覚えていた）。
+ * 字句は読まない（BX-323B ②。以前はここで層の書き方を読み、プロセスに 1 つの表 {@code PARSE_CACHE} に覚えていた）。
  *
  * 何が壊れていたか: 以前は {@code linear-gradient()} だけを文字列の分割で読み、{@code radial-gradient()} /
  * {@code conic-gradient()} / {@code repeating-*} は読めず（背景が描かれない）、色の補間のヒント
@@ -34,7 +34,7 @@ public final class Gradients {
 
     /**
      * 位置を解いた停止点。{@code hints[k]} は停止点 k と k+1 の間の補間のヒントの位置（無ければ NaN）。{@code colors} は ARGB、{@code stops} は元の
-     * 停止点（色空間を指定した補間は丸める前の色から混ぜる。M9-3B の 5）、{@code current} は {@code currentcolor} の色。
+     * 停止点（色空間を指定した補間は丸める前の色から混ぜる。BX-323B の 5）、{@code current} は {@code currentcolor} の色。
      */
     public record ResolvedStops(float[] positions, int[] colors, float[] hints, ColorStop[] stops, int current) {
         /** 停止点 k と k+1 の間の色（{@code space} で補間）。 */
@@ -53,7 +53,7 @@ public final class Gradients {
      * @param currentColor 素の {@code currentcolor} の停止点の色（要素の {@code color}）
      */
     public static ResolvedStops resolveStops(List<ColorStop> stops, float length, int currentColor) {
-        // 停止点の位置は箱の寸法で決まるので呼ぶたびに解く（M3f-3。以前はプロセスで共有する 1 枠の記憶 STOPS_MEMO に覚えていた）。
+        // 停止点の位置は箱の寸法で決まるので呼ぶたびに解く（BX-286。以前はプロセスで共有する 1 枠の記憶 STOPS_MEMO に覚えていた）。
         // 箱詰めの一覧を使わず、停止点の数で決まる大きさの配列だけを確保する
         int cap = 0;
         for (ColorStop stop : stops) if (!stop.hint()) cap += stop.has(true) ? 2 : 1;
@@ -226,7 +226,7 @@ public final class Gradients {
 
     /**
      * 勾配 {@code g}（層の画像を 1 つに決めたもの）を {@code tileW × tileH}（CSS px）のタイル 1 枚として {@code pxW × pxH} の画素（事前乗算）に塗る
-     * （SVG の要素のマスクの層。{@link io.github.bulixengine.core.raster.svg.GradientPainter}。M9-3B ②）。値は背景と同じ {@link #shaderGradient}
+     * （SVG の要素のマスクの層。{@link io.github.bulixengine.core.raster.svg.GradientPainter}。BX-323B ②）。値は背景と同じ {@link #shaderGradient}
      * で解き、画素の中心の色を {@link ShaderGradient#position}・{@link ShaderGradient#colorAt}（CPU の描画器と同じ式）で求める。塗るものが
      * 無ければ null。
      */
@@ -247,7 +247,7 @@ public final class Gradients {
     /**
      * 解いた停止点を 1 つの多段の記述にする。停止点が 1 つなら単色、周期が 0 の繰り返しは最後の色の単色（CSS Images 3 §3.5.2）。補間の色空間の指定
      * （{@code in oklab} など）は、幅のある区間を刻み、刻みの端の色をその色空間で求めて sRGB の補間でつなぐ近似にする（ヒントも刻みの色に
-     * 入れる）。色域の縁の折れ目のように sRGB の補間とずれる所だけを細かく刻む（M9-3B の 5。以前は一律 32 で、最大 37 階調ずれた）。同じ位置の停止点（色の切り替わり）は幅 0 の区間のまま残す。
+     * 入れる）。色域の縁の折れ目のように sRGB の補間とずれる所だけを細かく刻む（BX-323B の 5。以前は一律 32 で、最大 37 階調ずれた）。同じ位置の停止点（色の切り替わり）は幅 0 の区間のまま残す。
      */
     private static ShaderGradient build(int kind, float g0, float g1, float g2, float g3, float offX, float offY,
                                         ResolvedStops stops, boolean repeating, Interpolation space) {

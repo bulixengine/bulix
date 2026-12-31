@@ -1,4 +1,4 @@
-# 文字のドラッグ＆ドロップ・その途中の入力とスクリプト・取り消しのうち、Chrome の結果（chrome-drags.txt）に合わせない操作と、その理由（M6a-9。ContentEditableDragsTest）。
+# 文字のドラッグ＆ドロップ・その途中の入力とスクリプト・取り消しのうち、Chrome の結果（chrome-drags.txt）に合わせない操作と、その理由（BX-381。ContentEditableDragsTest）。
 # 行の書き方: 場面の名前、操作の番号（場面の最初の操作が 0）、今の結果（中身 | フォーカスと選択 | イベント）。
 # 比べて決めた基準: 文字が失われない・同じ文字が 2 度入らない・標準に書いてあることを優先する。どれにも当たらなければ Chrome に合わせる。
 
@@ -12,7 +12,7 @@ line>dst:type 3 => line=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteBy
 line>dst:type 4 => = | line 0-2 | beforeinput:historyUndo@line input:historyUndo@line input:historyUndo@dst
 line>dst:type 5 => = | line 0-2 |
 
-[order] 移動は、両方の beforeinput を何も変えないうちに送り、消すのと入れるのを続けて行ってから、両方の input を送る。頁は、運んだ文字がどこにも無い所も、2 つある所も見ない。聞いている間に引いた選択が替わるか、元に書き込めなくなれば、消さずに写す（M6a-12）。Chrome は、消して input を送った後に入れてよいかを聞くので、その間に頁が動く
+[order] 移動は、両方の beforeinput を何も変えないうちに送り、消すのと入れるのを続けて行ってから、両方の input を送る。頁は、運んだ文字がどこにも無い所も、2 つある所も見ない。聞いている間に引いた選択が替わるか、元に書き込めなくなれば、消さずに写す（BX-387）。Chrome は、消して input を送った後に入れてよいかを聞くので、その間に頁が動く
 host>dst:after-delete:lock-target 2 => host=cdef dst=987ab | dst 3-5 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:deleteByDrag@host input:insertFromDrop@dst dragend:move@host
 host>dst:after-delete:disable-target 2 => host=cdef dst=987ab | host 0-0 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:deleteByDrag@host input:insertFromDrop@dst dragend:move@host
 host>dst:after-delete:remove-target 2 => host=cdef dst=(gone) | host 0-0 | drop@dst beforeinput:deleteByDrag@host beforeinput:insertFromDrop@dst input:deleteByDrag@host dragend:move@host

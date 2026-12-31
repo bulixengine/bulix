@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.window.CursorShape;
 import java.util.function.LongSupplier;
 
 /**
- * 自前の枠（計画書 §3.8 M6j ②）: コンポジタが枠を描かない（{@code xdg-decoration} が無い・クライアントが描けと答えた）とき、枠つきの窓の
+ * 自前の枠（計画書 §3.8 BX-258 ②）: コンポジタが枠を描かない（{@code xdg-decoration} が無い・クライアントが描けと答えた）とき、枠つきの窓の
  * 画素を題の棒（{@link WaylandTitleBar}。上に {@link WaylandTitleBar#HEIGHT}）と中身の順に窓の面 1 枚へ合成する。子の面も窓の外の透明な縁も
  * 使わない: 窓の面の四角だけを写すコンポジタ（WSLg は子の面を出さず、窓の大きさ {@code set_window_geometry} を見ずに透けた所を黒くする）
  * でも同じに出る。大きさは窓の内側の縁 {@link #EDGE} から変える（Win32 の枠なしの窓と同じ。最大化している間と大きさを変えられない窓は

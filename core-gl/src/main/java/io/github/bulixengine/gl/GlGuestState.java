@@ -5,7 +5,7 @@ import static io.github.bulixengine.gl.Gl.*;
 import java.util.Arrays;
 
 /**
- * ホストの文脈で描くときだけ見る GL の状態の表（M9-8。{@link GlHostState} の部品）。エンジンの命令はこれらが GL の既定の値だと見なして何も設定しない
+ * ホストの文脈で描くときだけ見る GL の状態の表（BX-398。{@link GlHostState} の部品）。エンジンの命令はこれらが GL の既定の値だと見なして何も設定しない
  * （自前の文脈ではいつもそう）が、ホストが変えていれば、描く・送る・読む結果が変わる。{@link #save} が全て覚え、{@link #neutralize} が既定と違うものだけを
  * 既定にし、{@link #put} が変えたものだけを戻す。
  *

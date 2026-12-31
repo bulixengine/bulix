@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.software;
 import io.github.bulixengine.core.paint.software.FilterScratch.Plane;
 
 /**
- * CPU のガウスぼかし（M3g-4 ②。計画書 §1.20 決定 CO）: 事前乗算の ARGB の整数のまま、使い回す作業用の面（{@link FilterScratch}）の間を往復して
+ * CPU のガウスぼかし（BX-302 ②。計画書 §1.20 決定 CO）: 事前乗算の ARGB の整数のまま、使い回す作業用の面（{@link FilterScratch}）の間を往復して
  * 横と縦に分けてかける。画素ごと・回ごとに配列を作らない（以前は浮動小数点の作業面を 1 回に 7 枚作った）。
  *
  * <ul>
@@ -14,7 +14,7 @@ import io.github.bulixengine.core.paint.software.FilterScratch.Plane;
  *       （Filter Effects 1 が認める近似。幅は {@code floor(σ·3√(2π)/4 + ½)}。縮めた格子の小さな幅では丸めで σ が 1 割近く小さくなるので、
  *       12 未満では使わない）。</li>
  * </ul>
- * 縁の規則: 格子の外は端の画素、面の矩形の外は透明。縮めた格子は縮める軸の両側に 1 升の縁（画面の端の画素だけを縮めた升。M9-2G）を持ち、
+ * 縁の規則: 格子の外は端の画素、面の矩形の外は透明。縮めた格子は縮める軸の両側に 1 升の縁（画面の端の画素だけを縮めた升。BX-313G）を持ち、
  * 格子の外はその升を繰り返す。以前は縮めた格子の端の升（中身と透明の混ざった平均）を外へ繰り返し、縁の近くの中身を濃くした。
  * 結果はスレッドの数に依らない。状態を持たない。
  */
@@ -369,7 +369,7 @@ final class Blur {
 
     /**
      * 事前乗算の 4 色の双一次（重みは 1/256。{@code wx, wy} は 0〜256）。色ごとに {@code top = c00 × (256 − wx) + c10 × wx}（下も同じ）、
-     * {@code (top × (256 − wy) + bot × wy + 0x8000) >> 16}。SWAR（M3g-6。計画書 §1.20 決定 CO ④）: 1 段目は 4 色を {@code long} の 16 ビットの
+     * {@code (top × (256 − wy) + bot × wy + 0x8000) >> 16}。SWAR（BX-304。計画書 §1.20 決定 CO ④）: 1 段目は 4 色を {@code long} の 16 ビットの
      * 区画（≤ 255 × 256）で 1 度に、2 段目は 2 色ずつ 32 ビットの区画（< 2^25）で掛ける。色ごとに計算した値とビットで一致する。
      */
     static int bilinear(int c00, int c10, int c01, int c11, int wx, int wy) {

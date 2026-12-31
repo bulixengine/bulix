@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 利用者のポインタとキーの操作（文字の編集のほか。{@link EditingChangeMatrixTest}）の途中で頁のコードが頁を変える、全ての組み合わせ（M6a-15。{@link HandlerMatrix}）。 */
+/** 利用者のポインタとキーの操作（文字の編集のほか。{@link EditingChangeMatrixTest}）の途中で頁のコードが頁を変える、全ての組み合わせ（BX-390。{@link HandlerMatrix}）。 */
 class HandlerChangeMatrixTest {
     private static final List<Op> OPS = new ArrayList<>();
 

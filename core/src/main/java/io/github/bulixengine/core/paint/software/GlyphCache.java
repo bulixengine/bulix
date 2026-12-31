@@ -35,7 +35,7 @@ final class GlyphCache {
     }
 
     /**
-     * 成形で置き換わった字形（字形の番号で引く。M8-6 ③）。鍵の文字は {@link #layerGlyph} と同じ負の値（擬似の太さ・斜体が無ければ同じ
+     * 成形で置き換わった字形（字形の番号で引く。BX-308 ③）。鍵の文字は {@link #layerGlyph} と同じ負の値（擬似の太さ・斜体が無ければ同じ
      * 画素なので共有してよい）。{@code sdf} なら縁取り用の SDF。
      */
     GlyphBitmap glyphIndex(OutlineFontFace.GlyphFace gf, int glyphId, float pixelSize, int sub, boolean light, boolean sdf) {

@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code :hover} と {@code :active} の祖先の列は同じ差分の走査で移す（M6a-7 B7。{@code InteractionChains#moveChain}）。外れた節だけを外し、
+ * {@code :hover} と {@code :active} の祖先の列は同じ差分の走査で移す（BX-357 B7。{@code InteractionChains#moveChain}）。外れた節だけを外し、
  * 入った節だけを付け、2 つの状態は互いに混ざらない。対象が同じでも親が移れば列を作り直し、null で全て外す。
  */
 class PointerChainTest {

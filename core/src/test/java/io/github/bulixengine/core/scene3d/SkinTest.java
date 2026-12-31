@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.gpu.SceneMotionCheck;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** P6d: 骨で動く形（{@link SkinPart}）の姿勢・箱・写しの不変・当たり判定と、影のカメラ（{@link ShadowCamera}）。 */
+/** BX-213K: 骨で動く形（{@link SkinPart}）の姿勢・箱・写しの不変・当たり判定と、影のカメラ（{@link ShadowCamera}）。 */
 class SkinTest {
     /** 写しの {@code node} の、動かした後の頂点（xyz を続けて）。 */
     private static float[] moved(Scene3DSnapshot s, int node) {

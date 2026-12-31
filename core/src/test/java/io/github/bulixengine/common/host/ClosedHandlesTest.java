@@ -52,7 +52,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 閉じた物の取っ手（M6a-10。{@code ownership.txt}）: 利用者が取っ手を持ったままでも、閉じたビュー・替えた文書・終わった場面の中身は残らない。
+ * 閉じた物の取っ手（BX-382。{@code ownership.txt}）: 利用者が取っ手を持ったままでも、閉じたビュー・替えた文書・終わった場面の中身は残らない。
  * 同じ手順で中身の量だけを変えた 2 つのビューを作って閉じ、取っ手から届く物が増えないことを、全ての種類の取っ手と閉じる順で確かめる。
  */
 class ClosedHandlesTest {

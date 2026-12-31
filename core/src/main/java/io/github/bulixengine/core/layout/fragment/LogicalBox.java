@@ -7,7 +7,7 @@ import io.github.bulixengine.core.css.model.BorderStyle;
 import io.github.bulixengine.core.css.model.Overflow;
 
 /**
- * 箱のスタイルの物理のプロパティを、組んでいる流れの書字方向の論理の軸で読む口（M8-2。旧 {@code DerivedStyles.verticalAxisStyle} の
+ * 箱のスタイルの物理のプロパティを、組んでいる流れの書字方向の論理の軸で読む口（BX-307。旧 {@code DerivedStyles.verticalAxisStyle} の
  * スタイルの作り直し〔{@code Map} へ書き出して名前を入れ替えて読み直す〕の代わり）。レイアウトは横書きの名前（幅・上の余白など）で
  * 論理の値を引く: 幅はインラインの寸法、上はブロックの始め、左は行の左（line-left）。状態を持たない関数だけで、横書きでは型付きの欄を
  * そのまま返す。

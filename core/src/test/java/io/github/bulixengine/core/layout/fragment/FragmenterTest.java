@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7 ⑧: 上から組む断片化（{@link Fragmenter}・{@link ColumnFlow}）。列を 1 本ずつ前の列の再開の入力から組む形で決まる位置と、窓の方式
+ * BX-309 ⑧: 上から組む断片化（{@link Fragmenter}・{@link ColumnFlow}）。列を 1 本ずつ前の列の再開の入力から組む形で決まる位置と、窓の方式
  * （組んだ中身の座標を列の窓で切る）では出せなかった位置を確かめる。期待値は WPT css-break・css-multicol の参照（Chrome の LayoutNG と同じ）。
  *
  * <ul>
@@ -96,7 +96,7 @@ class FragmenterTest {
 
     @Test
     void anAvoidedBreakThatBacksOverTwoParagraphsCountedWholeFindsTheLinesOfTheFirst() {
-        // 区切りを数え直す箱を区切りの近くから広げる（M8-7 ⑨）: 分けない箱 c の前と段落 b の前の区切りは避けるので、区切りは b を退けて
+        // 区切りを数え直す箱を区切りの近くから広げる（BX-309 ⑨）: 分けない箱 c の前と段落 b の前の区切りは避けるので、区切りは b を退けて
         // （b から行ごとに数え直す）さらに a の後ろも退け、a の行の間（orphans・widows 1）へ戻る。a まで広げずに止めると、避けるのをやめて
         // c の前で区切ってしまう
         LayoutFragment root = layout("<div style='columns:2;column-fill:auto;column-gap:0;width:200px;height:100px'>"
@@ -239,7 +239,7 @@ class FragmenterTest {
     @Test
     void aFloatThatDoesNotFitIsPushedWholeAndNoLineOverlapsIt() {
         // 列の高さ 100。60 の位置の分けない float（高さ 60）は 1 列目に収まらない: 丸ごと 2 列目の先頭へ送り、横の行は float と重ならない。
-        // LIMITATION(制約): 横の行は float と一緒に送る（float の無い幅で 1 列目に組み直さない。§3.4 M8-7 ⑨）
+        // LIMITATION(制約): 横の行は float と一緒に送る（float の無い幅で 1 列目に組み直さない。§3.4 BX-309 ⑨）
         LayoutFragment root = layout("<div id=m style='columns:2;column-fill:auto;column-gap:0;width:200px;height:100px'><p>a<br>b<br>c</p>"
                 + "<div id=f style='float:left;width:30px;height:60px;overflow:hidden'></div><p id=q>d<br>e<br>f</p></div>");
         List<Hit> f = all(root, "f");

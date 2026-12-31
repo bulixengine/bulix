@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-16: {@code ::first-letter}（CSS Pseudo 4 §3.2・CSS 2.2 §5.12.2）。以前は名前だけ知っていて描かず、WPT の first-letter の系統（CSS2 の
+ * BX-345: {@code ::first-letter}（CSS Pseudo 4 §3.2・CSS 2.2 §5.12.2）。以前は名前だけ知っていて描かず、WPT の first-letter の系統（CSS2 の
  * punctuation 303 件ほか）が全て落ちていた。最初の文字（前後の句読点を含む）だけが規則のスタイルで描かれ、残りは持ち主のスタイルのまま。
  * 期待値は描かれた文字の項目の文字列と色・位置（独立に決めた値）と、増分の結果が一から組んだ結果と一致すること。
  */

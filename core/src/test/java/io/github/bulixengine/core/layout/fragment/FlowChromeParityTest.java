@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * ブロックの流れの位置が、実機の Chrome と同じ（M8-24）: 余白が通り抜ける箱と float・行・流れの外の箱の並び、流れの外の箱の静的位置、行と float の順。
+ * ブロックの流れの位置が、実機の Chrome と同じ（BX-369）: 余白が通り抜ける箱と float・行・流れの外の箱の並び、流れの外の箱の静的位置、行と float の順。
  * 表は {@code flow-chrome/flow.html} を Chrome 159 で開いて取った。{@code flow-different.txt} は今も違う形で、同じになったら落ちるので消す。
  */
 class FlowChromeParityTest {

@@ -14,7 +14,7 @@ import java.util.Map;
  * スタイルを変え得るか」の表（Blink の invalidation set に当たる）。
  *
  * 規則ごとに、変化する特徴（class・id・属性・状態）が複合セレクタのどこにあるかと、そこから主語（選ばれる要素）までの結合子の連なりを辿り、
- * 影響が及ぶ範囲を {@link InvalidationScope} として持つ（M7-4b: 子孫・兄弟は主語の特徴 {@link InvalidationTarget} で絞り、兄弟は {@code +} の段の数まで）。
+ * 影響が及ぶ範囲を {@link InvalidationScope} として持つ（BX-312B: 子孫・兄弟は主語の特徴 {@link InvalidationTarget} で絞り、兄弟は {@code +} の段の数まで）。
  * 再スタイルの側（{@code StyleInvalidation}）は、変化した要素について {@link #forClass} などを引き、返った範囲の要素だけを台帳へ書く。
  */
 public final class InvalidationSets {
@@ -40,14 +40,14 @@ public final class InvalidationSets {
     /** 位置・兄弟の段に限りが無い（{@link #followReach}・{@link #startBound}・{@link #endBound}・{@link InvalidationScope#siblingSpan}）。 */
     public static final int UNBOUNDED = Integer.MAX_VALUE;
     /**
-     * 子の並びの変わった窓（前後で同じ節が続く所を除く）から見て一致が変わり得る子（M5-13。数える要素の数）: 窓の後ろで数が変わらなくても届く数
+     * 子の並びの変わった窓（前後で同じ節が続く所を除く）から見て一致が変わり得る子（BX-267。数える要素の数）: 窓の後ろで数が変わらなくても届く数
      * （{@code +} の連なり。{@code ~} と型・{@code of S} で前から数える規則は全て）・数が変わったとき前から / 後ろから数えた 0 始まりの位置の境
      * （{@code :first-child} は 1。{@code A > 1} の {@code An+B} は限り無し。前から数える境は {@code +} の連なりの分だけ広げる）・窓の前の全て。
      */
     private int followReach, startBound, endBound;
     private boolean wholePrefix;
     /**
-     * {@code :has()} の持ち主が、{@code :has()} の中で変わった要素から見てどこにあるか（{@code HAS_*} のビット。M6f ⑩）。持ち主が主語の
+     * {@code :has()} の持ち主が、{@code :has()} の中で変わった要素から見てどこにあるか（{@code HAS_*} のビット。BX-262 ⑩）。持ち主が主語の
      * 複合セレクタなら祖先（{@code :has(+ X)}・{@code :has(~ X)} なら祖先とその先行する兄弟）で、箱の木はそこだけを解き直す。
      */
     private int hasReach;
@@ -135,12 +135,12 @@ public final class InvalidationSets {
     }
 
     /**
-     * 子の挿入・削除・並べ替えが、子の並びの変わった親から見て及ぶ範囲（{@code REACH_*} のビット。M5-11）。親の子のうちどれを解き直すかは
+     * 子の挿入・削除・並べ替えが、子の並びの変わった親から見て及ぶ範囲（{@code REACH_*} のビット。BX-265）。親の子のうちどれを解き直すかは
      * 含めない（{@link #followReach} ほかの位置の届く範囲から、箱の木が求める。{@code SiblingWindow}）。
      */
     public int childListReach() { return childListReach; }
 
-    /** 位置の届く範囲（M5-13。欄の説明を参照）: 窓の後ろの数・前から / 後ろから数えた位置の境（{@link #UNBOUNDED} は限り無し）・窓の前の全て。 */
+    /** 位置の届く範囲（BX-267。欄の説明を参照）: 窓の後ろの数・前から / 後ろから数えた位置の境（{@link #UNBOUNDED} は限り無し）・窓の前の全て。 */
     public int followReach() { return followReach; }
     public int startBound() { return startBound; }
     public int endBound() { return endBound; }
@@ -176,7 +176,7 @@ public final class InvalidationSets {
      *
      * @param scope   この {@code selector} の主語の要素から見た、スタイルの変わり得る範囲
      * @param viaHas  {@code :has()} の中のセレクタなら、変化は祖先・先行する兄弟に及ぶ
-     * @param offset  主語と同じ兄弟の並びにある、主語より後ろの要素で一致が決まる段の数（M5-13。{@code :is(.a) + .b} の {@code :is()}
+     * @param offset  主語と同じ兄弟の並びにある、主語より後ろの要素で一致が決まる段の数（BX-267。{@code :is(.a) + .b} の {@code :is()}
      *                の中は 1。{@link #UNBOUNDED} は {@code ~} を挟む）
      */
     private void addSelector(Selector selector, InvalidationScope scope, boolean viaHas, int offset) {
@@ -219,7 +219,7 @@ public final class InvalidationSets {
         }
         if (!token.directions.isEmpty()) {
             add(byAttribute, "dir", scope.withSubtree());
-            add(byAttribute, "value", scope); // dir=auto の欄の向きは値で決まる（Directionality。M7-11）
+            add(byAttribute, "value", scope); // dir=auto の欄の向きは値で決まる（Directionality。BX-411）
         }
         if (token.has(Condition.LINK)) add(byAttribute, "href", scope);
         if (token.has(Condition.REQUIRED) || token.has(Condition.OPTIONAL)) add(byAttribute, "required", scope);
@@ -243,7 +243,7 @@ public final class InvalidationSets {
                     if (!viaHas) addHasOwner(relative, near);
                     // :has() の中の変化は、持ち主（このセレクタの複合セレクタ）の側から見ると祖先・先行する兄弟に及ぶ。
                     // 持ち主が主語でない・中の選択子が持ち主の外を読むなら、そこから先の関係を正確には追えないので文書全体にする。箱の木は、
-                    // この範囲に現れない変化（子の出入りと文字）でだけ全体を解き直す（NonLocalReach#wholeTree。M7-11）
+                    // この範囲に現れない変化（子の出入りと文字）でだけ全体を解き直す（NonLocalReach#wholeTree。BX-411）
                     InvalidationScope inner = near ? InvalidationScope.owners(siblingSteps(relative)) : InvalidationScope.WHOLE;
                     addSelector(relative.selector(), inner, true, UNBOUNDED); // 持ち主は箱の木が hasReach から解き直す
                 }
@@ -254,7 +254,7 @@ public final class InvalidationSets {
     }
 
     /**
-     * 主語の側の {@code :has()} の持ち主の範囲（M6f ⑩）: 持ち主が主語でない・引数の中の入れ子の {@code :is()}・{@code :not()}・{@code :where()}・
+     * 主語の側の {@code :has()} の持ち主の範囲（BX-262 ⑩）: 持ち主が主語でない・引数の中の入れ子の {@code :is()}・{@code :not()}・{@code :where()}・
      * {@code of S} が結合子を持つなら絞れない。先頭が {@code +}・{@code ~} なら兄弟で、{@code +} の連なりの数だけ前（{@code ~} があれば限り無し。
      * {@code :has()} の中の {@code :has()} は仕様で無効なので、パーサが規則ごと捨てる）。
      */
@@ -298,7 +298,7 @@ public final class InvalidationSets {
     }
 
     /**
-     * 位置の条件 1 つが届く範囲（M5-13）: 型・{@code of S} で数える位置は窓の中の型で変わるので窓の後ろ（後ろから数えるなら前）の全て。{@code An+B}
+     * 位置の条件 1 つが届く範囲（BX-267）: 型・{@code of S} で数える位置は窓の中の型で変わるので窓の後ろ（後ろから数えるなら前）の全て。{@code An+B}
      * は一致が {@code B} 以下（{@code A <= 0}）か {@code B} 以上の全て（{@code A = 1}）ならその境まで。前から数える境は主語までの {@code offset} 段を足す。
      */
     private void addPositionBound(Selector.Nth nth, int offset) {

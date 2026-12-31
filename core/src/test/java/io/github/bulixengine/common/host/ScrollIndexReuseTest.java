@@ -46,7 +46,7 @@ class ScrollIndexReuseTest {
                 view.scroll(0, rnd.nextInt(7) - 3);
                 now += 16;
                 view.frame(now, backend, true);
-                // スクロールでは作り直さない。例外はスクロールの窓が帯の半分より動いたフレームだけ（新しく窓に入ったチャンクを組む。M3d-1）
+                // スクロールでは作り直さない。例外はスクロールの窓が帯の半分より動いたフレームだけ（新しく窓に入ったチャンクを組む。BX-271）
                 if (view.ui().scene() != initialScene) {
                     assertTrue(SceneWindows.stale(initialScene, view.ui().scrollState().offsets()), "窓が動かないスクロールで作り直した step " + step);
                     rebuilt++;

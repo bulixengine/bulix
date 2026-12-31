@@ -4,7 +4,7 @@ import io.github.bulixengine.core.dom.node.ChangeKind;
 import io.github.bulixengine.core.dom.node.ChangeLedger;
 
 /**
- * 1 つのビューの次のフレームの予約（M4-4a で {@code UiView} から分けた部品）: 無効化の段階・位置の決め直し・まだ反映していないリサイズと、
+ * 1 つのビューの次のフレームの予約（BX-247A で {@code UiView} から分けた部品）: 無効化の段階・位置の決め直し・まだ反映していないリサイズと、
  * 連続したリサイズの間引き・静止フレームの判定。予約は描画キューへ知らせ（{@link ViewHost#invalidated}）、{@link EngineView#flushInvalidation} が
  * 1 回に消化する。予約はどのスレッドからでも来うるので段階は {@code volatile} と同期で持つ。
  */
@@ -47,7 +47,7 @@ final class FrameRequests {
     }
 
     /**
-     * スクロール量だけが変わった（ホイール・キー・減速・CSSOM のスクロールの口。どれも同じ: 中身の節を動かして済ませられるか先に試す。M8-21 で
+     * スクロール量だけが変わった（ホイール・キー・減速・CSSOM のスクロールの口。どれも同じ: 中身の節を動かして済ませられるか先に試す。BX-352 で
      * CSSOM の口がシーンを作り直させる印を消した）。
      */
     void reposition() {
@@ -58,7 +58,7 @@ final class FrameRequests {
 
     /**
      * リサイズを予約する（今の大きさ {@code rootW}×{@code rootH} と同じで予約も無ければ何もしない）。台帳には積まない: 大きさの変化は解き方の
-     * 差し替え（{@code V3Frame} の {@code restyleWith}）が視口に依る要素だけを解き直す（M8-14。以前は節の無い変更を台帳へ積み、箱の木が全ての
+     * 差し替え（{@code V3Frame} の {@code restyleWith}）が視口に依る要素だけを解き直す（BX-349。以前は節の無い変更を台帳へ積み、箱の木が全ての
      * 要素を解き直した）。予約が残る間は {@link #resizePending} がホストを起こす。
      */
     void resize(int width, int height, int rootW, int rootH) {
@@ -100,7 +100,7 @@ final class FrameRequests {
 
     /**
      * 静止フレームか。リサイズ・無効化・凍結した台帳の変化・位置の決め直しのどれも無く、シーンもある（初回の構築ではない）。
-     * このとき以降の処理はすべて何もしないので、省いても結果は変わらない。DOM の変化は台帳だけから読む（節の汚れの印は無い。M3f-1）。
+     * このとき以降の処理はすべて何もしないので、省いても結果は変わらない。DOM の変化は台帳だけから読む（節の汚れの印は無い。BX-284）。
      */
     boolean idle(boolean resize, InvalidationLevel l, boolean hasScene) { // 台帳は凍結した後で読む
         return !(resize || l != InvalidationLevel.NONE || !hasScene || repositionPending

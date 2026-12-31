@@ -41,7 +41,7 @@ public class HtmlParser {
 
     static final Logger LOGGER = LoggerFactory.getLogger(HtmlParser.class);
 
-    /** 文脈が差し込む既定の上限（A13）。null なら {@link ParseLimits#DEFAULT}。 */
+    /** 文脈が差し込む既定の上限（BX-107）。null なら {@link ParseLimits#DEFAULT}。 */
     public interface Source { ParseLimits parseLimits(); }
     private static volatile java.util.function.Supplier<Source> source = () -> () -> null;
     /** このスレッドの文脈の値を引く口を結ぶ（{@code EngineContext} が呼ぶ）。 */
@@ -146,7 +146,7 @@ public class HtmlParser {
         return parse.root();
     }
 
-    /** 文書の解析を始める（{@link DocumentParse#nextScript} で {@code script} の終わりごとに止めながら進める。M6f-3C）。 */
+    /** 文書の解析を始める（{@link DocumentParse#nextScript} で {@code script} の終わりごとに止めながら進める。BX-361C）。 */
     public static DocumentParse startDocument(String html) {
         return startDocument(html, defaultLimits());
     }
@@ -158,7 +158,7 @@ public class HtmlParser {
     }
 
     /**
-     * 止めながら進める文書の解析（HTML §13.2.6.4.8: {@code </script>} で解析を止め、スクリプトを動かしてから続ける。M6f-3C）。
+     * 止めながら進める文書の解析（HTML §13.2.6.4.8: {@code </script>} で解析を止め、スクリプトを動かしてから続ける。BX-361C）。
      * スクリプトを動かすホストは、最初に止まったところで途中までの文書をビューへ入れ（{@link #goLive} の後の挿入は DOM の操作として
      * 知らせる）、止まるたびにその {@code script} 要素を動かす。後続の要素はスクリプトの時点ではまだ木に無い。
      */

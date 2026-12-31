@@ -8,7 +8,7 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 
 /**
  * Vulkan 1.3（FFM）の {@link GpuBackendProvider}（{@code META-INF/services} に登録）。エンジンの文脈は窓なしの {@link VkContext} で、
- * 面はそれを共有するか、ホストの装置を番の中だけ借りるか（M9-8）、自前の文脈を持つ（M6f-4C・M6f-7A: 面だけを作り、描画器はエンジンが組む）。
+ * 面はそれを共有するか、ホストの装置を番の中だけ借りるか（BX-398）、自前の文脈を持つ（BX-362C・BX-365A: 面だけを作り、描画器はエンジンが組む）。
  */
 public final class VkBackendProvider implements GpuBackendProvider {
     @Override public String id() { return "vulkan"; }

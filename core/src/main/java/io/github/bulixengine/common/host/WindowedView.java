@@ -17,11 +17,11 @@ import io.github.bulixengine.core.text.font.FontFaceRules;
 import io.github.bulixengine.core.text.font.FontSources;
 
 /**
- * 1 つのビューを 1 つの窓に出す（計画書 §3.8 M6c ①）: 窓の出来事を CSS px にしてビューの入力へ渡し（{@link StandaloneHost} の口。
+ * 1 つのビューを 1 つの窓に出す（計画書 §3.8 BX-259 ①）: 窓の出来事を CSS px にしてビューの入力へ渡し（{@link StandaloneHost} の口。
  * 規則は {@code InputRouter}）、確定したフレームを窓の描画先に描いて出す。窓の大きさと倍率の変化では描画先とビューを追わせ、
  * その場で 1 フレーム描く（窓の大きさの変更の間は OS がメッセージの回しを握る。握る間の拍 {@link #pulse()} でもフレームを進める）。
  * ポインタの形（CSS の {@code cursor}）と IME の候補の位置（フォーカス中の欄のキャレット）は、描いたフレームとポインタの移動のたびに確定した
- * フレームから求めて窓へ渡し、窓の系が OS の当たり判定の中で聞くドラッグ領域（{@code app-region}）と最大化のボタンも確定したフレームから答える（M6c ②）。
+ * フレームから求めて窓へ渡し、窓の系が OS の当たり判定の中で聞くドラッグ領域（{@code app-region}）と最大化のボタンも確定したフレームから答える（BX-259 ②）。
  * 頁の Java が {@link WindowControls} に出した求め（閉じる・最小化・最大化・元に戻す）は {@link #tick} で窓に行わせ、窓の状態の知らせは
  * {@link WindowControls} へ渡す（受け手は論理のスレッドで呼ばれる）。
  * 窓の種類（Win32・GLFW・試験の偽物）に依らない。
@@ -35,7 +35,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private final StandaloneHost view;
     /** 受け取った物・付けた結び・窓・描画器（作った順に入れ、逆順に閉じる。開く途中の失敗も普通の終わりも同じ道）。 */
     private final OwnedResources mine = new OwnedResources();
-    /** 窓の描画先に載せたエンジンの描画器（M6f-7A。窓を開いた後に作る）。 */
+    /** 窓の描画先に載せたエンジンの描画器（BX-365A。窓を開いた後に作る）。 */
     private final WindowRenderer renderer;
     private final FontSources fonts;
     private final Clock clock;
@@ -53,7 +53,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     private float[] shownCaret;
     /** 窓の系が最後に知らせた状態（{@link WindowControls} へ渡す）。 */
     private WindowState state = WindowState.INITIAL;
-    /** 眠っている窓の系を起こす口（資源の予算の求めにも渡す。M9-2J）。 */
+    /** 眠っている窓の系を起こす口（資源の予算の求めにも渡す。BX-313J）。 */
     private final Runnable wake;
 
     /** 窓を開いたスレッド（窓の系を回すスレッド。ここから来た知らせでは窓の系を起こさない）。 */
@@ -71,7 +71,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
 
     /**
      * {@code ownsView} が偽なら、窓を閉じてもビュー・画像の読み方・書体の出所は閉じない（公開の {@code View} を窓に出すとき。{@link ViewWindow}。
-     * ビューが自分の物を閉じるので、窓は結びを外すだけ。M6f-7W）。
+     * ビューが自分の物を閉じるので、窓は結びを外すだけ。BX-365I）。
      */
     WindowedView(WindowSystem system, WindowSpec spec, StandaloneHost view, FontSources fonts, Clock clock, boolean ownsView) {
         this.view = view;
@@ -79,8 +79,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         this.clock = clock;
         this.cssW = spec.width();
         this.cssH = spec.height();
-        this.scale = view.devicePixelRatio(); // ビューが知る倍率から始め、下の sync が窓の倍率との違いを描画先とビューへ渡す（M6a-6）
-        this.wake = () -> { // 論理のスレッド・画像と書体の取得のスレッド・資源の予算から: 眠っている窓の系を起こす（M6a-1・M9-2J）
+        this.scale = view.devicePixelRatio(); // ビューが知る倍率から始め、下の sync が窓の倍率との違いを描画先とビューへ渡す（BX-351）
+        this.wake = () -> { // 論理のスレッド・画像と書体の取得のスレッド・資源の予算から: 眠っている窓の系を起こす（BX-338・BX-313J）
             if (Thread.currentThread() != windowThread) system.wakeUp();
         };
         try {
@@ -156,14 +156,14 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         scale = s;
         renderer.resize(w, h, s); // 描画器は自分の大きさと比べて、同じなら作り直さない
         if (same) return false;
-        view.resize(w, h, s); // 倍率は DPR としてビューへも渡す（@media (resolution)・srcset。M6a-6）
+        view.resize(w, h, s); // 倍率は DPR としてビューへも渡す（@media (resolution)・srcset。BX-351）
         return true;
     }
 
     /**
      * 1 フレーム進める: 取れた書体があれば測り直しを頼み、フレームが要れば（{@link StandaloneHost#needsFrame}）ビューのフレームを描いて窓へ
      * 出す（取れた画像はビューが見る）。描いたか。最初のフレームは描けるまで必ず描く。窓が次の拍を待っている間
-     * （{@link PlatformWindow#frameReady()} が偽）は描かない。要らなければ論理のスレッドに頼まない（静止した画面を起こさない。M6a-1）。
+     * （{@link PlatformWindow#frameReady()} が偽）は描かない。要らなければ論理のスレッドに頼まない（静止した画面を起こさない。BX-338）。
      */
     public boolean tick(double nowMs) {
         drainOutgoingDrag();
@@ -181,7 +181,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     /**
-     * 次にこの窓を回すまでのミリ秒（読むだけ。M6a-1）: 0 は今（まだ描いていない・取れた書体・ビューのフレームが要る）、ビューのタイマーの
+     * 次にこの窓を回すまでのミリ秒（読むだけ。BX-338）: 0 は今（まだ描いていない・取れた書体・ビューのフレームが要る）、ビューのタイマーの
      * 期限まで、何も無ければ {@link Double#POSITIVE_INFINITY}（出来事か知らせ〈{@link WindowSystem#wakeUp}〉が来るまで）。
      */
     public double untilWakeMs() {
@@ -192,7 +192,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     /**
-     * 資源の予算が返すよう求めていれば、描かずに返す（M9-2J。描画器は大きさを変えると作り直すので、起こす口も毎回今の描画器の勘定へ渡す）。
+     * 資源の予算が返すよう求めていれば、描かずに返す（BX-313J。描画器は大きさを変えると作り直すので、起こす口も毎回今の描画器の勘定へ渡す）。
      */
     private void reclaim() {
         io.github.bulixengine.core.paint.RenderBackend b = renderer.backend();
@@ -355,7 +355,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     @Override
     public void displayStateChanged(WindowState.DisplayState s) {
         state = state.withDisplayState(s);
-        view.setVisible(s != WindowState.DisplayState.MINIMIZED); // 頁の document.hidden（M6f-12）
+        view.setVisible(s != WindowState.DisplayState.MINIMIZED); // 頁の document.hidden（BX-376）
         view.windowControls().update(state); // 開く途中の知らせも受ける（最大化して開く窓）
     }
 

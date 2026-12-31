@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * クリックの既定の動作。行うのは {@link EventScope} だけで、文書と的は渡されたものを使う（M6a-16）。利用者のクリック（{@link #click}）は、外側の popover も閉じる。
+ * クリックの既定の動作。行うのは {@link EventScope} だけで、文書と的は渡されたものを使う（BX-391）。利用者のクリック（{@link #click}）は、外側の popover も閉じる。
  * 頁のコードが送ったクリック（{@link #scripted}）は閉じない（Chrome と同じ）。ほかの種類のイベントに既定の動作は無く、キーとホイールの動作は入力の口が行う。
  */
 public final class StandardDefaultActions {

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * 折り返す段落の多い文書で、文字の大きさ・幅の変更を増分で組んだ結果が最初から組んだ結果と一致し、文書全体の文字の大きさを切り替える
  * 再レイアウトの 1 行あたりの確保量が上限を超えないこと（確保量のラチェット）。
  */
-public class P8AllocationReductionTest {
+public class FontSizeRelayoutAllocationTest {
 
     private static String html(int rows) {
         StringBuilder sb = new StringBuilder("""
@@ -78,15 +78,15 @@ public class P8AllocationReductionTest {
         }
         long perFrame = (mx.getThreadAllocatedBytes(tid) - a0) / frames;
         long perRow = perFrame / rows;
-        System.out.println("P8 fontsize relayout alloc/frame=" + perFrame + " B (" + perRow + " B/row)");
+        System.out.println("BX-076 fontsize relayout alloc/frame=" + perFrame + " B (" + perRow + " B/row)");
         assertTrue(perRow < CEILING_BYTES_PER_ROW, "1 行あたり " + perRow + " B（上限 " + CEILING_BYTES_PER_ROW + " B）");
     }
 
     /**
-     * 新経路（M2c ④）の実測 約 41 KB/行（表示項目の署名を作る分を除く。文書の全要素の解き直し 32%・表示リスト 36%〔語ごとの項目〕・
+     * 新経路（BX-176 ④）の実測 約 41 KB/行（表示項目の署名を作る分を除く。文書の全要素の解き直し 32%・表示リスト 36%〔語ごとの項目〕・
      * 描画用の木 17%・レイアウト 9%）に余裕を足した上限。旧経路（可変の箱の上で段落を共有）は 16 KB/行だった。④-3 で下げる。
-     * <p>M3b-4a から期限付きで 52,000 に緩めていた（層に記憶する描画命令と、それを毎フレーム表示項目に組み立てる分を二重に持った）。
-     * 表示項目の列（M3b-4.24b）と組み立てるたびのメタ・ID（M3b-4.29）が消え、M3b-4.30a の前の実測は 39,871 B/行なので 48,000 へ戻した。</p>
+     * <p>BX-190 から期限付きで 52,000 に緩めていた（層に記憶する描画命令と、それを毎フレーム表示項目に組み立てる分を二重に持った）。
+     * 表示項目の列（BX-206B）と組み立てるたびのメタ・ID（BX-208）が消え、BX-209A の前の実測は 39,871 B/行なので 48,000 へ戻した。</p>
      */
     private static final long CEILING_BYTES_PER_ROW = 48_000;
 }

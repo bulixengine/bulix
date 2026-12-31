@@ -11,7 +11,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 /**
- * 1 つのビュー（{@link EngineSurface}）の寿命の購読と、終了の手順（計画書 §2.5 の M6f-7H-1）。終了は要求と解放完了を分ける:
+ * 1 つのビュー（{@link EngineSurface}）の寿命の購読と、終了の手順（計画書 §2.5 の BX-367A）。終了は要求と解放完了を分ける:
  * <ol>
  *   <li>要求（1 度だけ）: 閉じた印を立て、{@code onClosed} を全ての購読へ出し、論理の側の実行列の終わりに文書を外す仕事を入れる。</li>
  *   <li>待ち: 今動いている論理の側の仕事が終わり、文書を外し終える（{@code onDocumentDetached} を 1 度）まで待つ。上限は持たず、割り込まれたら
@@ -84,7 +84,7 @@ final class ViewLifecycle {
     private final ReentrantLock delivering = new ReentrantLock();
 
     /**
-     * 描画の側（と窓のスレッド）の通知を今の全ての購読へ出す（M6f-10）。閉じ始めたら残りへは出さず、{@link #close} は配っている最中の 1 つが
+     * 描画の側（と窓のスレッド）の通知を今の全ての購読へ出す（BX-374）。閉じ始めたら残りへは出さず、{@link #close} は配っている最中の 1 つが
      * 戻るのを待つので、閉じ終えた後には何も届かない。1 つが投げても後続へ出し、最初の失敗を呼び手へ投げる（残りは suppressed）。
      */
     void notifyRender(Consumer<ViewLifecycleListener> event) {
@@ -114,12 +114,12 @@ final class ViewLifecycle {
 
     /**
      * 描く仕事 {@code body} を描画の側の錠 {@code renderLock} の中で行い、描いたかを返す（閉じた後なら描かずに false）。描き手・ホストの書体・
-     * 画像の出所が仕事の中からこのビューを閉じたら、描き終えて錠を離してから {@code close} で終了の続き（解放）を行う（M9-8）。
+     * 画像の出所が仕事の中からこのビューを閉じたら、描き終えて錠を離してから {@code close} で終了の続き（解放）を行う（BX-398）。
      */
     boolean draw(Object renderLock, Runnable close, BooleanSupplier body) {
         boolean drew;
         try {
-            synchronized (renderLock) { // 描く間は閉じる側が描画器・画像・音の出口を閉じない（M6f-7H-1）
+            synchronized (renderLock) { // 描く間は閉じる側が描画器・画像・音の出口を閉じない（BX-367A）
                 if (closed.get()) return false; // 待つ間に閉じた
                 drawing++;
                 try {
@@ -143,7 +143,7 @@ final class ViewLifecycle {
     /**
      * 終了の手順（{@code steps} はビューの段。論理の側の外から呼ぶこと: ビューが確かめる）。描画の側の仕事・通知の中（{@code rendering} か、
      * {@link #notifyRender} が配っている購読）から呼び、別のスレッドがもう閉じている最中なら、待たずに戻る（閉じる側がこちらの終わるのを待つ。
-     * 続きは閉じる側が行う。M6f-10）。描いている途中（{@link #draw} の中）なら、文書を外すところまで進めて戻り、解放は描き終えてから行う。
+     * 続きは閉じる側が行う。BX-374）。描いている途中（{@link #draw} の中）なら、文書を外すところまで進めて戻り、解放は描き終えてから行う。
      */
     void close(boolean rendering, Steps steps) {
         if (!rendering && !delivering.isHeldByCurrentThread()) lock.lock();

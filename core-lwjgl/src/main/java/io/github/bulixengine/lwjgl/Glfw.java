@@ -9,7 +9,7 @@ import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * GLFW のうち、開いて閉じる物と今の GL のコンテキストの口（M6a-14。失敗を注入する試験は、継いで偽物にする）。GLFW の初期化と後始末は
+ * GLFW のうち、開いて閉じる物と今の GL のコンテキストの口（BX-389。失敗を注入する試験は、継いで偽物にする）。GLFW の初期化と後始末は
  * プロセスに 1 つなので、使い手の数で数える（{@link #use}。実物は {@link #SHARED} だけ）。
  */
 class Glfw {

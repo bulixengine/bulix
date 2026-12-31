@@ -7,7 +7,7 @@ import io.github.bulixengine.host.View;
 import java.util.ArrayList;
 import java.util.List;
 
-/** フォームの試験の頁 1 枚: 送信の中身・イベントの記録と、利用者の操作（クリック・キー・文字）を、公開の口だけで扱う（M6a-13）。 */
+/** フォームの試験の頁 1 枚: 送信の中身・イベントの記録と、利用者の操作（クリック・キー・文字）を、公開の口だけで扱う（BX-388）。 */
 final class FormPage implements AutoCloseable {
     final View view;
     final Document document;

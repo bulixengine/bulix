@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MP4 の moov を読み、トラックごとの {@link MediaTrack} と標本の表（{@link Mp4Track}）を作る（計画書 §3.8 M6i ②）。
+ * MP4 の moov を読み、トラックごとの {@link MediaTrack} と標本の表（{@link Mp4Track}）を作る（計画書 §3.8 BX-216 ②）。
  * 箱の大きさ・数は {@link DemuxLimits} で切り、表は申告の数でなく箱の中身の大きさで確かめてから確保する。
  */
 final class Mp4Header {

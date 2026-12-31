@@ -19,7 +19,7 @@ import java.util.function.BiFunction;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * グラデーションをシェーダーの多段の 1 命令にする {@link Gradients#shaderGradient}（M9-3B ②）。
+ * グラデーションをシェーダーの多段の 1 命令にする {@link Gradients#shaderGradient}（BX-323B ②）。
  * フラグメントシェーダーの計算を CPU で再現（{@link ShaderGradientEmulator}）して、
  * 停止点を直接引く基準の実装（{@code colorAt}）と画素ごとに比べる。
  */

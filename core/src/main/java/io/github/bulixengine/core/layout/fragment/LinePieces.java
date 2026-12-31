@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 今の行の文字の片（{@link InlineLineBuilder} の作業域。M8-6 ② で行を組む側から分けた）。片ごとの値を並列のプリミティブの配列に持ち、行を
+ * 今の行の文字の片（{@link InlineLineBuilder} の作業域。BX-308 ② で行を組む側から分けた）。片ごとの値を並列のプリミティブの配列に持ち、行を
  * 閉じるときに不変の {@link LinePiece} の列にする（{@link #build}）。添字は行に足した順（論理の順）。
  */
 final class LinePieces {
@@ -17,9 +17,9 @@ final class LinePieces {
     float[] x = new float[8], w = new float[8];
     /** 片の前の空白の始まりの x（両端揃えの機会の位置。前に空白が無ければ NaN）。 */
     float[] gapAt = new float[8];
-    /** その空白の幅（{@code gapAt} が NaN なら読まない。あふれた行を切る容器の行だけが覚え、ほかは null。M8-16 ㉒）。 */
+    /** その空白の幅（{@code gapAt} が NaN なら読まない。あふれた行を切る容器の行だけが覚え、ほかは null。BX-345 ㉒）。 */
     private float[] gapW;
-    /** 行の末にハイフンで割って描く文字列と、それを付けた片（無ければ null。M8-6 ②。付くのは論理の順の最後の片だけ）。 */
+    /** 行の末にハイフンで割って描く文字列と、それを付けた片（無ければ null。BX-308 ②。付くのは論理の順の最後の片だけ）。 */
     private String hyphen;
     private int hyphenPiece;
     /** 行を終えた改行（{@link LineFragment.Marks#end()}。改行で終わらない行は null）。 */
@@ -121,7 +121,7 @@ final class LinePieces {
 
     /**
      * 行の片を、視覚の順 {@code order}（null なら足した順）の不変の片にする。縦は文字の並びのベースラインの行のベースラインからのずれ（格子に
-     * 丸める）から並びの上端を決めて記録する（描画はそれを読む。M8-6 ④）。top / bottom の片は揃えの部分木 {@code trees} の上端・下端へ寄せる。
+     * 丸める）から並びの上端を決めて記録する（描画はそれを読む。BX-308 ④）。top / bottom の片は揃えの部分木 {@code trees} の上端・下端へ寄せる。
      */
     LinePiece[] build(int[] order, float lineH, float asc, AlignedSubtrees trees) {
         int k = box.size();
@@ -143,7 +143,7 @@ final class LinePieces {
         return end[k] > start[k] && box.get(k).text.charAt(end[k] - 1) == TextRun.SOFT_HYPHEN;
     }
 
-    /** 片 {@code k} が {@code &shy;} の後ろで終わるなら、行の末に描くハイフンを付けて広げ、足した幅を返す（付けなければ 0。M8-6 ②）。 */
+    /** 片 {@code k} が {@code &shy;} の後ろで終わるなら、行の末に描くハイフンを付けて広げ、足した幅を返す（付けなければ 0。BX-308 ②）。 */
     float hyphenate(int k, TextRun.Metrics m) {
         if (!m.hyphenAfter(start[k], end[k])) return 0;
         String h = m.hyphen();
@@ -155,7 +155,7 @@ final class LinePieces {
         return hw;
     }
 
-    /** 片の前の空白の始まりを視覚の順 {@code order}（null なら足した順）に並べた列（両端揃えへ渡す。M8-6 ①）。 */
+    /** 片の前の空白の始まりを視覚の順 {@code order}（null なら足した順）に並べた列（両端揃えへ渡す。BX-308 ①）。 */
     float[] gaps(int[] order) {
         if (order == null) return gapAt;
         float[] out = new float[order.length];

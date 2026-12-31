@@ -13,7 +13,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.List;
 
 /**
- * flex の行の解決の部品（Engine v3 M2b-2・M8-22。CSS Flexbox §9）。軸は論理（主軸・交差軸）で、{@code row} / {@code column}・
+ * flex の行の解決の部品（Engine v3 BX-182・BX-354。CSS Flexbox §9）。軸は論理（主軸・交差軸）で、{@code row} / {@code column}・
  * {@code *-reverse}・{@code flex-wrap}（{@code wrap-reverse} を含む）を 1 つの手順で扱う。容器の値（大きさ・方向・間隔）を持ち、手順の各段を
  * 項目の並び（行・行の区画）ごとに呼ぶ。手順の順と、行・区画をまたぐ値（主軸の大きさ・行の交差軸の大きさ・揃えの余り）は
  * {@link FlexChunks} と {@link FlexSegment} が決める。
@@ -191,7 +191,7 @@ final class FlexLines {
         it.frag = content0 ? null : cache.layout(it.box, itemSpace(it, it.crossW, Float.NaN, ConstraintSpace.CONTENT_BLOCK_SIZE), it.slots, s);
         float content = content0 ? Float.NaN : it.frag.height;
         float specH = ig.specifiedHeight(cst, ch, s);
-        // 表の height は表の格子の箱の高さで、項目（表の外枠の箱）はキャプションをその外に足す（M2b-4。CSS Tables 3 §3.10）
+        // 表の height は表の格子の箱の高さで、項目（表の外枠の箱）はキャプションをその外に足す（BX-183。CSS Tables 3 §3.10）
         if (!Float.isNaN(specH) && it.box.kind.tableContainer()) specH += TableFlow.captionExtent(it.frag);
         if (basisDefinite(cst, fb, ch)) {
             float b = LayoutUnit.snap(cst.gridPx(fb, Float.isFinite(ch) ? ch : 0));
@@ -451,7 +451,7 @@ final class FlexLines {
     }
 
     /**
-     * 項目の内容の内在サイズの文脈（容器の確定した内容の高さ。M8-1。項目に効かなければ記憶の鍵で捨てる {@link MinMaxContext#forBox}）。
+     * 項目の内容の内在サイズの文脈（容器の確定した内容の高さ。BX-320。項目に効かなければ記憶の鍵で捨てる {@link MinMaxContext#forBox}）。
      */
     private MinMaxContext itemContext(FlexItem it) {
         return MinMaxContext.of(ch, stretchedCross(it));
@@ -459,7 +459,7 @@ final class FlexLines {
 
     /**
      * 1 行の row の容器の確定した高さへ伸ばす項目の、伸ばした高さ（border-box。当たらなければ NaN）: 基準の大きさを決める前から確定した
-     * 交差軸の大きさとして扱う（CSS Flexbox §9.8 1。直交する項目の行の長さはこれで決まる。M8-2）。
+     * 交差軸の大きさとして扱う（CSS Flexbox §9.8 1。直交する項目の行の長さはこれで決まる。BX-307）。
      */
     private float stretchedCross(FlexItem it) {
         if (!row || wrap || Float.isNaN(ch) || it.align != Alignment.STRETCH || it.autoCS || it.autoCE) return Float.NaN;

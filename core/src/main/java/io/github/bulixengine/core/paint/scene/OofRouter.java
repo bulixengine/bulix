@@ -17,19 +17,19 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 流れの外の層を描く順の親へ通す（M9-2 ①。計画書 §3.5「M9-2 ① の設計」）。{@link SceneEmitter} の 1 回の組み立ての間だけ使う作業領域で、記憶ではない
+ * 流れの外の層を描く順の親へ通す（BX-313 ①。計画書 §3.5「BX-313 ① の設計」）。{@link SceneEmitter} の 1 回の組み立ての間だけ使う作業領域で、記憶ではない
  * （層の控えが持つ通す列 {@link LayerSource#routes} が記憶の鍵の一部）。
  *
  * <p>包含ブロック C が流れの外の断片を置くとき、道（{@link OofPath}）の上に C を作らない重ねの文脈（不透明度・{@code clip-path}・マスク・混合・
  * {@code isolation}・z-index のある flex と grid の項目）があれば、最も内側のもの（主）の層の子に置く（{@link #originate}）。項は道に沿って子へ渡り
  * （{@link #receive}）、子を組む間だけ層ごとに積む（{@link #enter}・{@link #exit}）。主はその子の並びの文書の順の位置に置く。道はブロック水準の箱・
- * 行の中のインラインの箱（行を持つ箱の層が通す。{@link #throughInlines}）・原子・sticky の箱を通り（M9-2C。以前はインラインと sticky で止めた）、
+ * 行の中のインラインの箱（行を持つ箱の層が通す。{@link #throughInlines}）・原子・sticky の箱を通り（BX-313C。以前はインラインと sticky で止めた）、
  * 間の層がスクロール・sticky で動くなら層は位置の基準（{@link OofBase}）から置く。{@code display: contents} の箱は層を作らないので飛ばす。
  * top layer の箱は包含ブロックに置く。</p>
  *
  * <p>主に届かなかった項（道の層が組まれなかった）は包含ブロックが置き、数を {@link #misses} に数える（テストで 0 に固定する）。</p>
  *
- * <p>計算量（M9-2B）: 子へ渡す項が多い層は、項を次の子の箱で分けた表（{@link OofRouteTable}。その層の子を組む間だけ）を 1 度作って子ごとに引き、
+ * <p>計算量（BX-313B）: 子へ渡す項が多い層は、項を次の子の箱で分けた表（{@link OofRouteTable}。その層の子を組む間だけ）を 1 度作って子ごとに引き、
  * 受ける項の数だけの列を作る（以前は子ごとに全ての項を比べ、当たると全ての項の数の枠を確保した。兄弟 N 個に各 1 項で二次）。包含ブロックが置いた
  * 項は {@code f.oof} と同じ添字に並べ（{@link #originate}）、置いたかを添字で引く。比べた回数と確保した枠の数は {@link #visits}・
  * {@link #slots}（試験が子の数に比例することを見る）。</p>
@@ -50,10 +50,10 @@ final class OofRouter {
     /** 直近の組み立てで、主に届かず包含ブロックに置いた項の数。 */
     int misses() { return misses; }
 
-    /** 直近の組み立てで、項を振り分け・層を差し込むために比べた回数（M9-2B）。 */
+    /** 直近の組み立てで、項を振り分け・層を差し込むために比べた回数（BX-313B）。 */
     long visits() { return visits; }
 
-    /** 直近の組み立てで、項の列と表に確保した要素の枠の数（M9-2B）。 */
+    /** 直近の組み立てで、項の列と表に確保した要素の枠の数（BX-313B）。 */
     long slots() { return slots; }
 
     void visited(int n) { visits += n; }
@@ -169,7 +169,7 @@ final class OofRouter {
     }
 
     /**
-     * 行を持つ今の層の子へ渡す項を、行の中のインラインの箱（原子でない。{@code display: contents} を含む）の段の先へ進める（M9-2C）: インラインの
+     * 行を持つ今の層の子へ渡す項を、行の中のインラインの箱（原子でない。{@code display: contents} を含む）の段の先へ進める（BX-313C）: インラインの
      * 箱は座標の原点でないので位置はそのまま。インラインの箱が主の項は子へ渡さず、主の箱ごとに返す（行を組んだ後に、その箱の下書きの子に置く。
      * {@link OofHosting#intoInlines}）。無ければ null。
      */
@@ -304,7 +304,7 @@ final class OofRouter {
      * 包含ブロック {@code f}（最新の箱の表 {@code latest}・{@code display}・物理の枠 {@code frame}）が置いた流れの外の断片のうち、包含ブロックより内側の層に
      * 置くものの項（{@code f.oof} と同じ添字。通さない断片は null。どれも通さなければ null）。部分木の最新の箱はたどってあること。
      *
-     * <p>置く層（主）は道の段のうち、重ねの文脈か、後に位置指定の中身を描くかもしれない兄弟がある最も内側の段（M9-2C ②。{@link #laterMayPaint}。
+     * <p>置く層（主）は道の段のうち、重ねの文脈か、後に位置指定の中身を描くかもしれない兄弟がある最も内側の段（BX-313C ②。{@link #laterMayPaint}。
      * 無い段は浅い層で文書の順に差し込んでも同じ順）。スクロールコンテナの中へは、より内側に重ねの文脈があるときだけ入る（順のためだけには
      * 入らない: 窓の外の行を組まず、スクロールを 1 つの節にまとめられる）。道の途中に流れの外の箱があれば、その箱が同じ規則で置かれた層を
      * 通る道に組み替える（{@link #through}）。</p>
@@ -315,7 +315,7 @@ final class OofRouter {
             PlacedFragment p = f.oof[i];
             OofPath path = p.path();
             BoxNode box = p.frag().box;
-            // 直下の子・Top Layer の箱は包含ブロックに置く（Top Layer の所属は最新の箱が写した対話状態。M9-2A）
+            // 直下の子・Top Layer の箱は包含ブロックに置く（Top Layer の所属は最新の箱が写した対話状態。BX-313A）
             if (path == null || path.inner == null || box == null || latest.of(box).topLayer() != 0) continue;
             OofPath route = path;
             BoxNode host = null;
@@ -325,7 +325,7 @@ final class OofRouter {
                 for (OofPath e = path; e.inner != null; e = e.inner) {
                     if (e.box.kind == BoxKind.CONTENTS) continue; // 層を作らない（子は親の層の子）
                     int fl = flags(e, parentFlexGrid, latest);
-                    // 間の層が動く（スクロールコンテナの子・sticky の箱とその子孫）なら、位置は包含ブロックの子の原点から（M9-2C）
+                    // 間の層が動く（スクロールコンテナの子・sticky の箱とその子孫）なら、位置は包含ブロックの子の原点から（BX-313C）
                     moves |= (fl & MOVES) != 0;
                     if (hosts(fl, inScroller)) {
                         host = e.box;
@@ -343,7 +343,7 @@ final class OofRouter {
                 }
             }
             if (host == null) continue;
-            // 包含ブロックがビューポート（文書の根の箱）の fixed は、ビューポートのスクロールで動く層の中に置いても動かない: 位置の基準から置く（M8-23）
+            // 包含ブロックがビューポート（文書の根の箱）の fixed は、ビューポートのスクロールで動く層の中に置いても動かない: 位置の基準から置く（BX-356）
             if (f.box.role == io.github.bulixengine.core.box.BoxRole.DOCUMENT && latest.of(box).style.box.position == Position.FIXED) hostMoves = true;
             float[] r = frame.rect(p.x(), p.y(), p.frag().width, p.frag().height);
             if (out == null) out = new OofRoute[f.oof.length];
@@ -462,7 +462,7 @@ final class OofRouter {
 
     /**
      * 道の段 {@code e}（箱 {@code lb} は最新の箱）で、道の次の子より後の兄弟（{@code display: contents} の中の兄弟を含む）が位置指定の中身を描くかもしれないか
-     * （M9-2C ②）。描かないのは文字と、包含ブロックがこの段より外の流れの外の箱（同じ規則で同じか浅い層に、文書の順で後に置かれる）だけ。
+     * （BX-313C ②）。描かないのは文字と、包含ブロックがこの段より外の流れの外の箱（同じ規則で同じか浅い層に、文書の順で後に置かれる）だけ。
      * 子が {@link #LATER_SCAN} を越える箱は調べずに描くかもしれないとみなす。
      */
     private static boolean laterMayPaint(OofPath e, BoxNode lb, LatestBoxes latest) {

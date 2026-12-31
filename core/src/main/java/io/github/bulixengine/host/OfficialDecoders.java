@@ -7,7 +7,7 @@ import java.util.function.LongSupplier;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * エンジンに付いてくる公式の復号の口（M6f-7G-4）。ホストは OS の関数を呼ぶ口（{@link NativeCall}。デスクトップのモジュールは FFM 版、
+ * エンジンに付いてくる公式の復号の口（BX-366D）。ホストは OS の関数を呼ぶ口（{@link NativeCall}。デスクトップのモジュールは FFM 版、
  * MOD は JNA 版）と取得の口（{@link HttpFetcher}）だけを渡し、分離と OS のデコーダの呼び方はエンジンが持つ。できた口は
  * {@code BulixEngine.Builder#videoDecoder} に渡すか、ホストの復号の口（取得の前に URL を直すなど）の中で使う。
  */

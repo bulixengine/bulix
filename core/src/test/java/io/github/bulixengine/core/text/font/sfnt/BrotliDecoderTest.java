@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * M8-6 ③: Brotli（RFC 7932）の展開。資料（{@code core/src/test/resources/fonts/brotli}）は参照実装（Python の brotli 1.2）で縮めた列と元の列で、
+ * BX-308 ③: Brotli（RFC 7932）の展開。資料（{@code core/src/test/resources/fonts/brotli}）は参照実装（Python の brotli 1.2）で縮めた列と元の列で、
  * 品質 0〜11・窓 10〜24・字の文脈の 4 つの型・静的な辞書・縮めないメタブロックを踏む。表の写しは RFC の CRC-32 で確かめる。
  */
 class BrotliDecoderTest {

@@ -10,7 +10,7 @@ import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Vulkan の呼び出しに渡す構造体・配列・文字列を置く、使い回す作業領域（計画書 §3.8 M6c ⑤。LWJGL の {@code MemoryStack} の代わり）。
+ * Vulkan の呼び出しに渡す構造体・配列・文字列を置く、使い回す作業領域（計画書 §3.8 BX-259 ⑤。LWJGL の {@code MemoryStack} の代わり）。
  * 1 つのデバイス（{@link VkDevice}）が 1 つ持ち、そのデバイスを使うスレッドからだけ使う。{@link #push} で今の位置を覚え、
  * {@link #close}（try-with-resources）で戻す。取った領域は 0 で埋める。描くフレームの中で物を作らない（確保は最初の 1 度だけ）。
  */

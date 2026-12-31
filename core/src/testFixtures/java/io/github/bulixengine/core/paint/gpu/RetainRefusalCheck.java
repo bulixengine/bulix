@@ -9,7 +9,7 @@ import io.github.bulixengine.core.paint.RenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 /**
- * M9-2E の番人（GPU。GL の {@code GlRetainRefusalTest}・Vulkan の {@code VkRetainRefusalTest} が同じ場面を使う）: 保つ層の置き場が層割りを
+ * BX-313E の番人（GPU。GL の {@code GlRetainRefusalTest}・Vulkan の {@code VkRetainRefusalTest} が同じ場面を使う）: 保つ層の置き場が層割りを
  * 保てなかった後、同じ鍵の層割りでも変形・切り抜き・倍率・文書が変われば試し直し、変わらなければ毎フレーム試し直さない。不透明度が 0 に
  * なる層は拒まない。どの場面も毎フレーム新しい描画器で全面に描いた画素と一致する。CPU の背景の不透明性は {@code TranslucentBackdropRefusalTest}。
  */

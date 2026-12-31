@@ -36,12 +36,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
- * Minecraft なしで HTML/CSS を「生きた画面」として動かす窓のホスト（M4-4b。以前の {@code StandaloneView}）。1 画面の核 {@link EngineView}
+ * Minecraft なしで HTML/CSS を「生きた画面」として動かす窓のホスト（BX-247B。以前の {@code StandaloneView}）。1 画面の核 {@link EngineView}
  * と入力の部品 {@link UiInput} を持ち、ここが持つのは表示領域の大きさ・クリップボードの接続・描画ループだけ。窓の入力
  * （{@link #mouseMove} / {@link #mouseButton} / {@link #scroll} / {@link #keyDown} / {@link #charTyped} ほか）は、窓の座標を CSS px
  * （文書の左上が原点）にして入力の振り分け {@link InputRouter}へ渡す。キーは GLFW のキーコード（{@code Keys}）。
  *
- * <p><b>スレッド（M3f-6。計画書 §3.5c・決定 CE）</b>: 論理の側（DOM・タイマー・入力・再スタイル・レイアウト・シーン）は論理のスレッド
+ * <p><b>スレッド（BX-273。計画書 §3.5c・決定 CE）</b>: 論理の側（DOM・タイマー・入力・再スタイル・レイアウト・シーン）は論理のスレッド
  * {@link LogicLoop} で動き、描画の側（{@link #draw}）は論理の側が最後に確定したフレーム（{@link EngineView#committedFrame}）を参照で読んで描く
  * だけ。{@link #frame} は「論理のスレッドに次のフレームを頼む（{@link #requestFrame}）」と「確定したフレームを描く」を続けて呼ぶ。
  * 論理のスレッドを呼び手のスレッドで回す（既定。{@link LogicLoop#CALLER}）と、頼んだフレームは戻る前に組み終わるので、描くのは今のフレーム。
@@ -50,7 +50,7 @@ import java.util.function.Consumer;
  * 答えればその答えを、まだなら確定したフレームから答える（{@link LogicLoop#answer}）。{@link #ui()}・{@link #root()}・{@link #document()} ほか
  * 論理の側の物は論理のスレッドで触る（ほかのスレッドからは {@link #post}）。</p>
  *
- * <p><b>起床（M6a-1。決定 DK）</b>: {@link #needsFrame}・{@link #untilWakeMs} は読むだけで、論理のスレッドに仕事を入れない。答えるのは
+ * <p><b>起床（BX-338。決定 DK）</b>: {@link #needsFrame}・{@link #untilWakeMs} は読むだけで、論理のスレッドに仕事を入れない。答えるのは
  * 描画の側（まだ描いていない確定したフレーム・補間・画像の到着）、片付けていない入力（{@link LogicLoop#pendingWork}）、論理の側が仕事を
  * 片付けるたびに公開する起床の条件（{@link Wake}: 今フレームが要るか・いちばん早いタイマーの時刻）。タイマーはあるだけでは起こさず、
  * 期限に起こす。論理の側が仕事を片付けたとき・画像が届いたときは {@link #onWake} の口を呼び、眠っている窓のスレッドを起こす。</p>
@@ -94,7 +94,7 @@ public final class StandaloneHost implements AutoCloseable {
             page.router.focusLeaves();
         }
 
-        /** ビューが文書の状態を手放した（次の文書の前と閉じるとき）: ホストの側の、文書の間だけ要る物も丸ごと手放す（M6a-10）。 */
+        /** ビューが文書の状態を手放した（次の文書の前と閉じるとき）: ホストの側の、文書の間だけ要る物も丸ごと手放す（BX-382）。 */
         @Override
         public void closed() {
             page = new HostedDocument(ui, device);
@@ -107,7 +107,7 @@ public final class StandaloneHost implements AutoCloseable {
         }
     }
 
-    /** 文書を入れた直後（スクリプトの前。ビューの面が新しい文書の Window にタイマーの口を差し込む。M6f-3C）。 */
+    /** 文書を入れた直後（スクリプトの前。ビューの面が新しい文書の Window にタイマーの口を差し込む。BX-361C）。 */
     private volatile Consumer<Document> onDocument = d -> { };
 
     /** {@code action} を文書を入れた直後に呼ぶ（最初のスクリプトより前。ビューの面の口）。 */
@@ -118,18 +118,18 @@ public final class StandaloneHost implements AutoCloseable {
     /** 文書の状態を全て捨てた後（次の文書の前と閉じるとき。論理の側。最初の文書の前にも 1 度来る）。 */
     private volatile Runnable onClosed = () -> { };
 
-    /** {@code action} を文書の状態を全て捨てた後に呼ぶ（ビューの面の口。M6f-7G-4）。 */
+    /** {@code action} を文書の状態を全て捨てた後に呼ぶ（ビューの面の口。BX-366D）。 */
     void onDocumentClosed(Runnable action) {
         onClosed = action;
     }
 
     /**
-     * 論理の側が仕事を片付けるたびに公開する起床の条件（M6a-1）。
+     * 論理の側が仕事を片付けるたびに公開する起床の条件（BX-338）。
      *
      * @param now   今フレームが要るか（再描画の求め・無効化・台帳・補間・スクロールの減速・{@code requestAnimationFrame}・3D の変更）
      * @param dueMs いちばん早いタイマーの時刻（{@code clock} のミリ秒。無ければ {@link Double#POSITIVE_INFINITY}）
      * @param clock ビューの時計（タイマーの時刻はこの時計で比べる）
-     * @param hidden ビューが見えないか（描く側の事情では起きない。M6f-12）
+     * @param hidden ビューが見えないか（描く側の事情では起きない。BX-376）
      */
     private record Wake(boolean now, double dueMs, Clock clock, boolean hidden) {
         /** 今から次に起きるまでのミリ秒（0 = 今。{@link Double#POSITIVE_INFINITY} = 知らせが来るまで）。 */
@@ -152,7 +152,7 @@ public final class StandaloneHost implements AutoCloseable {
     private volatile InputDevice device = new InputDevice();
     /** 今の文書の間だけ要る物（入力の部品・確定の歩み）。 */
     private volatile HostedDocument page;
-    /** 頁から窓を操作する口（M6c ②。窓の側は {@link WindowedView} が繋ぐ）。 */
+    /** 頁から窓を操作する口（BX-259 ②。窓の側は {@link WindowedView} が繋ぐ）。 */
     private final WindowControls windowControls = new WindowControls(this::post, () -> page);
 
     // ---- 論理の側（論理のスレッドだけが読み書きする） ----
@@ -189,7 +189,7 @@ public final class StandaloneHost implements AutoCloseable {
     private final RenderFrame blank = RenderFrame.empty(0L);
     /** ホストが書体の中身を差し替えた（同じ名前で字形が変わる）: 測り直して組み直し、全ての描画先が次に全面を描き直す。 */
     void hostFontsChanged() {
-        if (fonts instanceof HostFonts h) h.clear(); // 拡張の書体の答えと送り幅を忘れる（M6f-7F）
+        if (fonts instanceof HostFonts h) h.clear(); // 拡張の書体の答えと送り幅を忘れる（BX-365F）
         drawing.fontsSwapped();
         fontsChanged();
     }
@@ -203,7 +203,7 @@ public final class StandaloneHost implements AutoCloseable {
         this(html, width, height, SystemFonts.system());
     }
 
-    /** このビューの書体の解決（窓の描画器が同じ書体で描く。M6f-7W）。 */
+    /** このビューの書体の解決（窓の描画器が同じ書体で描く。BX-365I）。 */
     FontResolver fontResolver() {
         return fonts;
     }
@@ -224,13 +224,13 @@ public final class StandaloneHost implements AutoCloseable {
         this.loop = loop;
         this.ui = new EngineView("standalone", new Hooks());
         this.loads = new LoadNotices(ui, loop, closing::get);
-        ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（M8-21）
+        ui.logicLoop(loop); // CSSOM の問いは論理のスレッドの上なら組んでから、ほかなら確定したフレームから答える（BX-352）
         this.page = new HostedDocument(ui, device);
         loop.afterDrain(this::afterDrain);
         loop.post(() -> {
             long t0 = Clock.SYSTEM.nanos();
             ui.setDevicePixelRatio(devicePixelRatio); // 文書の前に置くので、最初の組み立てがこの DPR の @media で解く
-            if (html == null) return; // 最初の文書は後で入れる（ビューの面が時計・スクリプトの口を結んでから。M6f-3C）
+            if (html == null) return; // 最初の文書は後で入れる（ビューの面が時計・スクリプトの口を結んでから。BX-361C）
             replaceDocument(html);
             lastWorkMs = (Clock.SYSTEM.nanos() - t0) / 1_000_000;
             lastWorkWasLoad = true;
@@ -243,7 +243,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 描く側（とどのスレッドからでもよい知らせ）から論理の側へ知らせる（M6f-16。{@link LogicLoop#leave}）: 呼び手方式では、論理の側を動かさずに置き、
+     * 描く側（とどのスレッドからでもよい知らせ）から論理の側へ知らせる（BX-408。{@link LogicLoop#leave}）: 呼び手方式では、論理の側を動かさずに置き、
      * 眠っているホストを起こす。{@link #untilWakeMs} は、論理の側が読むまで 0 を答える。
      */
     void tell(Object kind, Runnable apply) {
@@ -337,7 +337,7 @@ public final class StandaloneHost implements AutoCloseable {
         return ui.committedFrame();
     }
 
-    /** 最後に描いたフレーム（描いた時刻の値。まだ描いていなければ確定したフレーム。M9-4 ⑥）。どのスレッドからでも読める。 */
+    /** 最後に描いたフレーム（描いた時刻の値。まだ描いていなければ確定したフレーム。BX-329 ⑥）。どのスレッドからでも読める。 */
     public RenderFrame drawnFrame() {
         return ui.drawnFrame();
     }
@@ -356,7 +356,7 @@ public final class StandaloneHost implements AutoCloseable {
         return drawing.webImages();
     }
 
-    /** {@link #images} で渡した画像の読み方（無ければ {@code null}。窓の描画器が同じ読み方で描く。M6f-7W）。 */
+    /** {@link #images} で渡した画像の読み方（無ければ {@code null}。窓の描画器が同じ読み方で描く。BX-365I）。 */
     ImageProvider paintImages() {
         return drawing.images();
     }
@@ -368,7 +368,7 @@ public final class StandaloneHost implements AutoCloseable {
     public StandaloneHost images(ImageProvider provider) {
         drawing.images(provider, () -> { if (loads.landed()) wake(); });
         loop.post(() -> {
-            ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（M3f-8）
+            ui.imageProvider(provider); // レイアウトも同じ読み方で <img> の固有の大きさを引く（BX-290）
         });
         return this;
     }
@@ -383,7 +383,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * ホストの画像の出所の答えが変わった（公開の {@code invalidate().images()}。非同期の取得が届いた。M6f-7G）: 画像を引く要素の固有の大きさを
+     * ホストの画像の出所の答えが変わった（公開の {@code invalidate().images()}。非同期の取得が届いた。BX-366）: 画像を引く要素の固有の大きさを
      * 引き直して組み直し（{@link EngineView#imagesArrived}。文字は測り直さない）、描き直す。
      */
     void hostImagesChanged() {
@@ -394,7 +394,7 @@ public final class StandaloneHost implements AutoCloseable {
         });
     }
 
-    /** 確定したフレームを組み直さずに描き直す（描画の側だけ。外のテクスチャの中身が変わった。公開の {@code invalidate().paint}。M6f-4B）。 */
+    /** 確定したフレームを組み直さずに描き直す（描画の側だけ。外のテクスチャの中身が変わった。公開の {@code invalidate().paint}。BX-362B）。 */
     void repaint() {
         drawing.redrawn();
         wake();
@@ -420,7 +420,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 表示領域の大きさ（CSS px）と面の DPR を変える（M6a-6。ホストが面の DPR をビューへ渡す唯一の口: 公開 API の面・窓・モニターの移動）。
+     * 表示領域の大きさ（CSS px）と面の DPR を変える（BX-351。ホストが面の DPR をビューへ渡す唯一の口: 公開 API の面・窓・モニターの移動）。
      * DPR が変われば {@code @media (resolution)}・{@code srcset} を解き直す。描画器は呼び出し側が {@link #devicePixelRatio()} の大きさで作り直す。
      */
     public void resize(int newWidth, int newHeight, float newDevicePixelRatio) {
@@ -439,8 +439,8 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 点（CSS px）の下のポインタの形（{@link CursorShape#at}。M6c ②。当たり判定は UA の {@code :focus-visible} で全ての要素を当てる）。窓のスレッドが毎回の移動で聞くので、論理のスレッドを待たず、
-     * 描いたフレーム（描いた時刻の姿勢。M9-4 ⑥）から答える（Chrome もポインタの形は描いた結果から決めてホストへ送る）。
+     * 点（CSS px）の下のポインタの形（{@link CursorShape#at}。BX-259 ②。当たり判定は UA の {@code :focus-visible} で全ての要素を当てる）。窓のスレッドが毎回の移動で聞くので、論理のスレッドを待たず、
+     * 描いたフレーム（描いた時刻の姿勢。BX-329 ⑥）から答える（Chrome もポインタの形は描いた結果から決めてホストへ送る）。
      */
     public CursorShape cursorAt(double x, double y) {
         InputFacts f = inputFacts();
@@ -450,13 +450,13 @@ public final class StandaloneHost implements AutoCloseable {
         return Cursors.at(SceneHitTest.hitTest(rf.scene().scene(), frameHitContext(rf), x, y));
     }
 
-    /** 頁から窓を操作する口（閉じる・最小化・最大化・元に戻すの求めと窓の状態。M6c ②）。 */
+    /** 頁から窓を操作する口（閉じる・最小化・最大化・元に戻すの求めと窓の状態。BX-259 ②）。 */
     public WindowControls windowControls() {
         return windowControls;
     }
 
     /**
-     * 点（CSS px）が窓の何か（M6c ②）: 点の下で {@code app-region} を持つか Java から最大化のボタンと示した（{@link WindowControls#setMaximizeButton}）
+     * 点（CSS px）が窓の何か（BX-259 ②）: 点の下で {@code app-region} を持つか Java から最大化のボタンと示した（{@link WindowControls#setMaximizeButton}）
      * 最も手前の箱が、そのボタンなら最大化のボタン、{@code drag} なら題の棒（その中の {@code no-drag} の箱は頁の中）。値を持たない箱は通り抜ける
      * ので、ボタンの中の文字や子の箱もボタン。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、確定したフレームから答える。
      */
@@ -475,14 +475,14 @@ public final class StandaloneHost implements AutoCloseable {
 
     /**
      * 見た目が変わりうる状態か（入力の反映待ち・アニメーション・期限の来たタイマー・まだ描いていないフレーム）。false なら描き直さなくてよい。
-     * 読むだけで論理のスレッドに仕事を入れない（M6a-1。描画の側から呼ぶ）。
+     * 読むだけで論理のスレッドに仕事を入れない（BX-338。描画の側から呼ぶ）。
      */
     public boolean needsFrame() {
         return untilWakeMs() == 0;
     }
 
     /**
-     * 次にフレームが要るまでのミリ秒（描画の側から呼ぶ。読むだけ。M6a-1）: 0 は今。期限のあるタイマーだけが待っていればその時刻まで、
+     * 次にフレームが要るまでのミリ秒（描画の側から呼ぶ。読むだけ。BX-338）: 0 は今。期限のあるタイマーだけが待っていればその時刻まで、
      * 何も無ければ {@link Double#POSITIVE_INFINITY}（入力か {@link #onWake} の知らせが来るまで眠ってよい）。
      */
     public double untilWakeMs() {
@@ -493,11 +493,11 @@ public final class StandaloneHost implements AutoCloseable {
         return !w.hidden() && (told || drawing.needsFrame(ui.committedFrame())) ? 0 : w.untilMs();
     }
 
-    /** 見えないビューがタイマーを動かす間隔の下限（ミリ秒。Chrome の後ろの頁と同じ、1 秒に 1 度。M6f-12）。 */
+    /** 見えないビューがタイマーを動かす間隔の下限（ミリ秒。Chrome の後ろの頁と同じ、1 秒に 1 度。BX-376）。 */
     private static final double HIDDEN_TIMER_GAP_MS = 1000;
 
     /**
-     * ビューが見えるかを知らせる（公開の {@code View#setVisible}・窓の最小化。M6f-12）。見えない間の {@link #tick} はタイマーだけを間引いて動かし、描画の更新は
+     * ビューが見えるかを知らせる（公開の {@code View#setVisible}・窓の最小化。BX-376）。見えない間の {@link #tick} はタイマーだけを間引いて動かし、描画の更新は
      * 見えるまで待つ。どのスレッドからでもよい。
      */
     void setVisible(boolean visible) {
@@ -514,7 +514,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 論理の側が仕事を片付けた・画像が届いたときに呼ぶ口（どのスレッドからも呼ばれる。窓は眠っている窓の系を起こす。M6a-1）。
+     * 論理の側が仕事を片付けた・画像が届いたときに呼ぶ口（どのスレッドからも呼ばれる。窓は眠っている窓の系を起こす。BX-338）。
      * 呼ぶのは状態が変わりうるときだけで、静止した画面では呼ばない。
      */
     public void onWake(Runnable r) {
@@ -539,7 +539,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /**
      * 論理のスレッドが、起床の条件と入力の状態を公開する（呼び手のスレッドで回すときは要らない）。仕事と入力の結果を知らせる前にも呼び、結果を
-     * 受け取ったスレッドがその仕事の後の状態を読めるようにする（M6f-10）。動いている仕事を済んだと数えるのは、公開した後
+     * 受け取ったスレッドがその仕事の後の状態を読めるようにする（BX-374）。動いている仕事を済んだと数えるのは、公開した後
      * （{@link #untilWakeMs} が、古い条件で眠ってよいと答えないように）。
      */
     void publishAnswers() {
@@ -577,7 +577,7 @@ public final class StandaloneHost implements AutoCloseable {
 
     /**
      * 取得中の画像が取れた・画像のアニメーションが動いている間は描き直す（描画の側。窓のホストと {@code View} が同じ合図で動く）。
-     * 取れた画像は取得のスレッドで復号まで済んでいて（M3f-8）、論理の側へ知らせて画像の要素の固有の大きさを引き直す。
+     * 取れた画像は取得のスレッドで復号まで済んでいて（BX-290）、論理の側へ知らせて画像の要素の固有の大きさを引き直す。
      */
     void noticeImages() {
         DrawSide.Notice n = drawing.noticeImages();
@@ -586,7 +586,7 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 引かれた画像のうち取得を待たないもの（ローカル・ホスト）が済むまで待ち、届いていれば描き直しを求める（描画の側。M9-7）。大きさが新しく
+     * 引かれた画像のうち取得を待たないもの（ローカル・ホスト）が済むまで待ち、届いていれば描き直しを求める（描画の側。BX-396）。大きさが新しく
      * 分かったなら、前のフレームの時刻のまま組み直して確定する（タイマーと {@code requestAnimationFrame} は動かさない）。
      *
      * @return 届いたか（描き直すと、また別の画像を引くことがある。偽になるまで繰り返せば、描いた絵に全ての画像がある）
@@ -618,7 +618,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 頼んだフレームを、呼び手方式なら確定するまで待つ（{@link LogicLoop#awaitCaller}）。 */
     void awaitFrame() { loop.awaitCaller(); }
 
-    /** フレームを組む直前に、論理の側で組む時刻を渡す口（手動の時計のビューが時計を進める。M6f-10）。 */
+    /** フレームを組む直前に、論理の側で組む時刻を渡す口（手動の時計のビューが時計を進める。BX-374）。 */
     void beforeTick(java.util.function.DoubleConsumer hook) {
         beforeTick = hook;
     }
@@ -626,7 +626,7 @@ public final class StandaloneHost implements AutoCloseable {
     /** 論理の側の 1 フレーム: {@code requestAnimationFrame} / タイマー → 補間 → 必要な分の再スタイル・再レイアウト・シーン → 確定。 */
     private void tick() {
         tickQueued.set(false);
-        if (closing.get()) return; // 閉じた後はタイマー・rAF・観測者・補間を動かさない（M6f-2）
+        if (closing.get()) return; // 閉じた後はタイマー・rAF・観測者・補間を動かさない（BX-360）
         double nowMs = tickAt;
         beforeTick.accept(nowMs);
         boolean force = tickForced;
@@ -635,7 +635,7 @@ public final class StandaloneHost implements AutoCloseable {
         lastNow = nowMs;
         framed = true;
         ui.interactionState().setAnimationTime(nowMs);
-        // 前の仕事の外（ホストのスレッドが直に）で入れたマイクロタスクを、このフレームのコールバックより先に動かす（M6f-3B）
+        // 前の仕事の外（ホストのスレッドが直に）で入れたマイクロタスクを、このフレームのコールバックより先に動かす（BX-361B）
         if (ui.document() != null && ui.document().root instanceof io.github.bulixengine.core.dom.node.HtmlDocument d) d.window().performMicrotaskCheckpoint();
         loads.deliver();
         if (!ui.visible()) { // 見えない文書に描画の機会は無い（HTML §8.1.7.3）: rAF・補間・組み立て・観測者・確定は、見えるまで待つ
@@ -660,7 +660,7 @@ public final class StandaloneHost implements AutoCloseable {
             lastWorkWasLoad = false;
         }
         boolean wasAnimating = p.animating;
-        p.animating = ui.interactionState().motionTable().runningAt(nowMs); // 確定したフレームが公開した補間の表（M9-4 ③ の 1）
+        p.animating = ui.interactionState().motionTable().runningAt(nowMs); // 確定したフレームが公開した補間の表（BX-329 ③ の 1）
         boolean wasRedraw = p.router.takeRedraw() | p.redraw;
         p.redraw = false;
         p.publishFacts(ui); // 見た目の変わらない変化（何も描かない欄からのフォーカスの移り）も、フレームを確定しないまま答えに出す
@@ -679,13 +679,13 @@ public final class StandaloneHost implements AutoCloseable {
         p.committed = true;
     }
 
-    /** 入力の状態（論理の側の今の値か、論理が塞がっていれば公開した値。M6f-4B）。 */
+    /** 入力の状態（論理の側の今の値か、論理が塞がっていれば公開した値。BX-362B）。 */
     InputFacts inputFacts() {
         return loop.read(() -> InputFacts.of(ui, page.router), () -> page.facts);
     }
 
     /**
-     * 公開の入力 1 つ（M6f-4B）: 論理の側で {@code action} を動かし、結果のビット（{@link InputRouter#PREVENTED}・{@link InputRouter#CONSUMED}）を
+     * 公開の入力 1 つ（BX-362B）: 論理の側で {@code action} を動かし、結果のビット（{@link InputRouter#PREVENTED}・{@link InputRouter#CONSUMED}）を
      * {@code done} へ渡す（閉じた後に動いたら 0。失敗しても渡してから投げ直す）。
      */
     void dispatch(Consumer<InputRouter> action, java.util.function.IntConsumer done) {
@@ -708,9 +708,9 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 描画の側の 1 フレーム: 論理の側が最後に確定したフレームを時刻 {@code nowMs} で {@code backend} に描く（論理の側の状態は読まない。M3f-6）。
+     * 描画の側の 1 フレーム: 論理の側が最後に確定したフレームを時刻 {@code nowMs} で {@code backend} に描く（論理の側の状態は読まない。BX-273）。
      * 確定したフレームの補間（property tree の曲線 {@code MotionFrame}・シーンの {@code @keyframes}）は描画の側が自分の時刻で引くので、論理の
-     * スレッドが重い再レイアウトで次のフレームをまだ確定していなくても、補間は描くたびに進む（M3f-7。Chrome の合成スレッドの補間。MOD の
+     * スレッドが重い再レイアウトで次のフレームをまだ確定していなくても、補間は描くたびに進む（BX-287。Chrome の合成スレッドの補間。MOD の
      * {@code SurfaceRenderer} と同じ {@link RenderFrame#at}）。確定したフレームが前に描いたものと同じ実体で、その補間も止まっていて、
      * {@code force} でも外の事情の描き直しでもなければ描かない。まだ確定したフレームが無ければ地の色だけを描く。
      *
@@ -728,15 +728,15 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 確定したフレーム {@code f}（null なら最後に確定したもの）を、要素 {@code exclude} の塗りを除いて（null なら除かない。公開の {@code View#render} の引数。M6f-7B）時刻
-     * {@code nowMs} で描く（{@link #draw} と公開の {@code View#render} の 1 つの経路。M6f-4）。描いたら描いた準備（描いた時刻の値
+     * 確定したフレーム {@code f}（null なら最後に確定したもの）を、要素 {@code exclude} の塗りを除いて（null なら除かない。公開の {@code View#render} の引数。BX-365B）時刻
+     * {@code nowMs} で描く（{@link #draw} と公開の {@code View#render} の 1 つの経路。BX-362）。描いたら描いた準備（描いた時刻の値
      * {@link PreparedFrame#frame} と描き直した範囲）、描かなかったら null。
      */
     PreparedFrame drawFrame(RenderBackend backend, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
         return drawFrame(backend, null, f, exclude, nowMs, force);
     }
 
-    /** {@link #drawFrame} を描画先 {@code target}（追加の出力。null ならビューの描画器。M6f-7B）へ。描いたフレームの写しはビューの描画器の分だけ残す。 */
+    /** {@link #drawFrame} を描画先 {@code target}（追加の出力。null ならビューの描画器。BX-365B）へ。描いたフレームの写しはビューの描画器の分だけ残す。 */
     PreparedFrame drawFrame(RenderBackend backend, DrawTarget target, RenderFrame f, ExcludedNodes exclude, double nowMs, boolean force) {
         RenderFrame of = f != null ? f : latestFrame();
         while (!of.retain()) { // 3D の写しは、描く間ずっと同じ時点のものを読む
@@ -827,7 +827,7 @@ public final class StandaloneHost implements AutoCloseable {
         input(() -> page.router.compositionEnd(data));
     }
 
-    /** 窓からの外部ドラッグ入出力（M6f-3G）。 */
+    /** 窓からの外部ドラッグ入出力（BX-361G）。 */
     public DropEffect dragEnter(double x, double y, int mods, DragData data) {
         return loop.answer(() -> !closing.get() ? page.router.dragEnter(x, y, mods, data) : DropEffect.NONE, () -> DropEffect.NONE);
     }
@@ -882,7 +882,7 @@ public final class StandaloneHost implements AutoCloseable {
         loop.post(() -> device.onNavigate(handler));
     }
 
-    /** 入力を論理のスレッドへ入れる（閉じた後に動く入力は捨てる。M6f-2）。 */
+    /** 入力を論理のスレッドへ入れる（閉じた後に動く入力は捨てる。BX-360）。 */
     private void input(Runnable task) {
         loop.post(() -> {
             if (!closing.get()) task.run();
@@ -908,8 +908,8 @@ public final class StandaloneHost implements AutoCloseable {
     }
 
     /**
-     * 閉じ始める（M6f-7H-1。どのスレッドからでもよく、2 度目からは同じ結果を返す）: 以後に動く頼みのフレームと入力は何もしない（閉じた後に
-     * タイマー・{@code requestAnimationFrame}・イベントのハンドラを呼ばない。M6f-2）。論理の側の実行列の終わりに文書を外す仕事を入れ、
+     * 閉じ始める（BX-367A。どのスレッドからでもよく、2 度目からは同じ結果を返す）: 以後に動く頼みのフレームと入力は何もしない（閉じた後に
+     * タイマー・{@code requestAnimationFrame}・イベントのハンドラを呼ばない。BX-360）。論理の側の実行列の終わりに文書を外す仕事を入れ、
      * 外し終えたら完了する結果を返す。今動いている仕事は止めない（外す仕事はその後に動く）。呼び手方式で入れた呼び手がそのまま片付けた
      * 別の仕事の失敗は {@code failures} へ渡す（外す仕事は実行列に残り、待つ呼び手が片付ける）。
      */

@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * ホストの番（{@link HostTurn}）へ仕事を頼む 1 か所（M9-8）。頼み方は 2 つだけ: その場で終わらせる {@link #now}（作る・描く・読む）と、後で動いてよい
+ * ホストの番（{@link HostTurn}）へ仕事を頼む 1 か所（BX-398）。頼み方は 2 つだけ: その場で終わらせる {@link #now}（作る・描く・読む）と、後で動いてよい
  * {@link #later}（閉じる・手放す）。どちらの仕事も多くて 1 度だけ動き、仕事の中の失敗はホストの口を通さずに頼んだ側へ返す。
  */
 final class HostPlace {

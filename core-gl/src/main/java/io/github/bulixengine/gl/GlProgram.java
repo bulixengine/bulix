@@ -3,8 +3,8 @@ package io.github.bulixengine.gl;
 import io.github.bulixengine.platform.OwnedResources;
 
 /**
- * 装置 1 つが使うプログラム（計画書 §3.8 M6c ③ で {@link GlDevice} から分けた）: 組み立てたプログラム（{@link GlSharedProgram}。文脈を分け合う装置と
- * 一緒に使う。M9-12）と、この装置だけの、定数の塊のバッファ（{@link GlConstants}）。GL の名前は {@link #names} が持ち、装置がその持ち主になる（M6a-14）。
+ * 装置 1 つが使うプログラム（計画書 §3.8 BX-259 ③ で {@link GlDevice} から分けた）: 組み立てたプログラム（{@link GlSharedProgram}。文脈を分け合う装置と
+ * 一緒に使う。BX-403）と、この装置だけの、定数の塊のバッファ（{@link GlConstants}）。GL の名前は {@link #names} が持ち、装置がその持ち主になる（BX-389）。
  */
 final class GlProgram {
     final OwnedResources names = new OwnedResources();

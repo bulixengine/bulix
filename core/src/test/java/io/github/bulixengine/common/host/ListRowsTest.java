@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** {@code data-list} の行の入れ替え（M6a-10）: 残る行は文書から外れず、利用者がそこでしていたことが続く。 */
+/** {@code data-list} の行の入れ替え（BX-382）: 残る行は文書から外れず、利用者がそこでしていたことが続く。 */
 class ListRowsTest {
     private static final String PAGE = "<style>input:focus{color:red}</style><ul data-list=rows><template><li><input value=n title='{{name}}'><dialog>x</dialog></li></template></ul>";
 
@@ -87,7 +87,7 @@ class ListRowsTest {
         }
     }
 
-    // ---- 行の並べ替えと選択（M6a-11）
+    // ---- 行の並べ替えと選択（BX-386）
 
     private static final String TEXT_ROWS = "<ul data-list=rows><template><li>{{name}}</li></template></ul>";
 

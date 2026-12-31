@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * {@code <img sizes>} の描画幅（HTML §4.8.4.3.? の source size list）と、{@code srcset}・{@code sizes}・{@code src} の属性からの候補の選択。
  * 条件は文書の {@code @media} と同じ評価器（{@link AtRuleProcessor#evaluateMediaQuery}）、長さは {@code CssUnits}・{@code CssMath} で読む
- * （M8-8 ④。決定 DB）。字の単位（{@code em}・{@code rem}）は媒体の条件と同じく {@code font-size} の初期値が基準（Media Queries 4 §1.3）。
+ * （BX-330 ④。決定 DB）。字の単位（{@code em}・{@code rem}）は媒体の条件と同じく {@code font-size} の初期値が基準（Media Queries 4 §1.3）。
  *
  * <p>何が壊れていたか: 以前は {@code ImageSources}（第 2 層の {@code core.media}。CSS の数式を参照できない）が、{@code px}・{@code vw}・
  * {@code vh}・{@code em}・{@code rem} だけの写しの単位の表と、空白で切って足し引きするだけの {@code calc()} と、幅と高さの範囲だけの
@@ -50,7 +50,7 @@ public final class SourceSizes {
 
     /**
      * {@code <img>} の {@code src} / {@code srcset} / {@code sizes} の値（無ければ null）から選ぶ。何も無ければ null。選ぶのは箱の組み立て
-     * （{@code ReplacedInput}）の 1 か所だけで、寸法・描画・透過の当たり判定はその値を読む（M9-3B ②）。
+     * （{@code ReplacedInput}）の 1 か所だけで、寸法・描画・透過の当たり判定はその値を読む（BX-323B ②）。
      */
     public static ImageChoice forImg(String src, String srcset, String sizes, double vw, double vh, double dppx) {
         if (srcset == null || srcset.isBlank()) {

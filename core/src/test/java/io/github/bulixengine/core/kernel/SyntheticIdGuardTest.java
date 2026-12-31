@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 /** エンジン再設計 Milestone 1 の番人（機械的ゲート）: 合成 id の文字列生成と WeakHashMap の状態表を持ち込ませない。 */
-class Milestone1GateTest {
+class SyntheticIdGuardTest {
 
     private static final Path MAIN = Path.of("core/src/main/java/io/github/bulixengine");
 

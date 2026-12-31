@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-9 ④: 枠線を重ねる表（{@link TableBorders}・{@link TableBorderPaint}。CSS 2.2 §17.6.2）。見えない表と位置指定のセルの 2 件を除き、
+ * BX-310 ④: 枠線を重ねる表（{@link TableBorders}・{@link TableBorderPaint}。CSS 2.2 §17.6.2）。見えない表と位置指定のセルの 2 件を除き、
  * 直す前のコードでは落ちる（その 2 件は、表が辺の片をまとめて描く新しい描き方の番人。途中の版で WPT visibility-hidden-collapsed-borders・
  * border-collapse-dynamic-oof を落とした）。
  */

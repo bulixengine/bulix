@@ -14,8 +14,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * M8-3（決定 DA・DC。計画書 §1.4 ②③④①）: レイアウトと描画の境界の番人が数える式と、ファイルごとの上限の表
- * （{@code boundary-ceilings.txt}）。どれも M8-5・M8-8・M8-9・M9-3 で 0 にする式で、今ある読み手は上限として残し（増やさない。減ったら
+ * BX-324（決定 DA・DC。計画書 §1.4 ②③④①）: レイアウトと描画の境界の番人が数える式と、ファイルごとの上限の表
+ * （{@code boundary-ceilings.txt}）。どれも BX-326・BX-330・BX-310・BX-323 で 0 にする式で、今ある読み手は上限として残し（増やさない。減ったら
  * 下げる）、表に無いファイル（新しいクラス）は 0 でなければならない。{@code -Dratchet.update=true} で表を今の数へ書き直す。
  * <ul>
  *   <li>{@link Guard#PHYSICAL_STYLE}: レイアウトがスタイルの物理の辺・寸法（{@code BoxGeomStyle} の余白・パディング・枠線・寸法・inset）と
@@ -26,49 +26,49 @@ import java.util.regex.Pattern;
  *   <li>{@link Guard#PRIOR_WITHOUT_PSEUDO}: 前の断片を DOM の節の同一性だけで見つける（{@code f.box.node == box.node}）。同じ要素の
  *       {@code ::before}・{@code ::after}・{@code ::marker} の箱を取り違えるので、擬似要素の種類も照らす</li>
  *   <li>{@link Guard#CSS_STRING_PARSE}: レイアウトと描画が CSS の値を文字列から読み直す式（数の解析・分割・正規表現・語の照合・
- *       {@code CssSyntax}・{@code LengthResolver.compile}）。値は型付きの群で持つ（決定 DB）。呼び出し先の型で数える（M6a-8。以前は綴りで数え、
+ *       {@code CssSyntax}・{@code LengthResolver.compile}）。値は型付きの群で持つ（決定 DB）。呼び出し先の型で数える（BX-372。以前は綴りで数え、
  *       {@code List.replaceAll} を CSS の読み直しとして落とし、変数に受けた語との前方一致は数えなかった）。語の {@code equals} だけは綴り</li>
- *   <li>{@link Guard#DECLARATION_RETOKENIZE}: 宣言の前処理・展開・確かめの経路（M8-4 ①）が字句を読み直す式（{@code CssSyntax} の字句解析・
+ *   <li>{@link Guard#DECLARATION_RETOKENIZE}: 宣言の前処理・展開・確かめの経路（BX-325 ①）が字句を読み直す式（{@code CssSyntax} の字句解析・
  *       {@code ParsedValue.parse}・宣言の値の書き戻し {@code valueText()}）。値は解析で読んだ {@code ParsedValue} のまま通す。残るのは
  *       字句しか無い入口（ホストが直に書いた表・{@code var()} を置き換えた値・{@code @supports} と CSSOM）だけ</li>
  *   <li>{@link Guard#UNIT_TABLE}: 単位の名前の照合（{@code endsWith("rem")}・{@code case "px"}・{@code replace("px", "")} ほか）と、換算の係数の
  *       手書き（{@code * 16f}・{@code * 4f / 3f}・{@code 2.54} ほか）。単位の表は {@code CssUnits} の 1 か所で（決定 DB）、写しの表は {@code em}・
  *       {@code rem} を決め打ちにしたり単位を欠いたりする（計画書 §1.5 ⑦）</li>
  *   <li>{@link Guard#VALUE_WORDS}: 数に換算する語（字の大きさ {@code larger} ほか・字の太さ {@code bolder} ほか・線の幅 {@code thick} ほか）の照合。
- *       換算の表は {@code FontValues} と {@code LineWidth} の 1 か所ずつ（M9-9A の続き。以前は線の幅が 4 か所、相対の太さが 4 か所にあった）</li>
+ *       換算の表は {@code FontValues} と {@code LineWidth} の 1 か所ずつ（BX-399A の続き。以前は線の幅が 4 か所、相対の太さが 4 か所にあった）</li>
  *   <li>{@link Guard#BASELINE_SHAPE}: 描画・はみ出しの計算・ホストの編集の重ね描き（{@code common}）の中の、ascent と descent を半分にして縦に置く式の形（名前に依らない。§1.5 ⑩）。
- *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片と部品の断片に記録した位置を読む（M8-8 ⑤ で 0）</li>
+ *       ベースラインの規則は {@code Baselines} の 1 か所で、描画は行の片と部品の断片に記録した位置を読む（BX-330 ⑤ で 0）</li>
  *   <li>{@link Guard#PHYSICAL_OUT}: レイアウトが出力を物理の枠へ写す式（{@code WritingModeConverter} の物理の矩形・辺・座標）。物理へは描画の
  *       出口（{@code SceneEmitter}）が写す（決定 DA。§1.5 ⑩: 以前はアンカーのスクロール追従の矩形と切り出した断片の辺の印がレイアウトで写した。
- *       M9-9A で、流れの外の箱の余白も論理の辺で渡して 0）</li>
- *   <li>{@link Guard#VIEW_SIZE}: 箱の組み立て（{@code core/box}）とレイアウトが、ビューの大きさを持ち主から読む式（M9-9B）。使い回しの鍵は
+ *       BX-399A で、流れの外の箱の余白も論理の辺で渡して 0）</li>
+ *   <li>{@link Guard#VIEW_SIZE}: 箱の組み立て（{@code core/box}）とレイアウトが、ビューの大きさを持ち主から読む式（BX-399B）。使い回しの鍵は
  *       {@code ==} の箱と {@code ConstraintSpace}・{@code MinMaxContext} なので、鍵に無いビューの大きさを読む値は古いまま残る（不具合 40・42）。
  *       大きさは根の {@code ConstraintSpace} と箱の入力（{@code BoxExtras.lineBasis}・置換要素の候補）に入れ、変化は {@code RestyleTargets} が
  *       知らせる。許すのは大きさを持つ {@code StyleSource} と、知らせる {@code RestyleTargets} だけ</li>
  * </ul>
  *
- * <p>M8-8 ①: 次の番人は名前の綴りでなく、コンパイルしたクラスの定数プールの型の参照で数える（{@link ClassRefs}。局所の名前・別名・
+ * <p>BX-330 ①: 次の番人は名前の綴りでなく、コンパイルしたクラスの定数プールの型の参照で数える（{@link ClassRefs}。局所の名前・別名・
  * 補助を通しても持ち主の型で数える。§1.5 ⑤⑦）。数はファイルごとの参照する別々のメンバーの数。</p>
  * <ul>
  *   <li>{@link Guard#DOM_READ}: 描画（{@code core/paint}）とレイアウト（{@code core/layout}）が DOM（{@code core.dom}・{@code org.w3c.dom}）の型のメンバーを読む・呼ぶ・作る。
- *       要素の定義（{@link #ELEMENT_DEFINITIONS}）と、{@link Guard#DOM_TAG} が数える要素の名前の読みは除く。M8-8 ② で 0。M9-3D（決定 DN）で
+ *       要素の定義（{@link #ELEMENT_DEFINITIONS}）と、{@link Guard#DOM_TAG} が数える要素の名前の読みは除く。BX-330 ② で 0。BX-323D（決定 DN）で
  *       節の同一性の札（{@code HtmlNode#key}・{@code #nodeId}・{@code #paintHandle}・{@code #scrollContentKey}・{@code #isPseudoNode}）の例外を
  *       外した（以前は「不変の札」として数えず、確定したフレームが描くたびに生きた節の番号と鍵を読み、フレームの後の DOM の変更が古いフレームに
  *       現れた。番号と鍵は箱が写した {@code BoxNode#number}・{@code #key()} を読む）</li>
- *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義（{@code HtmlNode#definition}・{@code #is}・{@code ElementRegistry}）の読み。M9-3C で 0（描画は箱の木が
+ *   <li>{@link Guard#DOM_TAG}: 要素の名前（{@code HtmlNode#tag}）と節から引く要素の定義（{@code HtmlNode#definition}・{@code #is}・{@code ElementRegistry}）の読み。BX-323C で 0（描画は箱の木が
  *       写した値を読む）</li>
  *   <li>{@link Guard#CSS_HELPER}: 描画とレイアウトが、文字列を受け取る {@code core.css}・{@code core.media} のメソッドを呼ぶ（CSS の値を補助を
  *       通して読み直す。名前の綴りで見る {@link Guard#CSS_STRING_PARSE} は補助の中を数えない）。値の読みでない口（{@link #NOT_VALUE_READS}）は除く。
- *       字句の木 {@code CssSyntax} の口は、文字列を受け取らないものも数える（M9-3B。値は宣言を読むときに 1 度だけ型にする）</li>
+ *       字句の木 {@code CssSyntax} の口は、文字列を受け取らないものも数える（BX-323B。値は宣言を読むときに 1 度だけ型にする）</li>
  *   <li>{@link Guard#USED_EDGES}: 描画（{@code core/paint}）とビューの問い合わせ（{@code common/view}）が、箱の縁（余白・枠線・パディングの長さ）と
- *       行の高さをスタイルから解き直す（M9-9A で 0。縁は断片と行の箱の分が持つ {@code UsedEdges}、行の寸法は行の断片を読む）</li>
+ *       行の高さをスタイルから解き直す（BX-399A で 0。縁は断片と行の箱の分が持つ {@code UsedEdges}、行の寸法は行の断片を読む）</li>
  *   <li>{@link Guard#UNIT_RESOLVE}: スタイルの段（{@code core/css}）の外で、長さの単位を px にする（{@code LengthUnits} の口・{@code UnitBasis} を作る口・
  *       単位の換算の係数）。算出後の長さは px と割合だけなので、残るのは文書のスタイルの算出を通らない SVG の {@code SvgUnits} の 1 か所。
  *       {@code font-size} の換算 {@code FontValues#sizePx} も、中で単位を解くので数える</li>
- *   <li>{@link Guard#LAYER_SOURCE}: 描画（{@code core/paint}）が、層の控え {@code LayerSource}（箱・断片・スタイルへの参照）を引く（M9-9C で 0。描画は
+ *   <li>{@link Guard#LAYER_SOURCE}: 描画（{@code core/paint}）が、層の控え {@code LayerSource}（箱・断片・スタイルへの参照）を引く（BX-399C で 0。描画は
  *       層が解いて持つ値だけを読む）。シーンの組み立て・当たり判定・問い合わせのファイル（{@link #READS_LAYER_SOURCES}）は除く。{@code background-clip: text}
  *       のマスクの文字だけは、文字の層の命令の入力を作り直す（{@code BoxPaint#of}。上限 1）</li>
- *   <li>{@link Guard#LAYER_STYLE}: 当たり判定と、入力への答え（{@code common/host}）が、控えから箱・断片・スタイルを引いて値の意味を解く（M9-9C で 0。
+ *   <li>{@link Guard#LAYER_STYLE}: 当たり判定と、入力への答え（{@code common/host}）が、控えから箱・断片・スタイルを引いて値の意味を解く（BX-399C で 0。
  *       {@code LayerSource} が解いた答え〔{@code #takesPointer}・{@code #cursor} ほか〕を読む）</li>
  * </ul>
  */
@@ -77,22 +77,22 @@ final class BoundaryGuards {
 
     static final String TABLE = "boundary-ceilings.txt";
 
-    private static final String HEADER = "# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
-            + "# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）\n"
-            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3・M9-4 で 0。残る PaintParts の 2 は層と部品の番地の照合で CSS の値でない。呼び出し先の型で数える）\n"
-            + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
-            + "# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
-            + "#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・補間の一括指定を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の M9）\n"
-            + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。M9-9A で AnchorPlacement の余白も 0。行は無い）\n"
-            + "#   view-size: 箱の組み立てとレイアウトがビューの大きさを読む口（M9-9B。レイアウトは 0: 大きさは記憶の鍵 ConstraintSpace・MinMaxContext と箱の入力だけを通る。残る 3 つは箱の入力の値か canvas の字へ写す所で、使い回すかの判断に使わない）\n"
-            + "#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
-            + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。M8-8 ② で 0。M9-3D で節の同一性の札の例外も外した）\n"
-            + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）\n"
-            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）\n"
-            + "#   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（M9-9A で 0。行は無い）\n"
-            + "#   unit-resolve: スタイルの段の外で長さの単位を px にする口（M9-9A。文書のスタイルの算出を通らない SVG の SvgUnits だけ）\n"
-            + "#   layer-source: 描画が層の控え LayerSource を引く（M9-9C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）\n"
-            + "#   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（M9-9C で 0。行は無い）\n";
+    private static final String HEADER = "# BoundaryGuards の上限（BX-324。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す\n"
+            + "# physical・overflow・prior-node は BX-326 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）\n"
+            + "# css-parse: レイアウトと描画の CSS の文字列の読み直し（BX-326・BX-330・BX-310・BX-323・BX-329 で 0。残る PaintParts の 2 は層と部品の番地の照合で CSS の値でない。呼び出し先の型で数える）\n"
+            + "# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（BX-325 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）\n"
+            + "# BX-330 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:\n"
+            + "#   unit-table: CssUnits の外の単位の名前の照合（BX-330 ④ で ImageSources・TextStroke・TransformOrigin・補間の一括指定を 0。残りは割合の % の字句・数式の関数名・SVG・canvas・補間の BX-321）\n"
+            + "#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（BX-330 ⑤。BX-399A で AnchorPlacement の余白も 0。行は無い）\n"
+            + "#   view-size: 箱の組み立てとレイアウトがビューの大きさを読む口（BX-399B。レイアウトは 0: 大きさは記憶の鍵 ConstraintSpace・MinMaxContext と箱の入力だけを通る。残る 3 つは箱の入力の値か canvas の字へ写す所で、使い回すかの判断に使わない）\n"
+            + "#   baseline-shape: 描画の ascent・descent を半分にする式（BX-330 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）\n"
+            + "#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（dom-tag を除く。BX-330 ② で 0。BX-323D で節の同一性の札の例外も外した）\n"
+            + "#   dom-tag: 要素の名前と節から引く要素の定義の読み（BX-323C で 0。箱の def を読む）\n"
+            + "#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（BX-330 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。BX-329 ③ でキーフレーム・緩急を型付きにして 0。行は無い）\n"
+            + "#   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（BX-399A で 0。行は無い）\n"
+            + "#   unit-resolve: スタイルの段の外で長さの単位を px にする口（BX-399A。文書のスタイルの算出を通らない SVG の SvgUnits だけ）\n"
+            + "#   layer-source: 描画が層の控え LayerSource を引く（BX-399C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）\n"
+            + "#   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（BX-399C で 0。行は無い）\n";
 
     private static final String PHYS = "(?:(?:margin|padding|border)(?:Top|Right|Bottom|Left)(?:Width|Style|Color)?|width|height|minWidth|maxWidth"
             + "|minHeight|maxHeight|top|right|bottom|left)";
@@ -148,7 +148,7 @@ final class BoundaryGuards {
             HALF = Pattern.compile("/\\s*2(?:\\.0)?[fd]?\\b|\\*\\s*0?\\.5[fd]?\\b|>>\\s*1\\b");
 
     /**
-     * 要素の定義（{@code core.dom.element}。M9-3C・決定 DM）。箱を作るときに引いて箱へ写した不変の値（役割・置換の種類・部品・ホストの差し込み）で、
+     * 要素の定義（{@code core.dom.element}。BX-323C・決定 DM）。箱を作るときに引いて箱へ写した不変の値（役割・置換の種類・部品・ホストの差し込み）で、
      * 生きた DOM の値を持たない。{@link Guard#DOM_READ}・{@link Guard#DOM_TAG} の外（描画・レイアウトは要素の名前の代わりにこれを読む）。
      */
     static final String ELEMENT_DEFINITIONS = "io/github/bulixengine/core/dom/element/";

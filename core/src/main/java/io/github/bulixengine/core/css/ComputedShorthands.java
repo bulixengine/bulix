@@ -6,7 +6,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * ショートハンドの算出値（{@code getComputedStyle} の {@code margin}・{@code inset-block}・{@code border-inline-start} など）を、ロングハンドの
- * 算出値から組む（CSSOM §6.7.2「ショートハンドの直列化」。M7-3a）。組める形:
+ * 算出値から組む（CSSOM §6.7.2「ショートハンドの直列化」。BX-318A）。組める形:
  * <ul>
  *   <li>辺の 1〜4 値（{@code margin}・{@code border-width} ほか）と角の 1〜4 値の横と縦（{@code border-radius}。縦が横と同じなら省く）</li>
  *   <li>始めと終わりの 1〜2 値（{@code margin-inline} ほか）・枠線の辺（{@code border-top}・{@code border-inline-start}）・両端の枠線
@@ -17,7 +17,7 @@ import java.util.function.UnaryOperator;
  *   <li>{@code flex}（係数 2 つと basis の 3 値）・{@code position-try}（{@code normal} の順は省く）・層の並び（{@code mask}・
  *       {@code background}。層ごとに初期値の成分を省く）・ロングハンド 1 つの別名</li>
  * </ul>
- * M8-4 ③で文法から読む形と残りの形（{@code font}・{@code grid}・{@code border}・{@code border-image}・{@code container} ほか。
+ * BX-325 ③で文法から読む形と残りの形（{@code font}・{@code grid}・{@code border}・{@code border-image}・{@code container} ほか。
  * {@link ComputedShorthandForms}）を足し、算出値を組まないショートハンドは無くなった（{@code ComputedShorthandsTest} が見張る）。
  * ショートハンドで書けない組み合わせ（{@code font-variant: all-small-caps}・辺ごとに違う {@code border} ほか）は空の文字列。
  */

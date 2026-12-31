@@ -1,4 +1,4 @@
-// 開発だけのビルドの設定（試験・JPMS の検査・デモ）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（M6a。
+// 開発だけのビルドの設定（試験・JPMS の検査・デモ）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（BX-251。
 // scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
 
 dependencies {
@@ -10,7 +10,7 @@ dependencies {
     testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
 }
 // FFM 版の GL の画素を LWJGL 版と比べる試験は :core-lwjgl（GLFW の見えない窓と LWJGL 版の GlApi）を試験だけで使う
-// （公開物の依存には入らない。書体は :core が純 Java で読む。M6b）
+// （公開物の依存には入らない。書体は :core が純 Java で読む。BX-215）
 dependencies {
     testImplementation project(':core-lwjgl')
     ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { testRuntimeOnly "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
@@ -25,7 +25,7 @@ tasks.named('test', Test) {
     testLogging { showStandardStreams = true }
 }
 
-// 明示の JPMS（M6f-7H-4）: 5 成果物の JAR とその依存の JAR だけを並べたモジュールパスを JpmsDescriptorTest に渡す。試験は記述子を
+// 明示の JPMS（BX-367D）: 5 成果物の JAR とその依存の JAR だけを並べたモジュールパスを JpmsDescriptorTest に渡す。試験は記述子を
 // 読み、外のモジュールからの内部の参照がコンパイルで落ちること・モジュールパスで動くことを確かめる（試験そのものはクラスパスで動く）。
 // Java 25 の記述子は Java 21 では読めないので、Java 25 のこのモジュールに置く
 configurations {
@@ -83,7 +83,7 @@ dependencies {
     ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { demoRuntime "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
     demoRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
-// P6e の計測器: ブロックのゲーム（demo.voxel）を決まった台本で遊び、描画・論理・組み立てのスレッドの費用を測る（試験ではない。手で走らせる）
+// BX-213L の計測器: ブロックのゲーム（demo.voxel）を決まった台本で遊び、描画・論理・組み立てのスレッドの費用を測る（試験ではない。手で走らせる）
 //   ./gradlew :core-desktop:voxelBench --args="gl 3"
 configurations { demoClassesOnly { canBeConsumed = false; canBeResolved = true; transitive = false } }
 dependencies {
@@ -92,7 +92,7 @@ dependencies {
 }
 tasks.register('voxelBench', JavaExec) {
     group = 'verification'
-    description = 'ブロックのゲーム（3D＋HUD）を決まった入力で再生し、3D の有無を交互に測る（P6e）'
+    description = 'ブロックのゲーム（3D＋HUD）を決まった入力で再生し、3D の有無を交互に測る（BX-213L）'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'io.github.bulixengine.desktop.bench.VoxelBench'
     workingDir = rootProject.projectDir
@@ -194,5 +194,5 @@ tasks.register('demoRunConfigs') {
 }
 if (System.getProperty('idea.sync.active') == 'true') writeDemoRunConfigs()
 
-// 画面・GPU の有無を試験の入力にする（M6a-8）
+// 画面・GPU の有無を試験の入力にする（BX-372）
 apply from: rootProject.file('gradle/device-tests.gradle')

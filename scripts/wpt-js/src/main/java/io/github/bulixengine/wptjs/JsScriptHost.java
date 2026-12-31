@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * GraalJS で文書の {@code <script>} を動かす {@link ScriptHost}（M6f-3C。開発用の試験だけが使う）。Window ごとに 1 つの {@link JsRealm} を
+ * GraalJS で文書の {@code <script>} を動かす {@link ScriptHost}（BX-361C。開発用の試験だけが使う）。Window ごとに 1 つの {@link JsRealm} を
  * 作る。DOM のマイクロタスクは、JS を動かしている間（深さが 1 以上）は JS のジョブの列へ入れ、Promise のジョブと入れた順に動かす。
  */
 final class JsScriptHost implements ScriptHost {

@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** P6a: 世界の写し（変わった部分だけを作り直す）と、描く順の不変条件。 */
+/** BX-213A: 世界の写し（変わった部分だけを作り直す）と、描く順の不変条件。 */
 class Scene3DWorldTest {
 
     /**

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-class Milestone4RasterTest {
+class SimdTileRendererTest {
 
     private record Cmd(int x, int y, int w, int h, float r, int argb, float op, int cx0, int cy0, int cx1, int cy1) {}
 

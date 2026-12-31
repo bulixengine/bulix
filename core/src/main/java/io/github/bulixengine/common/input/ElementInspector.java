@@ -85,7 +85,7 @@ public final class ElementInspector {
         return node;
     }
 
-    /** 箱モデルの色分けとパネルを重ね描き {@code out} へ足す（M3b-4.30b）。{@code info} が null なら何も足さない。 */
+    /** 箱モデルの色分けとパネルを重ね描き {@code out} へ足す（BX-209B）。{@code info} が null なら何も足さない。 */
     public static void overlay(OverlayOps out, Info info, int viewW, int viewH) {
         if (info == null) return;
         float[] m = info.margin(), b = info.border(), p = info.padding();

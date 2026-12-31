@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * ビューの確定したフレームを、ビューとは別の細かさ（{@code devicePixelRatio}）で描く追加の出力（{@link View#openOutput}。M6f-7B）。
+ * ビューの確定したフレームを、ビューとは別の細かさ（{@code devicePixelRatio}）で描く追加の出力（{@link View#openOutput}。BX-365B）。
  * 同じ文書・同じレイアウトを、画面の GUI と世界の中の板のように違う解像度の面へ映すときに使う。大きさ（CSS px）はビューと同じで、
  * {@link View#resize} に従う（寸法そのものが違う面は別の {@link View} にする）。描画先の種類（CPU・GPU・ホストの装置）はビューと同じ。
  *

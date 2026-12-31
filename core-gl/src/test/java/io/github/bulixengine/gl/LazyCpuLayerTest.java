@@ -21,7 +21,7 @@ class LazyCpuLayerTest {
         return render(body, io.github.bulixengine.core.paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
     }
 
-    /** 層の深さの上限 {@code depth}（描画器ごとの設定。M4-2a）で描く。 */
+    /** 層の深さの上限 {@code depth}（描画器ごとの設定。BX-245A）で描く。 */
     private static GpuRenderBackend render(String body, int depth) {
         GpuRenderBackend b;
         try {
@@ -112,9 +112,9 @@ class LazyCpuLayerTest {
     @Test
     void fontAndImageQueriesDoNotGoThroughTheCpuRenderer() throws Exception {
         // 構造の番人: GPU 版は CPU の描画器を経ず、自分の SceneRasterizer を回して重ね（dirtyBounds/pixmap/clearDirty）だけを読む
-        // （フォント／画像は PaintResources を共有）。補間の状態はフレームのシーンが持つビューの表で、描画器はセッションの名前を持たない（M4-2a）
+        // （フォント／画像は PaintResources を共有）。補間の状態はフレームのシーンが持つビューの表で、描画器はセッションの名前を持たない（BX-245A）
         String src = java.nio.file.Files.readString(java.nio.file.Path.of(
-                "core/src/main/java/io/github/bulixengine/core/paint/gpu/GpuRenderBackend.java")); // M6f-7A: GL の包みを消し、描画器を直に見る
+                "core/src/main/java/io/github/bulixengine/core/paint/gpu/GpuRenderBackend.java")); // BX-365A: GL の包みを消し、描画器を直に見る
         for (String banned : new String[]{"sessionId(", "hasActiveAnimation(", "cpu.fonts(", "cpu.images("}) {
             assertFalse(src.contains(banned), banned + " が戻っている");
         }

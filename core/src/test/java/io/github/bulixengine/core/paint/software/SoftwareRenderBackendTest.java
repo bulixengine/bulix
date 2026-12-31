@@ -469,7 +469,7 @@ class SoftwareRenderBackendTest {
         SoftwareRenderBackend none = new SoftwareRenderBackend(60, 40);
         none.render(items.at(T0));
         assertEquals(0, a(px(none, 20, 15)));
-        // ホストの画像の読み手が canvas に答えても使わない（画素は要素の描く文脈が持ち、箱が写す。M6f-7G-2。以前はホストだけが渡せた）
+        // ホストの画像の読み手が canvas に答えても使わない（画素は要素の描く文脈が持ち、箱が写す。BX-366B。以前はホストだけが渡せた）
         io.github.bulixengine.core.raster.Pixmap pm = new io.github.bulixengine.core.raster.Pixmap(4, 4);
         for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) pm.setStraight(x, y, 0xFF336699);
         SoftwareRenderBackend s = new SoftwareRenderBackend(60, 40);

@@ -5,10 +5,10 @@ import io.github.bulixengine.core.paint.budget.ResourceAccount;
 import io.github.bulixengine.core.paint.budget.ResourcePool;
 
 /**
- * GPU の描画器の資源の勘定（M9-2J）: 作業用の層（{@link GpuWorkLayers}）と保つ層（{@link GpuRetainedLayers}）の会計を面の予算
+ * GPU の描画器の資源の勘定（BX-313J）: 作業用の層（{@link GpuWorkLayers}）と保つ層（{@link GpuRetainedLayers}）の会計を面の予算
  * （{@link ResourceAccount}）へつなぐ。作業用の層の予算は毎フレーム {@code min(既定, 予算の空き)}、保つ層は {@code min(上限, 予算の空き)} で、
  * 予算が返すよう求めれば、描くスレッドで空きの作業用の層、保つ層の順に返す（使用中の層は返さない）。1 フレームに要る作業用の層は予算を超えても借り、
- * 流し終えたら予算まで返す（M9-12）。保つ層は理由つきで拒む（M9-2E）。絵は予算に依らない。描画スレッドだけが触る。
+ * 流し終えたら予算まで返す（BX-403）。保つ層は理由つきで拒む（BX-313E）。絵は予算に依らない。描画スレッドだけが触る。
  */
 final class GpuResources {
     private final GpuRenderBackend gpu;
@@ -55,7 +55,7 @@ final class GpuResources {
     /**
      * 予算の求めがあれば返す（描くスレッドで、フレームの外。ホストの文脈の中で呼ぶ）: 低メモリの知らせなら空きの作業用の層と保つ層を全て、
      * 使ってよい量を超えたなら、空きの作業用の層を予算まで → まだ超えていれば空きの作業用の層を全て → まだ超えていれば保つ層を返す。見せていない
-     * ビュー（{@code shown} が偽）は、どちらでも、先に自分の物を全て返す（M9-12）。
+     * ビュー（{@code shown} が偽）は、どちらでも、先に自分の物を全て返す（BX-403）。
      */
     void reclaim(boolean shown) {
         int why = account.takeReclaim();

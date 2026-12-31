@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * CSS の単位の唯一の表（CSS Values 4 §6・§7。M8-4 ①。計画書 §1.3 決定 DB）。単位ごとに、基本型（長さ・角度・時間・周波数・解像度・
+ * CSS の単位の唯一の表（CSS Values 4 §6・§7。BX-325 ①。計画書 §1.3 決定 DB）。単位ごとに、基本型（長さ・角度・時間・周波数・解像度・
  * {@code fr}）、何を基準にするか（絶対・字・根の字・ビューポート・問い合わせコンテナ）、正準の単位（px・deg・s・Hz・dppx）への倍率、
  * ビューポートとコンテナの単位の軸（幅・高さ・行・ブロック・小さい方・大きい方）を持つ。
  *
@@ -147,7 +147,7 @@ public final class CssUnits {
 
     /**
      * 寸法の字句 {@code text}（{@code 12.5px}・{@code -3e2ms} など。前後の空白は除いてあること）の単位の始まり: 数の後ろの単位の名前の
-     * 先頭の位置。単位を持たない（数だけ・{@code %}）なら長さ。部分の文字列を作らない（M8-8 ④。読み手が {@code endsWith("px")} の写しの
+     * 先頭の位置。単位を持たない（数だけ・{@code %}）なら長さ。部分の文字列を作らない（BX-330 ④。読み手が {@code endsWith("px")} の写しの
      * 表を持たないように、数と単位の境はこの 1 か所で決める）。
      */
     public static int unitStart(String text) {
@@ -264,7 +264,7 @@ public final class CssUnits {
     }
 
 
-    /** 算出の値で px へ置き換える長さの単位か（px のほかの全ての長さの単位。M9-9A: ビューポートの単位も後の段へ渡さない）。 */
+    /** 算出の値で px へ置き換える長さの単位か（px のほかの全ての長さの単位。BX-399A: ビューポートの単位も後の段へ渡さない）。 */
     public static boolean replacedAtComputedTime(Unit u) {
         return u != null && u.category == Category.LENGTH && u != Unit.PX;
     }

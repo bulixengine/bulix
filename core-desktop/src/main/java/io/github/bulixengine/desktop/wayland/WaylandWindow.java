@@ -20,17 +20,17 @@ import java.util.List;
 import java.util.function.IntFunction;
 
 /**
- * Wayland の窓 1 つ（FFM。計画書 §3.8 M6j）: {@code wl_surface} を {@code xdg_toplevel} の窓にし、コンポジタの大きさの求め
+ * Wayland の窓 1 つ（FFM。計画書 §3.8 BX-258）: {@code wl_surface} を {@code xdg_toplevel} の窓にし、コンポジタの大きさの求め
  * （{@code xdg_toplevel.configure} → {@code xdg_surface.configure} を受けて {@code ack_configure}）・閉じる求め・表示の状態（最大化・
  * 前面か）を窓の口の {@link WindowEvents} へ写す。大きさは面の座標（論理 px。CSS px と同じ）で、画素はそれに整数の倍率
  * （入っている画面の {@code wl_output.scale} の最大か、版 6 の {@code preferred_buffer_scale}）を掛けたもの（{@code set_buffer_scale}）。
- * 描画先は CPU（{@link WaylandShmTarget}。{@code wl_shm}）・GL（EGL）・Vulkan（{@link WaylandGpuTarget}。M6j ③）で、AUTO は GL を作れなければ
+ * 描画先は CPU（{@link WaylandShmTarget}。{@code wl_shm}）・GL（EGL）・Vulkan（{@link WaylandGpuTarget}。BX-258 ③）で、AUTO は GL を作れなければ
  * CPU。どれも表へ出す commit に倍率と {@code wl_surface.frame} の求めを載せ（{@link #beforeCommit()}）、その知らせが来るまで次のフレームを
  * 描かない（{@link #frameReady()}。隠れた窓は描かない）。
  *
  * <p>枠: コンポジタが {@code zxdg_decoration_manager_v1} を持てば、枠つきの窓はコンポジタの枠を、枠なし（{@link WindowSpec#decorated()}
  * が偽）は枠を描かないよう求める。持たないか描けと答えたコンポジタ（GNOME・Weston・WSLg）では、枠つきの窓に自前の枠
- * （{@link WaylandFrame}。M6j ②）を付ける: 窓の面は題の棒と中身を合成した 1 枚で、コンポジタの大きさ（{@code configure}）は題の棒を
+ * （{@link WaylandFrame}。BX-258 ②）を付ける: 窓の面は題の棒と中身を合成した 1 枚で、コンポジタの大きさ（{@code configure}）は題の棒を
  * 含み、中身はその分低い。題の棒・頁の {@code app-region: drag} を押すと窓を動かし（{@code xdg_toplevel.move}。二度押しで最大化・右で
  * 窓のメニュー）、窓の内側の縁（枠なしの窓も）は大きさを変える（{@code resize}）。その押下は頁へ渡さない。見えない窓
  * （{@link WindowSpec#visible()} が偽）はバッファを渡さない（窓を出さない）。</p>

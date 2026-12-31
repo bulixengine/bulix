@@ -11,7 +11,7 @@ import java.util.Locale;
  * 要素の向き（HTML §3.2.6.4 directionality）。{@code dir} が ltr・rtl ならそれ、{@code auto}（と {@code dir} の無い {@code bdi}）は
  * 中身の最初の強い向きの文字で決め（文字の欄は値、ほかは子孫の文字。{@code bdi}・{@code script}・{@code style}・{@code textarea} と、
  * 有効な {@code dir} を持つ子孫の中は読まない。強い文字が無ければ ltr）、どれでもなければ親の向き（根は ltr）。{@code :dir()} と UA の
- * {@code [dir]:dir(rtl) { direction: rtl }}（§15.3.6）がこれを読む（M6f-3D。以前は {@code auto} が {@code direction} に効かなかった）。
+ * {@code [dir]:dir(rtl) { direction: rtl }}（§15.3.6）がこれを読む（BX-361D。以前は {@code auto} が {@code direction} に効かなかった）。
  */
 public final class Directionality {
     private Directionality() {}

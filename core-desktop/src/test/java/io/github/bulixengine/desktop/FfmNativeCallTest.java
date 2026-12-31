@@ -8,7 +8,7 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * FFM 版の {@link FfmNativeCall} を C の実行時ライブラリの関数で確かめる（M6i）: ライブラリと関数の引き方・形の文字ごとの引数と戻り値
+ * FFM 版の {@link FfmNativeCall} を C の実行時ライブラリの関数で確かめる（BX-216）: ライブラリと関数の引き方・形の文字ごとの引数と戻り値
  * （32 ビットの戻り値の符号の広げ方を含む）・確保が 0 で埋まること・位置を指した読み書き。OS のデコーダの通しの試験は
  * {@code FfmOsDecoderTest}・{@code FfmOsVideoSourceTest}。
  */

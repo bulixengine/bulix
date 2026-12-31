@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 値の文法（CSS Values 4 §2 の値定義の記法。{@link ValueGrammar}）と数式の型（§10.9。{@link CssMath}）、それを使う
- * 解析のときの棄却（{@link CompiledDeclarations#accepts}）と {@code @supports}（M7-2a）。
+ * 解析のときの棄却（{@link CompiledDeclarations#accepts}）と {@code @supports}（BX-317A）。
  */
 class ValueGrammarTest {
 
@@ -117,7 +117,7 @@ class ValueGrammarTest {
 
     @Test
     void everyDeclaredGrammarParsesAndResolvesItsReferences() {
-        // 登録表の文法は最初の照合で読む（ValueGrammar#lazy。M7-5）ので、書き誤りと知らない参照（<'prop'>・型の名前）はここで止める。
+        // 登録表の文法は最初の照合で読む（ValueGrammar#lazy。BX-327）ので、書き誤りと知らない参照（<'prop'>・型の名前）はここで止める。
         // 以前は登録表の静的初期化が起動のたびに 301 件を読んで確かめていた
         int checked = 0;
         for (PropertyRegistry.Property p : PropertyRegistry.all()) {

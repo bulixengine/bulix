@@ -9,7 +9,7 @@ import io.github.bulixengine.platform.gpu.VertexAttr;
 import io.github.bulixengine.platform.gpu.VertexLayout;
 
 /**
- * 組み立てた GL のプログラム 1 つ（M9-12）。文脈を分け合う装置が、それぞれの {@link GlProgram} で一緒に使う。サンプラーの値と定数の塊の番号は
+ * 組み立てた GL のプログラム 1 つ（BX-403）。文脈を分け合う装置が、それぞれの {@link GlProgram} で一緒に使う。サンプラーの値と定数の塊の番号は
  * プログラムに残るので、組み立てるときに 1 度だけ入れ、その後は誰も書き換えない（定数の中身は装置ごとの UBO が持つ）。使う装置を数え、最後の
  * 1 つが、自分の文脈で消す（作った装置は先に閉じていてよい）。数の読み書きはどのスレッドからでもよい。
  */

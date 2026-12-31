@@ -11,8 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 監査の負荷（計画書 §4.2・§4.5。M6g-0）が小さな大きさで全部走り、観測の欄を出すこと。期待値のある負荷の欠陥の有無は直す段
- * （M8-11・M9-2H・M9-2I・M6a-1）の試験が見るので、ここでは判定の表の形だけを確かめ、欠陥の一覧を印字する。
+ * 監査の負荷（計画書 §4.2・§4.5。BX-331）が小さな大きさで全部走り、観測の欄を出すこと。期待値のある負荷の欠陥の有無は直す段
+ * （BX-333・BX-313H・BX-313I・BX-338）の試験が見るので、ここでは判定の表の形だけを確かめ、欠陥の一覧を印字する。
  */
 class AuditLoadsTest {
     @Test
@@ -38,9 +38,9 @@ class AuditLoadsTest {
         // 期待どおりであるべき対照（欠陥の負荷が全部同じ理由で落ちていないこと）
         assertTrue(AuditLoads.cpuDamage("none", 6).asExpected(), "効果の無い差分描画が全面になった");
         assertTrue(AuditLoads.idleNeedsFrame(false, 100).asExpected(), "呼び出し手のスレッドで静止した画面が起きた");
-        assertTrue(AuditLoads.idleNeedsFrame(true, 100).asExpected(), "ワーカーで静止した画面が起きた（照会が仕事を作り、その仕事で真になった。M6a-1）");
+        assertTrue(AuditLoads.idleNeedsFrame(true, 100).asExpected(), "ワーカーで静止した画面が起きた（照会が仕事を作り、その仕事で真になった。BX-338）");
         assertTrue(AuditLoads.gpuWorkLayers(false).asExpected(), "will-change の無い作業用の層が増え続けた");
-        assertTrue(AuditLoads.gpuWorkLayers(true).asExpected(), "will-change の作業用の層が幅ごとに増えたか、止まっても返さなかった（M9-2H）");
-        assertTrue(AuditLoads.gridAutoFitEmptyTrack().asExpected(), "全て空の auto-fit の列が潰れず、絶対配置の子が 0px でない（M8-11）");
+        assertTrue(AuditLoads.gpuWorkLayers(true).asExpected(), "will-change の作業用の層が幅ごとに増えたか、止まっても返さなかった（BX-313H）");
+        assertTrue(AuditLoads.gridAutoFitEmptyTrack().asExpected(), "全て空の auto-fit の列が潰れず、絶対配置の子が 0px でない（BX-333）");
     }
 }

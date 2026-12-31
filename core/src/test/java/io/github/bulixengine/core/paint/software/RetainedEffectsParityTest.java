@@ -11,7 +11,7 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 計画書 §1.6 の M9-2E の CPU 実測の行の番人: 効果の全種を保つ層（{@code will-change}）に置いた文書（{@link WorkLayerExtentCheck#EFFECTS}。
+ * 計画書 §1.6 の BX-313E の CPU 実測の行の番人: 効果の全種を保つ層（{@code will-change}）に置いた文書（{@link WorkLayerExtentCheck#EFFECTS}。
  * 保つ層を並べた後に保たないフィルターのグループがあり、{@code isolation:isolate} の保つ層の中に {@code mix-blend-mode:multiply} の子がある）を、
  * CPU の描画器が層を保って描いた画素が、層を保たずに描いた画素と一致し、掛け合わせの子が描かれていること（青緑 × マゼンタ = {@code #0000aa}）。
  * 記録した「子が描かれない」は、記録したコミットでも今でも、この条件（1・3 フレーム、画素の比 1・1.5・2）で再現しなかった。

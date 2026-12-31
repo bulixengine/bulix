@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * エンジンの作り方（{@link io.github.bulixengine.host.BulixEngine.Builder} の値。起動用の橋 {@link EnginePlatform#createEngine} へ渡す。
- * モジュールの外へ出さない。M6f-7H-4）。
+ * モジュールの外へ出さない。BX-367D）。
  *
  * @param workerThreads 作業スレッドの数（0 は既定 = 論理コア数 − 1。1 は呼んだスレッドだけ）
  * @param cpuBytes      全てのビューの CPU の画素の資源の上限

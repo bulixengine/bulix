@@ -6,14 +6,14 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * HTTP の範囲取得で読む入力（計画書 §3.8 M6i ②）。取得は {@link SafeHttpClient#streamRange}（許可の判定・公開のアドレスだけ・
+ * HTTP の範囲取得で読む入力（計画書 §3.8 BX-216 ②）。取得は {@link SafeHttpClient#streamRange}（許可の判定・公開のアドレスだけ・
  * リダイレクトの先を覚える）に任せ、ここは応答の読み方だけを持つ: 206 は {@code Content-Range} の位置と全体の長さを確かめて読む。
  * 200（範囲を無視するサーバー）は先頭から読み飛ばして読む。416 は終わり。塊の大きさは {@link MediaReader} が決める（1 回の読みが 1 回の要求）。
  * 読みは何本のスレッドから重ねてもよい（{@link ReadAheadSource}）。
  */
 public final class HttpByteSource implements ByteSource {
 
-    /** 範囲を指して本文を流す口（本番は {@code SafeHttpClient::streamRange}〔M6i ③ で繋ぐ。塊は 1 MiB × 8〕。テストは偽の応答）。 */
+    /** 範囲を指して本文を流す口（本番は {@code SafeHttpClient::streamRange}〔BX-216 ③ で繋ぐ。塊は 1 MiB × 8〕。テストは偽の応答）。 */
     @FunctionalInterface
     public interface RangeStreamer {
         void streamRange(String url, long maxBytes, String rangeHeader, io.github.bulixengine.host.HttpFetcher.StreamConsumer consumer) throws IOException;

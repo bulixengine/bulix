@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.gpu.Glsl;
 
 /**
  * 層の合成の GLSL の源（CPU 層・外部テクスチャを写す {@code TEX} と、色の行列・ぼかし・影・マスク・不透明度の {@code FX}）。
- * {@link ShaderSources} から分けた（M5-9）。版の行は付けない（{@link Glsl} が API ごとの前置きを付ける）。
+ * {@link ShaderSources} から分けた（BX-242）。版の行は付けない（{@link Glsl} が API ごとの前置きを付ける）。
  */
 final class LayerShaderSources {
     private LayerShaderSources() {}
@@ -272,7 +272,7 @@ final class LayerShaderSources {
             }
 
             void main() {
-                // 読む層の座標（M9-2H）: 層は使う範囲（uView）を API の原点の側に置き、物理寸法は使う範囲以上。uUvScale は使う範囲の割合を
+                // 読む層の座標（BX-313H）: 層は使う範囲（uView）を API の原点の側に置き、物理寸法は使う範囲以上。uUvScale は使う範囲の割合を
                 // 物理寸法の割合へ写し、uUvMax は使う範囲の最後の画素の中心（範囲の外の余白を引かない。端は端の画素を引く）
                 vec2 uv = gl_FragCoord.xy / uView;
                 vec2 st = min(uv * uUvScale, uUvMax);
@@ -292,7 +292,7 @@ final class LayerShaderSources {
                 }
                 if (uMode == 7) {
                     // 縮小: 描画先の 1 画素 = 元の uK x uK 画素の平均（2 x 2 の中心を双一次で引くので、標本は (uK/2)^2 個）。縮めた格子は
-                    // 両側に uOffset 升の縁を持ち（M9-2G）、縁の升は元の端の画素を引く（格子の外は端の画素の規則を縮めた格子でも守る）
+                    // 両側に uOffset 升の縁を持ち（BX-313G）、縁の升は元の端の画素を引く（格子の外は端の画素の規則を縮めた格子でも守る）
                     vec2 base = (floor(gl_FragCoord.xy) - uOffset) * float(uK) * uTexel;
                     int n = uK / 2;
                     vec4 acc = vec4(0.0);
@@ -318,7 +318,7 @@ final class LayerShaderSources {
                     return;
                 }
                 if (uMode == 9) {
-                    // 根のグループ（透明の上に描いた絵）の下へ UA の塗りの色（uShadowColor。事前乗算）を敷く（M9-1 ②）
+                    // 根のグループ（透明の上に描いた絵）の下へ UA の塗りの色（uShadowColor。事前乗算）を敷く（BX-322 ②）
                     vec4 g = texture(uSrc, st);
                     fragColor = g + uShadowColor * (1.0 - g.a);
                     return;

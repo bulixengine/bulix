@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 文字の欄の選択の口（HTML §4.10.20。M6f-10）: 利用者の選択とページの選択が同じもので、描画と打鍵に効く。 */
+/** 文字の欄の選択の口（HTML §4.10.20。BX-374）: 利用者の選択とページの選択が同じもので、描画と打鍵に効く。 */
 class TextControlSelectionTest {
 
     private static View view(String html) {

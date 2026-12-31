@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** 節の番号の空間（M5-1 で {@code DocumentArena} から木の形・タグ・Bloom の写しを除いたもの）。 */
+/** 節の番号の空間（BX-198 で {@code DocumentArena} から木の形・タグ・Bloom の写しを除いたもの）。 */
 class NodeIdsTest {
 
     @Test
@@ -46,7 +46,7 @@ class NodeIdsTest {
         assertEquals(2, i2);
     }
 
-    /** 番号を読んだ組み立てがある番号は、載せないフレームが確定するまで再利用に回らない（M6a-11）。 */
+    /** 番号を読んだ組み立てがある番号は、載せないフレームが確定するまで再利用に回らない（BX-386）。 */
     @Test
     void aNumberThatWasReadWaitsForAFrameWithoutIt() {
         NodeIds a = new NodeIds();
@@ -69,7 +69,7 @@ class NodeIdsTest {
         assertEquals(id, a.allocate(new Object()));
     }
 
-    /** 番号を組み立てが読む前に外したならすぐ返し、組んだだけで確定していないなら、組み直したら返す（M6a-11）。 */
+    /** 番号を組み立てが読む前に外したならすぐ返し、組んだだけで確定していないなら、組み直したら返す（BX-386）。 */
     @Test
     void aNumberNeverCommittedDoesNotWaitForACommit() {
         NodeIds a = new NodeIds();
@@ -176,7 +176,7 @@ class NodeIdsTest {
 
     /**
      * 番号の空間は番号と世代だけを持つ。木の形（親・子・兄弟）・タグ・id・Bloom の写しを戻さない
-     * （M5-1。木の形の正本は子の並び、セレクタの足切りは {@link SelectorIndex}）。
+     * （BX-198。木の形の正本は子の並び、セレクタの足切りは {@link SelectorIndex}）。
      */
     @Test
     void treeAndIdentityCopiesStayRemoved() {

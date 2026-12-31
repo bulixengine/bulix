@@ -18,7 +18,7 @@ import java.util.Base64;
 import java.util.List;
 
 /**
- * {@code image-rendering} の見本（M6f-13）: Chrome で測った表（{@code activation/chrome-image-rendering.txt}。{@code scripts/image-rendering.mjs} が書く）の
+ * {@code image-rendering} の見本（BX-397）: Chrome で測った表（{@code activation/chrome-image-rendering.txt}。{@code scripts/image-rendering.mjs} が書く）の
  * 要素を、表と同じ並びで 1 枚の頁に置く。CPU の試験は Chrome の取った画素と、OpenGL と Vulkan の試験は CPU の絵と比べる。
  */
 public final class ImageRenderingSamples {

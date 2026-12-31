@@ -14,7 +14,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** ホストが描く書体の {@code canvas} の文字（{@link HostFont#rasterize}。M6f-13）: 測る幅・置く所・色・変換・塗りの種類と、実装しない書体の知らせ。 */
+/** ホストが描く書体の {@code canvas} の文字（{@link HostFont#rasterize}。BX-397）: 測る幅・置く所・色・変換・塗りの種類と、実装しない書体の知らせ。 */
 class HostFontCanvasTest {
 
     /** 1 字 6 px・1em = 10 px・上 8 px 下 2 px の、箱を塗りの色で埋める書体。 */

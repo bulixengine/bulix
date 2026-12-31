@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 算出スタイルの値を時間で動かす（CSS Transitions / Animations）、ビューにただ 1 つの<b>書き手</b>（補間の持ち手は 1 つ。M9-4 ⑦）。
+ * 算出スタイルの値を時間で動かす（CSS Transitions / Animations）、ビューにただ 1 つの<b>書き手</b>（補間の持ち手は 1 つ。BX-329 ⑦）。
  * {@link PropertyRegistry} で {@code animatable} と宣言されたプロパティのうち、描画の側のチャネル（{@link PropertyRegistry#motionChannel}。
  * 宣言の表の {@code .channel}）を持たないものは再スタイルで動かし（{@link #observe}）、チャネル（不透明度・変形・文字色・背景色）は同じ始動の
  * 時点に節ごとの不変の曲線（{@link MotionCurve}）を作って表に載せる（{@link #observeChannels}。描画・当たり判定・CSSOM がそれぞれの時刻で
@@ -23,7 +23,7 @@ import java.util.Objects;
  * レイアウトに効くプロパティ（{@code width}・{@code margin}・{@code font-size} など）が動けば再スタイルの比較が再レイアウトを要求し、色や角丸の
  * ような描画だけに効くものは描き直しだけで済む。</p>
  *
- * <p><b>不変の補間表</b>（M9-4 ③ の 1）: 状態は {@link MotionTable}（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの {@link MotionValue}）。
+ * <p><b>不変の補間表</b>（BX-329 ③ の 1）: 状態は {@link MotionTable}（要素・疑似要素ごとの遷移とキーフレーム。端は型付きの {@link MotionValue}）。
  * 書き手はフレームの間の変更を下書きの表に積み（最初の変更で公開中の表を 1 度だけ写す）、{@link #commit} で新しい表として公開する
  * （{@link #published} はどのスレッドから読んでもよい）。読み手（{@link #sample}・{@link #isRunning} ほか）は下書きを含む今の表を読む。以前は
  * 節ごとの可変の状態を {@code synchronized} の下で書き換え、外から読める形が無かった。書き手の口は論理のスレッドの 1 本からだけ呼ぶ。</p>
@@ -43,10 +43,10 @@ public final class StyleAnimator {
     private MotionTable draftView;
     /** 文字色の遷移・キーフレームを持つ要素があるか（{@link #tracksColor}。{@link #observe} が立て、{@link #advance} が数え直す）。 */
     private boolean tracksColor;
-    /** 観測 1 回の作業域（動くものが無かった観測で表の項を作らない。B9）。 */
+    /** 観測 1 回の作業域（動くものが無かった観測で表の項を作らない。BX-091）。 */
     private final Work work = new Work();
     /**
-     * 保留の開始（M9-4 ⑦。Web Animations 1 の pending: 開始時刻は次のフレームの時刻に決める）: フレームの外の組み立て（文書を読み込んだ・
+     * 保留の開始（BX-329 ⑦。Web Animations 1 の pending: 開始時刻は次のフレームの時刻に決める）: フレームの外の組み立て（文書を読み込んだ・
      * 大きさを替えた）の間か（{@link #pendingStarts}）と、その間に始めた補間（再スタイルで動かすプロパティの項・描画の側のチャネルの鍵）と
      * 始めた時刻。{@link #advance} が次のフレームの時刻に始めたものへ替えて空にする。
      */
@@ -189,7 +189,7 @@ public final class StyleAnimator {
         return published;
     }
 
-    /** 文字色の遷移・キーフレームを持つ要素があるか（{@code currentcolor} を解く子孫を継ぎ直しでなく全部を解く。M9-4 ④）。 */
+    /** 文字色の遷移・キーフレームを持つ要素があるか（{@code currentcolor} を解く子孫を継ぎ直しでなく全部を解く。BX-329 ④）。 */
     public boolean tracksColor() {
         return tracksColor;
     }
@@ -240,7 +240,7 @@ public final class StyleAnimator {
     /**
      * 解き直した節 {@code node}（{@code pseudo} は疑似要素の種類。{@code node} は持ち主の要素）のスタイルが {@code before}（初めて・箱を作って
      * いなかったなら null。{@code @starting-style} の始まりを含む）から {@code after}（箱を作らなくなったなら null）へ変わったのを見て、描画の側の
-     * チャネル（不透明度・変形・文字色・背景色）の曲線を時刻 {@code now} に始める・替える・止める（M9-4 ⑦。{@link #observe} と同じ始動の時点・
+     * チャネル（不透明度・変形・文字色・背景色）の曲線を時刻 {@code now} に始める・替える・止める（BX-329 ⑦。{@link #observe} と同じ始動の時点・
      * 同じ時刻）。{@code keyframes} は文書の {@code @keyframes}。
      * 補間する群が同じ実体の変化と、どちらも補間を宣言しない変化は見ない（費用は解き直した節のうち補間を宣言したものの数に比例する）。
      */
@@ -251,7 +251,7 @@ public final class StyleAnimator {
         if (key == 0) return; // 文書の外の節（番号を持たない）は曲線を持たない
         Channel c = channelOf(node, key);
         MotionCurve cur = c != null ? c.curve() : null;
-        if (!moved && ChannelCurves.sameKeyframes(cur, after, keyframes)) return; // スタイルが同じでも、名前の指す @keyframes は替わり得る（M7-9）
+        if (!moved && ChannelCurves.sameKeyframes(cur, after, keyframes)) return; // スタイルが同じでも、名前の指す @keyframes は替わり得る（BX-370）
         MotionCurve next = ChannelCurves.next(cur, before, after, keyframes != null ? keyframes : Map.of(), now);
         if (next == cur) return;
         if (next == null) {
@@ -263,7 +263,7 @@ public final class StyleAnimator {
     }
 
     /**
-     * フレームの外の組み立ての間か（M9-4 ⑦。ビューがフレームの外で箱の木を組む間だけ立てる）。立てている間に始めた補間は保留の開始で、次の
+     * フレームの外の組み立ての間か（BX-329 ⑦。ビューがフレームの外で箱の木を組む間だけ立てる）。立てている間に始めた補間は保留の開始で、次の
      * {@link #advance} がそのフレームの時刻に始めたものに替える（Web Animations 1 §4.4: 開始時刻は次のフレームで決まる。以前は描画の側のチャネル
      * だけが記録を次のフレームで引き取ってそうし、再スタイルで動かすプロパティは組み立ての時計の時刻に始めた）。
      */
@@ -297,7 +297,7 @@ public final class StyleAnimator {
         List<TransitionTiming>[] specs = new List[1];
         ComputedStyle.diff(from, to, (property, paintOnly, inherited) -> {
             w.styleChanged = true;
-            if (property.equals(CssProperty.COLOR)) { // 文字色は描画の側が動かす。currentcolor を解く始点・終点だけを持つ（M9-4 ④）
+            if (property.equals(CssProperty.COLOR)) { // 文字色は描画の側が動かす。currentcolor を解く始点・終点だけを持つ（BX-329 ④）
                 if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
                 w.colorTransition = colorTransition(w.colorTransition, TransitionStarts.starting(specs[0], property),
                         MotionTable.valueOf(from, property), MotionTable.valueOf(to, property), now);
@@ -308,14 +308,14 @@ public final class StyleAnimator {
             String after = MotionTable.valueOf(to, property);
             if (Objects.equals(before, after)) return;
             if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
-            TransitionTiming spec = TransitionStarts.starting(specs[0], property); // 描画の側と同じ 1 か所（M9-4 ①）
+            TransitionTiming spec = TransitionStarts.starting(specs[0], property); // 描画の側と同じ 1 か所（BX-329 ①）
             if (spec == null || before == null || after == null) {
                 w.remove(property);
                 return;
             }
-            // 継いだ値の変化も遷移を始める（M9-4 ④）。親の遷移が動かしている値は、呼び手が親の遷移を除いた値から継いだスタイルを渡す
+            // 継いだ値の変化も遷移を始める（BX-329 ④）。親の遷移が動かしている値は、呼び手が親の遷移を除いた値から継いだスタイルを渡す
             // （afterChangeParent）。動いている最中に目標が変わったときは、いまの値から始める（途中の値を飛び越えない）。算出値の currentcolor は
-            // 語のままなので、補間の端はそれぞれの要素の色で解く（M7-6）
+            // 語のままなので、補間の端はそれぞれの要素の色で解く（BX-328）
             Transition running = w.get(property);
             String start = running != null ? running.valueAt(now) : MotionTable.withCurrentColor(before, from);
             String end = MotionTable.withCurrentColor(after, to);
@@ -327,7 +327,7 @@ public final class StyleAnimator {
             MotionValue e = MotionValue.of(property, end);
             boolean interpolable = MotionValue.interpolable(property, s, e);
             if (!interpolable && CompoundInterpolator.carriesColor(property)) {
-                // 片側だけが影の色を省いた組は、省いた色（currentcolor）を両端の要素の色で書いて補間する（M9-4 ③）
+                // 片側だけが影の色を省いた組は、省いた色（currentcolor）を両端の要素の色で書いて補間する（BX-329 ③）
                 MotionValue s2 = MotionValue.of(property, CompoundInterpolator.withColor(property, start, StyleProperties.currentColorText(from.typed())));
                 MotionValue e2 = MotionValue.of(property, CompoundInterpolator.withColor(property, end, StyleProperties.currentColorText(to.typed())));
                 if (MotionValue.interpolable(property, s2, e2)) {
@@ -343,7 +343,7 @@ public final class StyleAnimator {
             w.put(new Transition(property, s, e, now, spec.durationMs(), spec.delayMs(), spec.easing()));
         });
         // 宣言の無いプロパティ（初期値へ向かう遷移。祖先の direction が変わって論理プロパティの写し先が移った margin-left ほか）の
-        // 遷移は、要素の次の再スタイルでも捨てない（M8-6）。止めるのは transition-property がもう挙げないときだけ（CSS Transitions 1 §3）
+        // 遷移は、要素の次の再スタイルでも捨てない（BX-308）。止めるのは transition-property がもう挙げないときだけ（CSS Transitions 1 §3）
         if (!w.transitions.isEmpty()) {
             if (specs[0] == null) specs[0] = TransitionStarts.of(to.typed());
             List<TransitionTiming> listed = specs[0];
@@ -406,7 +406,7 @@ public final class StyleAnimator {
 
     /**
      * スタイルが {@code from} から {@code to} へ変わったとき、{@code to} の {@code transition} の組が遷移を始めるプロパティ（論理の側のプロパティ
-     * と文字色）があるか（{@link TransitionStarts} と同じ照合。継ぎ直しの近道を通してよいかを決める。M9-4 ④）。
+     * と文字色）があるか（{@link TransitionStarts} と同じ照合。継ぎ直しの近道を通してよいかを決める。BX-329 ④）。
      */
     public static boolean startsOnChange(ComputedStyle from, ComputedStyle to) {
         List<TransitionTiming> specs = TransitionStarts.of(to.typed());
@@ -454,7 +454,7 @@ public final class StyleAnimator {
                 HtmlNode colorSource = e.colorSource();
                 boolean colorSettled = e.colorSettledReported();
                 if (colorSource != null) {
-                    // currentcolor を解いている要素: 色が変わっている間は毎フレーム、止まった・終わったら 1 度だけ解き直す（M9-4 ④）
+                    // currentcolor を解いている要素: 色が変わっている間は毎フレーム、止まった・終わったら 1 度だけ解き直す（BX-329 ④）
                     Element source = table.get(colorSource, MotionTable.ELEMENT);
                     if (source != null && source.colorChanging(now)) {
                         running = true;
@@ -527,7 +527,7 @@ public final class StyleAnimator {
 
     /**
      * 要素 {@code node} が {@code currentcolor} を動いている文字色 {@code moving}（null なら解いていない）で解いたことを記録する。解いている間は
-     * {@link #advance} が毎フレーム要素を返し、色が止まったら 1 度だけ返す（M9-4 ④）。{@code target} は補間を重ねない目標のスタイル。
+     * {@link #advance} が毎フレーム要素を返し、色が止まったら 1 度だけ返す（BX-329 ④）。{@code target} は補間を重ねない目標のスタイル。
      */
     public void followColor(HtmlNode node, MovingColor moving, ComputedStyle target) {
         MotionTable table = current();
@@ -560,7 +560,7 @@ public final class StyleAnimator {
     }
 
     /**
-     * 描かなくなった要素 {@code node}（要素と疑似要素）の補間を捨てる（閉じた {@code details} の中身。M9-4 ④・文書から外れて戻った要素。M6a-11）。
+     * 描かなくなった要素 {@code node}（要素と疑似要素）の補間を捨てる（閉じた {@code details} の中身。BX-329 ④・文書から外れて戻った要素。BX-386）。
      * 次に描くときは前のスタイルの無い要素として {@code @starting-style} から始める。
      */
     public void forget(HtmlNode node) {

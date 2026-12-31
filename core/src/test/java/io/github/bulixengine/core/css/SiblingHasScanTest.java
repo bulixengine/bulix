@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M7-7: 兄弟を対象にする {@code :has()} の照合が調べる候補の数（{@link SiblingHasScan#visits}）。1 回のスタイル計算のように全ての兄弟を
+ * BX-334: 兄弟を対象にする {@code :has()} の照合が調べる候補の数（{@link SiblingHasScan#visits}）。1 回のスタイル計算のように全ての兄弟を
  * 文書の順に照合し直すとき、単純な {@code :has(+ X)} は持ち主ごとに隣の 1 個だけ、単純な {@code :has(~ X)} は同じ親につき 1 度だけ後ろから
  * 調べ、どちらも兄弟の数に比例する。答えは作業域なしの照合（前から 1 つずつ調べる）と一致する。以前は持ち主ごとに後続の兄弟とその部分木を
  * 全て列挙し、一致した後も続けた（兄弟の数の二乗）。

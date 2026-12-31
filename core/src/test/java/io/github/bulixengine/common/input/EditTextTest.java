@@ -19,7 +19,7 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
-/** 編集の根の平文と、その位置と DOM の境界点の対応（{@link EditText}。M6a-9）。 */
+/** 編集の根の平文と、その位置と DOM の境界点の対応（{@link EditText}。BX-381）。 */
 class EditTextTest {
     /** 平文は、見える文字・行を割る改行・1 つの物（{@code *}）だけで、要素の分け方と描かれない空白によらない。 */
     @Test

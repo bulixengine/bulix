@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.port;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
- * GPU 被覆率の計測（ENGINE_REARCHITECTURE_PLAN G0）。図形を種別ごとに「GPU が受け取った」か「断って CPU が描いた」かを数える。
+ * GPU 被覆率の計測（ENGINE_REARCHITECTURE_PLAN BX-124）。図形を種別ごとに「GPU が受け取った」か「断って CPU が描いた」かを数える。
  * 既定は無効（フラグ 1 つの読み取りだけで済む）。{@code FineProfileMain} とテストが有効にする。
  * 計数するのは GPU シンクが存在する経路だけ（{@code SOFTWARE} 単独の描画は数えない）。
  */

@@ -4,7 +4,7 @@ import io.github.bulixengine.core.box.BoxKind;
 import io.github.bulixengine.core.box.BoxNode;
 
 /**
- * 整形コンテキストの SPI（Engine v3 M2a。計画書 §3.4）。状態を持たない純粋な変換で、実装は不変の単一実例。
+ * 整形コンテキストの SPI（Engine v3 BX-170。計画書 §3.4）。状態を持たない純粋な変換で、実装は不変の単一実例。
  *
  * <p>{@code prior} は同じ DOM の節の前回（または同じフレームの別パス）の断片で、子のキャッシュの候補を引くためだけに使う
  * （照合は子ごとに {@code box ==} と制約の値等価で行う）。無ければ null。</p>

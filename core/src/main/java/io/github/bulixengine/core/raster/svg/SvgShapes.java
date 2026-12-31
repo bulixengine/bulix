@@ -11,7 +11,7 @@ import java.util.Set;
  * パスにする（SVG 1.1 §9。{@link SvgRenderer} から分けた。描き方・塗り方は持たない）。長さの割合はビューポート {@code w × h} から読む。
  *
  * <p>SVG 2 の幾何のプロパティ（{@code x}・{@code y}・{@code width}・{@code height}・{@code cx}・{@code cy}・{@code r}・{@code rx}・{@code ry}・{@code d}。
- * SVG 2 §10.4〜）は CSS の宣言（規則と {@code style} 属性）が属性より勝つ（M9-3B ②。以前は属性だけを読み、{@code rect { width: 100px }} の
+ * SVG 2 §10.4〜）は CSS の宣言（規則と {@code style} 属性）が属性より勝つ（BX-323B ②。以前は属性だけを読み、{@code rect { width: 100px }} の
  * 図形を描かなかった。WPT {@code mask-repeat-*-svg}）。{@code rect} の {@code width}・{@code height} の {@code auto} は 0、{@code rx}・{@code ry} の
  * {@code auto} は他方の値。</p>
  */

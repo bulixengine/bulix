@@ -12,7 +12,7 @@ import java.lang.foreign.MemorySegment;
 import java.util.function.Consumer;
 
 /**
- * Win32 OLE の {@code IDropTarget} 実装（FFM upcall。M6f-3G）。
+ * Win32 OLE の {@code IDropTarget} 実装（FFM upcall。BX-361G）。
  *
  * <p>窓のスレッド専有の {@link Arena} に COM オブジェクトと 7 スロットの vtable を配置し、
  * {@code RegisterDragDrop} で窓へ登録する。{@code DragEnter} / {@code DragOver} では文字列・ファイルの

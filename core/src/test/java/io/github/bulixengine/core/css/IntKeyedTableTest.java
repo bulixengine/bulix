@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 補間の書き手の下書きの表（M6f-7L で fastutil の {@code Int2ObjectOpenHashMap} から替えた {@link IntKeyedTable}）: 置く・消すを混ぜても
+ * 補間の書き手の下書きの表（BX-365G で fastutil の {@code Int2ObjectOpenHashMap} から替えた {@link IntKeyedTable}）: 置く・消すを混ぜても
  * JDK の表と同じ答えを返し（消した後の詰め直しで項を見失わない）、引く・置く・消すときに確保しない。
  */
 class IntKeyedTableTest {

@@ -9,7 +9,7 @@ import io.github.bulixengine.platform.gpu.TextureFormat;
 import java.nio.ByteBuffer;
 
 /**
- * GL のテクスチャの実体 1 枚（M9-7・M9-12）。文脈を分け合う装置が、中身の決まった画像と描画先を、それぞれの {@link GlTexture} で一緒に使う。使う物を
+ * GL のテクスチャの実体 1 枚（BX-396・BX-403）。文脈を分け合う装置が、中身の決まった画像と描画先を、それぞれの {@link GlTexture} で一緒に使う。使う物を
  * 数え、最後の 1 つを閉じた装置が、自分の文脈で消す（作った装置は先に閉じていてよい）。数の読み書きはどのスレッドからでもよい。
  */
 final class GlImage {
@@ -37,7 +37,7 @@ final class GlImage {
         TextureFormat format = desc.format();
         int internal = internalFormat(format);
         int prev = gl.glGetInteger(GL_TEXTURE_BINDING_2D);
-        int source = gl.glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING); // 中身なしで作るのに、ホストが結んだバッファの中身を読ませない（M9-8）
+        int source = gl.glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING); // 中身なしで作るのに、ホストが結んだバッファの中身を読ませない（BX-398）
         OwnedResources made = new OwnedResources();
         try {
             int id = GlNames.texture(gl, made);

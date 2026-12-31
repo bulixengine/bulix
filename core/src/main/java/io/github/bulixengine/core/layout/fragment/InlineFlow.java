@@ -19,7 +19,7 @@ import io.github.bulixengine.core.text.model.WordBreak;
 import java.util.List;
 
 /**
- * インライン整形の入口（Engine v3 M2a・M2b-1）。ブロックコンテナの中のインライン水準の子（文字の節・インライン要素・
+ * インライン整形の入口（Engine v3 BX-170・BX-181）。ブロックコンテナの中のインライン水準の子（文字の節・インライン要素・
  * インライン水準の原子）を平らに並べて {@link LineFragment} の列を作る。純粋な関数で、状態は呼び出しの局所だけ。
  *
  * <p>行を組むのは {@link InlineLineBuilder}、内在サイズは {@link InlineMeasure}、行の揃え（{@code text-align}・両端揃え）は
@@ -47,9 +47,9 @@ public final class InlineFlow {
     record Result(LineFragment[] lines, float height, List<OutOfFlow.Pending> pending, List<LineFloats.Put> floats, Floats.Space space) { }
 
     /**
-     * 1 つの並びの内容: 項目の列と段落の双方向の段（組み直しても区間を替えても同じ。M8-6 ①②）。整形のたびに作り、フレームをまたいで持たない。
+     * 1 つの並びの内容: 項目の列と段落の双方向の段（組み直しても区間を替えても同じ。BX-308 ①②）。整形のたびに作り、フレームをまたいで持たない。
      *
-     * <p>行の幅に依らない測定（語の割り方と幅）は、文字の節の箱ごとに {@link TextWords} が持ち越す（M9-5）。行の箱を鍵にしないのは、1 つの節の文字を編集すると
+     * <p>行の幅に依らない測定（語の割り方と幅）は、文字の節の箱ごとに {@link TextWords} が持ち越す（BX-355）。行の箱を鍵にしないのは、1 つの節の文字を編集すると
      * 行の箱は必ず替わるため。</p>
      */
     record Content(InlineItems items, InlineBidi bidi) {
@@ -136,7 +136,7 @@ public final class InlineFlow {
     /**
      * 箱 {@code owner} の {@code ::first-line} の背景を塗る、最初の行 {@code l} の範囲 {x, y, 幅, 高さ}（行の原点から。中身が無ければ null）: 根の
      * インラインの箱の分で、横は字下げを除いた行の中身、縦は {@code ::first-line} の書体の内容領域（行の高さではない。CSS Pseudo 4 §2.2・
-     * CSS 2.2 §10.6.1。M8-16 ㉓。以前は字下げと行の高さの全体を塗った）。{@code availW} は内容の幅。
+     * CSS 2.2 §10.6.1。BX-345 ㉓。以前は字下げと行の高さの全体を塗った）。{@code availW} は内容の幅。
      */
     public static float[] firstLineBox(BoxNode owner, LineFragment l, float availW, LayoutSession s) {
         Style line = owner.firstLine();
@@ -191,7 +191,7 @@ public final class InlineFlow {
 
     /**
      * タブの間隔（タブを書いた箱の {@code tab-size}。数なら空白の幅の倍数、長さならその px。既定は 8）。空白の幅は行を持つブロックの容器
-     * {@code container} のもので、{@code letter-spacing}・{@code word-spacing} を含む（CSS Text 3 §4.2。M8-16 ⑰⑲。以前はタブを書いた箱の
+     * {@code container} のもので、{@code letter-spacing}・{@code word-spacing} を含む（CSS Text 3 §4.2。BX-345 ⑰⑲。以前はタブを書いた箱の
      * 書体の空白で、大きな字の箱のタブの位置が行ごとにそろわなかった）。
      */
     static float tabWidth(TextRun.Metrics m, Style container, LayoutSession s) {

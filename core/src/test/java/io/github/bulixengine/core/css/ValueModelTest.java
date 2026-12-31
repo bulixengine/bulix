@@ -22,7 +22,7 @@ import io.github.bulixengine.core.text.*;
 import io.github.bulixengine.core.text.model.*;
 
 /**
- * W1 の値モデル（指定値 → 算出値、CSS 全域キーワード、var()、アットルール）を固定する。
+ * BX-006 の値モデル（指定値 → 算出値、CSS 全域キーワード、var()、アットルール）を固定する。
  *
  * 忠実度コーパスは矩形しか測らないので、色・カスケードの巻き戻し・条件付き規則のように
  * 寸法に出ない振る舞いはここで押さえる。
@@ -135,7 +135,7 @@ public class ValueModelTest {
 
     @Test
     public void testCurrentColorResolvesToTheElementsColor() {
-        // 算出値は語のまま（CSS Color 4 §4.3。M7-6）で、getComputedStyle と描く側が要素の色で解く
+        // 算出値は語のまま（CSS Color 4 §4.3。BX-328）で、getComputedStyle と描く側が要素の色で解く
         ComputedStyle s = computeRoot("color: #ff0000; border-top-color: currentcolor; box-shadow: 0 0 2px currentColor");
         assertEquals("currentcolor", s.get(CssProperty.BORDER_TOP_COLOR));
         assertEquals("0 0 2px currentColor", s.get(CssProperty.BOX_SHADOW));
@@ -211,7 +211,7 @@ public class ValueModelTest {
     public void testFontShorthand() {
         ComputedStyle s = computeRoot("font: italic bold 20px/1.5 \"Fancy Font\", serif");
         assertEquals("italic", s.get(CssProperty.FONT_STYLE));
-        assertEquals("700", s.get(CssProperty.FONT_WEIGHT)); // 算出値は数（M8-4 ③）
+        assertEquals("700", s.get(CssProperty.FONT_WEIGHT)); // 算出値は数（BX-325 ③）
         assertEquals("20px", s.get(CssProperty.FONT_SIZE));
         assertEquals("1.5", s.get(CssProperty.LINE_HEIGHT));
         assertEquals("\"Fancy Font\", serif", s.get(CssProperty.FONT_FAMILY));
@@ -277,7 +277,7 @@ public class ValueModelTest {
         assertTrue(sheet.rules().stream().noneMatch(r -> r.selector.equals(".late")), "規則の後の @import は無効");
     }
 
-    // ---- W10: 色
+    // ---- BX-415: 色
 
     @Test
     public void testHexColorsWithAlphaAreRgba() {
@@ -330,7 +330,7 @@ public class ValueModelTest {
         ComputedStyle viaVar = computeChild(parent, "--c: 12px; color: var(--c); background-color: var(--c)");
         assertEquals(0xFF0000FF, viaVar.typed().declaresColor() ? viaVar.typed().inheritedPaint.color : 0);
         assertEquals("transparent", viaVar.get(CssProperty.BACKGROUND_COLOR));
-        // outline-color は auto を取り、CSS UI 4 で廃止された invert は捨てる（M7-2a。WPT outline-color-invalid）
+        // outline-color は auto を取り、CSS UI 4 で廃止された invert は捨てる（BX-317A。WPT outline-color-invalid）
         assertEquals("auto", computeChild(parent, "outline-color: auto").get("outline-color"));
         assertNull(computeChild(parent, "outline-color: invert").get("outline-color"));
     }
@@ -341,7 +341,7 @@ public class ValueModelTest {
         assertEquals(0x00000000, s.typed().declaresColor() ? s.typed().inheritedPaint.color : 0xFFFFFFFF);
     }
 
-    // ---- W10: 単位と数式
+    // ---- BX-415: 単位と数式
 
     /** 値を要素の基準で px にし（算出の段）、割合の基準 {@code pct} で解く（後の段）。 */
     private static float dim(String value, float pct, float vw, float vh, float font, float rootFont) {

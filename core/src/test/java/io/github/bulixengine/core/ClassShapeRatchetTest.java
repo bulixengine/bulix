@@ -15,15 +15,15 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /**
- * クラスの形のラチェット（ENGINE_REARCHITECTURE_PLAN T1 ②③）。コンパイル済みのクラスをリフレクションで数える（正規表現より正確）。
+ * クラスの形のラチェット（ENGINE_REARCHITECTURE_PLAN BX-132 ②③）。コンパイル済みのクラスをリフレクションで数える（正規表現より正確）。
  *
  * <p>ソースのファイルごと（最上位の型と、その public なメンバー型）に 4 つの値を数える:</p>
  * <ol>
  *   <li><b>pubMut</b>: 外から書ける public なインスタンス欄（static でも final でもない。外側の型もすべて public のもの）。
- *       A7（{@code LayoutBox}）の合否線に使う。</li>
+ *       BX-101（{@code LayoutBox}）の合否線に使う。</li>
  *   <li><b>methods</b>: 最上位の型が宣言するメソッドの数（合成・橋渡しのメソッド〔ラムダの本体など〕は除く）。神クラスの目安。</li>
- *   <li><b>setters</b>: {@code public static void setXxx(...)}。static な配線（A13・S1 で 0 にする）。</li>
- *   <li><b>pubStatic</b>: public static で final でない欄。グローバルな切り替え・状態（S1 で設定の読み口へ集め、M3b-4.31 で読む所の設定にした）。</li>
+ *   <li><b>setters</b>: {@code public static void setXxx(...)}。static な配線（BX-107・BX-129 で 0 にする）。</li>
+ *   <li><b>pubStatic</b>: public static で final でない欄。グローバルな切り替え・状態（BX-129 で設定の読み口へ集め、BX-241 で読む所の設定にした）。</li>
  * </ol>
  * どれかが 0 でない（methods は {@value #METHODS_FREE} を超える）ファイルは {@code class-shape-ceilings.txt} に載せ、値を上限にする。
  * 表に無いファイルは pubMut・setters・pubStatic が 0、methods が {@value #METHODS_FREE} 以下。
@@ -35,7 +35,7 @@ class ClassShapeRatchetTest {
     static final int METHODS_SLACK = 5;
     private static final String TABLE = "class-shape-ceilings.txt";
     private static final String HEADER = """
-            # ClassShapeRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ②③）: ソースの相対パス | pubMut | methods | setters | pubStatic
+            # ClassShapeRatchetTest の表（ENGINE_REARCHITECTURE_PLAN BX-132 ②③）: ソースの相対パス | pubMut | methods | setters | pubStatic
             #   pubMut    = public で static でも final でもないインスタンス欄（外側の型も public のもの）
             #   methods   = 最上位の型が宣言するメソッド数（合成のメソッドを除く）。100 以下なら 0 と書く
             #   setters   = public static void setXxx(...)（static な配線）
@@ -105,10 +105,10 @@ class ClassShapeRatchetTest {
             Shape cap = ceilings.getOrDefault(e.getKey(), Shape.ZERO);
             String k = e.getKey();
             if (a.pubMut > cap.pubMut) bad.add(k + ": public な可変欄が増えた " + a.pubMut + " > " + cap.pubMut + "（読み取り口にする。状態は型の中に閉じる）");
-            if (a.setters > cap.setters) bad.add(k + ": static な setter が増えた " + a.setters + " > " + cap.setters + "（面ごとの文脈〔EngineContext・HostServices〕で渡す。A13・S1）");
-            if (a.pubStatic > cap.pubStatic) bad.add(k + ": public static の可変欄が増えた " + a.pubStatic + " > " + cap.pubStatic + "（切り替えは EngineFlags へ。S1）");
+            if (a.setters > cap.setters) bad.add(k + ": static な setter が増えた " + a.setters + " > " + cap.setters + "（面ごとの文脈〔EngineContext・HostServices〕で渡す。BX-107・BX-129）");
+            if (a.pubStatic > cap.pubStatic) bad.add(k + ": public static の可変欄が増えた " + a.pubStatic + " > " + cap.pubStatic + "（切り替えは EngineFlags へ。BX-129）");
             int capMethods = cap.methods == 0 ? METHODS_FREE : cap.methods;
-            if (a.methods > capMethods) bad.add(k + ": メソッドが増えた " + e.getValue().methods + " > " + capMethods + "（責務を別の型へ分ける。A8）");
+            if (a.methods > capMethods) bad.add(k + ": メソッドが増えた " + e.getValue().methods + " > " + capMethods + "（責務を別の型へ分ける。BX-102）");
             boolean shrunk = a.pubMut < cap.pubMut || a.setters < cap.setters || a.pubStatic < cap.pubStatic
                     || (cap.methods > 0 && (a.methods == 0 || a.methods < cap.methods - METHODS_SLACK));
             if (shrunk) bad.add(k + ": 減ったので表を下げる " + cap.row() + " → " + a.row() + (a.isZero() ? "（すべて 0 なので表から外す）" : ""));
@@ -151,7 +151,7 @@ class ClassShapeRatchetTest {
         assertTrue(bad.isEmpty(), "クラスの形のラチェット（core/src/test/resources/" + TABLE + "）:\n  " + String.join("\n  ", bad));
     }
 
-    /** 合計（計画書の T1・A7・A13・S1 で使う値）を出す。合否は {@link #classShapesOnlyShrink} が見る。 */
+    /** 合計（計画書の BX-132・BX-101・BX-107・BX-129 で使う値）を出す。合否は {@link #classShapesOnlyShrink} が見る。 */
     @Test
     void totalsAreReported() throws IOException {
         int pubMut = 0, setters = 0, pubStatic = 0, godClasses = 0;
@@ -163,7 +163,7 @@ class ClassShapeRatchetTest {
         }
         System.out.println("CLASSSHAPE pubMut=" + pubMut + " setters=" + setters + " pubStatic=" + pubStatic + " methodsOver" + METHODS_FREE + "=" + godClasses);
         assertTrue(pubMut > 0, "検査器の故障（0 は既知の実態と合わない）");
-        // 公開の可変の static は M6f-7E で 0 になった（最後の DomUtils.innerHtmlParser を消した）。検査器が数えることは下の Sample で確かめる
+        // 公開の可変の static は BX-365E で 0 になった（最後の DomUtils.innerHtmlParser を消した）。検査器が数えることは下の Sample で確かめる
         assertEquals(0, pubStatic, "公開の可変の static を戻さない");
     }
 

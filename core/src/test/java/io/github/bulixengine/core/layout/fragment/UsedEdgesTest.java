@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M9-9A 手順 3: 箱の使った縁（余白・枠線・パディング）は整形が 1 度だけ解き、シーンは断片と行の箱の分の値を物理の辺に写すだけ
+ * BX-399A 手順 3: 箱の使った縁（余白・枠線・パディング）は整形が 1 度だけ解き、シーンは断片と行の箱の分の値を物理の辺に写すだけ
  * （スタイルから解き直さないことは {@code LayoutPaintGuardTest#paintReadsUsedEdgesFromFragments} が見張る）。
  */
 class UsedEdgesTest {

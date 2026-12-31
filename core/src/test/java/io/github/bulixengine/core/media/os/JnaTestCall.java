@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * テストの {@link NativeCall}（JNA。計画書 §3.8 M6i ③）。本番の JNA 版は MOD、FFM 版はデスクトップのモジュールにある。
+ * テストの {@link NativeCall}（JNA。計画書 §3.8 BX-216 ③）。本番の JNA 版は MOD、FFM 版はデスクトップのモジュールにある。
  */
 final class JnaTestCall implements NativeCall {
     private final Map<Long, NativeLibrary> libraries = new ConcurrentHashMap<>();

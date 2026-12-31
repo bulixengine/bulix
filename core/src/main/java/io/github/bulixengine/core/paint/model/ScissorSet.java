@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.platform.gpu.GpuFrame;
 
 /**
- * 描き直す範囲を、互いに重ならない {@link #MAX} 個までの矩形（GPU の鋏）にまとめる（M3e-8。計画書 §3.5b）。以前は範囲の外接矩形 1 つで描いたので、
+ * 描き直す範囲を、互いに重ならない {@link #MAX} 個までの矩形（GPU の鋏）にまとめる（BX-276。計画書 §3.5b）。以前は範囲の外接矩形 1 つで描いたので、
  * 動く部品がページに散ると、止まっている間の画素まで描き直していた（{@code animation_test.html} で面の 81%）。
  *
  * <p><b>規則</b>: 足した矩形と重なる塊は外接矩形へ合わせる（合わせた塊が別の塊と重なればそれも合わせる）。塊が {@link #MAX} 個あるときは、合わせて
@@ -60,7 +60,7 @@ public final class ScissorSet {
 
     /**
      * 辺を丸ごと共有して接する 2 つの塊（和がちょうど矩形になる）を合わせ、なくなるまで繰り返す（面積は変わらない。塊ごとに描く支度を繰り返す
-     * 描画側が、横に並んだ塊にまたがる項目を塊の数だけ支度しないため。M9-2K）。
+     * 描画側が、横に並んだ塊にまたがる項目を塊の数だけ支度しないため。BX-313K）。
      */
     public void joinAligned() {
         for (boolean joined = true; joined; ) {

@@ -133,7 +133,7 @@ public class StyleAnimatorTest {
     }
 
     /**
-     * 時刻を進めながら同じ文書を描き続けるビュー（M2c-3: 経路を 1 本にしてから、トランジションの始まりの値はビューが前のフレームの
+     * 時刻を進めながら同じ文書を描き続けるビュー（BX-188: 経路を 1 本にしてから、トランジションの始まりの値はビューが前のフレームの
      * 箱の木から読むので、1 回だけのフレームを作り直す形では測れない）。項目は親相対のまま比べる（{@link #staticFrame} と同じ形）。
      */
     private static final class Live {
@@ -197,7 +197,7 @@ public class StyleAnimatorTest {
 
     @Test
     public void paintOnlyTransitionNeedsNoLayout() {
-        // 再スタイルで動く、描画だけに効く色（outline-color。枠線の色も M3d-6 からここで動く）で確かめる
+        // 再スタイルで動く、描画だけに効く色（outline-color。枠線の色も BX-282 からここで動く）で確かめる
         String css = ".box{width:100px;outline:2px solid #aa0000;transition:outline-color 1s linear} .box.hot{outline-color:#0000aa}";
         Live live = new Live(page(css), 10_000);
         live.setClass("box", "box hot", 10_000);

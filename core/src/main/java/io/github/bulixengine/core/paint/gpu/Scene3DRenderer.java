@@ -75,7 +75,7 @@ public final class Scene3DRenderer implements AutoCloseable {
     /** 窓の番号ごとの描画先と、世界の番号ごとの形。 */
     private final Map<Long, ViewTarget> targets = new HashMap<>();
     private final Map<Long, Scene3DGeometry> geometries = new HashMap<>();
-    /** 描画の側の作業用（M4-5b）: 写しから作るカメラ・カリングとまとめ描きの計画（窓を 1 枚ずつ順に描くので 1 つずつ）。 */
+    /** 描画の側の作業用（BX-248B）: 写しから作るカメラ・カリングとまとめ描きの計画（窓を 1 枚ずつ順に描くので 1 つずつ）。 */
     private final CameraSpec camera = new CameraSpec();
     private final InstancedBatcher batcher = new InstancedBatcher();
     private final Scene3DUploadPlan plan = new Scene3DUploadPlan();
@@ -206,7 +206,7 @@ public final class Scene3DRenderer implements AutoCloseable {
 
     /**
      * 開いている {@link GpuFrame} 上で 3D の窓の写しを描き、合成用カラーテクスチャを返す（呼び出し前に {@link #beginFrame} を呼び、開いたパスは閉じておくこと）。
-     * ワールドは読まない（M4-5b）: カメラは写しを作業用のカメラへ写して描く範囲の縦横比を入れ、カリング・まとめ描きは作業用の計画へ組む。
+     * ワールドは読まない（BX-248B）: カメラは写しを作業用のカメラへ写して描く範囲の縦横比を入れ、カリング・まとめ描きは作業用の計画へ組む。
      */
     public GpuTexture render(GpuFrame frame, ViewportSnapshot view, PanelPixels panels, int width, int height) {
         if (closed) throw new IllegalStateException("Scene3DRenderer is closed");
@@ -358,7 +358,7 @@ public final class Scene3DRenderer implements AutoCloseable {
         float[] vp = cam.viewProjMatrix();
         uniforms.clear();
         boolean z01 = device.caps().zeroToOneDepth();
-        for (int c4 = 0; c4 < 16; c4 += 4) { // 上を先頭の行へ（どの API も描画先の行を上から持つ。M9-2G）
+        for (int c4 = 0; c4 < 16; c4 += 4) { // 上を先頭の行へ（どの API も描画先の行を上から持つ。BX-313G）
             put4(vp[c4], -vp[c4 + 1], z01 ? 0.5f * vp[c4 + 2] + 0.5f * vp[c4 + 3] : vp[c4 + 2], vp[c4 + 3]);
         }
         uniforms.clear();

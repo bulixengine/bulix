@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 編集の根の選択・変換中の文字・キャレットの重ね描き（M6a-9）。描いた行（{@link EditLines}）のうち画面に見えているものだけを訪ねるので、費用は見える
+ * 編集の根の選択・変換中の文字・キャレットの重ね描き（BX-381）。描いた行（{@link EditLines}）のうち画面に見えているものだけを訪ねるので、費用は見える
  * 量で決まる。スクロールの窓で切れた分は塗らない。
  */
 final class EditOverlay implements SceneLines.Visitor {

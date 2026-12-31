@@ -27,7 +27,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * {@link GpuDevice} の OpenGL（3.2 core）実装。GL は口 {@link GlApi} だけで呼ぶ（LWJGL にも FFM にも依らない。計画書 §3.8 M6c ③）。
+ * {@link GpuDevice} の OpenGL（3.2 core）実装。GL は口 {@link GlApi} だけで呼ぶ（LWJGL にも FFM にも依らない。計画書 §3.8 BX-259 ③）。
  *
  * <ul>
  *   <li><b>座標</b>: RHI は左上原点・事前乗算。GL は下端原点なので、領域の y は {@code 高さ - (y + h)} へ写し、行の並びを反転する
@@ -39,7 +39,7 @@ import java.nio.ByteOrder;
  * </ul>
  * 呼び出しは GL コンテキストが現在のスレッドで行う。バッファは {@link GlBuffer}、テクスチャは {@link GlTexture}、パイプラインは {@link GlPipeline}。
  *
- * <p><b>持ち主</b>（M6a-14）: 装置が作った物は全て装置の {@link OwnedResources} にあり、物を閉じればそれだけを、装置を閉じれば残りの全てを、作った逆順に
+ * <p><b>持ち主</b>（BX-389）: 装置が作った物は全て装置の {@link OwnedResources} にあり、物を閉じればそれだけを、装置を閉じれば残りの全てを、作った逆順に
  * 1 度だけ消す。使い終わりは待たない: GL は使っている命令が終わるまで、消した名前の中身を残す。作る・描く・閉じる途中のどの GL の呼び出しが投げても、
  * 作りかけの物は残らず、結び付けは元へ戻り、装置は次のフレームを始められる。</p>
  */
@@ -156,7 +156,7 @@ public final class GlDevice implements GpuDevice {
         return new GlTexture(gl, mine, desc, samples);
     }
 
-    @Override public int framesInFlight() { return ringSize; } // 回す同期の環の数だけのフレームが GPU で走りうる（M9-2H）
+    @Override public int framesInFlight() { return ringSize; } // 回す同期の環の数だけのフレームが GPU で走りうる（BX-313H）
 
     @Override
     public GpuTexture createImage(TextureDesc desc, ByteBuffer pixels) {
@@ -332,7 +332,7 @@ public final class GlDevice implements GpuDevice {
         private final Frame frame;
         private final GlPassState set;
         private boolean done;
-        /** パスの鋏（M3e-8。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
+        /** パスの鋏（BX-276。矩形が 2 つ以上なら描く命令を矩形ごとに繰り返す）。 */
         final GlScissor scissor = new GlScissor(gl, zero);
 
         PassImpl(Frame frame) {
@@ -497,7 +497,7 @@ public final class GlDevice implements GpuDevice {
                 throw new IllegalArgumentException("深度ターゲットが一致しない");
             }
             GlScissor s = reusablePass.scissor;
-            s.set(scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（M9-2H。範囲は先頭の行の側）
+            s.set(scissor, t.uw, t.uh); // 使う範囲の大きさの描画先として（BX-313H。範囲は先頭の行の側）
             gl.glBindFramebuffer(GL_FRAMEBUFFER, t.fbo(dt));
             zero.viewport(0, 0, t.uw, t.uh);
             if (load == LoadOp.CLEAR) s.clear(clearArgb, dt != null, clearDepth);
@@ -515,7 +515,7 @@ public final class GlDevice implements GpuDevice {
             GpuTexture.checkRegion(t, level, x, y, w, h);
             int row = w * t.format.bytesPerPixel;
             if (pixels.remaining() < row * h) throw new IllegalArgumentException("画素が足りない: " + pixels.remaining() + " < " + row * h);
-            // 行は上から（GL の装置も描画先とテクスチャの行を上から持つ。上下を返すのはウィンドウへ出す所だけ。M9-2G）
+            // 行は上から（GL の装置も描画先とテクスチャの行を上から持つ。上下を返すのはウィンドウへ出す所だけ。BX-313G）
             gl.glBindTexture(GL_TEXTURE_2D, t.id);
             gl.glTexSubImage2D(GL_TEXTURE_2D, level, x, y, w, h, t.pixelFormat(), GL_UNSIGNED_BYTE, directOf(pixels, row * h));
         }

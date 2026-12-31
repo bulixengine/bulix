@@ -143,10 +143,10 @@ z-opacity-context
 z-transform-context
 z-float-over-block
 
-# --- computed（R0: 計算値の列が比較に使われていることの確認）
+# --- computed（BX-015: 計算値の列が比較に使われていることの確認）
 computed-values
 
-# --- modern-css（R4: @layer / ネスト / @container / :has() / 疑似クラス / 数学関数 / 新しい単位 / @property）
+# --- modern-css（BX-019: @layer / ネスト / @container / :has() / 疑似クラス / 数学関数 / 新しい単位 / @property）
 layer-order
 layer-important
 layer-nested-anonymous

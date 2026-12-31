@@ -17,7 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-13F: 描く範囲を全て覆う画像を貼るだけの命令にし、不透明な画像に隠れる図形を描かないこと（画素が同じことは GL と Vulkan の
+ * BX-405F: 描く範囲を全て覆う画像を貼るだけの命令にし、不透明な画像に隠れる図形を描かないこと（画素が同じことは GL と Vulkan の
  * {@link ImageCoverCheck}）。ここでは GPU の命令の列と、書き換わる画像の不透明かを、装置なしで見る。
  */
 class ImageCoverTest {

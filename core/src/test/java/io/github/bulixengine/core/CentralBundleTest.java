@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Maven Central へ送る bundle の道具（{@code scripts/CentralBundle.java}。M6a）: 欠けや壊れがあれば送る前に止まり、送るときは人が
+ * Maven Central へ送る bundle の道具（{@code scripts/CentralBundle.java}。BX-251）: 欠けや壊れがあれば送る前に止まり、送るときは人が
  * 公開を押す形（{@code USER_MANAGED}）であること。送り先はこの機械の中の受け口で、外へは何も送らない。
  */
 class CentralBundleTest {

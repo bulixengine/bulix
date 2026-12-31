@@ -6,7 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * GLSL の前置き（プリアンブル）。API ごとの違い（版・組み込み変数の名前・レコード列の引き方・束縛の layout 修飾）は
  * ここで吸収し、エンジンのシェーダ（{@code ShaderSources}） の本体は GL 3.2（GLSL 150）と Vulkan（GLSL 450 → SPIR-V）で単一ソースにする。座標の向きは
- * どの API も同じ（M9-2G）: クリップ空間の y = −1 が描画先とテクスチャの先頭の行で、{@code gl_FragCoord.y} は先頭の行から数える
+ * どの API も同じ（BX-313G）: クリップ空間の y = −1 が描画先とテクスチャの先頭の行で、{@code gl_FragCoord.y} は先頭の行から数える
  * （GL も描画先の行を上から持ち、上下を返すのはウィンドウへ出す所だけ。{@code GlSurface#present}）。
  *
  * <p>描く命令の {@code baseInstance}（{@link GpuPass}）を使う頂点シェーダーは、入力として {@code EF_INSTANCE_INPUT;} を宣言し、

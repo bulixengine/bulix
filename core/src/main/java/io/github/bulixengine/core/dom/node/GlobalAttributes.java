@@ -8,7 +8,7 @@ import java.util.Set;
 
 /**
  * 全ての HTML の要素が持つ属性（HTML §3.2.6 グローバル属性）を {@link io.github.bulixengine.web.HTMLElement} のプロパティへ映す規則
- * （HTML §2.6.1 の反映。M6f-3D）。列挙の属性は「既知の値に限る」反映（不正な値と無い値の既定は属性ごと）、真偽の属性は有無、整数は
+ * （HTML §2.6.1 の反映。BX-361D）。列挙の属性は「既知の値に限る」反映（不正な値と無い値の既定は属性ごと）、真偽の属性は有無、整数は
  * HTML の整数の解析（先頭の空白と符号の後の数字。続く文字は無視）で読む。{@link HtmlElement} の公開の口から呼ぶ。状態は持たない。
  */
 final class GlobalAttributes {
@@ -162,12 +162,12 @@ final class GlobalAttributes {
         return el.definition().naturallyFocusable(el.hasAttribute("href")) || isEditingHost(el) ? 0 : -1;
     }
 
-    /** 編集の根（{@code contenteditable} が true・空・plaintext-only で、親が編集できない要素。HTML §6.6.1。M6f-3E）。 */
+    /** 編集の根（{@code contenteditable} が true・空・plaintext-only で、親が編集できない要素。HTML §6.6.1。BX-361E）。 */
     static boolean isEditingHost(HtmlElement el) {
         return EditableDom.isEditingHost(el);
     }
 
-    // ---- draggable（HTML §6.11.4。M6f-3F） ----
+    // ---- draggable（HTML §6.11.4。BX-361F） ----
 
     /** {@code draggable}: ASCII の大小を無視して {@code true}/{@code false} を判定し、省略・不正値（auto）は {@code img} と {@code href} 付き {@code a} が真。 */
     static boolean draggable(HtmlElement el) {
@@ -231,7 +231,7 @@ final class GlobalAttributes {
     }
 
     /**
-     * 見つけるまで隠した祖先を見せる（HTML §6.1 の ancestor revealing algorithm。M6f-3D）: 自分と祖先のうち {@code hidden=until-found} の要素へ
+     * 見つけるまで隠した祖先を見せる（HTML §6.1 の ancestor revealing algorithm。BX-361D）: 自分と祖先のうち {@code hidden=until-found} の要素へ
      * 根に近い順に {@code beforematch}（泡立つ）を送り、{@code hidden} を外す。受け手が祖先を外すか、自分で見せるか隠し直すかしたら、そこで終わる。見せたものがあれば true。
      */
     static boolean revealUntilFound(HtmlNode node) {

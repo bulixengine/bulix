@@ -22,7 +22,7 @@ public interface ExtensionResources {
     void register(String scheme, ImageSource source);
 
     /**
-     * 字形をホストが描く書体（{@link HostFont}）を {@code font-family} の名前で引く口を足す（M6f-7F）。エンジンは要素の {@code font-family}
+     * 字形をホストが描く書体（{@link HostFont}）を {@code font-family} の名前で引く口を足す（BX-365F）。エンジンは要素の {@code font-family}
      * の並びを前から見て、総称でない名前ごとに、ビューの {@code @font-face} に無ければこの口に聞き（小文字・引用符なしの名前。null なら
      * 無い）、それも無ければシステムとビューの書体を探す。最初に見つかったものを使う。口は拡張を入れた順に聞き、最初に答えたものを使う。
      * 答えは名前ごとに覚え、{@code view.invalidate().fonts()} で忘れる。

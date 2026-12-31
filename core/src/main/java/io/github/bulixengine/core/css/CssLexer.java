@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * CSS Syntax 3 §4 の字句の読み手（文字列を {@link Token} の列にする）。{@link CssSyntax#tokenize} だけが使う（M8-4 ①で
+ * CSS Syntax 3 §4 の字句の読み手（文字列を {@link Token} の列にする）。{@link CssSyntax#tokenize} だけが使う（BX-325 ①で
  * {@link CssSyntax} から分けた。入れ子の深さの上限を足して 600 行の天井を越えたため）。
  */
 final class CssLexer {

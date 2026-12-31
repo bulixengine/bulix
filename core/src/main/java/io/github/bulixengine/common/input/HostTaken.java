@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 編集の根 {@code host} の選択から取った物（{@link HostEditor}。M6a-15）。所は DOM の生きた範囲として、前に足した文字にも付いて動く。中身は、範囲に掛かる節の並びと、
+ * 編集の根 {@code host} の選択から取った物（{@link HostEditor}。BX-390）。所は DOM の生きた範囲として、前に足した文字にも付いて動く。中身は、範囲に掛かる節の並びと、
  * その文字と属性（欄の値も）で覚えるので、同じ文字の別の所はもちろん、同じ所に入った別の節や、取った後に頁が書いた中身も、取った物とは見ない。
  */
 final class HostTaken implements TargetEditor.Taken {

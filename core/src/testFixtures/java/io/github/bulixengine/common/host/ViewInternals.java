@@ -6,7 +6,7 @@ import io.github.bulixengine.host.View;
 
 /**
  * 試験だけが使う、公開のビューの中の部品（論理の側から呼ぶ）。利用者の口には無い状態（開いている {@code <select>} の一覧・編集の状態・
- * 対話の状態）を試験が確かめるためのもの（M6f-7C: MOD の試験は MOD のセッションの公開のビューを通して確かめる）。
+ * 対話の状態）を試験が確かめるためのもの（BX-365C: MOD の試験は MOD のセッションの公開のビューを通して確かめる）。
  */
 public final class ViewInternals {
     private ViewInternals() {}

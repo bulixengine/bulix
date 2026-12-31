@@ -38,7 +38,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 公開の {@link Inspector} の実装（1 つのビューに 1 つ。M6f-4C）。どれも呼んだときだけ動き、フレームの組み立てには何も足さない
+ * 公開の {@link Inspector} の実装（1 つのビューに 1 つ。BX-362C）。どれも呼んだときだけ動き、フレームの組み立てには何も足さない
  * （段の時間はビューの計測器を入れたときだけ測る）。要素の規則はビューの今のスタイルの出どころで照らし直し、箱・層は最後に確定した
  * シーンから読む（{@link ElementInspector} と同じ値）。
  */

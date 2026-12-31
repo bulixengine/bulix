@@ -13,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3f-2（計画書 §1.16 の 2・3）: 規則の集合（{@link RuleSet}）は不変の値で、派生（索引・無効化セット・規則の事実）は集合の値の一部。
+ * BX-285（計画書 §1.16 の 2・3）: 規則の集合（{@link RuleSet}）は不変の値で、派生（索引・無効化セット・規則の事実）は集合の値の一部。
  * シートの規則が変わると集合ごと替わり、読み手は {@code ==} で比べる（版の数を持たない）。{@code style} 属性は、節が属性の値の
  * 実体と一緒に解いた組を持ち、値の実体が同じ間だけ使う（属性の版を持たない）。
  */
@@ -38,7 +38,7 @@ class RuleSetTest {
         assertTrue(rules("p::before { content: counter(x) }").usesCounters());
         assertFalse(CssParser.parse("ol { counter-reset: list-item } summary { counter-increment: list-item 0 }", 800, CascadeOrigin.USER_AGENT)
                 .rules().usesCounters(), "UA の暗黙の list-item だけなら使わない扱い");
-        // 作者が list-item を増減・設定する文書は Counters が数える（番号の数え直しは暗黙の規則しか知らない。M8-16 ⑧）
+        // 作者が list-item を増減・設定する文書は Counters が数える（番号の数え直しは暗黙の規則しか知らない。BX-345 ⑧）
         assertTrue(rules("ol { counter-reset: list-item 3 }").usesCounters());
         assertTrue(rules("li { counter-increment: list-item 0 }").usesCounters());
         assertFalse(rules("li { counter-increment: none }").usesCounters());
@@ -55,7 +55,7 @@ class RuleSetTest {
         assertFalse(before.usesHasSelectors());
         assertEquals(1, before.size());
 
-        // 規則が変わった文書は、シートごと組み直す（M7-10）
+        // 規則が変わった文書は、シートごと組み直す（BX-409）
         StyleSheet after = CssParser.parse(".a { color: red } .x:has(.y) { color: blue }", 800);
         assertTrue(after.rules().usesHasSelectors());
         assertEquals(2, after.rules().size());

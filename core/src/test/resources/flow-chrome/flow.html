@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- ブロックの流れの位置（余白の相殺・float・流れの外の箱の静的位置・行の始まり）の表 flow.txt を作るページ（M8-24）。Chrome で開くと、下に表の
+<!-- ブロックの流れの位置（余白の相殺・float・流れの外の箱の静的位置・行の始まり）の表 flow.txt を作るページ（BX-369）。Chrome で開くと、下に表の
      全行が出る。書体に依らないよう、文字の代わりに大きさの決まった原子（i）を並べる。
      行: HTML|id x,y 幅,高さ;…（幅 200px の .t の左上からの px。id のある要素を文書の順に） -->
 <html><head><meta charset="utf-8"><style>
@@ -63,7 +63,7 @@ for (const head of ['', 'tn', 'p', 'gn', 'gp', 'gtn', 's'])
 for (const css of ['text-align:center', 'text-align:right', 'direction:rtl', 'text-indent:20px']) for (const q of ['gIt', 'Igt', 'gBt', 'pgIIt', 'gnIt']) seq(q, css);
 for (const css of ['', 'border-top:2px solid', 'display:flow-root'])
   for (const q of ['ftcp', 'ftCp', 'gtcp', 'fpcp', 'fpCp', 'fpCCt', 'fcCt', 'ftsCp', 'ftCsp', 'pfCp', 'ptfcst', 'fzp', 'pzzt', 'zp', 'z', 'pz', 'ftz', 'fpzCt']) seq(q, css);
-// 乱数で作った文書のうち、M8-24 より前の配置が Chrome と違ったもの
+// 乱数で作った文書のうち、BX-369 より前の配置が Chrome と違ったもの
 cases.push(
 "<div style='width:306px'><div id=r style='text-indent:20px;'><span id=n0 style='position:absolute;width:6px;height:6px'></span></div><p id=z><i style='width:15px'></i></p></div>",
 "<div style='width:238px'><div id=r style='text-indent:20px;'><span id=n0 style='position:absolute;width:6px;height:6px'></span></div><p id=z><i style='width:36px'></i></p></div>",

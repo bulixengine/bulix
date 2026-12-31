@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * 宣言の値の字句 {@code text} と、それを 1 回だけ読んだコンポーネント値の列 {@code values}（前後の空白は除く）。
  *
- * <p>M8-4 ①: 解析（{@link CssSyntax.Declaration}）→ 前処理（{@link CompiledDeclarations}）→ 展開（{@link Shorthands}・
+ * <p>BX-325 ①: 解析（{@link CssSyntax.Declaration}）→ 前処理（{@link CompiledDeclarations}）→ 展開（{@link Shorthands}・
  * {@link ShorthandExpanders}）→ 確かめ（{@link ValueGrammar}）を、字句を読み直さずに通す。以前は宣言の値を字句へ書き戻し、受け取るかの
  * 照合・展開・展開したロングハンドの照合のたびに読み直していた（文書を開く経路で、スタイルシートの字数の約 2〜5 倍を読んでいた）。
  * 解析した宣言は読んだ列をそのまま渡し、字句しか無い入口（{@code @supports}・CSSOM・ホストが直に書いた表・{@code var()} を置き換えた

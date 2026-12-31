@@ -39,7 +39,7 @@ public class RangeAppearanceTest {
     void defaultSliderUsesChromeTrackAndThumbColours() {
         List<TestItem> items = render("<input id=\"s\" type=\"range\" value=\"50\" style=\"margin: 0\">");
         TestItem slider = part(items, "s_input");
-        assertEquals(ElementType.RECT, slider.type(), "部品は原始的な矩形と図形（M9-3C ②）");
+        assertEquals(ElementType.RECT, slider.type(), "部品は原始的な矩形と図形（BX-323C ②）");
         assertEquals(129, slider.width(), "UA の既定の幅");
         assertEquals(16, slider.height());
         assertEquals("", slider.text(), "値は文字で運ばない（図形の位置になる）");
@@ -94,7 +94,7 @@ public class RangeAppearanceTest {
         assertEquals(0xFF0075FF, thumb.color(), "つまみは部品のまま");
     }
 
-    /** つまみは書く向きに沿って動く（Chrome と同じ。M6f-14）。以前は、縦書きでも横長のまま、右から左の文章でも左端が最小だった。 */
+    /** つまみは書く向きに沿って動く（Chrome と同じ。BX-402）。以前は、縦書きでも横長のまま、右から左の文章でも左端が最小だった。 */
     @Test
     void aSliderFollowsItsWritingDirection() {
         assertThumb("direction: rtl", 129, 16, 129 - 36.25f);

@@ -20,9 +20,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 疑似要素 {@code ::before} / {@code ::after} の箱（Engine v3 M2b-1。計画書 §3.4.2-5）。DOM に疑似の節は作らず、
+ * 疑似要素 {@code ::before} / {@code ::after} の箱（Engine v3 BX-181。計画書 §3.4.2-5）。DOM に疑似の節は作らず、
  * {@link BoxNode#pseudo} の種類と持ち主の節（{@link BoxNode#node}）の組で表す。中身は {@code content} を評価した文字の節と、
- * {@code url()} の画像の箱（DOM に無い使い捨ての {@code img} の節。M8-16 ⑪。以前は画像を捨てた）の並び。
+ * {@code url()} の画像の箱（DOM に無い使い捨ての {@code img} の節。BX-345 ⑪。以前は画像を捨てた）の並び。
  *
  * <p>前回の同じ種類の疑似要素の箱があり、スタイル・種類・中身が同じなら前回の参照をそのまま返す（下流のキャッシュが当たる）。
  * {@code content} の評価（文字列・{@code attr()}・{@code counter()}・{@code counters()}・{@code url()}）は旧
@@ -51,8 +51,8 @@ final class PseudoBoxes {
     /**
      * 疑似要素 1 つの箱（作らないなら null）。{@code prev} は前回の同じ種類の箱、{@code counters} は文書順の番号と引用符の深さ
      * （疑似要素自身のカウンタの宣言を当ててから {@code content} を評価する）。{@code flow} は箱を置く流れの書字方向と縦書きの祖先の印（{@link BoxNode#context}）、
-     * {@code item} は持ち主の箱が flex・grid のコンテナか（疑似要素は項目になり、外側の表示型がブロックになる。M7-4c）。{@code resolved} は
-     * {@link StyleSource#pseudo} で解いた疑似要素のスタイル（箱を作らないなら null。始まりのスタイルは呼び手が補間の記録へ渡す。M9-4 ④）。
+     * {@code item} は持ち主の箱が flex・grid のコンテナか（疑似要素は項目になり、外側の表示型がブロックになる。BX-312C）。{@code resolved} は
+     * {@link StyleSource#pseudo} で解いた疑似要素のスタイル（箱を作らないなら null。始まりのスタイルは呼び手が補間の記録へ渡す。BX-329 ④）。
      * {@code images} は画像の固有の大きさの読み方（置換要素と同じ。{@link ReplacedInput#of}）。
      */
     static BoxNode build(BoxNode.Pseudo which, HtmlNode owner, StyleSource.Resolved resolved, BoxNode prev, StyleSource styles, Counters counters,
@@ -80,7 +80,7 @@ final class PseudoBoxes {
 
     /**
      * 番号か引用符の深さの替わった生成内容の箱 {@code p}（疑似要素か、{@code content} のあるマーカー）を、同じスタイルのまま今の値で作り直す
-     * （{@link CounterPass}。M8-25）。中身の空になったマーカーは箱を作らないので null。
+     * （{@link CounterPass}。BX-412）。中身の空になったマーカーは箱を作らないので null。
      */
     static BoxNode regenerate(BoxNode p, StyleSource styles, Counters counters, CounterStyles cs, ViewImages images) {
         Content content = evaluate(p.node, p.pseudo, p.extras.reads().content(), p.style, p, styles, counters, cs);
@@ -120,7 +120,7 @@ final class PseudoBoxes {
     }
 
     /**
-     * {@code <textarea>} の子の箱: 見えている値（{@link TextControls#shown}）の文字 1 つ（M8-16 ⑳）。文書の文字と同じ流れに組むので、折り返し・タブ・揃え・
+     * {@code <textarea>} の子の箱: 見えている値（{@link TextControls#shown}）の文字 1 つ（BX-345 ⑳）。文書の文字と同じ流れに組むので、折り返し・タブ・揃え・
      * 右から左の字・スクロールの範囲が {@code white-space} ほかの規則のとおりに決まる（以前は描画が改行だけで行を分け、行に組まなかった）。空の値と改行で
      * 終わる値には、キャレットの立つ最後の行が要るので、改行を 1 つ足す（Chrome の {@code TextControlElement::AddPlaceholderBreakElementIfNecessary}）。
      * {@code prev} は前回の子（変わらなければそのまま返す）、{@code flow} は置かれた流れの書字方向。

@@ -14,7 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * OS との間のドラッグ＆ドロップで運ぶデータ一式（不変のメタデータと遅延供給。M6f-3G）。
+ * OS との間のドラッグ＆ドロップで運ぶデータ一式（不変のメタデータと遅延供給。BX-361G）。
  *
  * <p>保護段階（{@code dragenter} / {@code dragover}）では {@link #formats()}・{@link #files()} のメタデータ・
  * {@link #allowedEffects()} だけを参照し、{@link #readString(String)} や {@link DragFile#readBytes()} は

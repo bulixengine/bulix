@@ -13,10 +13,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * P8b: 保持ヒープの削減（名前の共有）が、結果を変えずに効いている。行の文字列の使い回しの検証は、それを持っていた旧 {@code TextShaper} と
- * 一緒に M5-5 で消した（新経路の行の文字列は {@code InlineFlow} が文字の節の中身から切り出す）。
+ * BX-076A: 保持ヒープの削減（名前の共有）が、結果を変えずに効いている。行の文字列の使い回しの検証は、それを持っていた旧 {@code TextShaper} と
+ * 一緒に BX-223 で消した（新経路の行の文字列は {@code InlineFlow} が文字の節の中身から切り出す）。
  */
-public class P8bRetentionTest {
+public class NameSharingRetentionTest {
 
     @Test
     public void parserSharesTagAndAttributeNames() {
@@ -41,9 +41,9 @@ public class P8bRetentionTest {
     }
 
     /**
-     * 2,000 行のリストの保持ヒープの天井（大きな退行だけを止める粗い天井）。M2c-2 で新経路へ切り替えた後のテスト JVM では
+     * 2,000 行のリストの保持ヒープの天井（大きな退行だけを止める粗い天井）。BX-187 で新経路へ切り替えた後のテスト JVM では
      * 23.7〜24.0 MB（2026-11-27 の交互の実測。描画の中間〔TreePainter の記憶・描画用の木〕が大半）で、旧い天井 24 MB の上に乗っていた。
-     * 計画書 §4.1 のヒープの上限と同じく、M3b の完了まで新経路の実測 +25% に期限付きで置き直す（M3b で戻す）。
+     * 計画書 §4.1 のヒープの上限と同じく、BX-173 の完了まで新経路の実測 +25% に期限付きで置き直す（BX-173 で戻す）。
      */
     @Test
     public void largeListRetainedHeapStaysUnderCeiling() {

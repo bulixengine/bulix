@@ -5,7 +5,7 @@ import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.platform.window.WindowSpec;
 
 /**
- * Wayland の窓の CPU の描画先（計画書 §3.8 M6j ①②）: CPU の描画器の画素を {@code wl_shm} のバッファ（{@link WaylandShm}）に書いて窓の面へ
+ * Wayland の窓の CPU の描画先（計画書 §3.8 BX-258 ①②）: CPU の描画器の画素を {@code wl_shm} のバッファ（{@link WaylandShm}）に書いて窓の面へ
  * 渡す。自前の枠があれば題の棒と中身を 1 枚に合成する（{@link WaylandFrame#compose}）。見えない窓は渡さず、出すはずだった画素を持つ。
  * 窓と一緒に閉じる。
  */

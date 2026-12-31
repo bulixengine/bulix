@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 復号した画像の置き場（M9-7。計画書 §2.3・§2.4）。エンジンが 1 つ持ち、ビューの画像の表（{@link ImageFetcher}）へ画素を貸す: 同じ中身
+ * 復号した画像の置き場（BX-396。計画書 §2.3・§2.4）。エンジンが 1 つ持ち、ビューの画像の表（{@link ImageFetcher}）へ画素を貸す: 同じ中身
  * （{@link SharedImage}）は、いくつのビューが使っても 1 度だけ復号して 1 つだけ持つ。プロセスに 1 つの表ではない。
  *
  * <p><b>いつ手放すか</b>: 使うビューが無くなった中身はその場で。使っているが今は描いていない画素（{@link User#shown} が偽。画面の外）は、合計が

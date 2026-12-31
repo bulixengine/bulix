@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 貸した中身の決まり（M6a-10）: 持ち主が終わると券から中身が外れ、券を手放せば持ち主に触らなくても中身が回収できる。 */
+/** 貸した中身の決まり（BX-382）: 持ち主が終わると券から中身が外れ、券を手放せば持ち主に触らなくても中身が回収できる。 */
 class LeasesTest {
 
     @Test

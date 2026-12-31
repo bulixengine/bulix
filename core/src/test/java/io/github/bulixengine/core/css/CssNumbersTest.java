@@ -77,7 +77,7 @@ class CssNumbersTest {
 
     @Test
     void colorFormatWritesTheShortestAlphaThatRoundTrips() {
-        // CSS Color 4 §15.2: 小数 2 桁で同じ 8 ビットに戻るなら 2 桁、戻らなければ 3 桁（M7-2b。以前は a / 255 を 4 桁で 0.5098）
+        // CSS Color 4 §15.2: 小数 2 桁で同じ 8 ビットに戻るなら 2 桁、戻らなければ 3 桁（BX-317B。以前は a / 255 を 4 桁で 0.5098）
         assertEquals("rgba(1, 2, 3, 0.5)", ColorParser.format(0x80010203));
         assertEquals("rgba(1, 2, 3, 0.25)", ColorParser.format(0x40010203));
         assertEquals("rgba(1, 2, 3, 0.51)", ColorParser.format(0x82010203));

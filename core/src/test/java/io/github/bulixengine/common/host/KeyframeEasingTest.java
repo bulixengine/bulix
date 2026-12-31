@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M9-3B の 4: {@code @keyframes} の段に書いた {@code animation-timing-function} は、その段から、同じプロパティを宣言した次の段までの緩急になる
+ * BX-323B の 4: {@code @keyframes} の段に書いた {@code animation-timing-function} は、その段から、同じプロパティを宣言した次の段までの緩急になる
  * （CSS Animations 1 §4.3）。書かない段は要素の緩急で進む。論理の側が動かすプロパティ（{@code width} ほか）と、描画の側のチャネル
  * （不透明度・変形・色）が同じ規則で進むことを、同じ時刻の値で確かめる。
  *

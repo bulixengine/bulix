@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.budget.ResourcePool;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 公開 API の {@link ResourceBudget} の実装（M9-2J）: core の予算 {@link ResourcePool} を包むだけ（core は公開 API を参照しない）。
+ * 公開 API の {@link ResourceBudget} の実装（BX-313J）: core の予算 {@link ResourcePool} を包むだけ（core は公開 API を参照しない）。
  * エンジン（{@code BulixEngine.builder().resourceBudget}。実体は {@link EngineRuntime}）が 1 つ作り、ビュー（{@link EngineSurface}）が中の予算に描画器の勘定を開く。
  */
 @ApiStatus.Internal
@@ -33,7 +33,7 @@ public final class EngineBudget implements ResourceBudget {
     @Override
     public void trim() {
         pool.trim();
-        io.github.bulixengine.core.text.font.LoadedFace.releaseIdle(0); // 使っていない書体のファイル（使うと開き直す。M6f-7G-4）
+        io.github.bulixengine.core.text.font.LoadedFace.releaseIdle(0); // 使っていない書体のファイル（使うと開き直す。BX-366D）
     }
 
     @Override public ResourceUsage usage() { return api(pool.usage()); }

@@ -4,14 +4,14 @@ import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.css.CssLength;
 
 /**
- * 内在サイズの問い合わせの文脈（M8-1。旧は欄の無い {@code NONE} 1 つ）。値オブジェクトで、内在サイズの記憶は
+ * 内在サイズの問い合わせの文脈（BX-320。旧は欄の無い {@code NONE} 1 つ）。値オブジェクトで、内在サイズの記憶は
  * {@code (BoxNode ==, MinMaxContext 値等価)} を鍵にする（{@link LayoutCache#minMax}。計画書 §2.3 の L3）。
  *
  * <ul>
  *   <li>{@link #availableBlockSize}: 箱の包含ブロックの確定したブロック寸法（内容ボックス。確定していなければ NaN）。レイアウトが同じ箱に
  *       渡す % の高さの基準（{@link ConstraintSpace#percentHeightBase}）と同じ値で、直交フローの根の行の長さ（CSS Writing Modes 4 §7.3 の
  *       使える大きさ。NaN なら初期包含ブロック）と、子へ渡す文脈を決める。記憶の鍵に残すのは、この値を読む箱（直交フローの根と、ブロックの
- *       寸法に % を持つ箱）だけ（{@link #forBox}。箱自身の書字方向と宣言だけで決め、部分木の中身から親へ伝える印は読まない。M8-8 ③）。</li>
+ *       寸法に % を持つ箱）だけ（{@link #forBox}。箱自身の書字方向と宣言だけで決め、部分木の中身から親へ伝える印は読まない。BX-330 ③）。</li>
  *   <li>{@link #blockSize}: 親が決めた箱の確定したブロック寸法（border-box。1 行の flex の容器の確定した高さへの stretch・上下のオフセットで
  *       決まる位置指定の箱の高さなど。無ければ NaN）。{@code aspect-ratio} の箱の寄与を比で幅へ移し（CSS Sizing 4 §5.1。
  *       {@link BoxSizing#contribution}）、直交フローの根では行の長さになる（整形で親が決めた高さ {@link ConstraintSpace#fixedHeight} と同じ）。
@@ -27,9 +27,9 @@ public final class MinMaxContext {
     /** 親が決めた箱の確定したブロック寸法（border-box。無ければ NaN）。 */
     public final float blockSize;
     /**
-     * 問い合わせた流れの書字方向（M8-2）。記憶の鍵に持つのは、箱が自分で持つ書字方向（{@code BoxNode} の文脈の符号）から決まらない箱だけ: 書字方向の根
+     * 問い合わせた流れの書字方向（BX-307）。記憶の鍵に持つのは、箱が自分で持つ書字方向（{@code BoxNode} の文脈の符号）から決まらない箱だけ: 書字方向の根
      * （同じ根を親の軸で測った寄与と、根の中で自分の軸で測った内在サイズ〔{@code width: min-content} など〕を取り違えない）と、流れの外の箱（包含ブロックの
-     * 書字方向で組む。M9-9E。以前は持たず、包含ブロックの書字方向だけが変わると、位置指定の置換要素に前の軸の幅が残った）。他の箱では 0。
+     * 書字方向で組む。BX-399E。以前は持たず、包含ブロックの書字方向だけが変わると、位置指定の置換要素に前の軸の幅が残った）。他の箱では 0。
      */
     final int writingMode;
 
@@ -51,8 +51,8 @@ public final class MinMaxContext {
     }
 
     /**
-     * 箱 {@code box} の内在サイズの記憶の鍵: 内容の内在サイズに効く欄だけを残す（M8-5 ②で読み手と同じ述語に絞った）。決めるのは箱自身の
-     * 書字方向と宣言だけで、部分木の中身は読まない（M8-8 ③。以前は部分木に直交フローの根があるかの印 {@code BoxNode#hasOrthogonalFlow} を
+     * 箱 {@code box} の内在サイズの記憶の鍵: 内容の内在サイズに効く欄だけを残す（BX-326 ②で読み手と同じ述語に絞った）。決めるのは箱自身の
+     * 書字方向と宣言だけで、部分木の中身は読まない（BX-330 ③。以前は部分木に直交フローの根があるかの印 {@code BoxNode#hasOrthogonalFlow} を
      * 子から親へ伝えて鍵を粗くしていた。計画書 §2.3 の外の、使い回せるかを子から親へ伝える述語だった）。
      * <ul>
      *   <li>直交フローの根は全ての欄（使えるブロック寸法が行の長さ、確定したブロック寸法が行の長さの上書き）。</li>

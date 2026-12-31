@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css.model;
 import java.util.Locale;
 
 /**
- * {@code aspect-ratio} の算出値（CSS Sizing 4 §5.1: {@code auto || <ratio>}。M7-2b。以前は文字列のまま持ち、レイアウトが読むたびに
+ * {@code aspect-ratio} の算出値（CSS Sizing 4 §5.1: {@code auto || <ratio>}。BX-317B。以前は文字列のまま持ち、レイアウトが読むたびに
  * {@code auto} を消して {@code /} で切っていた）。{@code width} は 0 以上、{@code height} は省けば 1。比を書かなければ NaN。
  *
  * @param auto 置換要素は内在の比を優先する（{@code auto}）

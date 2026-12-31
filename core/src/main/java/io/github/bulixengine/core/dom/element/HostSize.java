@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.dom.element;
 
 /**
- * ホストの場面の要素の固有の大きさ（M6f-5C。拡張の {@code ElementSpec#intrinsicSize} が属性から決める。箱を作るときに 1 度だけ求め、
+ * ホストの場面の要素の固有の大きさ（BX-363C。拡張の {@code ElementSpec#intrinsicSize} が属性から決める。箱を作るときに 1 度だけ求め、
  * 置換要素の写し {@code ReplacedInput} に載る）。
  *
  * @param width      固有の幅（CSS px）。{@link #fillsWidth} なら最小の幅

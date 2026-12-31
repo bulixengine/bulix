@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** M7-10: 1 枚ずつ解析した CSS を重ねて文書のシートを組む（{@link SheetAssembly}）。算出値での照合は {@code StylesheetsChromeParityTest}。 */
+/** BX-409: 1 枚ずつ解析した CSS を重ねて文書のシートを組む（{@link SheetAssembly}）。算出値での照合は {@code StylesheetsChromeParityTest}。 */
 class SheetAssemblyTest {
     private static final MediaEnvironment ENV = MediaEnvironment.of(800, 600);
 

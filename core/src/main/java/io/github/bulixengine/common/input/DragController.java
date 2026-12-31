@@ -17,7 +17,7 @@ import io.github.bulixengine.web.HTMLElement;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ポインタで引き始めるドラッグ＆ドロップ（HTML §6.11.5。M6f-3F）: 押した所の引ける物を覚え、しきい値だけ動いたら {@link DragOperation} を 1 つ始め、動き・
+ * ポインタで引き始めるドラッグ＆ドロップ（HTML §6.11.5。BX-361F）: 押した所の引ける物を覚え、しきい値だけ動いたら {@link DragOperation} を 1 つ始め、動き・
  * 時計・キー・解放で進める。引いている間のキー・文字・変換は頁へ渡さない（同 §6.11.5。{@link InputRouter} が聞く）。
  *
  * <p>状態はすべて 1 ビューのインスタンスに閉じる。静止時の {@code drag} イベント（350 ms 周期）は

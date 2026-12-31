@@ -8,7 +8,7 @@ import io.github.bulixengine.platform.gpu.TextureDesc;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 
 /**
- * {@code VkImage} の実体 1 枚（M9-7・M9-12）。同じ {@code VkDevice} とキューの上の装置が、中身の決まった画像と描画先を、それぞれの {@link VkTexture} で
+ * {@code VkImage} の実体 1 枚（BX-396・BX-403）。同じ {@code VkDevice} とキューの上の装置が、中身の決まった画像と描画先を、それぞれの {@link VkTexture} で
  * 一緒に使う。使う物を数え、最後の 1 つを（自分の提出が終わった後に）閉じた装置が、自分の関数の表で壊す（作った装置とその文脈は先に閉じていてよい）。
  */
 final class VkSharedImage {

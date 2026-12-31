@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * G1 契約 {@link GpuDeviceContract} の {@link VkDevice} 検証。
+ * BX-092 契約 {@link GpuDeviceContract} の {@link VkDevice} 検証。
  * すべての契約テストで {@code VK_LAYER_KHRONOS_validation} のエラー／警告が 0 件であることも同時に保証する。
  */
 class VkDeviceContractTest extends GpuDeviceContract {

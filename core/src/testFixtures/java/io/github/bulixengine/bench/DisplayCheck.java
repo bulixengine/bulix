@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 表示の照合の 2 つの記録（本エンジンと Chrome）を、場面に書いた許容（{@link BenchScenario.Check}）で比べる（計画書 M6g-1）。
+ * 表示の照合の 2 つの記録（本エンジンと Chrome）を、場面に書いた許容（{@link BenchScenario.Check}）で比べる（計画書 BX-353）。
  * 食い違いは全て強い食い違いで、1 つでもあれば {@link PairSummary} はその場面の組を全て比較から外す（同じ表示でない区間の時間を比べない）。
  */
 public final class DisplayCheck {

@@ -6,11 +6,11 @@ import io.github.bulixengine.core.paint.scene.OpItem;
 import io.github.bulixengine.core.raster.Matrix2D;
 
 /**
- * 走査の節の錨（M3b-4.24b。計画書 §3.4）: 変形・不透明度・グループを子孫へ渡す箱の錨・スクロールの中身の節・つまみの節・文字の影の層の錨。
+ * 走査の節の錨（BX-206B。計画書 §3.4）: 変形・不透明度・グループを子孫へ渡す箱の錨・スクロールの中身の節・つまみの節・文字の影の層の錨。
  * 描かない。走査（{@link SceneTraversal}）が層をたどりながら作り、子孫の項目はこの参照で親を引く（列の位置・項目の鍵で引き直さない）。
  * 走査器（{@link SceneWalker}）は錨ごとに姿勢を 1 度だけ作る。1 回の走査の間だけ有効で、フレームをまたいで持たない。
  *
- * <p><b>錨は描く項目ではない</b>（M3b-4.30a）: 錨の値（位置・変形の目標・補間の指定・層の指定）は層の命令の列の錨の記録（描く命令に数えない）から、
+ * <p><b>錨は描く項目ではない</b>（BX-209A）: 錨の値（位置・変形の目標・補間の指定・層の指定）は層の命令の列の錨の記録（描く命令に数えない）から、
  * 錨が持つ使い回しの読み口へ直接写す。錨は組み立て（{@link ItemComposer}）が走査をまたいで使い回し（走査の中では錨ごとに別の実体）、
  * 描くフレームで錨ごとにオブジェクトを作らない。</p>
  */
@@ -35,7 +35,7 @@ public final class WalkAnchor {
     int seq = -1;
     /**
      * 錨の箱の部分木が 2 つ以上の項目を描きうるか（{@link io.github.bulixengine.core.paint.scene.SceneLayer#paintsMany}。箱の錨は箱が書く。
-     * 箱の無い錨は真）。不透明度のグループを層にするかをこれで決める（M9-1）。
+     * 箱の無い錨は真）。不透明度のグループを層にするかをこれで決める（BX-322）。
      */
     boolean many = true;
     /** 層の指定の {@code backdrop-filter} を貼る箱か（見えない箱は貼らない。{@link SceneWalker#backdropOf}。箱の錨は箱が書く）。 */
@@ -49,7 +49,7 @@ public final class WalkAnchor {
     /** 自分か祖先の錨の補間が今動いているか（{@link MotionDamage#cause}。0 = まだ求めていない・1 = 止まっている・2 = 動いている）と、その補間が止まる時刻。 */
     byte motion;
     double causeUntil = Double.NEGATIVE_INFINITY;
-    /** 保つ層（M3g）: 錨が保つ層の錨なら層割りの位置、違えば -1（まだ求めていなければ {@link #UNKNOWN}。{@link WalkPoses#retainedIndex}）。 */
+    /** 保つ層（BX-293）: 錨が保つ層の錨なら層割りの位置、違えば -1（まだ求めていなければ {@link #UNKNOWN}。{@link WalkPoses#retainedIndex}）。 */
     int retained = UNKNOWN;
     /** 錨の子孫が属する保つ層（根の段は -1。まだ求めていなければ {@link #UNKNOWN}。{@link WalkPoses#surfaceOf}）。 */
     int surface = UNKNOWN;
@@ -61,11 +61,11 @@ public final class WalkAnchor {
     /** 保つ層の動く範囲（画面の画素 {@code {x0, y0, x1, y1}}。見積もれなければ null。{@code WalkPoses#envelope}。入れ物は走査をまたいで使い回す）。 */
     int[] envelope;
     /**
-     * 保つ層の錨なら、層の窓のビューポートの座標の矩形（CSS px の {@code {x0, y0, x1, y1}}。中身の子をたどる範囲。M9-2F。M9-2K で全ての保つ層）。
+     * 保つ層の錨なら、層の窓のビューポートの座標の矩形（CSS px の {@code {x0, y0, x1, y1}}。中身の子をたどる範囲。BX-313F。BX-313K で全ての保つ層）。
      * それ以外は null。
      */
     float[] view;
-    /** 保つ層の錨なら、層の画素からビューポートの座標への写し（{@link #view} はその窓の矩形の写し。M9-2K）。それ以外は null。 */
+    /** 保つ層の錨なら、層の画素からビューポートの座標への写し（{@link #view} はその窓の矩形の写し。BX-313K）。それ以外は null。 */
     Matrix2D viewMap;
     /** 描き直す範囲をビューポートの座標へ写した矩形の列（使い回す。{@link WalkPoses#viewOf}）。 */
     float[] redrawView;

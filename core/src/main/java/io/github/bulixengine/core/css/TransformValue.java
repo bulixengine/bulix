@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
 /**
- * 補間の端になる変形の算出値（M9-4 ⑤）: {@code translate}・{@code rotate}・{@code scale}・{@code transform} の 4 つのプロパティの関数の列。
+ * 補間の端になる変形の算出値（BX-329 ⑤）: {@code translate}・{@code rotate}・{@code scale}・{@code transform} の 4 つのプロパティの関数の列。
  * 長さは算出で px になっていて、{@code %} だけは箱の大きさに対して残し、引くときに読み手が渡す箱の大きさで解く。
  *
  * <p>形は 3 つ: 宣言のままの列（{@link #of}）、解いた列（{@link #pose} と、関数ごとに補間できる 2 つの値の途中。平行移動の引数は

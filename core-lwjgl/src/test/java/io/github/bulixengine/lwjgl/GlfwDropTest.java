@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * GLFW のドロップ通知から {@code enter → over → drop / leave} を合成する試験（M6f-3G）。
+ * GLFW のドロップ通知から {@code enter → over → drop / leave} を合成する試験（BX-361G）。
  */
 class GlfwDropTest {
 

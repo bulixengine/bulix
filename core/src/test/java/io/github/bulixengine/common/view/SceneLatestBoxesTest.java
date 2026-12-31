@@ -18,11 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 描画だけが変わったフレームで、シーンがレイアウトの入力の箱から最新の箱を引く対応（M3d-2。{@code LatestBoxes}）。
+ * 描画だけが変わったフレームで、シーンがレイアウトの入力の箱から最新の箱を引く対応（BX-278。{@code LatestBoxes}）。
  *
  * <p>対応は組む所でだけたどる（窓の外の行の部分木はたどらない）ので、組む層が部分木の深い所の箱を指す形で、最新の値を読み落とさないことを
  * 外から見た出力で確かめる: 継承する色を変えるたびに、スクロールの窓を掛けた面と窓を外した面（リストに補間の宣言。色では動かない {@code opacity} の {@code transition}。恒等の
- * {@code translate} は位置指定の子孫の包含ブロックを作るので使わない。M8-4 ④）の
+ * {@code translate} は位置指定の子孫の包含ブロックを作るので使わない。BX-325 ④）の
  * 画素が、その色とスクロール量で最初から開いた面（前回の箱もシーンも無いので対応を使わない、独立の面）と一致すること。深い所を指す形は、窓の外の行の中から包含ブロック（初期包含ブロック）の
  * 流れの外へ上げた位置指定の子孫（窓の中に描く）・インラインの中の {@code inline-block}・{@code display: contents} の子の子・
  * リストのマーカー・行の中の入れ子のリスト。どれも {@code currentcolor} で描くので、古い箱を読めば色が違う。</p>
@@ -171,7 +171,7 @@ class SceneLatestBoxesTest {
             var videos = v.ui().videos();
             assertEquals(List.of("b.mp4"), videos.stream().map(io.github.bulixengine.core.paint.scene.SceneVideo::src).toList(),
                     "窓の外の行の動画の一覧は最新の箱の属性");
-            assertEquals("b.mp4", videos.get(0).playback().src(), "再生の鍵も新しい src の状態（M6f-7H-2）");
+            assertEquals("b.mp4", videos.get(0).playback().src(), "再生の鍵も新しい src の状態（BX-367B）");
         }
     }
 }

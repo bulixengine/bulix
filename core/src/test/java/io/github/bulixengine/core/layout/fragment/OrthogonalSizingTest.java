@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-2: 書字方向の根（{@link OrthogonalFlow}）の大きさと受け渡し。% の余白・パディングの基準、内在サイズへの寄与での % の扱い、親の流れの外へ
+ * BX-307: 書字方向の根（{@link OrthogonalFlow}）の大きさと受け渡し。% の余白・パディングの基準、内在サイズへの寄与での % の扱い、親の流れの外へ
  * 出る位置指定の箱の書字方向と静的位置、ブロックのベースラインで直交する根を飛ばすこと、flex の項目の auto の余白の論理の辺、伸ばす直交の
  * 項目の行の長さ。期待値は物理の座標（{@link SpikeView#find}）で、手で求めた数（WPT の css-writing-modes・css-flexbox の同じ形の試験に合わせた）。
  */

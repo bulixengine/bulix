@@ -62,7 +62,7 @@ class LwjglGlRenderBackendTest {
         return gpu(body, w, h, dpr, io.github.bulixengine.core.paint.gpu.GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH);
     }
 
-    /** 層の深さの上限 {@code depth}（描画器ごとの設定。M4-2a）で描いた GPU 版。 */
+    /** 層の深さの上限 {@code depth}（描画器ごとの設定。BX-245A）で描いた GPU 版。 */
     private static GpuRenderBackend gpu(String body, int w, int h, float dpr, int depth) {
         GpuRenderBackend b = GpuBackends.gl(w, h, dpr).maxLayerDepth(depth);
         SoftwareRendering.renderHtml(page(body), w, h, T0, b);
@@ -368,7 +368,7 @@ class LwjglGlRenderBackendTest {
     }
 
     /**
-     * M9-1 ①: 祖先の角丸の切り抜きの中の backdrop-filter（WPT backdrop-filter-nested-border-radius-clip-2 の形）。ページの背景は透明のまま
+     * BX-322 ①: 祖先の角丸の切り抜きの中の backdrop-filter（WPT backdrop-filter-nested-border-radius-clip-2 の形）。ページの背景は透明のまま
      * （切り抜きの覆い率は混ぜる式の中で掛けるので、背景が透けていても CPU と同じ）。
      */
     @Test
@@ -379,7 +379,7 @@ class LwjglGlRenderBackendTest {
                 + "<div style='position:absolute;top:0;right:0;width:100%;height:100%;backdrop-filter:invert(1)'></div></div></div>", 120, 70, 1f, 6, 24);
     }
 
-    /** M9-1 ①: 角丸の overflow: hidden の中のぼかしは切り抜きの外へ漏れない。 */
+    /** BX-322 ①: 角丸の overflow: hidden の中のぼかしは切り抜きの外へ漏れない。 */
     @Test
     void blurInsideRoundedOverflowClipMatchesCpu() {
         assertMatchesCpu("<div style='position:absolute;left:10px;top:10px;width:60px;height:60px;border-radius:30px;overflow:hidden'>"
@@ -387,7 +387,7 @@ class LwjglGlRenderBackendTest {
     }
 
     /**
-     * 祖先の切り抜き（角丸の overflow: hidden）の中の、ぼかした混合（{@code mix-blend-mode}）の層（M9-2G）: GPU が切り抜きの中で下の絵と混ぜる。
+     * 祖先の切り抜き（角丸の overflow: hidden）の中の、ぼかした混合（{@code mix-blend-mode}）の層（BX-313G）: GPU が切り抜きの中で下の絵と混ぜる。
      * 以前は CPU の層で描き、CPU の画素に無い下の絵の代わりに透明と混ぜて、層の範囲が黒い枠になった（ぼかしも箱の外へ広がらなかった）。
      */
     @Test
@@ -476,7 +476,7 @@ class LwjglGlRenderBackendTest {
     }
 
     /**
-     * 多段の勾配は 1 つの命令で、停止点を続きの複数のスロットに書く（M9-3B ②）: 色の切り替わり（同じ位置の停止点）・ヒント・透明と、
+     * 多段の勾配は 1 つの命令で、停止点を続きの複数のスロットに書く（BX-323B ②）: 色の切り替わり（同じ位置の停止点）・ヒント・透明と、
      * 補間空間の刻み（停止点 65 = 続きのスロット 13）を、シェーダーの停止点の二分探索で描いて CPU と一致する。
      */
     @Test
@@ -930,7 +930,7 @@ class LwjglGlRenderBackendTest {
 
     /**
      * ホストのテクスチャ（拡張の描き手の {@code HostDrawing.texture}）を複製・読み戻しなしでそのまま貼る。行が下から上へ並ぶ（GL の描画先へ
-     * 描いた）テクスチャは上下を返す（M6f-7F。以前は内部の {@code HostTextures} の口が範囲と向きの参照を渡した）。
+     * 描いた）テクスチャは上下を返す（BX-365F。以前は内部の {@code HostTextures} の口が範囲と向きの参照を渡した）。
      */
     @Test
     void externalTextureIsBoundDirectlyAndBottomUpIsFlipped() throws Exception {

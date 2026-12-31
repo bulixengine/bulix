@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 描画は DOM を読まない（M3b-1・決定 F。計画書 §3.4）: 描画が読む DOM の値（属性・入力の値・textarea の中身・状態の擬似クラスの規則が
+ * 描画は DOM を読まない（BX-195・決定 F。計画書 §3.4）: 描画が読む DOM の値（属性・入力の値・textarea の中身・状態の擬似クラスの規則が
  * 掛かるか）は箱の木（{@code BoxNode.values}）が写して持つ。スタイルも寸法も変えない属性だけの変化でも最新の箱が変わり、増分で描いた
  * 表示リストが、同じ DOM をゼロから組んで描いた表示リストと項目ごとに一致すること。描画の記憶は台帳に載った節の祖先を数えずに、
  * 変わった枝だけを作り直すこと。

@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@link UiBaseline}（P8f-8b）: 前の版の全標本を基準のファイルに書き、今の版と比べる（コミットをまたぐ比較）。 */
+/** {@link UiBaseline}（BX-384C）: 前の版の全標本を基準のファイルに書き、今の版と比べる（コミットをまたぐ比較）。 */
 class UiBaselineTest {
 
     private static final InputScript SCRIPT = InputScript.empty().move(200, 140, 100).click(700, 100, 240).wheel(1600, 190, 400, -5);

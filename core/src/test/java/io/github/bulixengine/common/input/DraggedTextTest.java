@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /**
- * 引いた文字（{@link DragTextEdit}。M6a-9）: 引いている間と落とす途中に、打つ・選び直す・スクリプトが中身を変える・組み直す・編集を禁じる・外すが割り込んでも、消えるのは
+ * 引いた文字（{@link DragTextEdit}。BX-381）: 引いている間と落とす途中に、打つ・選び直す・スクリプトが中身を変える・組み直す・編集を禁じる・外すが割り込んでも、消えるのは
  * 運んだ文字だけ。Chrome との比較は {@link ContentEditableDragsTest}。
  */
 class DraggedTextTest {
@@ -55,7 +55,7 @@ class DraggedTextTest {
     }
 
     /**
-     * 途中で頁が選び直したら、消えるのは引いた物だけ（M6a-15。前は文字が同じかだけを見て、同じ文字の別の所を消した）: 別の所の同じ文字は、選んでいても残って
+     * 途中で頁が選び直したら、消えるのは引いた物だけ（BX-390。前は文字が同じかだけを見て、同じ文字の別の所を消した）: 別の所の同じ文字は、選んでいても残って
      * 写しになる。同じ所を選び直しただけなら、いつもの移動。
      */
     @Test
@@ -85,7 +85,7 @@ class DraggedTextTest {
         }
     }
 
-    /** 選んだ範囲の中の欄へ、引いている間に書いた値は消えない（M6a-15）: 文字は同じでも、取った物のままではない。 */
+    /** 選んだ範囲の中の欄へ、引いている間に書いた値は消えない（BX-390）: 文字は同じでも、取った物のままではない。 */
     @Test
     void aDraftWrittenInsideTheSelectionSurvives() {
         for (String write : new String[] {"なし", "値", "欄を替える"}) {
@@ -117,7 +117,7 @@ class DraggedTextTest {
         }
     }
 
-    /** 切り取りも同じ: {@code beforeinput} で別の所の同じ文字を選び直したら、写すだけで何も消さない（M6a-15）。 */
+    /** 切り取りも同じ: {@code beforeinput} で別の所の同じ文字を選び直したら、写すだけで何も消さない（BX-390）。 */
     @Test
     void cutRemovesOnlyWhatItCopied() {
         for (String at : TARGETS) {
@@ -190,7 +190,7 @@ class DraggedTextTest {
 
     /**
      * 取り消しは、全部の対象を落とす前へ戻すか、何もしない。戻ったなら、やり直しで落とした後になる。途中でスクリプトが中身を書き替えていても同じで、足した文字
-     * （{@code 7}）も減らない（M6a-12）。
+     * （{@code 7}）も減らない（BX-387）。
      */
     private static void undo(EditPage p, List<String> before, List<String> after) {
         for (String t : TARGETS) {

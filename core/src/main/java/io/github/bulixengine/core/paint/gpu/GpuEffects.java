@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** フィルタの効果の段（{@code filter} の各段・ぼかし〔縮小つき〕・{@code backdrop-filter}）をオフスクリーンの層へ掛け、グループを閉じて親へ合成する。状態（層・パス・画面の大きさ）は {@link GpuRenderBackend} が持つ。A8 で {@code GpuRenderBackend} から分けた。 */
+/** フィルタの効果の段（{@code filter} の各段・ぼかし〔縮小つき〕・{@code backdrop-filter}）をオフスクリーンの層へ掛け、グループを閉じて親へ合成する。状態（層・パス・画面の大きさ）は {@link GpuRenderBackend} が持つ。BX-102 で {@code GpuRenderBackend} から分けた。 */
 final class GpuEffects {
 
     private final GpuRenderBackend gpu;
@@ -93,7 +93,7 @@ final class GpuEffects {
     /** 覆い率の層を描く先の印（{@link GpuRenderBackend#pushSurface}）。 */
     private final Object coverageKey = new Object();
 
-    /** 錨の祖先の切り抜き（{@link GroupExtras#ancestors}）を覆い率の層に塗れるか（無ければ真。M9-1 ①）。 */
+    /** 錨の祖先の切り抜き（{@link GroupExtras#ancestors}）を覆い率の層に塗れるか（無ければ真。BX-322 ①）。 */
     boolean acceptsAncestors(GroupExtras x) {
         return x.ancestors() == null
                 || (gpu.rects != null && gpu.rects.accepts(Matrix2D.IDENTITY, 0, 0, gpu.viewW, gpu.viewH, noRadii, noRadii, x.ancestors(), 1f));
@@ -101,7 +101,7 @@ final class GpuEffects {
 
     /**
      * 祖先の切り抜き {@code clips}（デバイス画素の図形の列）の覆い率をアルファに持つ作業用の層（今の描く先と同じ大きさ。作れなければ null）。
-     * fx の段（{@code uMaskMode > 0} の mode 5・6）が {@code uAux} として読み、フィルターの出力と貼る背景の強さに掛ける（M9-1 ①。重ねる合成では
+     * fx の段（{@code uMaskMode > 0} の mode 5・6）が {@code uAux} として読み、フィルターの出力と貼る背景の強さに掛ける（BX-322 ①。重ねる合成では
      * 背景が透けている所で背景を 2 度足すので、覆い率は混ぜる式の中で掛ける）。
      */
     private GpuTexture coverage(GpuClip[] clips, List<GpuTexture> temps) {
@@ -115,7 +115,7 @@ final class GpuEffects {
         return cov;
     }
 
-    /** このフレームの根が閉じた群か（{@link io.github.bulixengine.core.paint.RenderFrame#isolatesRoot}。M9-1 ②）。 */
+    /** このフレームの根が閉じた群か（{@link io.github.bulixengine.core.paint.RenderFrame#isolatesRoot}。BX-322 ②）。 */
     private boolean isolated;
 
     void beginFrame(boolean isolatedRoot) { isolated = isolatedRoot; }
@@ -125,7 +125,7 @@ final class GpuEffects {
 
     /**
      * 根が閉じた群のフレームで、主の描画先の描き直した範囲の根のグループ（透明の上に描いた）の下へ UA の塗りの色 {@code premul}（事前乗算）を
-     * 敷く（M9-1 ②。合成 1 §3.1: ルートのグループの背景は透明なので、mix-blend-mode は地の色と混ざらない）。描画先を写した作業用の層を fx の段
+     * 敷く（BX-322 ②。合成 1 §3.1: ルートのグループの背景は透明なので、mix-blend-mode は地の色と混ざらない）。描画先を写した作業用の層を fx の段
      * （mode 9）で戻す。
      */
     void underlay(int premul) {
@@ -159,7 +159,7 @@ final class GpuEffects {
         drawFx(dst, false, src, null, null, null);
     }
 
-    /** 根のグループへ重ねる背景のフィルターの背景（{@code orig} の下へ塗りの色を敷いた作業用の層。敷く色が無ければ {@code orig}。M9-1 ②）。 */
+    /** 根のグループへ重ねる背景のフィルターの背景（{@code orig} の下へ塗りの色を敷いた作業用の層。敷く色が無ければ {@code orig}。BX-322 ②）。 */
     private GpuTexture onCanvas(GpuTexture orig, List<GpuTexture> temps) {
         if (!isolated || gpu.clearPremul == 0 || !gpu.layerStack.isEmpty()) return orig;
         GpuTexture out = gpu.acquireLayer();
@@ -204,7 +204,7 @@ final class GpuEffects {
         }
         GpuTexture cov = e.extras == null || e.extras.ancestors() == null ? null : coverage(e.extras.ancestors(), temps);
         if (e.extras != null && (e.extras.clip() != null || cov != null)) {
-            // clip-path の図形と、祖先の切り抜き（覆い率の層 cov。中の項目は掛けずに描いた。フィルターで外へ広がった画素も。M9-1 ①）で切る
+            // clip-path の図形と、祖先の切り抜き（覆い率の層 cov。中の項目は掛けずに描いた。フィルターで外へ広がった画素も。BX-322 ①）で切る
             GpuTexture out = gpu.acquireLayer();
             if (out != null) {
                 temps.add(out);
@@ -277,7 +277,7 @@ final class GpuEffects {
             if (next == null) break;
             filtered = next;
         }
-        GpuTexture cov = e.extras.ancestors() == null ? null : coverage(e.extras.ancestors(), temps); // 貼る背景は祖先の切り抜きの中だけ（M9-1 ①）
+        GpuTexture cov = e.extras.ancestors() == null ? null : coverage(e.extras.ancestors(), temps); // 貼る背景は祖先の切り抜きの中だけ（BX-322 ①）
         resetFx(6);
         fxOpacity = e.opacity;
         setShapes(e.extras, true);
@@ -302,7 +302,7 @@ final class GpuEffects {
     }
 
     private GpuTexture copyBackdrop(int[] region) {
-        gpu.batch.yieldTo(); // 今の描く先の画素を読む（まとめた兄弟の画素を読まない。M9-1 ⑦）
+        gpu.batch.yieldTo(); // 今の描く先の画素を読む（まとめた兄弟の画素を読まない。BX-322 ⑦）
         GpuTexture bd = gpu.acquireLayer();
         if (bd == null) return null;
         if (!gpu.layerStack.isEmpty()) gpu.ensureCleared(gpu.layerStack.get(gpu.layerStack.size() - 1));
@@ -339,7 +339,7 @@ final class GpuEffects {
                 float ox = (float) (m[0] * st.dx() + m[2] * st.dy());
                 float oy = (float) (m[1] * st.dx() + m[3] * st.dy());
                 resetFx(3);
-                fxOffX = ox / blurred.width(); // 引く層の物理寸法の割合（M9-2H）
+                fxOffX = ox / blurred.width(); // 引く層の物理寸法の割合（BX-313H）
                 fxOffY = oy / blurred.height();
                 fxShadowR = ((st.color() >>> 16) & 0xFF) / 255f;
                 fxShadowG = ((st.color() >>> 8) & 0xFF) / 255f;
@@ -412,7 +412,7 @@ final class GpuEffects {
     }
 
     private GpuTexture blurDownsampled(float sx, float sy, int k, GpuTexture in, List<GpuTexture> temps, int[] region, boolean expand) {
-        // 縮めた格子は両側に 1 升の縁（元の端の画素だけを縮めた升）を持つ: 升 i は元の (i − 1)·k から（M9-2G。以前は端の升〈中身と透明の
+        // 縮めた格子は両側に 1 升の縁（元の端の画素だけを縮めた升）を持つ: 升 i は元の (i − 1)·k から（BX-313G。以前は端の升〈中身と透明の
         // 混ざった平均〉を格子の外へ繰り返し、縁の近くの中身を濃くした。CPU の Blur と同じ規則）
         int sw = (gpu.viewW + k - 1) / k + 2, sh = (gpu.viewH + k - 1) / k + 2;
         float[] sg = {sx / k, sy / k};
@@ -491,7 +491,7 @@ final class GpuEffects {
         return out;
     }
 
-    /** 読む層の座標（{@code uTexel}・{@code uUvScale}・{@code uUvMax}）を、引く層の物理寸法から {@link #putUniforms} で決めるか（M9-2H）。 */
+    /** 読む層の座標（{@code uTexel}・{@code uUvScale}・{@code uUvMax}）を、引く層の物理寸法から {@link #putUniforms} で決めるか（BX-313H）。 */
     private boolean autoUv;
 
     private void resetFx(int mode) {
@@ -541,7 +541,7 @@ final class GpuEffects {
     }
 
     /**
-     * まとめた兄弟の層（{@link GpuLayerBatch}。M9-1 ⑦）: {@code src} の矩形 {@code regions[4i..4i+3]}（{@code {x0, y0, x1, y1}}）を、不透明度
+     * まとめた兄弟の層（{@link GpuLayerBatch}。BX-322 ⑦）: {@code src} の矩形 {@code regions[4i..4i+3]}（{@code {x0, y0, x1, y1}}）を、不透明度
      * {@code opacities[i]} で {@code dst} へ 1 つのパスで重ねる（矩形ごとに 1 つの四角形。1 つの層を {@link #endGroup} で重ねるのと同じ画素）。
      */
     void compositeBatch(GpuTexture dst, GpuTexture src, int[] regions, float[] opacities, int n) {
@@ -565,7 +565,7 @@ final class GpuEffects {
 
     private void drawFx(GpuTexture dst, boolean blend, GpuTexture src, GpuTexture aux, GpuTexture backdrop, int[] wanted) {
         gpu.endPass();
-        int[] scissor = gpu.damage.limit(dst, wanted); // 描き直す範囲の鋏（M3e-7。主の描画先と層）
+        int[] scissor = gpu.damage.limit(dst, wanted); // 描き直す範囲の鋏（BX-275。主の描画先と層）
         if (GpuDamagePass.isEmpty(scissor)) return; // 範囲の外: 何も描かない
         putUniforms(src, aux, backdrop);
         GpuPass pass = gpu.activeFrame.beginPass(dst, LoadOp.LOAD, 0, scissor);
@@ -576,7 +576,7 @@ final class GpuEffects {
     }
 
     /**
-     * 引く層 {@code t}（物理寸法 P・使う範囲 U = 今の描く先の大きさ）の座標の定数（M9-2H）: 描く先の割合 {@code gl_FragCoord / U} を
+     * 引く層 {@code t}（物理寸法 P・使う範囲 U = 今の描く先の大きさ）の座標の定数（BX-313H）: 描く先の割合 {@code gl_FragCoord / U} を
      * 物理寸法の割合へ写す倍率 U / P、1 画素の幅 1 / P、引いてよい最後の画素の中心 {@code (使う幅 - 0.5) / P}（{@code validW}×{@code validH}
      * は引く層の中身のある範囲。縮小した絵は使う範囲の一部）。
      */

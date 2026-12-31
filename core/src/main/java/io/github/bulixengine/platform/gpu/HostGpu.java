@@ -6,7 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.Objects;
 
 /**
- * ホスト（ゲームなど）が既に持っている GPU の上に描く（{@code View.Builder#hostDevice(HostGpu)}。M9-8）。GPU へ命令する者は、ビューごとに次の
+ * ホスト（ゲームなど）が既に持っている GPU の上に描く（{@code View.Builder#hostDevice(HostGpu)}。BX-398）。GPU へ命令する者は、ビューごとに次の
  * どれか 1 つだけで、2 つを並べて動かさない（足りないときに黙って別の選び方へ逃げることもしない）。
  *
  * <table>

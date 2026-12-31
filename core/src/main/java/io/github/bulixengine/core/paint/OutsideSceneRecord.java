@@ -11,13 +11,13 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 走査器（{@link SceneWalker}）が前の走査で描いた、シーンの違いに現れない理由で絵が変わりうる項目の記録（M3b-4.24a。計画書 §3.4）:
+ * 走査器（{@link SceneWalker}）が前の走査で描いた、シーンの違いに現れない理由で絵が変わりうる項目の記録（BX-206A。計画書 §3.4）:
  * 補間の状態を持つ項目（補間が走った・キーフレームを持つ）と外の事情で描く項目（画像・動画・キャンバス・3D）の、範囲（CSS px）と補間の状態。
  * 描く前の判定（{@link SceneWalker#changesOutsideScene}）と、描き直す範囲に足す補間・外の事情の分は、列を先にたどらずにこれを読む
  * （以前は描く前に列の全部の項目の補間の状態を引いていた）。
  *
  * <p>前の走査の範囲を今のフレームに使ってよいのは、項目の範囲を変える変化が、どれもシーンの違い（層の移動・スクロール。{@link SceneDamage}）・
- * 動く項目の今の範囲（{@link MotionDamage}。M3e-7）・全面（利用者の平行移動・描かない節の変化）のどれかで描き直す範囲に入るから。動く項目
+ * 動く項目の今の範囲（{@link MotionDamage}。BX-275）・全面（利用者の平行移動・描かない節の変化）のどれかで描き直す範囲に入るから。動く項目
  * （自分か祖先の錨の補間が動いている）は、前に描いた範囲をここから、今の範囲を描く前の走査から足す（変形・不透明度の補間でも全面にしない）。</p>
  *
  * <p>前の走査の記録（読む）と今の走査の記録（書く）の 2 つを入れ替えて使う。覚えて描くのを省くものではなく、前のフレームの重ね描きの範囲と同じ
@@ -32,7 +32,7 @@ final class OutsideSceneRecord {
         double[] causes = new double[16];
         boolean[] external = new boolean[16];
         boolean[] hasBox = new boolean[16];
-        /** 項目の属する保つ層（根の段は -1。範囲はその層の画素の座標。M3g-2）。 */
+        /** 項目の属する保つ層（根の段は -1。範囲はその層の画素の座標。BX-299）。 */
         int[] surfaces = new int[16];
         float[] box = new float[64];
         int n;
@@ -112,12 +112,12 @@ final class OutsideSceneRecord {
 
     /**
      * 前の走査で描いた項目のうち、動く項目（自分か祖先の錨の補間が動いていた）・時刻 {@code prevNow} か {@code now} に補間が動いている項目・外の事情で
-     * 描く項目の、前に描いた範囲を {@code damage} へ足す。変形・不透明度の補間でも全面にしない（M3e-7。今の姿勢の範囲は描く前に
+     * 描く項目の、前に描いた範囲を {@code damage} へ足す。変形・不透明度の補間でも全面にしない（BX-275。今の姿勢の範囲は描く前に
      * {@link MotionDamage} が足す。以前は子孫の位置と層が変わるので全面にしていた）。動く項目を動かしていた補間が今は止まっていても（前のフレームの
-     * 後に終わった）全面にしない: 止まった後の姿勢の範囲は、描く前の走査が記録を書いた走査の時刻に動いていた節をたどって足す（M9-2K。以前は
+     * 後に終わった）全面にしない: 止まった後の姿勢の範囲は、描く前の走査が記録を書いた走査の時刻に動いていた節をたどって足す（BX-313K。以前は
      * 終わった後の位置を求めずに全面にし、スクロールの中身の層の中のホバーの補間が終わるたびに層の全部を描き直した）。保つ層の中の項目は、その層の範囲（{@code layers}）へ足す
-     * （M3g-2）。層割りの形が前の走査と違えば、層の中の項目の記録は振り分けない（残る層は全面で、抜けた層の範囲は描画側が根の段で描き直す。
-     * M9-2F。以前は層の位置が無い記録で根を全面にした）。
+     * （BX-299）。層割りの形が前の走査と違えば、層の中の項目の記録は振り分けない（残る層は全面で、抜けた層の範囲は描画側が根の段で描き直す。
+     * BX-313F。以前は層の位置が無い記録で根を全面にした）。
      */
     void addDamage(SceneDamage.Rects damage, LayerDamage layers, double now, double prevNow) {
         Rec r = prev;
@@ -160,7 +160,7 @@ final class OutsideSceneRecord {
     }
 
     /**
-     * {@link #bounds} を、項目の属するグループの鎖 {@code groups} のフィルターが画素を広げる幅だけ広げる（M3g-8: フィルターのあるグループの中で
+     * {@link #bounds} を、項目の属するグループの鎖 {@code groups} のフィルターが画素を広げる幅だけ広げる（BX-303: フィルターのあるグループの中で
      * 動く項目は、根の全面でなく、ぼかし・影が届く所までを描き直す。以前は全面にしていた）。幅はグループの姿勢の拡大率で写し、フレームの変換
      * {@code frame} を戻す。入れ子のフィルターの幅は足し合わせる（保守的な範囲）。
      */
@@ -168,13 +168,13 @@ final class OutsideSceneRecord {
         return spread(bounds(el, pose, frame, out), frame, groups);
     }
 
-    /** 背景のフィルターを持つ錨（指定 {@code spec}・姿勢 {@code r}）が背景を貼る形の範囲（{@link #bounds} と同じ規則。M9-9C）。 */
+    /** 背景のフィルターを持つ錨（指定 {@code spec}・姿勢 {@code r}）が背景を貼る形の範囲（{@link #bounds} と同じ規則。BX-399C）。 */
     static float[] backdropBounds(LayerSpec spec, Resolved r, Matrix2D frame, float[] out) {
         float[] b = spec.backdropShape().bounds();
         return spread(rect(b[0], b[1], b[2], b[3], r.pose(), frame, out), frame, r.groups());
     }
 
-    /** 外接矩形 {@code out} を、グループの鎖 {@code groups} のフィルターが画素を広げる幅だけ広げる（{@link #bounds} の後半。M3g-8）。 */
+    /** 外接矩形 {@code out} を、グループの鎖 {@code groups} のフィルターが画素を広げる幅だけ広げる（{@link #bounds} の後半。BX-303）。 */
     static float[] spread(float[] out, Matrix2D frame, List<Group> groups) {
         double reach = 0.0;
         for (int i = 0, n = groups.size(); i < n; i++) {

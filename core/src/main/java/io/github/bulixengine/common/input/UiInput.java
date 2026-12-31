@@ -32,7 +32,7 @@ public class UiInput {
     private static final long MOVE_EVENT_INTERVAL_MS = 50;
 
     private final EngineView session;
-    /** 入力の部品（M4-3。スタンドアロンと MOD が同じ部品を使う）: テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉。 */
+    /** 入力の部品（BX-246。スタンドアロンと MOD が同じ部品を使う）: テキスト欄の編集・{@code <select>} の一覧・フォーカスとポインタの捕捉。 */
     private final FieldInput fields;
     private final TextEditController textEdit;
     private final SelectController select;
@@ -173,7 +173,7 @@ public class UiInput {
         HoverTransition.move(events(), target, x, y, dx, dy, state.pointer.current());
     }
 
-    /** ポインタを捕捉した要素 {@code target} へのボタンの押下と解放（当てずに届け、離したら {@code click} も。P6c）。 */
+    /** ポインタを捕捉した要素 {@code target} へのボタンの押下と解放（当てずに届け、離したら {@code click} も。BX-213J）。 */
     void lockedButton(HtmlNode target, double x, double y, int hostButton, boolean down, ClickSink clickSink) {
         if (down) {
             dispatchPress(target, x, y, hostButton);

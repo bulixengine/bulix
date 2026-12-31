@@ -3,15 +3,15 @@ package io.github.bulixengine.core.paint;
 import io.github.bulixengine.core.paint.SceneWalker.Resolved;
 
 /**
- * 描画側（{@link Painter}）が描く項目について走査器（{@link SceneWalker}）に問う、層の文脈（M3b-4c-2b-3b-2b-4a。計画書 §3.4）。
- * 描画側は項目の列の位置で走査器に姿勢・祖先・範囲を問わず、走査器が渡すこの文脈だけを読む（走査器がシーンを直接たどる 2b-4b で、
+ * 描画側（{@link Painter}）が描く項目について走査器（{@link SceneWalker}）に問う、層の文脈（BX-234。計画書 §3.4）。
+ * 描画側は項目の列の位置で走査器に姿勢・祖先・範囲を問わず、走査器が渡すこの文脈だけを読む（走査器がシーンを直接たどる BX-206B で、
  * 文脈の出どころを列から層の階層に替えても描画側は変わらない）。
  *
  * <p>走査器は文脈の実体を使い回す: 渡された呼び出しの間だけ有効で、描画側は持ち続けない（同一性で覚えない。覚えるなら鍵で）。</p>
  */
 public interface LayerContext {
     /**
-     * 持ち主が、項目の属する保つ層（M3g。{@link Painter#retained}）の外にある印（{@link #owner} が返す）。描画側はその持ち主のクリップの部品を
+     * 持ち主が、項目の属する保つ層（BX-293。{@link Painter#retained}）の外にある印（{@link #owner} が返す）。描画側はその持ち主のクリップの部品を
      * 層の中では掛けず、層を重ねるときに掛ける。
      */
     Resolved OUTSIDE = new Resolved(io.github.bulixengine.core.raster.Matrix2D.IDENTITY, 1f, 1f, java.util.List.of(), null);

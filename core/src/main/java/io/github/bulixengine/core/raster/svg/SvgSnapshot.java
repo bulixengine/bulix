@@ -24,7 +24,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * 描く SVG の不変の写し（M8-8 ②・決定 F）: 木・要素ごとの宣言（規則と {@code style} 属性）・文書から受け取る値・内容の署名。描画はこの値を
+ * 描く SVG の不変の写し（BX-330 ②・決定 F）: 木・要素ごとの宣言（規則と {@code style} 属性）・文書から受け取る値・内容の署名。描画はこの値を
  * 読むだけで、生きた DOM の木と文書のスタイルシートを読まない。
  *
  * <p>文書の中の {@code <svg>}（inline）は、箱の木を作るときに {@link #copyOf} が部分木を切り離して写し、規則は生きた木の祖先まで照らして
@@ -32,14 +32,14 @@ import java.util.function.Supplier;
  * 計画書 §1.5 ⑤）。署名が前回と同じなら前回の写しを使う（写し直さない）。画像の SVG（{@link SvgImage}）は自分の木を持つので写さない。</p>
  *
  * <p>要素のマスクの層の文書の外の画像（{@code mask-image: url(a.svg)}・{@code url(a.png)}）と {@code <image>} 要素の {@code href} の画像も、
- * 写すときに箱の組み立てがビューの画像の読み方から 1 度だけ引いて {@link #images} に載せ、描き手は写しからだけ読む（M9-3B ②。以前は描き手が
+ * 写すときに箱の組み立てがビューの画像の読み方から 1 度だけ引いて {@link #images} に載せ、描き手は写しからだけ読む（BX-323B ②。以前は描き手が
  * 画像の読み手を持たず、文書の外の画像の層を足さず、{@code <image>} を描かなかった）。引いた画像の同一性は署名に入るので、画像が届けば写しが変わる。</p>
  *
  * <p>部分木の外の要素を指す参照（隠した別の {@code <svg>} の {@code <mask>}・勾配・{@code <symbol>} など）は、引いた要素も写して描き手の id の表に
- * 足す（{@link SvgOutsideRefs}。M9-3B ②）。引いた要素の内容は署名に入り、引いた id（{@link #outsideIds}）は箱の組み立てが参照の表へ載せて、
+ * 足す（{@link SvgOutsideRefs}。BX-323B ②）。引いた要素の内容は署名に入り、引いた id（{@link #outsideIds}）は箱の組み立てが参照の表へ載せて、
  * 引いた要素が変われば {@code <svg>} を写し直させる。</p>
  *
- * <p>文書から受け取る値（{@link SvgContext}。継ぐ字・単位の基準・カスタムプロパティ）は、木が使うものだけを署名に入れる（M9-9B）。使う値が
+ * <p>文書から受け取る値（{@link SvgContext}。継ぐ字・単位の基準・カスタムプロパティ）は、木が使うものだけを署名に入れる（BX-399B）。使う値が
  * 変われば別の写しになり、使わない値が変わっても前回の写しと画素のまま。</p>
  */
 public final class SvgSnapshot {
@@ -316,7 +316,7 @@ public final class SvgSnapshot {
         return render(pxW, pxH, Double.NaN, Double.NaN, currentColor, fonts, gradients);
     }
 
-    /** 具体的な大きさ {@code cssW × cssH}（CSS px。文書が寸法を持たないときのビューポート）の画像を {@code pxW × pxH} に描く（M9-3B ②）。 */
+    /** 具体的な大きさ {@code cssW × cssH}（CSS px。文書が寸法を持たないときのビューポート）の画像を {@code pxW × pxH} に描く（BX-323B ②）。 */
     public Pixmap render(int pxW, int pxH, double cssW, double cssH, int currentColor, FontResolver fonts, GradientPainter gradients) {
         return SvgRenderer.renderDeclared(root, pxW, pxH, cssW, cssH, currentColor, fonts, gradients, this);
     }

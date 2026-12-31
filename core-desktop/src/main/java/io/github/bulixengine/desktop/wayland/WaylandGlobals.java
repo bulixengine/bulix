@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * コンポジタが出すグローバル（計画書 §3.8 M6j）: {@code wl_registry} で知らせを受け、このホストが使うものを知る版と出された版の
+ * コンポジタが出すグローバル（計画書 §3.8 BX-258）: {@code wl_registry} で知らせを受け、このホストが使うものを知る版と出された版の
  * 小さい方で結ぶ（コンポジタごとに使えるプロトコルは起動時の知らせで決まる）。画面（{@code wl_output}）は倍率を追い、席
  * （{@code wl_seat}）の出来事は {@code seatListener} へ渡す。使わないものは名前と版だけ覚える（診断用）。
  */

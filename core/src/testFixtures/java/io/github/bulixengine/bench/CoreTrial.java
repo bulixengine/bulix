@@ -14,15 +14,15 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.function.Supplier;
 
 /**
- * 本エンジン側の 1 回の試行（計画書 M6g-0）: {@link BenchScenario} の入力の列を {@link StandaloneHost} に当て、窓の各フレームの時間・段・
+ * 本エンジン側の 1 回の試行（計画書 BX-331）: {@link BenchScenario} の入力の列を {@link StandaloneHost} に当て、窓の各フレームの時間・段・
  * 確保量・GC を {@link TrialRecord} にする。区間は Chrome 側と同じ定義（{@link Kinds}）で、窓なしで取れない提示の完了は {@code missing} に書く。
  *
  * <p>時刻はビューの時計（1 フレーム 16 ms）で進め、時間の計測だけが実時間を読む（ベンチの道具なので {@code System.nanoTime} を使う）。
- * ビューの時計（{@link Clock.Manual}）もフレームの時刻と一緒に 16 ms ずつ進める（M8-14）: 実時計のままだと、実時間で詰めて回すフレームの間に
+ * ビューの時計（{@link Clock.Manual}）もフレームの時刻と一緒に 16 ms ずつ進める（BX-349）: 実時計のままだと、実時間で詰めて回すフレームの間に
  * リサイズの間引き（直前のレイアウトの 2 倍の時間が過ぎるまで次を待つ）が掛かり、幅の往復が打ち消し合って殆どのフレームが大きさを変えなかった
  * （Chrome は毎フレーム組み直す。60 Hz の窓では 16 ms 空くので間引かれない）。</p>
  *
- * <p>ビューは場面の倍率で始め（M6g-1。前は描画器だけが倍率を持ち、ページの {@code devicePixelRatio} と {@code @media (resolution)} は 1 のままだった）、
+ * <p>ビューは場面の倍率で始め（BX-353。前は描画器だけが倍率を持ち、ページの {@code devicePixelRatio} と {@code @media (resolution)} は 1 のままだった）、
  * 記録の寸法と倍率はページから読んだ値を書く。入力を当てる規則は {@link TrialDriver}。</p>
  */
 public final class CoreTrial {
@@ -56,7 +56,7 @@ public final class CoreTrial {
         w.backend = s.backend().name().toLowerCase();
         w.warmup = s.coreWarmup();
         w.frames = s.frames();
-        RenderBackend profiled = backend; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（M6f-4C）
+        RenderBackend profiled = backend; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（BX-362C）
         BenchProbes probes = new BenchProbes();
         if (s.input() == Input.OPEN) runOpen(s, html, fonts, profiled, r, probes);
         else runSteady(s, html, fonts, profiled, gpuTimed, r, probes);

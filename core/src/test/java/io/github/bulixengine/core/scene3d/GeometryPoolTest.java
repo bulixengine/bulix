@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
-/** P6b: 書き換えられる形の置き場（区間の使い回し・読んでいる表の中身を守る・確保が頂点の数に依らない）。 */
+/** BX-213I: 書き換えられる形の置き場（区間の使い回し・読んでいる表の中身を守る・確保が頂点の数に依らない）。 */
 class GeometryPoolTest {
 
     @Test
@@ -117,7 +117,7 @@ class GeometryPoolTest {
         }
     }
 
-    /** 置き場のメモリが無くて失敗しても、形の表・番号・区間・前の中身は変わらない（足すときも、差し替えるときも。M6a-10）。 */
+    /** 置き場のメモリが無くて失敗しても、形の表・番号・区間・前の中身は変わらない（足すときも、差し替えるときも。BX-382）。 */
     @Test
     void aFailedRegistrationOrReplacementChangesNothing() {
         int[] left = {Integer.MAX_VALUE};
@@ -151,7 +151,7 @@ class GeometryPoolTest {
         else assertFilled(h, (int) m[0], m[1], what);
     }
 
-    /** 期限の切れた表は読めない（最新の表の中身を、前の写しの姿勢・境界箱と組にして読ませない。P6 §3.1）。 */
+    /** 期限の切れた表は読めない（最新の表の中身を、前の写しの姿勢・境界箱と組にして読ませない。BX-213 §3.1）。 */
     @Test
     void anExpiredTableCannotBeRead() {
         GeometryPool pool = new GeometryPool();

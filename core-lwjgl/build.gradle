@@ -1,5 +1,5 @@
-// LWJGL のモジュール（計画書 §3.8 M6c ③・M6d。仮の名前。M6a ③ で改める）: GL の口 GlApi の LWJGL 版・GLFW の窓とコンテキスト・
-// 窓の口の GLFW の実装（GlfwWindowSystem。M6c ①）。org.lwjgl を import するエンジンのモジュールはここだけ（:core-vulkan は M6c ⑤ で FFM へ）。
+// LWJGL のモジュール（計画書 §3.8 BX-259 ③・BX-260。仮の名前。BX-251 ③ で改める）: GL の口 GlApi の LWJGL 版・GLFW の窓とコンテキスト・
+// 窓の口の GLFW の実装（GlfwWindowSystem。BX-259 ①）。org.lwjgl を import するエンジンのモジュールはここだけ（:core-vulkan は BX-259 ⑤ で FFM へ）。
 // MOD と Java 21 の埋め込みの利用者が使う。
 plugins {
     id 'java-library'
@@ -29,7 +29,7 @@ apply from: rootProject.file('gradle/lwjgl.gradle')
 dependencies {
     api project(':core')
     api project(':core-gl')
-    api "org.lwjgl:lwjgl:${lwjglVersion}" // :core は LWJGL を持たない（M6b）ので、ここで持つ
+    api "org.lwjgl:lwjgl:${lwjglVersion}" // :core は LWJGL を持たない（BX-215）ので、ここで持つ
     api "org.lwjgl:lwjgl-opengl:${lwjglVersion}"
     api "org.lwjgl:lwjgl-glfw:${lwjglVersion}"
 }
@@ -38,8 +38,8 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// 公開設定（A10）は archivesName の後で読む
+// 公開設定（BX-104）は archivesName の後で読む
 apply from: rootProject.file('gradle/publish-core-module.gradle')
 
-// 試験・計測・デモの設定。配布用の枝 main には無い（M6a）
+// 試験・計測・デモの設定。配布用の枝 main には無い（BX-251）
 if (file('dev.gradle').exists()) apply from: file('dev.gradle')

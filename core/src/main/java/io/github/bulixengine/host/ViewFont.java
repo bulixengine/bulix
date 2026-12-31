@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 面に持ち込む書体 1 つ（TTF / OTF）。{@code font-family} にこの名前を書くと、同名の OS の書体より先に使われる。
- * {@code data} か {@code file} のどちらか 1 つを持つ（{@link #of}）。項目は後の版で増えるので record にしない（M6f-10）。
+ * {@code data} か {@code file} のどちらか 1 つを持つ（{@link #of}）。項目は後の版で増えるので record にしない（BX-374）。
  *
  * <p><b>配列と比べ方</b>: {@code data} は写さずに持ち、{@link #equals} は配列の中身でなく参照の同一性で比べる。ビューを作った後に
  * 配列を書き換えない（エンジンは作るときに読む）。</p>

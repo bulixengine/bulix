@@ -14,7 +14,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * M5-8b: 宣言を解析のときに型付きの指定値（{@link SpecifiedValue}）にし、ショートハンドを解析のときに展開する。判定は CSS の定義
+ * BX-240B: 宣言を解析のときに型付きの指定値（{@link SpecifiedValue}）にし、ショートハンドを解析のときに展開する。判定は CSS の定義
  * （CSS Syntax 3 §5.4.4 の解析のときの棄却・CSS Cascade 5 の宣言の順・CSS Variables 1 §3.1 の置き換えを待つショートハンド）で行い、
  * 旧経路の出力とは比べない。
  */
@@ -165,7 +165,7 @@ class TypedDeclarationsTest {
         assertSame(width, t.value(CssPropertyIndex.WIDTH));
         assertSame(color, t.value(CssPropertyIndex.COLOR));
         assertEquals("40px", t.get("height"));
-        assertSame(border, t.value(CssPropertyIndex.BORDER_TOP_COLOR), "素の currentcolor は語のまま（M7-6）");
+        assertSame(border, t.value(CssPropertyIndex.BORDER_TOP_COLOR), "素の currentcolor は語のまま（BX-328）");
         assertEquals("color-mix(in srgb, red 50%, white)", t.get("background-color"), "色の関数の中は要素の色で解く");
     }
 

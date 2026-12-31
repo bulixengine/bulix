@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
-/** 64 バイト境界に揃ったオフヒープの {@code float} 列（M6a-7 B6 で {@code OffHeapColumns.Floats} を畳んだ唯一の列）。 */
+/** 64 バイト境界に揃ったオフヒープの {@code float} 列（BX-357 B6 で {@code OffHeapColumns.Floats} を畳んだ唯一の列）。 */
 class OffHeapFloatColumnTest {
 
     @Test

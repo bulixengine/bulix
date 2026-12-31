@@ -18,7 +18,7 @@ import java.util.NoSuchElementException;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@link DataTransfer}・{@link DataTransferItemList}・{@link DataTransferItem}・{@link FileList} の実装（HTML §6.11.3。M6f-3F）。
+ * {@link DataTransfer}・{@link DataTransferItemList}・{@link DataTransferItem}・{@link FileList} の実装（HTML §6.11.3。BX-361F）。
  */
 public final class CoreDataTransfer implements DataTransfer {
 

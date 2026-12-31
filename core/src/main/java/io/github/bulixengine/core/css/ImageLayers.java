@@ -14,8 +14,8 @@ import java.util.Set;
 
 /**
  * {@code background-image}・{@code mask-image} の算出値（{@code <image> | none} のカンマ区切りの層）を、層ごとの書き方と画像の種類に 1 回だけ
- * 分けた値（M9-3A）。種類は字句の木の先頭の関数・字句で決める（大文字・小文字に依らない）。{@code url()} の URL と {@code image-set()} の
- * 候補もここで 1 回だけ読み（M9-3B。描画は密度を選ぶだけ）、勾配も層ごとに 1 回だけ型にする（{@link CssGradient}。M9-3B ②）。層の画像は
+ * 分けた値（BX-323A）。種類は字句の木の先頭の関数・字句で決める（大文字・小文字に依らない）。{@code url()} の URL と {@code image-set()} の
+ * 候補もここで 1 回だけ読み（BX-323B。描画は密度を選ぶだけ）、勾配も層ごとに 1 回だけ型にする（{@link CssGradient}。BX-323B ②）。層の画像は
  * 密度を決めれば URL（{@link #image}）か勾配（{@link #gradientOf}）のどちらか 1 つになる（{@code image(<color>)} は停止点が 1 つの勾配。
  * {@code image-set()} は候補の中のどちらか）。
  *
@@ -90,7 +90,7 @@ public final class ImageLayers {
     }
 
     /**
-     * {@code light-dark(<明>, <暗>)} の層なら選ぶ側の引数（CSS Color 5 §7。色と同じく明るい配色の側。{@link ColorFunctions#parseLightDark}。M8-16 ㉓）、
+     * {@code light-dark(<明>, <暗>)} の層なら選ぶ側の引数（CSS Color 5 §7。色と同じく明るい配色の側。{@link ColorFunctions#parseLightDark}。BX-345 ㉓）、
      * それ以外は {@code layer} のまま。引数の {@code none} は画像が無いのではなく透明な画像になる（画像のマーカーは記号に戻らず、見えない画像の分を空ける）。
      */
     private static List<ComponentValue> lightDark(List<ComponentValue> layer) {
@@ -184,7 +184,7 @@ public final class ImageLayers {
         return o == null || o.url == null ? null : new ImageChoice(o.url, o.density);
     }
 
-    /** 層が引く全ての画像の URL（{@code url()} と {@code image-set()} の全ての候補）を {@code out} へ足す（箱が固有の大きさを写す。M9-3B）。 */
+    /** 層が引く全ての画像の URL（{@code url()} と {@code image-set()} の全ての候補）を {@code out} へ足す（箱が固有の大きさを写す。BX-323B）。 */
     public void collectUrls(List<String> out) {
         for (Option[] layer : options) for (Option o : layer) if (o.url != null) out.add(o.url);
     }

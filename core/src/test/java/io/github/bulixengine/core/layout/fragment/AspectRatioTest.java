@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-1: {@code aspect-ratio}（CSS Sizing 4 §5.1）。auto の側の大きさを確定した側から比で移す: 高さ auto は幅から、幅 auto は確定した
+ * BX-181: {@code aspect-ratio}（CSS Sizing 4 §5.1）。auto の側の大きさを確定した側から比で移す: 高さ auto は幅から、幅 auto は確定した
  * 高さから、{@code min-height} は内在サイズの {@code min-width} へ。{@code box-sizing: border-box} なら比は border-box に掛かる。中身が比の
  * 高さより高ければ伸びる。flex の row の項目は確定した交差軸の大きさから基準の大きさを決める（Flexbox §9.2 3B）。期待値は手で求めた数。
  */

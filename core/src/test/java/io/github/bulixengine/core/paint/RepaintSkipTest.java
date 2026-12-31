@@ -18,7 +18,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 描かないフレームの判定（M3b-4b-4b。{@link RenderBackend#needsRepaint}）: 前に描いたフレームの画素を使い回すホスト（MOD の面）が、
+ * 描かないフレームの判定（BX-210。{@link RenderBackend#needsRepaint}）: 前に描いたフレームの画素を使い回すホスト（MOD の面）が、
  * 描画器に「描き直す範囲が空か」を描く前に聞き、空なら描かない。旧 {@code StaticFrameGate} の項目の同一性の後追い照合を、シーンの違い
  * （{@link SceneDamage}）と走査器が足すシーンの外の変化（補間・外の事情・重ね描き）に置き換えた。
  *
@@ -130,7 +130,7 @@ class RepaintSkipTest {
 
     /**
      * 部品の値（入力欄の値・textarea の中身・ゲージ・スライダー・チェック）は DOM の写し（{@code DomValues}）でシーンに入るので、外の事情として
-     * 毎フレーム描き直さなくても、値が変わったフレームだけ部分の描き直しで正しく描ける（M3b-4b-4b で「部品の状態で変わる」項目を、
+     * 毎フレーム描き直さなくても、値が変わったフレームだけ部分の描き直しで正しく描ける（BX-210 で「部品の状態で変わる」項目を、
      * 毎回描き直す種類から外した）。
      */
     @Test

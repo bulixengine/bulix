@@ -40,7 +40,7 @@ class IdBasedComputeTest {
     void relativeUnitsBecomeAbsolutePixels() {
         Map<String, String> c = compute("width", "2em", "height", "10vw", "padding-left", "1.5rem", "margin-top", "calc(1em + 2px)");
         assertEquals("40px", c.get("width"), "em は自分の font-size（宣言が無いので親の 20px）");
-        assertEquals("80px", c.get("height"), "ビューポートの単位も算出で px（大きさが変わったら、使った宣言を持つ要素を解き直す。M9-9A）");
+        assertEquals("80px", c.get("height"), "ビューポートの単位も算出で px（大きさが変わったら、使った宣言を持つ要素を解き直す。BX-399A）");
         assertEquals("24px", c.get("padding-left"));
         String calc = c.get("margin-top"); // 数式の中の em も絶対化する（字句の簡約は見ない。今は calc(20px + 2px)）
         assertFalse(calc.contains("em"), calc);
@@ -77,7 +77,7 @@ class IdBasedComputeTest {
     /**
      * 横書きの箱の高さの内在サイズの語は算出値に残る（CSS Sizing 3 §3.2 の算出値は指定のまま。WPT css-sizing/parsing/*-height-computed）。
      * 以前は auto・none に書き換えていて、上下の inset の間いっぱいに伸びる auto と、伸びない内在サイズ（{@code fit-content} の絶対配置の
-     * 箱）をレイアウトが見分けられなかった（M8-15）。
+     * 箱）をレイアウトが見分けられなかった（BX-344）。
      */
     @Test
     void intrinsicKeywordsOnHeightsStayInTheComputedValue() {
@@ -89,7 +89,7 @@ class IdBasedComputeTest {
 
     /**
      * 展開器を持つショートハンドは全て展開の順に載っている（載っていないショートハンドは展開されず、宣言ごと黙って捨てられる。
-     * {@code -webkit-appearance: none} が効かなかった。M6c ② で {@code -webkit-app-region} を足して見つけた）。
+     * {@code -webkit-appearance: none} が効かなかった。BX-259 ② で {@code -webkit-app-region} を足して見つけた）。
      */
     @Test
     void everyExpandingShorthandIsInTheExpansionOrder() {
@@ -105,7 +105,7 @@ class IdBasedComputeTest {
         }
     }
 
-    /** 解析のときの展開（M5-8b）: ショートハンドそのものは表に残さず、省いた成分は初期値、CSS 全体のキーワードは全成分へ。 */
+    /** 解析のときの展開（BX-240B）: ショートハンドそのものは表に残さず、省いた成分は初期値、CSS 全体のキーワードは全成分へ。 */
     @Test
     void parseTimeExpansionWritesTheLonghands() {
         StyleTable margin = new StyleTable();

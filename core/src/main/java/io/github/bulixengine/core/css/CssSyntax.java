@@ -105,7 +105,7 @@ public final class CssSyntax {
 
     /**
      * 字句 {@code source} をコンポーネント値の木に読む。記憶しない: 宣言・条件・段の値は 1 回読んだ列か型付きの値を持ち回し（{@link ParsedValue}・
-     * {@link SpecifiedValue}）、同じ字句を読み直すのは字句しか無い入口だけ（M9-3B。以前はプロセスで共有する記憶が、描画と補間が算出値の字句を
+     * {@link SpecifiedValue}）、同じ字句を読み直すのは字句しか無い入口だけ（BX-323B。以前はプロセスで共有する記憶が、描画と補間が算出値の字句を
      * 毎フレーム読み直すのを隠していた）。
      */
     public static List<ComponentValue> parseComponentValues(String source) {
@@ -123,7 +123,7 @@ public final class CssSyntax {
     }
 
     /**
-     * 関数・ブロックの入れ子の深さの上限（M8-4 ①）。これより深い入れ子は中身を読まずに空の関数・ブロックにする（値は文法に合わずに捨てられる）。
+     * 関数・ブロックの入れ子の深さの上限（BX-325 ①）。これより深い入れ子は中身を読まずに空の関数・ブロックにする（値は文法に合わずに捨てられる）。
      * 以前は上限が無く、{@code ((((…} を数万重ねた値でスタックが溢れた。
      */
     static final int MAX_NESTING = 256;
@@ -207,7 +207,7 @@ public final class CssSyntax {
 
     /**
      * 注釈が字句の間に残した隙間（{@code rgb(10/**&#47;175)}。注釈は字句にならない）を空白の字句に置き換えた列（入れ子も）。隙間が無ければ
-     * {@code values} そのもの。値の読み手は空白で語を分けるので、書き戻して読み直したときと同じ語の区切りにする（M8-4 ①。以前は宣言の値を
+     * {@code values} そのもの。値の読み手は空白で語を分けるので、書き戻して読み直したときと同じ語の区切りにする（BX-325 ①。以前は宣言の値を
      * 書き戻した字句〔隙間は空白〕から読み直していた）。
      */
     public static List<ComponentValue> commentGapsAsWhitespace(List<ComponentValue> values) {
@@ -257,7 +257,7 @@ public final class CssSyntax {
 
     /**
      * 成分値の列がただ 1 つの識別子なら、それを {@link Locale#ROOT} で小文字にした語（それ以外は null）。背景の層の位置・大きさ・敷き方・箱、
-     * 変形の原点、マスクの合成が 1 語のキーワードを読む口（M6a-7 A5。既定値は読み手ごとに持つ）。
+     * 変形の原点、マスクの合成が 1 語のキーワードを読む口（BX-357 A5。既定値は読み手ごとに持つ）。
      */
     public static String soleIdent(List<ComponentValue> values) {
         Token t = soleToken(values);
@@ -562,7 +562,7 @@ public final class CssSyntax {
         if (!custom) name = name.toLowerCase(Locale.ROOT);
         List<ComponentValue> trimmedValue = trim(value);
         // 空の値は、カスタムプロパティでは有効な空のトークン列（未定義ではなく、var() のフォールバックを使わない。
-        // CSS Syntax 3 §5.4.6・CSS Variables 1 §2。M7-2a まで捨てていた）
+        // CSS Syntax 3 §5.4.6・CSS Variables 1 §2。BX-317A まで捨てていた）
         if (trimmedValue.isEmpty() && !custom || ParsedValue.hasBadTokens(trimmedValue, true)) return null; // 壊れた字句は var() の中でも無効
         return new Declaration(name, new ArrayList<>(trimmedValue), important);
     }
@@ -590,7 +590,7 @@ public final class CssSyntax {
         return out;
     }
 
-    /** ASCII の英字か（単位・関数名の字句。CSS の数値と単位の切り出しが共有する。M6a-7）。 */
+    /** ASCII の英字か（単位・関数名の字句。CSS の数値と単位の切り出しが共有する。BX-357）。 */
     static boolean isAsciiLetter(char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }

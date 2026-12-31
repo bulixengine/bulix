@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * G3 受け入れ門番: {@code showcase} / {@code large-list} / {@code varied-list} の 3 シナリオを
+ * BX-077 受け入れ門番: {@code showcase} / {@code large-list} / {@code varied-list} の 3 シナリオを
  * {@code SOFTWARE} / {@code GL} / {@code Vulkan} で描画し、ピクセル一致（許容差内）・
  * GPU 被覆率・{@code VK_LAYER_KHRONOS_validation} エラー 0 件を検証する。
  */
@@ -104,7 +104,7 @@ class VkBaselineTest {
             coverage = GpuCoverage.coverage();
             valErrs = VkTestBackends.device(v).context().validationErrorCount();
             valMsgs = VkTestBackends.device(v).context().validationMessages();
-            System.out.printf("G3 Vulkan %s: GPU coverage=%.4f accepted=%d declined=%d declinedByKind=%s valErrs=%d%n",
+            System.out.printf("BX-077 Vulkan %s: GPU coverage=%.4f accepted=%d declined=%d declinedByKind=%s valErrs=%d%n",
                     scenario, coverage, GpuCoverage.totalAccepted(), GpuCoverage.totalDeclined(),
                     GpuCoverage.declinedHistogram(), valErrs);
         } finally {
@@ -117,7 +117,7 @@ class VkBaselineTest {
         assertTrue(coverage >= minCoverage, scenario + ": GPU coverage " + coverage + " < " + minCoverage);
 
         int vsCpu = maxDiff(vk, cpu.pixmap());
-        System.out.printf("G3 Vulkan %s: maxDiff(vk, cpu)=%d%n", scenario, vsCpu);
+        System.out.printf("BX-077 Vulkan %s: maxDiff(vk, cpu)=%d%n", scenario, vsCpu);
         assertTrue(vsCpu <= 8, scenario + ": Vulkan と SOFTWARE の最大差 " + vsCpu);
 
         GpuRenderBackend glBackend = null;
@@ -130,7 +130,7 @@ class VkBaselineTest {
                 SoftwareRendering.renderHtml(html, W, H, T0, g);
                 Pixmap gl = g.pixmap().copy();
                 int vsGl = maxDiff(vk, gl);
-                System.out.printf("G3 Vulkan %s: maxDiff(vk, gl)=%d%n", scenario, vsGl);
+                System.out.printf("BX-077 Vulkan %s: maxDiff(vk, gl)=%d%n", scenario, vsGl);
                 assertTrue(vsGl <= 4, scenario + ": Vulkan と GL の最大差 " + vsGl);
             }
         }

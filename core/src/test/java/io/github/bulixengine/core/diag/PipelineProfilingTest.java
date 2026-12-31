@@ -56,7 +56,7 @@ class PipelineProfilingTest {
             view.frame(1016, cpu, false);
         }
         Set<PipelineStage> seen = profiler.snapshot().stream().map(StageProfiler.StageStats::stage).collect(Collectors.toSet());
-        // 新経路の段（スタイルは箱の木を組むときに解き、測ると置くは分けない。M2c ④）
+        // 新経路の段（スタイルは箱の木を組むときに解き、測ると置くは分けない。BX-176 ④）
         for (PipelineStage s : List.of(PipelineStage.BOX_TREE, PipelineStage.LAYOUT, PipelineStage.PAINT_TREE,
                 PipelineStage.PAINT)) {
             assertTrue(seen.contains(s), "記録されていない段: " + s + " / 記録: " + seen);
@@ -65,7 +65,7 @@ class PipelineProfilingTest {
         profiler.snapshot().forEach(s -> assertTrue(s.totalMs() >= 0 && s.maxMs() >= s.p50Ms()));
     }
 
-    /** 計測器はビューごと: 片方のビューを測っても、もう片方の計測器には入らない（M6f-4C。前はプロセスに 1 つで混ざった）。 */
+    /** 計測器はビューごと: 片方のビューを測っても、もう片方の計測器には入らない（BX-362C。前はプロセスに 1 つで混ざった）。 */
     @Test
     void eachViewKeepsItsOwnStages() {
         StandaloneHost a = new StandaloneHost(HTML, 160, 120);
@@ -108,7 +108,7 @@ class PipelineProfilingTest {
     }
 
     /**
-     * 包みはシーン（{@code SceneSource}）と描かないフレームの判定をそのまま渡す（M3b-4b-4b まで包みがシーンを捨てていて、costGate の
+     * 包みはシーン（{@code SceneSource}）と描かないフレームの判定をそのまま渡す（BX-210 まで包みがシーンを捨てていて、costGate の
      * cpu の行は部分の描き直しでなく毎フレームの全面描画を測っていた）。
      */
     @Test

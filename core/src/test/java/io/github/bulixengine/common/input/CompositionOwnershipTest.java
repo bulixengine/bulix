@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 変換 1 回が消してよいのは、始めた時に利用者が選んでいた物と、自分の入れた文字だけ（M6a-18。不具合 23・24）。文字列が同じでも、頁の書いた文字と頁の作った選択には触れない。
+ * 変換 1 回が消してよいのは、始めた時に利用者が選んでいた物と、自分の入れた文字だけ（BX-393。不具合 23・24）。文字列が同じでも、頁の書いた文字と頁の作った選択には触れない。
  */
 class CompositionOwnershipTest {
     private static final String[] FIELDS = {TARGETS[0], TARGETS[1]};

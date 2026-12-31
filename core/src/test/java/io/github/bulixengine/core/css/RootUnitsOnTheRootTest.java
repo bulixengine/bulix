@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * ルート要素自身の {@code rem}・{@code rlh}（CSS Values 4 §6.1.1。M9-9B・不具合 46）: {@code font-size}（と {@code line-height} の {@code rlh}）だけが
+ * ルート要素自身の {@code rem}・{@code rlh}（CSS Values 4 §6.1.1。BX-399B・不具合 46）: {@code font-size}（と {@code line-height} の {@code rlh}）だけが
  * 初期値を基準にし、ほかのプロパティはルート要素の算出値を基準にする。以前はどれも初期値の 16px で解き、{@code html} の余白が子の {@code rem} と違った。
  */
 class RootUnitsOnTheRootTest {

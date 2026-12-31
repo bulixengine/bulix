@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.Faults;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 
-/** 失敗を注入できる区画（M6a-14）: 開くのと閉じるのを {@link Faults} で数える本物の区画。 */
+/** 失敗を注入できる区画（BX-389）: 開くのと閉じるのを {@link Faults} で数える本物の区画。 */
 public final class FaultyArena implements Arena {
     private final Faults faults;
     private final int id;

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** M8-6: 双方向の書式文字を箱の木の構築で消さず（行レベルの Bidi の入力）、描画の側で除く。 */
+/** BX-308: 双方向の書式文字を箱の木の構築で消さず（行レベルの Bidi の入力）、描画の側で除く。 */
 class TextContentFormattingTest {
 
     @Test
@@ -18,7 +18,7 @@ class TextContentFormattingTest {
     }
 
     /**
-     * M8-16 ⑰: ゼロ幅の空白（UAX #14 の ZW）・単語結合子（WJ）・ZWNJ・ZWJ・BOM も箱の中身に残す。以前は除いたので、行分割が
+     * BX-345 ⑰: ゼロ幅の空白（UAX #14 の ZW）・単語結合子（WJ）・ZWNJ・ZWJ・BOM も箱の中身に残す。以前は除いたので、行分割が
      * ZW の後ろの機会・WJ の前後の禁止・ZWJ の結合を見られなかった。幅 0 で描かないのは書体と描画の側（{@link OutlineFontFace#isZeroWidth}）。
      */
     @Test

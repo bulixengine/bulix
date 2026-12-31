@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 実窓の外部利用例（M6f-7H-6・7W）: 公開の {@code View.Builder#openWindow(setup)} で窓を開き、初回表示・入力・更新・終了の印を出す。
+ * 実窓の外部利用例（BX-367F・BX-365I）: 公開の {@code View.Builder#openWindow(setup)} で窓を開き、初回表示・入力・更新・終了の印を出す。
  * 窓へのクリックと閉じる操作は外の駆動（{@code window-drive.ps1}。OS の窓の通知を送る）が行う。窓いっぱいのボタンを押すと地の色と
  * 文字が替わる。
  *

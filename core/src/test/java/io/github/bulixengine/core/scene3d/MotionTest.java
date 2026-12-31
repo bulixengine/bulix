@@ -7,7 +7,7 @@ import java.lang.management.ManagementFactory;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6d: キーの補間（{@link MotionTrack}）と、動きの再生・混ぜ合わせ（{@link MotionMixer}・{@link MotionAction}）。 */
+/** BX-213K: キーの補間（{@link MotionTrack}）と、動きの再生・混ぜ合わせ（{@link MotionMixer}・{@link MotionAction}）。 */
 class MotionTest {
     private final Scene3DWorld w = new Scene3DWorld();
     private final int root = w.arena().allocateNode(), arm = w.arena().allocateNode(root);

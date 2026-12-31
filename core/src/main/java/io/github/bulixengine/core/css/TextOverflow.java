@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.List;
 
 /**
- * {@code text-overflow} の算出値（CSS Overflow 4 §4.1 の値 1 つ: {@code clip | ellipsis | <string>}。Chrome と同じ範囲。M8-16 ㉒）。
+ * {@code text-overflow} の算出値（CSS Overflow 4 §4.1 の値 1 つ: {@code clip | ellipsis | <string>}。Chrome と同じ範囲。BX-345 ㉒）。
  *
  * @param text 算出値の書き方（{@link #cssText()}）
  * @param mark あふれた中身の代わりに描く文字列（{@code clip} なら null）

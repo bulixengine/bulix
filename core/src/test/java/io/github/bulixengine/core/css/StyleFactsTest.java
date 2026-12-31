@@ -250,7 +250,7 @@ class StyleFactsTest {
         assertEquals("stretch", auto.alignSelf.cssName());
         StyleFacts end = facts(CssProperty.ALIGN_SELF, "end");
         assertEquals("end", end.alignSelf.cssName());
-        assertEquals("left", StyleFacts.flexAlignment(Alignment.LEGACY__LEFT).cssName()); // legacy の付いた位置は位置そのもの（M8-4 ②）
+        assertEquals("left", StyleFacts.flexAlignment(Alignment.LEGACY__LEFT).cssName()); // legacy の付いた位置は位置そのもの（BX-325 ②）
         for (Alignment a : Alignment.values()) {
             Alignment folded = StyleFacts.flexAlignment(a);
             assertEquals(folded, StyleFacts.flexAlignment(folded), a.name() + " は二度畳んでも変わらない");
@@ -264,7 +264,7 @@ class StyleFactsTest {
         }
         for (Alignment a : Alignment.values()) {
             String hyphenated = a.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
-            // first baseline・last baseline（CSS Box Alignment 3 §9.3。M7-2a）と legacy left など（§6.3。M8-4 ②）は 2 語の値
+            // first baseline・last baseline（CSS Box Alignment 3 §9.3。BX-317A）と legacy left など（§6.3。BX-325 ②）は 2 語の値
             assertEquals(a == Alignment.FIRST_BASELINE || a == Alignment.LAST_BASELINE || a.name().startsWith("LEGACY__")
                     ? hyphenated.replace("--", " ").replace('-', ' ') : hyphenated, a.cssName());
             assertEquals(a, CssKeywords.parse(Alignment.class, a.cssName()), "書き方から読み戻せる");

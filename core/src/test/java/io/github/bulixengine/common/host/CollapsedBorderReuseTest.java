@@ -15,7 +15,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 枠線を重ねる表の辺を行の帯ごとに持ち、使い回しても（M9-5）、変わった所だけを描き直した絵が、同じ文書を全面で描いた絵と、最初から作った
+ * 枠線を重ねる表の辺を行の帯ごとに持ち、使い回しても（BX-355）、変わった所だけを描き直した絵が、同じ文書を全面で描いた絵と、最初から作った
  * 面の絵の両方と一致する。帯の境（箱の塊 32 行ごと）・{@code rowspan} でまとめた帯・見出しと脚注・列・rtl・縦書きを含む。
  */
 class CollapsedBorderReuseTest {

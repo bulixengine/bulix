@@ -10,7 +10,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * {@code repeat(auto-fit)} の空のトラックの畳み（R9）。{@code auto-fill} は空のトラックを残し、
+ * {@code repeat(auto-fit)} の空のトラックの畳み（BX-024）。{@code auto-fill} は空のトラックを残し、
  * {@code auto-fit} は潰して残りのトラックが幅を分け合う。
  */
 public class GridAutoFitTest {

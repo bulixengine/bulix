@@ -16,7 +16,7 @@ import io.github.bulixengine.core.text.model.LineBreak;
 import io.github.bulixengine.core.text.model.WordBreak;
 
 /**
- * 文字の節 1 つの走査（Engine v3 M2b-1）。行を組む側（{@link InlineLineBuilder}）と内在サイズを測る側（{@link InlineMeasure}）が
+ * 文字の節 1 つの走査（Engine v3 BX-181）。行を組む側（{@link InlineLineBuilder}）と内在サイズを測る側（{@link InlineMeasure}）が
  * 同じ規則で文字を割るよう、割り方をここ 1 か所に置く。走査は状態を持たず、割った単位を {@link Sink} へ順に渡す。
  *
  * <ul>
@@ -79,7 +79,7 @@ final class TextRun {
      * {@code ascent}・{@code descent} は文字の並び（高さは {@code line-height}）の上端・下端から行に揃える主なベースラインまで、{@code glyphBase} は
      * 上端から字を描くベースライン（アルファベット）まで、{@code glyphDescent} は字を描くベースラインから書体の内容領域の下端まで
      * （{@link Baselines}。行の片に記録して描画とはみ出しの計算が読む）。{@code bidi} は段落の双方向の段（無ければ null）で、右から左の段の
-     * 範囲は描く順の文字列（逆順・対の括弧を反転）で測る（描画が描く字の並びと同じ詰めの幅。M8-6 ①）。{@code words} は前に組んだときの測定
+     * 範囲は描く順の文字列（逆順・対の括弧を反転）で測る（描画が描く字の並びと同じ詰めの幅。BX-308 ①）。{@code words} は前に組んだときの測定
      * （{@link LayoutCache#words}。無いか使えなければ null）。
      */
     record Metrics(BoxNode box, Style style, FontFace face, FontStyle fs, WhiteSpace ws, WordBreak wb, float spaceW,
@@ -93,11 +93,11 @@ final class TextRun {
             FontFace face = s.face(st);
             FontStyle fs = st.facts.fontStyle;
             float lh = InlineFlow.lineHeight(st, face);
-            float ra = Baselines.alignBaseline(face, fs, lh, Baselines.central(st, s.writingMode())); // 行に揃える主なベースライン（縦書きは中央。M8-2b）
+            float ra = Baselines.alignBaseline(face, fs, lh, Baselines.central(st, s.writingMode())); // 行に揃える主なベースライン（縦書きは中央。BX-307B）
             float wsp = wordSpacing(st, s);
             // ::first-line の text-transform は測る文字だけに掛ける（長さは同じなので折り返しの機会と片の位置は節の中身のまま）
             String measured = st == box.style ? box.text : FirstLine.transform(box.text, box.style, st);
-            // 縦書きの行で字を正立させ得るなら、正立させる字は縦の送りで測る（M8-2。描画も同じ規則で字を並べる）
+            // 縦書きの行で字を正立させ得るなら、正立させる字は縦の送りで測る（BX-307。描画も同じ規則で字を並べる）
             TextOrientation up = WritingModes.usesUpright(s.writingMode(), st)
                     ? WritingModes.orientationOf(st.inherited.textOrientation) : null;
             float below = lh - ra, glyphBase = Baselines.runBaseline(face, fs, lh);
@@ -116,7 +116,7 @@ final class TextRun {
 
         /**
          * {@code line-height: normal} の節の、代替書体を含む使った書体の全ての、ベースラインより上と下の範囲（{@code normal} の行の高さはこれを覆う。
-         * CSS Inline 3 §5.2。Chrome と同じ。M8-6 ③）。{@code normal} でないか縦書きなら null。
+         * CSS Inline 3 §5.2。Chrome と同じ。BX-308 ③）。{@code normal} でないか縦書きなら null。
          */
         private static float[] extents(Style st, FontFace face, String measured, TextOrientation up, LayoutSession s) {
             return st.facts.lineHeightKind == ComputedStyle.LH_NORMAL && up == null && !Baselines.central(st, s.writingMode())
@@ -133,7 +133,7 @@ final class TextRun {
             return TextWords.of(this, from, to, whole, extents(style, face, measured, upright, s));
         }
 
-        /** 字 {@code [start, end)} の後ろでハイフンを描いて割れるか（{@code hyphens} が許し、{@code &shy;} で終わる。M8-6 ②）。 */
+        /** 字 {@code [start, end)} の後ろでハイフンを描いて割れるか（{@code hyphens} が許し、{@code &shy;} で終わる。BX-308 ②）。 */
         boolean hyphenAfter(int start, int end) {
             return end > start && box.text.charAt(end - 1) == SOFT_HYPHEN && style.facts.hyphenates;
         }
@@ -153,7 +153,7 @@ final class TextRun {
 
         /**
          * {@code from} より後ろで最初の折り返しの機会（無ければ {@code to}）。{@code hyphens: none} なら {@code &shy;} の後ろは機会にしない
-         * （CSS Text 3 §5.4。M8-6 ②）。
+         * （CSS Text 3 §5.4。BX-308 ②）。
          */
         int nextBreak(int from, int to) {
             String t = box.text;
@@ -172,7 +172,7 @@ final class TextRun {
 
         /**
          * {@code [start, end)} の幅。{@code letter-spacing} は字ごとに後ろへ足す（節の最後の字の後ろも。Chrome・Firefox と同じで、節の
-         * 割り方〈{@code <br>} か保った改行か〉で幅が変わらない。M8-6 ②）。行を組む側と測る側が同じ幅を使う。
+         * 割り方〈{@code <br>} か保った改行か〉で幅が変わらない。BX-308 ②）。行を組む側と測る側が同じ幅を使う。
          */
         float advance(int start, int end) {
             if (bidi == null) return advance(start, end, false);
@@ -191,7 +191,7 @@ final class TextRun {
             float w;
             if (upright != null) w = mixed(t, start, end);
             else if (!rtl) {
-                w = face.advance(t, start, end, fs); // 部分文字列を作らずに覚えた幅を引く（M8-13）
+                w = face.advance(t, start, end, fs); // 部分文字列を作らずに覚えた幅を引く（BX-336）
             } else {
                 String sub = start == 0 && end == t.length() ? t : t.substring(start, end);
                 w = face.advance(BidiText.visualRun(sub, true), fs);
@@ -205,7 +205,7 @@ final class TextRun {
             return w;
         }
 
-        /** 縦書きの行の {@code [start, end)} の送り: 正立させる字は 1 字ずつ縦の送り、寝かせる字の並びは横の送り（M8-2）。 */
+        /** 縦書きの行の {@code [start, end)} の送り: 正立させる字は 1 字ずつ縦の送り、寝かせる字の並びは横の送り（BX-307）。 */
         private float mixed(String t, int start, int end) {
             float w = 0;
             int run = start;
@@ -304,7 +304,7 @@ final class TextRun {
         String t = r.box.text;
         boolean wraps = r.ws.wraps(), bs = r.ws.breaksSpaces();
         int tab = t.indexOf('\t', a);
-        // word-spacing があれば語ごとに置く（片の中の空白には描く側が word-spacing を足さないので、片を語の後ろの空白で終える。M8-16 ⑰）
+        // word-spacing があれば語ごとに置く（片の中の空白には描く側が word-spacing を足さないので、片を語の後ろの空白で終える。BX-345 ⑰）
         boolean spaced = r.wordSpacing != 0;
         if ((tab < 0 || tab >= b) && !spaced && (!wraps || k.triesWhole())) {
             Metrics m = k.metrics(r);
@@ -329,7 +329,7 @@ final class TextRun {
                 j = i + 1;
             } else {
                 j = Math.min(r.nextBreak(i, b), nextTab(t, i, b));
-                if (bs) { // break-spaces: 割れるのは空白の後ろだけ（空白の間を含む）。最初の空白の手前は割らず、語は最初の空白まで（M8-16）
+                if (bs) { // break-spaces: 割れるのは空白の後ろだけ（空白の間を含む）。最初の空白の手前は割らず、語は最初の空白まで（BX-345）
                     for (int sp = i + 1; sp < j; sp++) {
                         if (breakSpace(t.charAt(sp))) {
                             j = sp + 1;
@@ -347,7 +347,7 @@ final class TextRun {
 
     /**
      * 語 {@code [a, b)} の末の、行末にぶら下がる空白の始まり（無ければ {@code b}。CSS Text 3 §4.1.3 の段階 II）: どの型でも「その他の空白」（U+0020・
-     * 改行しない空白を除く Zs。U+3000・U+1680 など）と、{@code pre-wrap} の保った空白（M8-16 ⑬）。{@code pre}・{@code break-spaces} の空白は
+     * 改行しない空白を除く Zs。U+3000・U+1680 など）と、{@code pre-wrap} の保った空白（BX-345 ⑬）。{@code pre}・{@code break-spaces} の空白は
      * ぶら下がらない。畳む型の語は U+0020 で終わらない（{@link Sink#space} へ分ける）。
      */
     static int hangStart(Metrics r, int a, int b) {
@@ -360,7 +360,7 @@ final class TextRun {
     /**
      * 語の残り（{@code start} から、境目 {@code b} の {@code from} 番目以降。最後の境目は語の終わり）のうち幅 {@code room} に入る最も長い頭の
      * 境目の番号（1 つも入らなければ {@code from - 1}。語の終わりは {@code tail} も入るときだけ）。{@code probe} 個先から、入らない所まで倍々に
-     * 延ばして探すので、測るのは入る長さの 2 倍まで（M8-24）。
+     * 延ばして探すので、測るのは入る長さの 2 倍まで（BX-369）。
      */
     static int fitting(Metrics r, int start, int[] b, int from, int probe, float room, float tail) {
         int whole = b.length - 1, lo = from - 1, hi = Math.min(from + probe, whole); // b[lo] までは入る
@@ -384,7 +384,7 @@ final class TextRun {
     }
 
     /**
-     * {@code break-spaces} で後ろが割れる所になる空白: 保った空白と、その他の空白区切り（U+3000 ほか。CSS Text 3 §3。M8-16 ⑬。以前は
+     * {@code break-spaces} で後ろが割れる所になる空白: 保った空白と、その他の空白区切り（U+3000 ほか。CSS Text 3 §3。BX-345 ⑬。以前は
      * U+0020 だけで、U+3000 の並びが 1 語になって行からはみ出した）。
      */
     static boolean breakSpace(char c) {

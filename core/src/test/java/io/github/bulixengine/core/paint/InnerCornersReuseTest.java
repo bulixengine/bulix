@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** B9: 枠線の内側の角（円）は、値が同じなら毎フレーム作り直さず同じ実体を返す。 */
+/** BX-091: 枠線の内側の角（円）は、値が同じなら毎フレーム作り直さず同じ実体を返す。 */
 class InnerCornersReuseTest {
 
     @Test

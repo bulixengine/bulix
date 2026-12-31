@@ -49,7 +49,7 @@ class CustomElementPainterTest {
     void defaultPaintersKeepTheMinecraftSrcRules() {
         McTestHostElements.run(CustomElementPainterTest::minecraftSrcRules);
         assertSame(io.github.bulixengine.core.dom.element.StandardElements.GENERIC, ElementRegistry.of("mc-fluid", null),
-                "文脈に入れていなければ性質を持たない要素（クラスパスにあるだけでは効かない。M6f-5A）");
+                "文脈に入れていなければ性質を持たない要素（クラスパスにあるだけでは効かない。BX-363A）");
     }
 
     private static void minecraftSrcRules() {

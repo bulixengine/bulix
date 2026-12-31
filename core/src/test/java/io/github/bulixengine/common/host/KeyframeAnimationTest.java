@@ -135,7 +135,7 @@ public class KeyframeAnimationTest {
         // 50% だけ: 両端は元の値
         checkImplicit("50% だけ", "50%{transform:rotate(100deg)}", grad, "transform:rotate(100deg)");
         // 元の変形（scale）を持つ要素の spin（showcase の aurora.b）: scale(.8) と rotate(360deg) は関数が合わないので行列で補間し
-        // （CSS Transforms 1 §9・§11。Chrome と同じ）、rotate(360deg) の行列は恒等なので回らずに 0.8 → 1 へ大きくなるだけ（M9-4 ⑤。
+        // （CSS Transforms 1 §9・§11。Chrome と同じ）、rotate(360deg) の行列は恒等なので回らずに 0.8 → 1 へ大きくなるだけ（BX-329 ⑤。
         // 以前は 6 つの数へ潰して補間したので回った）
         checkImplicit("元が scale の spin", "to{transform:rotate(360deg)}", grad + ";transform:scale(.8)", "transform:scale(.9)");
         // 関数が合えば関数ごと: 元の rotate(0deg) scale(.8) から rotate(360deg) scale(1) へは回りながら大きくなる

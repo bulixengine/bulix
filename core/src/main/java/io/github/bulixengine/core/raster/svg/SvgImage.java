@@ -137,7 +137,7 @@ public final class SvgImage {
 
     /**
      * URL かパスが SVG らしいか（拡張子か data URI）。{@code data:} は種類だけで決まる（本文は拡張子を持たない）。描くたびに画像を引くときに
-     * 呼ばれるので、URL を写さず調べる（以前は {@code data:} の本文ごと小文字に写し、70 KB の画像で 1 回 0.2 ms。M9-2K P2）。
+     * 呼ばれるので、URL を写さず調べる（以前は {@code data:} の本文ごと小文字に写し、70 KB の画像で 1 回 0.2 ms。BX-313K の重さ「中」の不具合）。
      */
     public static boolean looksLikeSvg(String src) {
         if (src == null) return false;
@@ -152,7 +152,7 @@ public final class SvgImage {
 
     static String decodeDataUri(String uri) {
         if (!isSvgDataUri(uri)) return null;
-        byte[] bytes = DataUri.decode(uri, MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
+        byte[] bytes = DataUri.decode(uri, MAX_BYTES); // 復号の前に長さで断る（BX-263 ⑤）
         return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
     }
 
@@ -185,7 +185,7 @@ public final class SvgImage {
 
     /**
      * CSS の固有の大きさ（CSS Images 3 §5.1）: {@code width}・{@code height} の絶対の長さと {@code viewBox} の比だけ（無い値は NaN）。背景・マスクの
-     * 層の大きさはこれで決める（{@link #width}・{@link #height} は寸法の無い SVG に 300×150 を当てた置換要素の大きさ。M9-3B ②）。
+     * 層の大きさはこれで決める（{@link #width}・{@link #height} は寸法の無い SVG に 300×150 を当てた置換要素の大きさ。BX-323B ②）。
      */
     public double naturalWidth() {
         return naturalWidth;
@@ -201,7 +201,7 @@ public final class SvgImage {
 
     /**
      * 画像の文書の根の背景の色（{@code background-color}・{@code background} の色だけの値）で画像の全体を塗る: 根の要素の背景は、CSS の文書と同じく
-     * キャンバスを塗る（CSS Backgrounds 3 §2.11.1。M8-16 ㉓。以前は読まず、{@code <svg style="background: red">} の画像が透明だった。WPT css-pseudo の
+     * キャンバスを塗る（CSS Backgrounds 3 §2.11.1。BX-345 ㉓。以前は読まず、{@code <svg style="background: red">} の画像が透明だった。WPT css-pseudo の
      * marker-content-012・css-lists の list-style-image-gradients）。
      */
     static void paintCanvas(io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D ctx, SvgStyle root, int w, int h) {

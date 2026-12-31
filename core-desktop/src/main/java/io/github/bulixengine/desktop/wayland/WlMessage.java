@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Wayland の要求か出来事 1 つ（計画書 §3.8 M6j。{@code struct wl_message} の中身）: 名前・署名（{@code wayland-scanner} と同じ形）・
+ * Wayland の要求か出来事 1 つ（計画書 §3.8 BX-258。{@code struct wl_message} の中身）: 名前・署名（{@code wayland-scanner} と同じ形）・
  * 引数ごとの interface の名前（署名の型の字の順。物でなければ {@code null}）・壊す要求か。生成物 {@link WlProtocol} が作る。
  */
 record WlMessage(String name, String signature, List<String> types, boolean destructor) {

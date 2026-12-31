@@ -9,11 +9,11 @@ import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 保つ層の合成の並べ方と並列（M3g-6。計画書 §1.20 決定 CO ④・§3.5d）: 段（画面と同じ座標の {@link TileSurface}）と保つ層（{@link LayerComposite.Plane}）を
+ * 保つ層の合成の並べ方と並列（BX-304。計画書 §1.20 決定 CO ④・§3.5d）: 段（画面と同じ座標の {@link TileSurface}）と保つ層（{@link LayerComposite.Plane}）を
  * 描く順に登録し、重ねる画面のタイルの列を、1 フレームに 1 度だけ並列に分けて（バリア 1 つ）、タイルごとに L1 に収まる 16 KB の作業用の画素
  * （並列の数ごとに 1 枚）の上で、塗りの色 → 段と層を描く順に重ね、最後に画面へ 1 度だけ写す。
  *
- * <p>以前（M3g-5 まで）は、重ねる範囲の矩形ごとに画面を塗りの色で消し、段 1 枚・層 1 枚ごとに画面の行を並列に分けて重ねた（段と層の数 × 矩形の
+ * <p>以前（BX-301 まで）は、重ねる範囲の矩形ごとに画面を塗りの色で消し、段 1 枚・層 1 枚ごとに画面の行を並列に分けて重ねた（段と層の数 × 矩形の
  * 数だけバリアがあり、行の幅の大きな画面の画素を段と層の数だけ読み書きした）。</p>
  *
  * <p>タイルは画面の 64×64 の格子（{@link DamageRegion} と同じ）で、重ねるのはタイルの全部。タイルの中の描き直す範囲の外の画素も、同じ段と層から
@@ -33,7 +33,7 @@ final class TileCompositor {
     /** 重ねる画面のタイルの番号（{@code ty * cols + tx}）。 */
     private int[] tiles;
     private int tileCount;
-    /** 並列の数ごとの作業用のタイルと、層を読む行の区間の作業用の配列（M3g-6。フレームをまたいで使い回す）。 */
+    /** 並列の数ごとの作業用のタイルと、層を読む行の区間の作業用の配列（BX-304。フレームをまたいで使い回す）。 */
     private int[][] scratch = new int[0][];
     private LayerComposite.Lane[] lanes = new LayerComposite.Lane[0];
     private final AtomicInteger next = new AtomicInteger();
@@ -97,7 +97,7 @@ final class TileCompositor {
     }
 
     /**
-     * 足したタイルを、地の色 {@code fill}（事前乗算）の上に段と層を描く順に重ねて、下へ {@code under} を敷いて（根が閉じた群のフレーム。M9-1 ②）画面 {@code dst} へ写す。並列は {@link Rows#lanes} 本まで
+     * 足したタイルを、地の色 {@code fill}（事前乗算）の上に段と層を描く順に重ねて、下へ {@code under} を敷いて（根が閉じた群のフレーム。BX-322 ②）画面 {@code dst} へ写す。並列は {@link Rows#lanes} 本まで
      * で、タイルは先着の番号で配る（バリアは 1 つ）。小さな仕事は呼び出しスレッドだけで行う。
      */
     void run(Pixmap dst, int fill, int under) {
@@ -137,7 +137,7 @@ final class TileCompositor {
     private void one(int t, Pixmap dst, int fill, int under, int[] s, LayerComposite.Lane lane) {
         int tx = t % cols, ty = t / cols;
         int x0 = tx << SHIFT, y0 = ty << SHIFT, bw = Math.min(SIZE, w - x0), bh = Math.min(SIZE, h - y0);
-        // 根が閉じた群なら段と層は透明の上で重ね（mix-blend-mode の層が UA の塗りの色と混ざらない）、写すときに塗りの色を下へ敷く（M9-1 ②）
+        // 根が閉じた群なら段と層は透明の上で重ね（mix-blend-mode の層が UA の塗りの色と混ざらない）、写すときに塗りの色を下へ敷く（BX-322 ②）
         if (bw == SIZE) Arrays.fill(s, 0, bh << SHIFT, fill);
         else for (int y = 0; y < bh; y++) Arrays.fill(s, y << SHIFT, (y << SHIFT) + bw, fill);
         for (int i = 0, l = 0; i < count; i++) {
@@ -156,7 +156,7 @@ final class TileCompositor {
 
     /**
      * 保つ層 1 枚を、画面と同じ大きさの画素 {@code dst}（グループの層）の {@code [x0, x1) × [y0, y1)} に掛かる画面のタイルへ、描く順のこの位置で
-     * 重ねる（M3g-8。グループの効果の内側の層）。タイルごとに作業用のタイルへ写し、段と層の合成と同じ式（{@link LayerComposite#layer}）で重ねて
+     * 重ねる（BX-303。グループの効果の内側の層）。タイルごとに作業用のタイルへ写し、段と層の合成と同じ式（{@link LayerComposite#layer}）で重ねて
      * 戻す（層の読む点は層の範囲から決まり、タイルや範囲に依らない）。戻すのはタイルのうち範囲の中だけ（範囲の外の画素は変えない）。
      */
     void paste(TileSurface src, Matrix2D toDst, float opacity, BlendMode blend, Clip clip, int[] bounds, Pixmap dst, int x0, int y0, int x1, int y1) {

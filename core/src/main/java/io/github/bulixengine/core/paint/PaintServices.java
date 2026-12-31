@@ -9,9 +9,9 @@ import java.util.function.Supplier;
 /**
  * ディスプレイリスト生成が外の世界（フォント）に頼る点の読み口。
  * 値は面ごとの文脈（{@code EngineContext.current().host()}。{@code HostServices} がこの {@link Source} を実装する）が持ち、
- * ここには状態を持たない（A13。以前は static の差し込み口 4 個）。既定は純 Java で完結する実装（システムフォント）。
+ * ここには状態を持たない（BX-107。以前は static の差し込み口 4 個）。既定は純 Java で完結する実装（システムフォント）。
  * 差し替えは {@code EngineContext#updateHost} の {@code withFontResolver} / {@code withPixelSizeFallback}。画像としての SVG と画像の固有サイズは
- * ビューの画像の読み方だけが答える（M6f-7G で文脈の {@code svgSource}・{@code intrinsicSizeResolver} を消した。ホストの画像は公開の
+ * ビューの画像の読み方だけが答える（BX-366 で文脈の {@code svgSource}・{@code intrinsicSizeResolver} を消した。ホストの画像は公開の
  * {@code View.Builder#images}・拡張のスキーム）。
  */
 public final class PaintServices {

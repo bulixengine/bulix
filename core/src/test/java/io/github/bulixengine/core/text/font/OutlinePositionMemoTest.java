@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * アウトライン書体の送り位置の記憶（{@link OutlineFontFace#positions}。計画書 §2.3 の L1。M5-5 で static の照会用の鍵
+ * アウトライン書体の送り位置の記憶（{@link OutlineFontFace#positions}。計画書 §2.3 の L1。BX-223 で static の照会用の鍵
  * {@code ThreadLocal} と、上限で全部を捨てる表を、書体が持つ上限つきの表 {@code TextMemo} にした）。
  *
  * 守るもの: ① 同じ（文字列の値・スタイルの値）は同じ配列を返す、② スタイルの値が違えば別の値、③ 複数のスレッドが同じ書体を

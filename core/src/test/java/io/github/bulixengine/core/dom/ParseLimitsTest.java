@@ -61,7 +61,7 @@ public class ParseLimitsTest {
     }
 
     /**
-     * M6a-6: 本文・属性・{@code <textarea>}・{@code <style>} の中身を長さで黙って切らない（以前は属性 4,096 字・文字の節 16,384 字・
+     * BX-351: 本文・属性・{@code <textarea>}・{@code <style>} の中身を長さで黙って切らない（以前は属性 4,096 字・文字の節 16,384 字・
      * 生の文字 1 MiB で切っていた。標準にも Chrome にも無い制限）。
      */
     @Test
@@ -78,7 +78,7 @@ public class ParseLimitsTest {
         assertEquals(css.length(), first(doc, "style").children().getFirst().text().length(), "<style> の中身を切らない");
     }
 
-    /** M6a-6: 入力の長さの上限は {@code ParseLimits} の 1 か所で、超えたら途中で切らずに解析を断って知らせる（strict でなくても）。 */
+    /** BX-351: 入力の長さの上限は {@code ParseLimits} の 1 か所で、超えたら途中で切らずに解析を断って知らせる（strict でなくても）。 */
     @Test
     void inputOverTheCharacterLimitIsRefusedNotCut() {
         ParseLimits tiny = new ParseLimits(1000, 256, false, 64);

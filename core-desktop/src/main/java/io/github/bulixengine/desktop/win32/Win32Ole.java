@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Win32 OLE ドラッグ＆ドロップの共通定数・downcall・構造体補助（FFM。64 ビット Windows 専用。M6f-3G）。
+ * Win32 OLE ドラッグ＆ドロップの共通定数・downcall・構造体補助（FFM。64 ビット Windows 専用。BX-361G）。
  */
 final class Win32Ole {
     private Win32Ole() {}
@@ -106,7 +106,7 @@ final class Win32Ole {
     static final MethodHandle CALL_DROP_OVER = LINKER.downcallHandle(
             FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG));
 
-    // ---- 型付き COM upcall スタブ補助（文字列リフレクションを避ける。M6f-3G）
+    // ---- 型付き COM upcall スタブ補助（文字列リフレクションを避ける。BX-361G）
     @FunctionalInterface interface FnP { int call(long self); }
     @FunctionalInterface interface FnPP { int call(long self, long a); }
     @FunctionalInterface interface FnPI { int call(long self, int a); }

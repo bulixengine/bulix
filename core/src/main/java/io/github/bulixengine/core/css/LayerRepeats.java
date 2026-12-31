@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * {@code background-repeat}・{@code mask-repeat} の算出値（{@code <repeat-style>#}。CSS Backgrounds 3 §3.4）を、層ごとの横・縦の敷き方に
- * 1 回だけ読んだ値（M9-3B）。{@code repeat-x} は横だけ、{@code repeat-y} は縦だけ敷き、1 語は両方の軸に同じ敷き方。
+ * 1 回だけ読んだ値（BX-323B）。{@code repeat-x} は横だけ、{@code repeat-y} は縦だけ敷き、1 語は両方の軸に同じ敷き方。
  *
  * <p>何が壊れていたか: 以前は描画が層を組むたびに空白で区切り直し、プロセスに 1 つの表 {@code REPEAT_CACHE} に覚えていた（大文字の
  * {@code REPEAT-X} は敷き方にならなかった）。</p>
@@ -90,7 +90,7 @@ public final class LayerRepeats {
     /**
      * {@code round} の軸のタイル {@code tile}（{@code [幅, 高さ]}）を、配置領域 {@code areaW × areaH} に整数の枚数が収まるよう伸び縮みさせる
      * （CSS Backgrounds 3 §3.4）。{@code round} が片方の軸だけで、もう片方の大きさの指定が {@code auto} なら、{@code ratio}（画像の固有の比があるか）の
-     * ときはそちらも同じ率で伸び縮みさせて比を保つ（M9-3B の 5）。
+     * ときはそちらも同じ率で伸び縮みさせて比を保つ（BX-323B の 5）。
      */
     public static float[] fitRound(Repeat r, LayerSizes.Size size, float[] tile, float areaW, float areaH, boolean ratio) {
         boolean x = r.x() == Style.ROUND, y = r.y() == Style.ROUND;
@@ -111,7 +111,7 @@ public final class LayerRepeats {
      * {@code paintMin}〜{@code paintMax}、最初のタイルは {@code origin}（位置で解いた）から長さ {@code tile}。{@code repeat}・{@code round} は描く範囲を
      * 覆うまで前後に、{@code space} は配置領域の端から均等な隙間で並べた続きを描く範囲いっぱいに（2 枚入らなければ 1 枚を位置に）、
      * {@code no-repeat} は 1 枚。描く範囲に掛かる
-     * タイルが無ければ null。HTML の箱の層（{@code BoxDecorations#tiles}）と SVG の要素のマスクの層が同じ 1 か所で決める（M9-3B ②）。
+     * タイルが無ければ null。HTML の箱の層（{@code BoxDecorations#tiles}）と SVG の要素のマスクの層が同じ 1 か所で決める（BX-323B ②）。
      */
     public static float[] axis(Style s, float areaStart, float areaLen, float paintMin, float paintMax, float origin, float tile) {
         switch (s) {

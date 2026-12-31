@@ -14,7 +14,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * R4: 入力欄・進捗バーなど「内容が項目の同一性に現れない種類（volatile）」を含むページでも、差分描画が全面へ戻らず、
+ * BX-063: 入力欄・進捗バーなど「内容が項目の同一性に現れない種類（volatile）」を含むページでも、差分描画が全面へ戻らず、
  * 毎フレーム全面を描き直す場合と全画素で同じ絵になること（以前は volatile が 1 つでもあると毎フレーム全面描画だった）。
  */
 class VolatileItemPartialRepaintTest {

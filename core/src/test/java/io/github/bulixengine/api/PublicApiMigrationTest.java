@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開範囲と移行先の台帳 {@code public-api-migration.txt}（計画書 §2.5 の M6f-1）の番人。
+ * 公開範囲と移行先の台帳 {@code public-api-migration.txt}（計画書 §2.5 の BX-359）の番人。
  *
  * <ul>
  *   <li>公開の最上位の型は全て台帳に行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ
@@ -92,7 +92,7 @@ class PublicApiMigrationTest {
             byStage.merge(r.stage(), 1, Integer::sum);
         }
         System.out.println("PUBLIC_API_MIGRATION rows=" + rows.size() + " types=" + types.size() + " byStage=" + byStage);
-        assertEquals(List.of(), bad, "公開 API の台帳（" + TABLE + "。M6f-1）");
+        assertEquals(List.of(), bad, "公開 API の台帳（" + TABLE + "。BX-359）");
     }
 
     /** {@code @ApiStatus.Internal} の付いた宣言（修飾子・注釈を挟んで、型ならその名前、メンバーなら {@code (} の前の名前）。 */
@@ -101,7 +101,7 @@ class PublicApiMigrationTest {
             + "(?:(?:class|interface|record|enum)\\s+(\\w+)|[\\w<>\\[\\],.?\\s]+?\\s(\\w+)\\s*\\()");
 
     /**
-     * 公開のパッケージに {@code @ApiStatus.Internal} を付けた宣言（公開の型に漏れた内部の口）を置かない（M6f-7H-4）。起動用の橋は
+     * 公開のパッケージに {@code @ApiStatus.Internal} を付けた宣言（公開の型に漏れた内部の口）を置かない（BX-367D）。起動用の橋は
      * モジュールが export しないパッケージ {@code internal} に置き、公開の型の本体からだけ参照する（{@link PublicApiLeakTest}）。
      * 拾う式そのものは {@link #internalMarkFindsTypesAndMembersPastAnnotations} が見張る。
      */
@@ -243,7 +243,7 @@ class PublicApiMigrationTest {
                 return r == null ? faceOf(t, rows) : r.face();
             }));
         }
-        assertEquals(List.of(), bad, "公開の面の依存の向き（計画書 §2.5 の M6f-1 の表。PublicFaces#ALLOWED）");
+        assertEquals(List.of(), bad, "公開の面の依存の向き（計画書 §2.5 の BX-359 の表。PublicFaces#ALLOWED）");
     }
 
     /**
@@ -313,13 +313,13 @@ class PublicApiMigrationTest {
 
     @Test
     void usageCheckNeedsARealReference() {
-        Row type = new Row("api.dom.Node", "web", "M6f-3A", "x", "T");
+        Row type = new Row("api.dom.Node", "web", "BX-361A", "x", "T");
         assertTrue(names("(Lio/github/bulixengine/api/dom/Node;)V", "io/github/bulixengine/api/dom/Node"));
         assertTrue(!names("Lio/github/bulixengine/api/dom/NodeList;", "io/github/bulixengine/api/dom/Node"), "前方の一致は数えない");
         assertTrue(names("io/github/bulixengine/api/dom/Node$Inner", "io/github/bulixengine/api/dom/Node"), "入れ子の参照は外側の利用");
         ClassRefs.Refs none = new ClassRefs.Refs(Set.of(), Set.of(), Set.of("io/github/bulixengine/api/dom/NodeList"));
         assertTrue(!uses(none, type, n -> null));
-        Row member = new Row("api.dom.Element#play", "web", "M6f-3A", "x", "T");
+        Row member = new Row("api.dom.Element#play", "web", "BX-361A", "x", "T");
         ClassRefs.Refs other = new ClassRefs.Refs(Set.of(new ClassRefs.Member("io/github/bulixengine/api/dom/Element", "pause", "()V", false)),
                 Set.of(), Set.of("io/github/bulixengine/api/dom/Element"));
         assertTrue(!uses(other, member, PublicApiMigrationTest::loadable), "型を使っても、そのメンバーを呼ばなければ数えない");

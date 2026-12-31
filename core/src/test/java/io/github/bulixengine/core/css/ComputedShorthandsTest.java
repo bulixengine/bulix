@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M8-4 ③: 全てのショートハンドの算出値（{@code getComputedStyle(e).getPropertyValue("font")} ほか）をロングハンドの算出値から組む
+ * BX-325 ③: 全てのショートハンドの算出値（{@code getComputedStyle(e).getPropertyValue("font")} ほか）をロングハンドの算出値から組む
  * （{@link ComputedShorthands}・{@link ComputedShorthandForms}）。再現: {@code font}・{@code grid}・{@code border}・{@code border-image}・
  * {@code mask}・{@code background}・{@code flex}・{@code border-radius}・{@code position-try}・{@code container}・
  * {@code -webkit-text-stroke} を含む 18 件が空の文字列を返し、順不同の組（{@code outline}・{@code column-rule}）は初期値の成分を省かなかった。

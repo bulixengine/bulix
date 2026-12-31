@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
 /**
- * ローカルのファイルを位置を指して読む入力（計画書 §3.8 M6i。単体アプリのローカルの {@code <video>}）。読んでよいファイルか
+ * ローカルのファイルを位置を指して読む入力（計画書 §3.8 BX-216。単体アプリのローカルの {@code <video>}）。読んでよいファイルか
  * （基準のディレクトリの下か）は渡す側（{@code ImageProvider} の {@code LocalFiles}）が決め、ここは読み方だけを持つ。
  * 塊の大きさは {@link MediaReader} が決める（1 回の読みが 1 回の {@link FileChannel#read(ByteBuffer, long)}）。
  */

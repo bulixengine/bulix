@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * FFM 版の Vulkan の呼び出しの部品（計画書 §3.8 M6c ⑤）: {@code VkFunctions}・{@code VkStructs}・{@code VkConst} は
+ * FFM 版の Vulkan の呼び出しの部品（計画書 §3.8 BX-259 ⑤）: {@code VkFunctions}・{@code VkStructs}・{@code VkConst} は
  * {@code scripts/GenVkBindings.java} が Khronos の {@code vk.xml} と使うものの一覧から作った生成物のままで、手で直していないこと
  * （生成し直して比べる）。構造体の配置は C の規則（64 ビット）で、Vulkan の仕様の値と合うこと。番地を引けない関数は JVM を落とさずに
  * 名前つきで断る。ネイティブの Vulkan は使わない（どの OS でも回る）。

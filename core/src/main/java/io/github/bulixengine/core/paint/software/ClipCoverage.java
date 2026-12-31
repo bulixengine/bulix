@@ -5,7 +5,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Rasterizer;
 
 /**
- * {@code clip-path} の図形 {@link ClipShape} の、層の画素（デバイス画素）の上の覆い率（CPU。M9-3B ②）。
+ * {@code clip-path} の図形 {@link ClipShape} の、層の画素（デバイス画素）の上の覆い率（CPU。BX-323B ②）。
  *
  * <p>辺が {@link ClipShape#MAX_EDGES} 本までの図形は、GPU のシェーダーと同じ式で画素の中心から図形までの距離を測る（{@link ClipShape#coverage}）。
  * それを越える多角形（{@link ClipShape#rasterized}）は、辺を描く変換 {@code pose} でデバイス画素へ写し、切る範囲だけをスキャンラインで塗った

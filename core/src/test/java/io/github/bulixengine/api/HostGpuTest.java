@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
-/** A14: API 中立のホストデバイス指定 {@link HostGpu}。値の検証と、{@code gpu()} との食い違いの拒否。 */
+/** BX-108: API 中立のホストデバイス指定 {@link HostGpu}。値の検証と、{@code gpu()} との食い違いの拒否。 */
 class HostGpuTest {
 
     /** 呼ばれないはずの番（装置に触れる前に決まる検査だけなので）。 */

@@ -12,9 +12,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
 
-/** G2: シェーダーの源は版の行を持たず、前置き（{@link Glsl}）が付けるだけ。API ごとの違いは前置きに閉じ、ビルド時に SPIR-V を検証する。 */
+/** BX-127: シェーダーの源は版の行を持たず、前置き（{@link Glsl}）が付けるだけ。API ごとの違いは前置きに閉じ、ビルド時に SPIR-V を検証する。 */
 class ShaderSourcesTest {
-    /** GLSL の源を持つ型（M5-9 で ShaderSources を役割で 3 つに分けた）。 */
+    /** GLSL の源を持つ型（BX-242 で ShaderSources を役割で 3 つに分けた）。 */
     private static final java.util.List<Class<?>> SOURCES = java.util.List.of(ShaderSources.class, LayerShaderSources.class, Scene3DShaderSources.class);
 
     private static final String SPIRV_DIR = "io/github/bulixengine/platform/gpu/spirv/";
@@ -37,7 +37,7 @@ class ShaderSourcesTest {
         assertEquals(12, n, "ANIMATION・矩形 2・テクスチャ 2・貼るだけ 2・合成・3D 2・3D の影 1・3D の仕上げ 1");
     }
 
-    /** 3D のシェーダーは、どの種類でも同じ名前の定数が同じ位置にあり、描画器は 1 つの塊を書けばよい（M9-13C）。 */
+    /** 3D のシェーダーは、どの種類でも同じ名前の定数が同じ位置にあり、描画器は 1 つの塊を書けばよい（BX-405C）。 */
     @Test
     void everyKindOf3dShaderReadsTheSameConstants() {
         assertEquals(Scene3DKind.values().length * 2, Scene3DPrograms.all().size());

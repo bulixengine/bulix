@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * 算出後の長さ（px・{@code %}・その 2 つの式）を px に解く。{@code %} の基準（箱の寸法）は使う段で決まるので、解くのはそこ。ほかの単位は、
- * スタイルの段が {@link LengthUnits} で px にしてあり、ここへは届かない（M9-9A）。
+ * スタイルの段が {@link LengthUnits} で px にしてあり、ここへは届かない（BX-399A）。
  *
  * 何が壊れていたか: 以前は長さを正規表現（{@code NUMBER_WITH_UNIT}）で読み、数式は文字を 1 つずつ読む
  * 自前の再帰下降だった。{@code round()} / {@code mod()} / 三角関数のような Level 4 の関数は読めず、
@@ -96,7 +96,7 @@ public class LengthResolver {
         String raw = val.trim();
         float n = (float) t.number();
         return switch (t.type()) {
-            case NUMBER -> n == 0 ? new CompiledLength(Unit.PIXELS, 0f, raw) : CompiledLength.ZERO; // 単位の無い数は 0 だけ（M7-2a）
+            case NUMBER -> n == 0 ? new CompiledLength(Unit.PIXELS, 0f, raw) : CompiledLength.ZERO; // 単位の無い数は 0 だけ（BX-317A）
             case PERCENTAGE -> new CompiledLength(Unit.PERCENT, n, raw);
             case DIMENSION -> {
                 float px = (float) LengthUnits.px(t.number(), t.unit(), null); // 基準の要る単位は算出で px になっているはず
@@ -135,7 +135,7 @@ public class LengthResolver {
     private static final Object CORNER_RADII_KEY = new Object();
 
     /**
-     * スタイルだけで決まる四隅の半径の形（M3f-3。{@link ComputedStyle#paintMemoSelf} に 1 度だけ置く不変の値）。半径が全部
+     * スタイルだけで決まる四隅の半径の形（BX-286。{@link ComputedStyle#paintMemoSelf} に 1 度だけ置く不変の値）。半径が全部
      * 絶対の長さ（{@code %} を含まない）なら、縮めない半径 {@code unscaled} と、縮めずに収まる箱の大きさの下限
      * {@code needW}・{@code needH} を持ち、読んだ角 {@code corners} は持たない（null）。それ以外は角を持ち、箱の寸法で解く。以前はスタイルに
      * 書き換える 1 枠の記憶を掛け、前に解いた箱の寸法と後から照らしていた。
@@ -150,7 +150,7 @@ public class LengthResolver {
             }
             if (!fixed) return new CornerShape(corners, null, 0f, 0f);
             float[] r = cornerRadiiXY(corners, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
-            // 絶対の長さの半径は縮めない値だけを持つ（読んだ角はスタイルごとに持たない。保持ヒープ。M8-4 ①）
+            // 絶対の長さの半径は縮めない値だけを持つ（読んだ角はスタイルごとに持たない。保持ヒープ。BX-325 ①）
             return new CornerShape(null, r, Math.max(r[0] + r[1], r[3] + r[2]), Math.max(r[4] + r[7], r[5] + r[6]));
         }
     }
@@ -195,7 +195,7 @@ public class LengthResolver {
 
     /**
      * {@code border-radius} のショートハンドの形（{@code 10px 20px / 5px} など）を 1 回だけ角ごとに読んだ半径。{@code clip-path:
-     * inset(... round ...)} の算出値が持ち（{@code ClipPath}。M9-3A）、箱の寸法が分かったときに {@link #resolve} で解く。読めない値は全部 0。
+     * inset(... round ...)} の算出値が持ち（{@code ClipPath}。BX-323A）、箱の寸法が分かったときに {@link #resolve} で解く。読めない値は全部 0。
      */
     static final class Radii {
         private final CornerRadius[] corners;
@@ -263,7 +263,7 @@ public class LengthResolver {
      */
     public record Quantity(double value, Dimension dimension) {
 
-        /** 長さの文脈で使う px。数（{@code calc(10)}）は長さにならない（CSS Values 4 §10.9。M7-2a で px 扱いを廃止）。 */
+        /** 長さの文脈で使う px。数（{@code calc(10)}）は長さにならない（CSS Values 4 §10.9。BX-317A で px 扱いを廃止）。 */
         double toLengthPixels() {
             return dimension == Dimension.LENGTH ? value : Double.NaN;
         }

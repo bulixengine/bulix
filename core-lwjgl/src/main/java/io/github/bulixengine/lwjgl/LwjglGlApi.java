@@ -25,7 +25,7 @@ import org.lwjgl.opengl.GL45;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * GL の口 {@link GlApi} の LWJGL 版（計画書 §3.8 M6c ③）。1 つのコンテキストの能力（{@link GLCapabilities}）に付き、関数は LWJGL の
+ * GL の口 {@link GlApi} の LWJGL 版（計画書 §3.8 BX-259 ③）。1 つのコンテキストの能力（{@link GLCapabilities}）に付き、関数は LWJGL の
  * スレッドの現在の能力で呼ぶ（そのコンテキストを現在にするのは {@link GlfwGlPlatform} か、番を渡すホスト）。
  */
 public final class LwjglGlApi implements GlApi {

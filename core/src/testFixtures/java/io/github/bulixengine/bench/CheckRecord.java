@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 表示の照合の 1 回の走りの記録（計画書 M6g-1）。本エンジン（{@link CoreCheck}）と Chrome（{@code chrome-check.js}）が同じ形の JSON を 1 行
+ * 表示の照合の 1 回の走りの記録（計画書 BX-353）。本エンジン（{@link CoreCheck}）と Chrome（{@code chrome-check.js}）が同じ形の JSON を 1 行
  * （{@code CHECK {…}}）で書き、{@link DisplayCheck} が比べる。時間は測らない。欄を足すときは両側を同時に直す（{@code BenchScenariosTest}）。
  */
 public final class CheckRecord {

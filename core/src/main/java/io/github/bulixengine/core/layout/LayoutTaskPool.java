@@ -9,10 +9,10 @@ import java.util.function.IntConsumer;
 /**
  * 独立した兄弟部分木（再スタイル・測定・配置・変更マーク・後片付け）を並列実行するための共通プール。
  *
- * <p>池は呼んだスレッドの文脈（ビュー）のエンジンが持つ {@link LayoutWorkers}（計画書 §2.5 の M6f-2。{@code BulixEngine.builder()
+ * <p>池は呼んだスレッドの文脈（ビュー）のエンジンが持つ {@link LayoutWorkers}（計画書 §2.5 の BX-360。{@code BulixEngine.builder()
  * .workerThreads(n)}）。エンジンの外（global の文脈。MOD と単体の試験）はプロセスの既定の池で、ワーカー数はホストが {@link #setWorkerThreads}
  * で決める（1 なら直列。結果はワーカー数に依らない）。エンジンの本体はシステムプロパティを読まない: {@code -Dbulix.threads=N} を読むのは
- * ホスト（MOD）と計測の入口だけ（M3b-4.31）。ソフトウェア描画のタイル実行（{@link #forEachIndex}）も同じ池を使う。</p>
+ * ホスト（MOD）と計測の入口だけ（BX-241）。ソフトウェア描画のタイル実行（{@link #forEachIndex}）も同じ池を使う。</p>
  */
 public final class LayoutTaskPool {
 
@@ -101,7 +101,7 @@ public final class LayoutTaskPool {
 
     /**
      * {@link #forEachIndex(int, IntConsumer)} と同じだが、呼び出し側のスレッドを含めて {@code maxThreads} 本までで分け合う（起こすワーカーを
-     * {@code maxThreads − 1} 本に絞る。帯域で頭打ちになる画素の塗りが、使わないワーカーを起こして待ちを空回りさせない。M3g-4 ④）。
+     * {@code maxThreads − 1} 本に絞る。帯域で頭打ちになる画素の塗りが、使わないワーカーを起こして待ちを空回りさせない。BX-302 ④）。
      */
     public static void forEachIndex(int count, int maxThreads, IntConsumer task) {
         if (count <= 0) return;
@@ -192,12 +192,12 @@ public final class LayoutTaskPool {
 
     /**
      * {@code chunks} 個の仕事を、プールのワーカーと呼び出し側のスレッドで先着順に分け合う。以前は {@code ForkJoinPool.invoke}
-     * で、呼び出し側（ホストの描画スレッド）は区間の間ずっと待つだけだった（B11: ワーカー 4 本の varied-2000 `fontsize` で
+     * で、呼び出し側（ホストの描画スレッド）は区間の間ずっと待つだけだった（BX-099: ワーカー 4 本の varied-2000 `fontsize` で
      * main の標本の 7 割が待ち）。結果は誰がどの番号を実行しても同じ（番号ごとに独立な仕事だけを渡すこと）。
      */
     private static void runShared(ForkJoinPool p, int chunks, int maxHelpers, IntConsumer chunkBody) {
         PARALLEL_DISPATCHES.incrementAndGet();
-        // 呼び出したスレッドの面の文脈をここで捕まえてワーカーへ引き継ぐ（A13。ワーカーが global を見て面の置換要素・書体・解析の上限を
+        // 呼び出したスレッドの面の文脈をここで捕まえてワーカーへ引き継ぐ（BX-107。ワーカーが global を見て面の置換要素・書体・解析の上限を
         // 取り違えない）
         SharedRun run = new SharedRun(chunks, scope.capture(), chunkBody, Thread.currentThread());
         int helpers = Math.min(maxHelpers, chunks - 1);

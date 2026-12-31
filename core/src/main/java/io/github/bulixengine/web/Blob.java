@@ -3,7 +3,7 @@ package io.github.bulixengine.web;
 import java.util.concurrent.CompletionStage;
 import org.jetbrains.annotations.ApiStatus;
 
-/** 不変の生のバイト列（File API §3 Interface Blob。M6f-3F）。 */
+/** 不変の生のバイト列（File API §3 Interface Blob。BX-361F）。 */
 @ApiStatus.AvailableSince("2.0")
 @ApiStatus.NonExtendable
 public interface Blob {

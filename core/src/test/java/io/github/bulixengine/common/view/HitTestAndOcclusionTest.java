@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 描画シーンのヒットテスト（W8）。ポインタ制御（pointer-events・可視性・クリップ・
+ * 描画シーンのヒットテスト（BX-413）。ポインタ制御（pointer-events・可視性・クリップ・
  * 影の非遮蔽）が、どの要素がクリックを受けるかにそのまま効くことを確かめる。
  */
 public class HitTestAndOcclusionTest {
@@ -168,7 +168,7 @@ public class HitTestAndOcclusionTest {
                 """);
         assertEquals(List.of("list"), scrollIds(index, 50, 10));
         assertEquals(List.of(), scrollIds(index, 50, 60), "祖先の overflow: hidden に隠れた下半分ではホイールを受けない");
-        // ビューポート（文書の根の箱）は常に一番外のスクロールコンテナ（M8-23）
+        // ビューポート（文書の根の箱）は常に一番外のスクロールコンテナ（BX-356）
         assertEquals(List.of("list", "html_root"), allScrollIds(index, 50, 10));
         assertEquals(List.of("html_root"), allScrollIds(index, 50, 60), "隠れた下半分ではビューポートだけがホイールを受ける");
     }

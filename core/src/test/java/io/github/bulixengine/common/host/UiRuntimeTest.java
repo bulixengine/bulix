@@ -78,7 +78,7 @@ class UiRuntimeTest {
         assertTrue(timers.isEmpty());
     }
 
-    /** ビューのタイマーはビューの時計で動く（M3b-4.25a）。時計を差し替えても、待っているタイマーの残りの待ち時間は変わらない。 */
+    /** ビューのタイマーはビューの時計で動く（BX-235A）。時計を差し替えても、待っているタイマーの残りの待ち時間は変わらない。 */
     @Test
     void viewTimersFollowTheViewClock() {
         StandaloneHost view = new StandaloneHost("<div id='x'></div>", 100, 100);
@@ -157,7 +157,7 @@ class UiRuntimeTest {
 
     // ---------------------------------------------------------------- UiStateStore
 
-    /** M3f-9b: 値はどのスレッドからでも変えてよく、DOM へ写すのは渡した口（ビューの論理のスレッド）が回したときだけ。 */
+    /** BX-274B: 値はどのスレッドからでも変えてよく、DOM へ写すのは渡した口（ビューの論理のスレッド）が回したときだけ。 */
     @Test
     void stateStoreWritesTheDomOnlyThroughTheLogicRunner() {
         EngineView view = load("<div id='root'><p id='msg'>n={{n}}</p></div>");

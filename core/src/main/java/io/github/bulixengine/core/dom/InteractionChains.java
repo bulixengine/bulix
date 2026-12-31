@@ -7,7 +7,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import java.util.ArrayList;
 
 /**
- * 対話状態のうち、節の鎖で決まる部分（M5-3a で {@link InteractionState} から出した）: ポインタの下・押下中・フォーカス中の節と、
+ * 対話状態のうち、節の鎖で決まる部分（BX-164A で {@link InteractionState} から出した）: ポインタの下・押下中・フォーカス中の節と、
  * それぞれの祖先の鎖（{@code :hover}・{@code :active}・{@code :focus-within}）、Top Layer の積み順（{@code :modal}・
  * {@code :popover-open}）と、そこから決まる不活性（{@code inert} 属性・最前面のモーダルの外側）。
  *
@@ -26,7 +26,7 @@ final class InteractionChains {
     /** 鎖更新時の作業用リスト（フレームごとの確保を避ける）。 */
     private ArrayList<HtmlNode> scratchChain = new ArrayList<>(16);
     /**
-     * Top Layer の所属と表示順（{@code dialog.showModal()}・{@code showPopover()} の順。M9-2A・決定 DE の唯一の決定元）。不活性・フォーカスは
+     * Top Layer の所属と表示順（{@code dialog.showModal()}・{@code showPopover()} の順。BX-313A・決定 DE の唯一の決定元）。不活性・フォーカスは
      * この並びを、描画と当たり判定は各節の番号（{@link StateFlags#topLayerOrder}。箱の {@code BoxExtras#topLayer} へ写す）を読む。
      */
     private final ArrayList<HtmlNode> topLayerOrder = new ArrayList<>(4);
@@ -61,7 +61,7 @@ final class InteractionChains {
 
     /**
      * 祖先の列 {@code prev}（{@link #hoveredChain} か {@link #activeChain}）を {@code target} とその祖先の列へ移す。外れた節の状態を外し、
-     * 新しい列の節に状態を付け、作業用の列と入れ替える（確保しない）。hover と active が同じ差分の走査を使い、書く状態だけが違う（M6a-7 B7）。
+     * 新しい列の節に状態を付け、作業用の列と入れ替える（確保しない）。hover と active が同じ差分の走査を使い、書く状態だけが違う（BX-357 B7）。
      * 列が同じなら何もしない。状態が変わったら true。
      */
     private boolean moveChain(ArrayList<HtmlNode> prev, HtmlNode target, boolean hover) {
@@ -77,7 +77,7 @@ final class InteractionChains {
             if (!containsRef(next, left)) changed |= mark(left, hover, false);
         }
         // 入った節だけでなく列の全ての節に付ける（付いていれば何もしない）。外して入れ直した節（親が移った押下中の節）は、前の列にあっても
-        // 状態を失っている（M6a-7 B7 で見つけた）
+        // 状態を失っている（BX-357 B7 で見つけた）
         for (int i = 0, n = next.size(); i < n; i++) changed |= mark(next.get(i), hover, true);
         reuse(prev);
         if (hover) hoveredChain = next;
@@ -85,7 +85,7 @@ final class InteractionChains {
         return changed;
     }
 
-    /** 使い終えた列を、節を残さずに作業用の列にする（残すと、外した節を次の更新まで生かす。M6a-11）。 */
+    /** 使い終えた列を、節を残さずに作業用の列にする（残すと、外した節を次の更新まで生かす。BX-386）。 */
     private void reuse(ArrayList<HtmlNode> chain) {
         chain.clear();
         scratchChain = chain;

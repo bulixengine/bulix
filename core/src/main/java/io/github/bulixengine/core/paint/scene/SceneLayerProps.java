@@ -29,7 +29,7 @@ import java.util.List;
 
 /**
  * {@link SceneLayer} 1 つのスタイル派生値（重なりの種類・フラグ・クリップ・変形・合成効果・伝播層ビット）を
- * {@code (BoxNode, ComputedStyle, Display, 子の層)} から純粋に求める（M3b-2）。
+ * {@code (BoxNode, ComputedStyle, Display, 子の層)} から純粋に求める（BX-196）。
  */
 final class SceneLayerProps {
     private SceneLayerProps() { }
@@ -61,7 +61,7 @@ final class SceneLayerProps {
         boolean absolute = pos == Position.ABSOLUTE || pos == Position.FIXED;
         boolean fixed = pos == Position.FIXED;
         boolean positioned = pos == Position.RELATIVE || pos == Position.ABSOLUTE || pos == Position.FIXED || pos == Position.STICKY;
-        // Top Layer の所属と順は対話状態が決め、最新の箱が写す（M9-2A・決定 DE。以前は fixed と最大の z-index から推定した）。Top Layer の層の
+        // Top Layer の所属と順は対話状態が決め、最新の箱が写す（BX-313A・決定 DE。以前は fixed と最大の z-index から推定した）。Top Layer の層の
         // 順の数は表示順の番号で、z-index は効かない
         boolean topLayer = lb != null && lb.topLayer() != 0;
         int zIndex = topLayer ? lb.topLayer() : Style.integer(v.zIndex, 0);
@@ -71,12 +71,12 @@ final class SceneLayerProps {
                 || (parentInFlexOrGrid && !absolute));
 
         float opacity = Style.num(v.opacity, 1f);
-        // 走っている変形・不透明度の補間（M3g-7。値が none でも重ねの文脈。Chrome の HasCurrentTransformAnimation）
+        // 走っている変形・不透明度の補間（BX-306。値が none でも重ねの文脈。Chrome の HasCurrentTransformAnimation）
         boolean motionStacking = lb != null && lb.motionStacking;
         boolean masked = styleHasMask(style);
         BlendMode blend = BlendMode.of(v.mixBlendMode);
-        // 重ねの文脈はスタイルの事実（StyleFacts#createsStackingContext。M8-4 ④）。描画だけが知るのは、走っている補間と Top Layer。
-        // background-clip: text は重ねの文脈を作らない（背景の項目だけを文字の形で切る層にまとめる。DrawOps#CLIP_TEXT。M9-3B ②）
+        // 重ねの文脈はスタイルの事実（StyleFacts#createsStackingContext。BX-325 ④）。描画だけが知るのは、走っている補間と Top Layer。
+        // background-clip: text は重ねの文脈を作らない（背景の項目だけを文字の形で切る層にまとめる。DrawOps#CLIP_TEXT。BX-323B ②）
         boolean createsStacking = createsStacking(lb, style, parentInFlexOrGrid);
 
         StackingKind kind = isRoot ? StackingKind.ROOT
@@ -87,16 +87,16 @@ final class SceneLayerProps {
                 : (display != null && display.isInlineLevel()) ? StackingKind.INLINE
                 : StackingKind.BLOCK;
 
-        // overflow（と paint containment の切り抜き）は原子でないインラインの箱に効かない（CSS Overflow 3 §3.1。M8-16 ㉓: 箱の中の原子をこの層が持つように
+        // overflow（と paint containment の切り抜き）は原子でないインラインの箱に効かない（CSS Overflow 3 §3.1。BX-345 ㉓: 箱の中の原子をこの層が持つように
         // なり、行の高さしかない箱が原子を切っていた）
         boolean inlineBox = lb != null && lb.kind == BoxKind.INLINE;
         boolean scrollContainer = st.facts.scrollContainer && !inlineBox;
-        Overflow ox = inlineBox ? Overflow.VISIBLE : st.facts.overflowX, oy = inlineBox ? Overflow.VISIBLE : st.facts.overflowY; // 軸の組の読み替えは StyleFacts（M8-4 ④）
+        Overflow ox = inlineBox ? Overflow.VISIBLE : st.facts.overflowX, oy = inlineBox ? Overflow.VISIBLE : st.facts.overflowY; // 軸の組の読み替えは StyleFacts（BX-325 ④）
         boolean clipsX = ox != Overflow.VISIBLE;
         boolean clipsY = oy != Overflow.VISIBLE;
         boolean overflowScrollbars = ox.userScrolls() || oy.userScrolls();
         boolean invisible = st.inherited.visibility != Visibility.VISIBLE;
-        // ビューポート（文書の根の箱）のスクロールバーも内側の箱と同じ部品（M8-23）
+        // ビューポート（文書の根の箱）のスクロールバーも内側の箱と同じ部品（BX-356）
         boolean wantsScrollbars = w > 0f && h > 0f && overflowScrollbars && !invisible;
 
         boolean isOrigin = (display == null || !display.isInlineLevel() || display.inner() != Display.Inner.FLOW)
@@ -128,14 +128,14 @@ final class SceneLayerProps {
         if (LayerBoxes.anyText(v.backgroundClip)) flags |= SceneLayer.FLAG_CLIPS_TEXT;
         Transform2D transform = isText ? null : Transform2D.parse(st, w, h, edges.bL() + edges.pL(), edges.bT() + edges.pT(), edges.bR() + edges.pR(), edges.bB() + edges.pB());
         StickyConstraint sticky = isText ? null : StickyConstraint.of(st, edges);
-        // 包含矩形が描く位置・塗る範囲を表さない層（M3b-4c-2b-2c で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
-        // 静的な変形は包含矩形に入れ、補間の宣言は別の印にした（M3b-4.26。動いている間だけ外す。計画書 §1.4 決定 Y）
+        // 包含矩形が描く位置・塗る範囲を表さない層（BX-227 で content-visibility: auto〔描くかがビューポートで決まる〕を足した）。当たり判定と描くフレームのカリングはこの層を含むチャンクを飛ばさない。
+        // 静的な変形は包含矩形に入れ、補間の宣言は別の印にした（BX-236。動いている間だけ外す。計画書 §1.4 決定 Y）
         if (sticky != null || topLayer || children.hasDynamicBounds || style.isContentVisibilityAuto()) {
             flags |= SceneLayer.FLAG_DYNAMIC_BOUNDS;
         }
         if (StyleFacts.declaresMotion(v)) flags |= SceneLayer.FLAG_ANIMATES | SceneLayer.FLAG_DECLARES_MOTION;
         if (children.declaresMotion) flags |= SceneLayer.FLAG_DECLARES_MOTION;
-        // will-change: transform・opacity の系（M3g-11）: 補間が無くても層割りの候補。重ねの文脈の層だけ（文字・匿名の層は持たない）
+        // will-change: transform・opacity の系（BX-297）: 補間が無くても層割りの候補。重ねの文脈の層だけ（文字・匿名の層は持たない）
         if ((st.facts.willChange & WillChange.COMPOSITE) != 0 && !isText && kind == StackingKind.STACKING) flags |= SceneLayer.FLAG_OWN_LAYER_HINT;
         if ((flags & SceneLayer.FLAG_OWN_LAYER_HINT) != 0 || children.hintsLayer) flags |= SceneLayer.FLAG_HINTS_LAYER;
 
@@ -175,17 +175,17 @@ final class SceneLayerProps {
             if (clip != null) flags |= SceneLayer.FLAG_CUTS_RECT;
         }
 
-        // 自分を描くか: 大きさのある箱と、大きさ 0 でも外側の影（広がり・ぼかし・ずれ）を描く箱（M9-2G。以前は効果を持つ大きさ 0 の箱だけが
+        // 自分を描くか: 大きさのある箱と、大きさ 0 でも外側の影（広がり・ぼかし・ずれ）を描く箱（BX-313G。以前は効果を持つ大きさ 0 の箱だけが
         // 影を描き、不透明度の有無で絵が変わった）。文字の箱は高さ 0 でも字形を描く（行の高さ 0 の行の字形は行の箱からはみ出して描く。CSS 2.2 §10.8.1。
-        // M8-16 ⑥。以前は文字ごと描かなかった）
+        // BX-345 ⑥。以前は文字ごと描かなかった）
         boolean paintsSelf = !anonymous && ((w > 0f && (h > 0f || isText)) || !io.github.bulixengine.core.css.ShadowList.isNone(v.boxShadow));
         // 自分の節（錨）を出すか: 自分を描く箱と、大きさ 0 でも子孫へ効果・変形・補間を渡す箱（中身が流れの外か、はみ出すだけの箱。以前は
-        // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）。効果の判定は自分を描くかと別（M9-2G）
+        // 大きさ 0 の箱が錨を出さず、子孫に不透明度も変形も掛からなかった）。効果の判定は自分を描くかと別（BX-313G）
         boolean hasNode = paintsSelf || (!anonymous && (effects != null || transform != null || motionStacking));
         if (paintsSelf) flags |= SceneLayer.FLAG_HAS_SELF;
         if (hasNode) flags |= SceneLayer.FLAG_HAS_NODE;
 
-        // 3D の板（P6c）は 2D の描画・当たり判定のどの段にも出ない（3D の描画と当たりが、板を根にしたシーンとしてたどる）
+        // 3D の板（BX-213J）は 2D の描画・当たり判定のどの段にも出ない（3D の描画と当たりが、板を根にしたシーンとしてたどる）
         int propagated = def.role() == ElementRole.SCENE_PANEL ? 0 : computePropagatedLayers(kind, zIndex, hidden, hasNode, topLayer,
                 def.paintsValue(), wantsScrollbars, children.propagatedLayers);
 
@@ -230,7 +230,7 @@ final class SceneLayerProps {
 
     /**
      * 箱 {@code lb}（スタイル {@code style}。flex・grid の子なら {@code parentInFlexOrGrid}）が重ねの文脈を作るか。Top Layer の箱は z-index に
-     * よらず作る（CSS Position 4 §6。M9-2A で {@code ua.css} の最大の z-index をやめた）。
+     * よらず作る（CSS Position 4 §6。BX-313A で {@code ua.css} の最大の z-index をやめた）。
      */
     static boolean createsStacking(BoxNode lb, ComputedStyle style, boolean parentInFlexOrGrid) {
         boolean transformable = lb == null || lb.kind != io.github.bulixengine.core.box.BoxKind.INLINE; // 原子でないインラインの箱は変形が効かない
@@ -238,7 +238,7 @@ final class SceneLayerProps {
                 || styleHasMask(style);
     }
 
-    /** マスクの層ごとの {@code mask-composite} の演算（先頭が一番上の層）。全て {@code add} なら空（M9-3B ②）。 */
+    /** マスクの層ごとの {@code mask-composite} の演算（先頭が一番上の層）。全て {@code add} なら空（BX-323B ②）。 */
     private static List<CompositeOp> maskComposites(VisualStyle v) {
         int layers = v.maskImage == null ? 0 : v.maskImage.size();
         if (!MaskComposites.composites(v.maskComposite, layers)) return List.of();
@@ -249,7 +249,7 @@ final class SceneLayerProps {
 
     static boolean styleHasMask(ComputedStyle style) {
         VisualStyle v = style.typed().visual;
-        // 描いて使える層（URL・勾配・1 倍の密度で選べる image-set()）は算出値を組むときに分けてある（M9-3A）
+        // 描いて使える層（URL・勾配・1 倍の密度で選べる image-set()）は算出値を組むときに分けてある（BX-323A）
         return v.maskImage != null && v.maskImage.paints();
     }
 }

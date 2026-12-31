@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-3a: テキスト欄の編集の部品 {@link TextEditController}（スタンドアロンのビューと MOD の画面・世界の面が同じものを使う）を、ビューと
+ * BX-246A: テキスト欄の編集の部品 {@link TextEditController}（スタンドアロンのビューと MOD の画面・世界の面が同じものを使う）を、ビューと
  * {@link UiInput} だけで確かめる。ホストに依らない約束（値は DOM へ書く・{@code beforeinput} で止まる・読み取り専用・外から変わった値へ
  * キャレットを寄せる・押下の数え）。
  */

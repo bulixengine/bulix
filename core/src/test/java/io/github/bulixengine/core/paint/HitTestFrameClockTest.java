@@ -7,7 +7,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * T2 で見つけた不具合の回帰テスト: ヒットテストは、動いている項目の姿勢を描いたフレームと同じ時刻で評価する。
+ * BX-133 で見つけた不具合の回帰テスト: ヒットテストは、動いている項目の姿勢を描いたフレームと同じ時刻で評価する。
  * 以前は描画がフレームの時刻（{@code frame(now)}）で、ヒットテストが壁時計（{@code System.currentTimeMillis()}）で
  * アニメーションを評価していたので、ホストのフレームの時刻が壁時計と違うと、見えている位置とクリックが当たる位置がずれ、
  * 同じ入力でも実行ごとに結果が変わった（{@code RealDocumentFramesTest} の voidwave で、表示リストと画素は同じなのに

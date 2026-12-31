@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * グリッドレイアウト（Engine v3 M2b-3。CSS Grid 1）。結果は断片で返し、箱へ書き込まない。M8-22 から項目は箱の塊ごとに組む
+ * グリッドレイアウト（Engine v3 BX-178。CSS Grid 1）。結果は断片で返し、箱へ書き込まない。BX-354 から項目は箱の塊ごとに組む
  * （{@link GridChunks}: 要約 {@link GridRun}・配置 {@link GridPlaced}・列の寄与 {@link GridCols}・行の帯 {@link GridBand}）。
  *
  * <ol>
@@ -64,7 +64,7 @@ final class GridFlow implements FormattingEngine {
     @Override
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
-        ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（flex と共有。M6a-7 C4）
+        ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（flex と共有。BX-357 C4）
         BoxGeometry g = cb.g;
         float cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
 
@@ -203,7 +203,7 @@ final class GridFlow implements FormattingEngine {
     /**
      * 項目を測る制約。領域の幅 {@code areaW} が包含ブロックの幅。{@code justify-self} が stretch なら領域いっぱい（余白を引いて
      * min/max で挟む）、それ以外で幅が auto なら内容に合わせて縮める。{@code pct} は % の高さの基準（領域の高さ。行を決める前は NaN）、
-     * {@code avail} は使えるブロックの寸法（行を決める前は容器の高さの見積もり）で、どちらも読む項目にだけ載せる（M8-5 ②）。
+     * {@code avail} は使えるブロックの寸法（行を決める前は容器の高さの見積もり）で、どちらも読む項目にだけ載せる（BX-326 ②）。
      */
     static ConstraintSpace itemSpace(GridItem it, Style container, float areaW, float fixedH, float pct, float avail, Grid grid,
                                              LayoutSession s) {

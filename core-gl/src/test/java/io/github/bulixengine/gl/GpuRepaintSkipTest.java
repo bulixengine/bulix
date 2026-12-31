@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * GPU の描画器の描かないフレーム（M3b-4b-4b。MOD の面 {@code MinecraftHostSurface} が旧 {@code StaticFrameGate} の代わりに使う
+ * GPU の描画器の描かないフレーム（BX-210。MOD の面 {@code MinecraftHostSurface} が旧 {@code StaticFrameGate} の代わりに使う
  * {@link GpuRenderBackend#needsRepaint}）: 描かないと答えたフレームも含めて、使い続けた描画器の画素が、そのフレームの入力を
  * 新しい GPU の描画器で描いた画素と 1 画素も違わないこと。何も変わらないフレームは描かず、塗りの色の変化・{@code invalidate}
  * （書体の登録が変わったときのホストの知らせ）の後は描くこと。

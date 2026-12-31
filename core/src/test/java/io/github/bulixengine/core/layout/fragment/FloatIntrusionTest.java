@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-1: 同じ BFC の float と兄弟の箱（{@link FloatAvoid}・{@link Floats}）。独立した整形コンテキストを作らないブロックは float に
+ * BX-181: 同じ BFC の float と兄弟の箱（{@link FloatAvoid}・{@link Floats}）。独立した整形コンテキストを作らないブロックは float に
  * 重なって置かれ中の行が float を避け（CSS 2.2 §9.5）、子の中の float は後ろの兄弟にも掛かり、独立した整形コンテキストの根は
  * float の横に縮むか入らなければ下がる。期待値は固定の大きさの箱と行の高さから手で求めた数（行の高さ 20、文字は 1 行に収まる短さ）。
  */

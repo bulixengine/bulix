@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 描画の経路の部分の描き直し（M3b-4b-4a。走査器 {@link SceneWalker} と {@link SceneDamage}）の外から見た正しさ: 実文書 9 本の全フレームで、
+ * 描画の経路の部分の描き直し（BX-217。走査器 {@link SceneWalker} と {@link SceneDamage}）の外から見た正しさ: 実文書 9 本の全フレームで、
  * 同じ描画器を使い続けて前のフレームとのシーンの違いだけを塗り直した画素が、そのフレームを<b>新しい描画器で全面に描いた画素</b>と
  * 1 画素も違わないこと。範囲の求め方（{@code SceneDamageTest}）だけでなく、範囲をタイルに広げて塗り直す描画器の側
  * （タイルの消去・塗りの切り詰め・重ね描き・平行移動）までを含めて確かめる。

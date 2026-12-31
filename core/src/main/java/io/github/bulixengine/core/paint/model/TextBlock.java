@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.model;
 
 /**
- * 文字の命令の並べ方（M9-3C ②。以前は描く項目の種類 {@code INPUT}・{@code SELECT}・{@code TEXTAREA} が描き方を決めていた）。
+ * 文字の命令の並べ方（BX-323C ②。以前は描く項目の種類 {@code INPUT}・{@code SELECT}・{@code TEXTAREA} が描き方を決めていた）。
  * 描画器は部品を知らず、この並べ方だけで文字を置く。
  */
 public enum TextBlock {

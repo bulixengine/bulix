@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * M9-2H の番人の手順（GL の {@code GlWorkLayerExtentTest} と Vulkan の {@code VkWorkLayerExtentTest}〔{@code :core-vulkan}〕が共に使う）:
+ * BX-313H の番人の手順（GL の {@code GlWorkLayerExtentTest} と Vulkan の {@code VkWorkLayerExtentTest}〔{@code :core-vulkan}〕が共に使う）:
  * 作業用の層の物理寸法を刻みで切り上げ、使う範囲を API の原点の側に置いても、使う範囲どおりに確保した層（刻み 1。修正前の形）と画素が一致する
  * （UV・上下反転・鋏・消す範囲・フィルターの縁を使う範囲に合わせた）。予算をどの値にしても同じ画素で、開けないグループは CPU の層で描き、
  * GPU の層で描いた絵とぼかしの近似の差の内で同じになる。
@@ -77,7 +77,7 @@ public final class WorkLayerExtentCheck {
     }
 
     /**
-     * 予算をどの値にしても画素は同じで、CPU では描かない（M9-12。以前は足りないとグループを断り、CPU の層で描いた: 遅く、ぼかしの近似も違った）。描き
+     * 予算をどの値にしても画素は同じで、CPU では描かない（BX-403。以前は足りないとグループを断り、CPU の層で描いた: 遅く、ぼかしの近似も違った）。描き
      * 終えたら、作業用の層は予算まで返す。
      */
     public static void theBudgetNeverChangesThePicture(Maker maker) {
@@ -96,7 +96,7 @@ public final class WorkLayerExtentCheck {
 
     /**
      * 開けないグループ（ここでは層の深さの上限を 0 枚にする。ほかには、装置が層を作れないとき）は CPU の層で描く。絵は GPU の層で描いたものとぼかしの近似の差の内で同じ（効果を落とさ
-     * ない）。保つ層が層割りを諦めて走査をやり直しても、捨てた走査の図形と CPU の画素を重ねない。大きなぼかしは画面の上の縁から 4px（M9-2G まで CPU の
+     * ない）。保つ層が層割りを諦めて走査をやり直しても、捨てた走査の図形と CPU の画素を重ねない。大きなぼかしは画面の上の縁から 4px（BX-313G まで CPU の
      * 縮めたぼかしは縁の行で薄れたので、縁から離した文書で比べていた）。
      */
     public static void aRefusedGroupFallsBackToTheCpu(Maker maker) {
@@ -104,7 +104,7 @@ public final class WorkLayerExtentCheck {
         Maker shallow = (grain, budget) -> maker.make(grain, budget).maxLayerDepth(1);
         Pixmap cpu = frames(shallow, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(),
                 g -> assertTrue(g.cpuOverlayFlushCount() > 0, "CPU の層で描いた")).get(0);
-        // CPU と GPU のぼかしの近似の差（最大 8）の内。捨てた走査の図形・CPU の画素を 2 度重ねると 50 を超える（M9-2H で直した）
+        // CPU と GPU のぼかしの近似の差（最大 8）の内。捨てた走査の図形・CPU の画素を 2 度重ねると 50 を超える（BX-313H で直した）
         int[] d = diff(cpu, gpu, 10);
         assertEquals(0, d[0], "CPU の層へ切り替えた絵の差（最大 " + d[1] + "）");
     }
@@ -113,7 +113,7 @@ public final class WorkLayerExtentCheck {
     private static final int[][] EDGE_BOXES = {{2, 110, 50, 60}, {150, 4, 100, 60}, {W - 63, 150, 60, 70}};
 
     /**
-     * 画面の縁の近くの箱の大きなぼかし（縮めた格子で描く）が、縁の行・列まで箱のガウスの覆い率に従う（M9-2G。CPU の {@code Blur} と同じ規則:
+     * 画面の縁の近くの箱の大きなぼかし（縮めた格子で描く）が、縁の行・列まで箱のガウスの覆い率に従う（BX-313G。CPU の {@code Blur} と同じ規則:
      * 格子の外は端の画素。以前は縮めた格子の端の升〈中身と透明の混ざった平均〉を外へ繰り返し、左の縁から 2px の箱の σ=30 で縁が約 45 濃かった）。
      * 白地に黒い箱を別々のグループで重ねるので、期待の濃さは {@code 255 × (1 − Π(1 − 覆い率))}。
      */

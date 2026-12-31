@@ -1,4 +1,4 @@
-# Element.scrollIntoView(引数) の後のスクロールの位置の、Chrome 159 の結果（M6f-12。400×300 の窓）。生成物（node scripts/scroll-into-view.mjs）。
+# Element.scrollIntoView(引数) の後のスクロールの位置の、Chrome 159 の結果（BX-376。400×300 の窓）。生成物（node scripts/scroll-into-view.mjs）。
 # 行: 形 始めの位置 (block,inline か true・false か引数なし) => 箱ごとの scrollLeft,scrollTop（view は文書）。page の行は形の HTML
 page small <!DOCTYPE html><style>*{margin:0;padding:0;border:0}html{overflow:hidden}.s{overflow:hidden;width:200px;height:120px}.c{width:600px;height:500px;position:relative}#t{position:absolute;left:250px;top:200px;width:40px;height:20px}</style><body><div id=s class=s style=''><div class=c style=''><div id=t style=''></div></div></div>
 small 0,0 () => s 90,200 view 0,0

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 /**
  * スクロールコンテナの中のアンカーに合わせて置いた流れの外の箱の、スクロールへの追従の入力（CSS Anchor Positioning 1 §3.3・§6.5。
  * 計画書 §3.2 の G8）。レイアウトの出力で、{@link PlacedFragment#follow} が持つ。矩形と軸は組んだ流れの書字方向 {@code writingMode} の
- * 論理の枠で、物理へは描画の出口が写す（シーンの {@code AnchorScroll}。M8-8 ⑤: 以前はレイアウトが物理の枠へ写して出した）。
+ * 論理の枠で、物理へは描画の出口が写す（シーンの {@code AnchorScroll}。BX-330 ⑤: 以前はレイアウトが物理の枠へ写して出した）。
  *
  * <ul>
  *   <li>{@code scrollers}: 参照したアンカーの上の（包含ブロックより下の）スクロールコンテナ全て。覚えたスクロール量はこれらの今の量を写す。</li>

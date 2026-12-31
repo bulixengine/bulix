@@ -5,7 +5,7 @@ import io.github.bulixengine.core.box.BoxNode;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
- * 同じ BFC の float と流れの箱（Engine v3 M2b-1。旧 {@code FlowBuilder} の {@code floatSpace} の受け渡しと BFC の箱の回避の移植）。
+ * 同じ BFC の float と流れの箱（Engine v3 BX-181。旧 {@code FlowBuilder} の {@code floatSpace} の受け渡しと BFC の箱の回避の移植）。
  * 除外領域 {@link Floats.Space} は不変なので、子へは自分の上端基準へ動かした写しを {@link ConstraintSpace#exclusions} で渡し、
  * 子が置いた float は子の断片の {@link LayoutFragment#floatsOut} から受け取って足す（共有の可変の領域を持たない）。
  *
@@ -42,7 +42,7 @@ final class FloatAvoid {
         return exc.then(f.floatsOut, f.marginLeft, y);
     }
 
-    /** float と重ならない箱を、残り幅に縮めるか float の下へ下げて {@code b} に足す（位置と幅の規則は Chrome と同じ。M8-16 ⑱）。 */
+    /** float と重ならない箱を、残り幅に縮めるか float の下へ下げて {@code b} に足す（位置と幅の規則は Chrome と同じ。BX-345 ⑱）。 */
     static void place(BoxNode child, ConstraintSpace sp, Floats.Space exc, ChunkBuilder b, LayoutFragment prev,
                       LayoutSession s) {
         float cw = sp.availableWidth;

@@ -174,7 +174,7 @@ public final class GpuAttempt {
 
     /**
      * 置き方 {@code gi}（{@link ShapeGeometry#image}・{@link ShapeGeometry#tiled}。描く範囲を含む）で箱 {@code (x0, y0, w, h)} に貼る画像を GPU が
-     * 受け取ったら true。{@code tiling} が敷き詰めなら、シェーダーが画素の位置を最初のタイルへ畳む（M9-3B ②）。
+     * 受け取ったら true。{@code tiling} が敷き詰めなら、シェーダーが画素の位置を最初のタイルへ畳む（BX-323B ②）。
      */
     public static boolean image(GpuSink sink, Matrix2D pose, Pixmap pm, ShapeGeometry.Image gi, Tiling tiling, float x0, float y0, float w, float h,
                                 float[] rx, float[] ry, float scale, Clip clip, float opacity) {

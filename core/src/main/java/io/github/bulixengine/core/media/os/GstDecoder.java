@@ -12,7 +12,7 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Linux の GStreamer のデコーダ（{@code appsrc ! decodebin ! 変換 ! appsink}。計画書 §3.8 M6i ③）。映像は I420、音声は 16 ビットの PCM
+ * Linux の GStreamer のデコーダ（{@code appsrc ! decodebin ! 変換 ! appsink}。計画書 §3.8 BX-216 ③）。映像は I420、音声は 16 ビットの PCM
  * （1 か 2 チャンネル）で取り出す。変換の要素は形が同じなら素通しで、10 ビットや 4:4:4 の流れだけを直す。
  * GStreamer の時刻は負にできないので、入れる時刻に {@link #BASE_MICROS} を足し、出てきた時刻から引く。
  * 復号は GStreamer のスレッドで進むので、出力は問い合わせて取り出す（呼び戻しを使わない）。

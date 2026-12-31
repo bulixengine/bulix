@@ -44,7 +44,7 @@ final class BoxAnimation {
 
     /**
      * {@link #parseAnimationDef} のメモのキー（メモはスタイルごと）。{@code @keyframes} の表は同一性で比べる（中身の比較は重い。表はシートを読み終えてから
-     * 書き換わらないので、数は要らない）。文字色はスタイルから決まるので持たず、背景色は、キャンバスに譲った要素だけがスタイルと違う（透明）ので持つ（M9-9E）。
+     * 書き換わらないので、数は要らない）。文字色はスタイルから決まるので持たず、背景色は、キャンバスに譲った要素だけがスタイルと違う（透明）ので持つ（BX-399E）。
      */
     private static final class AnimKey {
         private final Object keyframes;
@@ -82,8 +82,8 @@ final class BoxAnimation {
         List<AnimationSpec.Keyframe> frames = new ArrayList<>();
         int animatedChannels = 0, starts = 0, ends = 0; // 宣言したチャネルと、0%・100% に宣言のあるチャネル
 
-        // 段の値は規則を読むときに型付きで読んである（KeyframeBlock#of。M9-4 ③）。段が宣言しないチャネルはその段の値を持たない
-        // （definedChannels に無い。曲線が区間の端に使わない。M9-3B。以前は不透明度 1・要素の色を値として間に入れた）
+        // 段の値は規則を読むときに型付きで読んである（KeyframeBlock#of。BX-329 ③）。段が宣言しないチャネルはその段の値を持たない
+        // （definedChannels に無い。曲線が区間の端に使わない。BX-323B。以前は不透明度 1・要素の色を値として間に入れた）
         for (KeyframeBlock block : rule.blocks()) {
             int defined = block.defined();
             if (defined == 0) continue;
@@ -111,7 +111,7 @@ final class BoxAnimation {
 
     /**
      * 変形のキーフレームの列 {@code k}（無ければ null）を、大きさ {@code w × h} の箱で解いた列
-     * （M9-4 ⑤。以前は移動・回転・拡大の数へ潰した）。
+     * （BX-329 ⑤。以前は移動・回転・拡大の数へ潰した）。
      */
     private static AnimationSpec.TransformTrack transformTrack(KeyframeTransforms k, float w, float h) {
         if (k == null) return null;
@@ -134,10 +134,10 @@ final class BoxAnimation {
     }
 
     /**
-     * 箱 {@code style} の遷移の長さ（M9-4 ①③）: 組の列は論理の側と同じ読み手（{@link TransitionStarts#of}）から作り、始まる組のうち最も遅く終わる
+     * 箱 {@code style} の遷移の長さ（BX-329 ①③）: 組の列は論理の側と同じ読み手（{@link TransitionStarts#of}）から作り、始まる組のうち最も遅く終わる
      * 組の長さ。補間そのもの（チャネルごとの時間・緩急・対象のプロパティ）は曲線（{@code MotionCurve}）が組から持ち、項目のこの値は部品が遷移を
      * 受けるか・描き続ける長さ（{@code SceneLayer#ownMotionMs}）だけに使う。以前は遅れ・緩急・プロパティの名前の文字列も項目に載せ、試験の道具
-     * だけが読んだ（M9-4 ③ で項目の欄と一緒に外した）。
+     * だけが読んだ（BX-329 ③ で項目の欄と一緒に外した）。
      */
     static int transitionMs(ComputedStyle style) {
         java.util.List<TransitionTiming> specs = TransitionStarts.of(style.typed());

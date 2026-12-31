@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 複合セレクタ 1 つ（結合子を含まない）をコンポーネント値から読み、{@link SelectorToken} と正準の直列化を作る（M7-4a）。
+ * 複合セレクタ 1 つ（結合子を含まない）をコンポーネント値から読み、{@link SelectorToken} と正準の直列化を作る（BX-312A）。
  * 詳細度は呼び手の {@code spec}（{id, class, type}）に足す。解析できない所があれば {@link Condition#INVALID} を立てる。
  */
 final class CompoundParser {

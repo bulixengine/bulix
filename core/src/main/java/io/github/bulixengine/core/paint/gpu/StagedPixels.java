@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * GPU へ送る画素を、溜めた命令（{@link LentFrame}）を流すまで置いておく直接のバッファの組（M9-8）。描画器はここを借りて直に書く（{@link #borrow}）ので、
+ * GPU へ送る画素を、溜めた命令（{@link LentFrame}）を流すまで置いておく直接のバッファの組（BX-398）。描画器はここを借りて直に書く（{@link #borrow}）ので、
  * 大きな画像と動画の画素を余分に写さない。流し終えたら {@link #clear} で空けて使い回し、しばらく使わない分は手放す。
  */
 final class StagedPixels {

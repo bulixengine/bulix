@@ -1,6 +1,6 @@
 // run-matrix.sh の出力ディレクトリ（threads・font・real・rss 段）を読み、反復の中央値を Markdown の表にする。
 //   node summarize-matrix.js <出力ディレクトリ>
-// :core は RESULT 行（mean / p50 / alloc）。Chrome との比は pair 段の pair.md（CompareRunMain summary。組ごとの比。計画書 M6g-0）で見る。
+// :core は RESULT 行（mean / p50 / alloc）。Chrome との比は pair 段の pair.md（CompareRunMain summary。組ごとの比。計画書 BX-331）で見る。
 // 以前ここで出していた Chrome との比（並列のタスクの時間の和と :core の経過時間の比）は区間が違うので消した。
 const fs = require('fs'), path = require('path');
 const dir = process.argv[2];
@@ -24,10 +24,10 @@ function readFine(file) {
   return rows;
 }
 
-// ---- A3 ----
+// ---- BX-117 ----
 const th = readFine(path.join(dir, 'threads.log'));
 if (th.size) {
-  console.log('## A3: ワーカー数ごとの fontsize（GL・内蔵の簡易書体・' + [...th.values()][0].mean.length + ' 回の中央値）\n');
+  console.log('## BX-117: ワーカー数ごとの fontsize（GL・内蔵の簡易書体・' + [...th.values()][0].mean.length + ' 回の中央値）\n');
   console.log('| 文書 | ワーカー | mean ms（範囲） | p50 ms | 確保 KB/フレーム | 144Hz（6.94 ms） |');
   console.log('| :-- | :--: | :--: | :--: | :--: | :--: |');
   for (const r of th.values()) {
@@ -37,10 +37,10 @@ if (th.size) {
   console.log();
 }
 
-// ---- A2 ----
+// ---- BX-116 ----
 const fo = readFine(path.join(dir, 'font.log'));
 if (fo.size) {
-  console.log('## A2: 内蔵の簡易書体と実書体の :core の差（' + [...fo.values()][0].mean.length + ' 回の中央値）\n');
+  console.log('## BX-116: 内蔵の簡易書体と実書体の :core の差（' + [...fo.values()][0].mean.length + ' 回の中央値）\n');
   console.log('| 文書 | シナリオ | 簡易書体 mean | 実書体 mean（p50・確保 KB） | 実書体 / 簡易書体 |');
   console.log('| :-- | :-- | :--: | :--: | :--: |');
   const keys = new Set([...fo.values()].map(r => [r.doc, r.scen, r.be].join('|')));
@@ -55,10 +55,10 @@ if (fo.size) {
   console.log();
 }
 
-// ---- A12 ----
+// ---- BX-089 ----
 const re = readFine(path.join(dir, 'real.log'));
 if (re.size) {
-  console.log('## A12: 実文書（GL・実書体・' + [...re.values()][0].mean.length + ' 回の中央値）\n');
+  console.log('## BX-089: 実文書（GL・実書体・' + [...re.values()][0].mean.length + ' 回の中央値）\n');
   console.log('| 文書 | シナリオ | :core mean ms（範囲） | p50 ms | 確保 KB/フレーム | 描いたフレーム | 144Hz |');
   console.log('| :-- | :-- | :--: | :--: | :--: | :--: | :--: |');
   for (const r of re.values()) {

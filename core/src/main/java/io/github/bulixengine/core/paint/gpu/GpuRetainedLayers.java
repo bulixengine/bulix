@@ -16,8 +16,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * GPU の描画器の保つ層の置き場（M3g-10。計画書 §1.20 決定 CI〜CP・§3.5d）: 層割りの層ごとの画素を層の画素の大きさのテクスチャに持ち、描く順の
- * 所で描く先（主の描画先か、祖先のグループの層）へ写す（{@link #pastes}。CPU の描画器の M3g-8 のグループの効果の内側の層と同じ形を全ての層に
+ * GPU の描画器の保つ層の置き場（BX-296。計画書 §1.20 決定 CI〜CP・§3.5d）: 層割りの層ごとの画素を層の画素の大きさのテクスチャに持ち、描く順の
+ * 所で描く先（主の描画先か、祖先のグループの層）へ写す（{@link #pastes}。CPU の描画器の BX-296 のグループの効果の内側の層と同じ形を全ての層に
  * 使う）。段のテクスチャは持たない: 主の描画先が前のフレームの絵を持ち、根の段の描き直す範囲（層自身の変形・不透明度の前と今の範囲を含む）を
  * 描く順に描き直す。そこで層は中身を描かずテクスチャを写すだけなので、保つ層だけが動くフレームは層の中身を記録も描きもしない。どの層をどの範囲で
  * 描き直すかは CPU の描画器と同じ簿記（{@code SceneRasterizer} の中の {@code RetainedLayers}）が決める。
@@ -25,12 +25,12 @@ import java.util.List;
  * <p>層の中身は層の画素の大きさの描く先（{@link GpuRenderBackend#pushSurface}）へ振り分けた範囲の鋏で描く。層自身のフィルターは中身を作業用の層へ
  * 描いてから層の局所の倍率でかけて持つ（{@link GpuEffects}）。混合（{@code mix-blend-mode}）は写すときにグループの層で掛ける。写す形を矩形の木が
  * 受け取れない層（斜めの変形・切り抜きが多すぎる）か、描く順が割れた層割りか、作業用の層の予算が足りないフレームは、層を保たずに描き直し、
- * 理由と範囲と入力を答える（簿記の {@code RetainRefusal} が覚え、入力が変わるまで同じ層割りを保たない。M9-2E）。不透明度 0 の層は写さないだけで
+ * 理由と範囲と入力を答える（簿記の {@code RetainRefusal} が覚え、入力が変わるまで同じ層割りを保たない。BX-313E）。不透明度 0 の層は写さないだけで
  * 拒まない。
  * スレッドセーフではない。</p>
  */
 final class GpuRetainedLayers implements LayerStore {
-    /** 層のテクスチャのバイトの上限（値の見積もり。窓で切った層の画素）。面の予算が狭ければその空きまで（{@code GpuResources}。M9-2J）。 */
+    /** 層のテクスチャのバイトの上限（値の見積もり。窓で切った層の画素）。面の予算が狭ければその空きまで（{@code GpuResources}。BX-313J）。 */
     static final long MAX_BYTES = 256L << 20;
 
     private final GpuRenderBackend gpu;
@@ -41,13 +41,13 @@ final class GpuRetainedLayers implements LayerStore {
     private final OwnedTextures textures;
     private GpuTexture[] layers = new GpuTexture[0];
     /**
-     * 前にずらした層の元のテクスチャ（次にずらすときの写し先。1 つだけ。M9-2K）: テクスチャを作って消すのは装置の資源の確保を伴い、窓がタイルを
+     * 前にずらした層の元のテクスチャ（次にずらすときの写し先。1 つだけ。BX-313K）: テクスチャを作って消すのは装置の資源の確保を伴い、窓がタイルを
      * 越えるフレームだけ 1.5 ms ほど重かった。同じ大きさの層をずらすときに使い、捨てるとき・大きさが違うときは閉じる。
      */
     private GpuTexture spare;
     private Placed[] placed = new Placed[0];
     private boolean broken;
-    /** このフレームの拒否の理由（{@link LayerStore#PLACEMENT} など。初めの 1 件）と、掛かる層の画面の範囲（M9-2E）。 */
+    /** このフレームの拒否の理由（{@link LayerStore#PLACEMENT} など。初めの 1 件）と、掛かる層の画面の範囲（BX-313E）。 */
     private int brokenWhy;
     private final int[] brokenArea = new int[4];
     /** 今開いている層（-1 は無い）と、それを開いた所の描画器の層の深さ（その上に開いたグループは閉じ忘れ）。 */
@@ -76,7 +76,7 @@ final class GpuRetainedLayers implements LayerStore {
         this.textures = new OwnedTextures(gpu.device);
     }
 
-    /** 矩形の木のある描画器なら保てる（前のフレームの拒否は覚えない。M9-2E）。 */
+    /** 矩形の木のある描画器なら保てる（前のフレームの拒否は覚えない。BX-313E）。 */
     @Override
     public boolean accepts(Layerization wanted) {
         return enabled && gpu.rects != null;
@@ -84,7 +84,7 @@ final class GpuRetainedLayers implements LayerStore {
 
     /**
      * 採る順に、層の画素（窓で切った包含矩形 × 倍率 × 画素の比）のバイトを足して {@link #MAX_BYTES} と面の予算の空きに収まる所まで（値と予算で
-     * 決まる。予算にだけ削られたら勘定へ知らせる。M9-2J）。
+     * 決まる。予算にだけ削られたら勘定へ知らせる。BX-313J）。
      */
     @Override
     public int affordable(Layerization wanted) {
@@ -113,7 +113,7 @@ final class GpuRetainedLayers implements LayerStore {
 
     /**
      * 主の描画先が前に描き終えたフレームの絵を持つか（{@link GpuDamagePass}。描き終えなかったフレーム・大きさや塗りの色の変化の後は偽）。層の
-     * テクスチャを捨てた後も主の描画先の絵は正しいので、保つ層が 0 から入るフレームも根の段を全部は描かない（M9-2K。層を重ねた範囲の分からない
+     * テクスチャを捨てた後も主の描画先の絵は正しいので、保つ層が 0 から入るフレームも根の段を全部は描かない（BX-313K。層を重ねた範囲の分からない
      * 絵は簿記が全面にする）。
      */
     @Override public boolean keepsPixels() { return gpu.damage.keepsPixels(); }
@@ -165,7 +165,7 @@ final class GpuRetainedLayers implements LayerStore {
     }
 
     /**
-     * 層のテクスチャを {@code (dx, dy)} だけずらす（M9-2F）: 同じ大きさの新しいテクスチャへ前の画素を整数のずれで写して入れ替える（同じ
+     * 層のテクスチャを {@code (dx, dy)} だけずらす（BX-313F）: 同じ大きさの新しいテクスチャへ前の画素を整数のずれで写して入れ替える（同じ
      * テクスチャの中で重なる範囲は写せない）。新しいテクスチャを作れなければ偽。
      */
     @Override
@@ -188,14 +188,14 @@ final class GpuRetainedLayers implements LayerStore {
         gpu.canvas().pushRectImage(Matrix2D.translate(dx, dy), old, false, w, h, 0, 0, w, h, 0, 0, 1f, 1f,
                 0, 0, w, h, zero, zero, 1, 0f, 0f, Tiling.NONE, NO_CLIPS, 1f);
         if (gpu.topSurfaceIs(key)) gpu.popSurface(true);
-        spare = old; // 次にずらすときの写し先（テクスチャを毎回作らない。M9-2K）
+        spare = old; // 次にずらすときの写し先（テクスチャを毎回作らない。BX-313K）
         layers[i] = moved;
         shifts++;
         return true;
     }
 
     private static final GpuClip[] NO_CLIPS = {};
-    /** ずらした回数と、層の全部を描き直した回数（M9-2F。試験と計測）と、テクスチャを作った回数（資源の勘定。M9-2J）。 */
+    /** ずらした回数と、層の全部を描き直した回数（BX-313F。試験と計測）と、テクスチャを作った回数（資源の勘定。BX-313J）。 */
     long shifts, fullRedraws, created;
 
     @Override
@@ -339,7 +339,7 @@ final class GpuRetainedLayers implements LayerStore {
     /** 層を写したフレームの数（試験）。 */
     long composites() { return composites; }
 
-    /** 層割りを保てずに層を保たず描き直したフレームの数（M9-2E。試験）。 */
+    /** 層割りを保てずに層を保たず描き直したフレームの数（BX-313E。試験）。 */
     long giveUps() { return giveUps; }
 
     /** 開いている層を閉じる: 層の中で開いたままのグループを閉じ（描く順が割れた）、フィルターをかけて、描く先を下へ戻す。 */

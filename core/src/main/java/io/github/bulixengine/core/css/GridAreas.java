@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * {@code grid-template-areas} の算出値（CSS Grid 2 §7.3。M8-9 ①）: 行ごとの升の名前と、名前付きの領域の矩形。
+ * {@code grid-template-areas} の算出値（CSS Grid 2 §7.3。BX-310 ①）: 行ごとの升の名前と、名前付きの領域の矩形。
  *
  * <p>何が壊れていたか: 以前は文字列のまま持ち、グリッドを組むたびにレイアウトが引用符を探して空白で切っていた（決定 DB。§1.4 ①）。
  * 空白だけで切るので {@code "a.b"} を 1 つの名前にしていた（§7.3.1 では名前の文字の並び・{@code .} の並び・それ以外の 3 つの字句）。

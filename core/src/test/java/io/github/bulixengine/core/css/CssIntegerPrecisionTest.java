@@ -13,7 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * CSS の整数（{@code <integer>}）の精度（M9-2A・決定 DE。計画書 §1.1 の P1）。以前は生成器が {@code INTEGER} を {@code NUMBER} にまとめ、
+ * CSS の整数（{@code <integer>}）の精度（BX-313A・決定 DE。計画書 §1.1 の 重さ「高」の不具合）。以前は生成器が {@code INTEGER} を {@code NUMBER} にまとめ、
  * {@code z-index}・{@code order}・{@code column-count}・{@code orphans}・{@code widows} を {@code float} で持っていた。2^24 を超えると隣の整数が
  * 同じ値になり、後に書いた {@code z-index: N} の箱が {@code N+1} の箱の上に描かれた（16,777,216 と 2,147,483,000 で赤）。{@code auto} は
  * int の範囲の外の印（{@link Style#NO_INTEGER}）で持ち、有効な整数を予約しない。
@@ -86,7 +86,7 @@ class CssIntegerPrecisionTest {
         assertEquals("16777217", ValueInterpolator.interpolate("order", "16777216", "16777218", 0.5));
     }
 
-    /** 先に青い {@code absolute} を z-index = N+1、後に赤を N で置くと、N によらず青が前面（§1.1 の P1）。 */
+    /** 先に青い {@code absolute} を z-index = N+1、後に赤を N で置くと、N によらず青が前面（§1.1 の 重さ「高」の不具合）。 */
     @Test
     void theHigherZIndexPaintsAboveForEveryN() {
         for (long n : new long[] {10, 16_777_216L, 2_147_483_000L, 2_147_483_646L}) {

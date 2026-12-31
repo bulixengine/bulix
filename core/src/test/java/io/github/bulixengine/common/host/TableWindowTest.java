@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 表の行の帯をスクロールの窓の外では組まない（M8-22）: 行グループ・行の背景（セルの中だけに塗る {@code TablePartBackground}）、
+ * 表の行の帯をスクロールの窓の外では組まない（BX-354）: 行グループ・行の背景（セルの中だけに塗る {@code TablePartBackground}）、
  * {@code rowspan}、枠線を重ねる表が、窓の外も全部組む面（表に恒等の {@code translate} を置いて窓を外した面。描く絵は同じ）と画素で一致する。
  */
 class TableWindowTest {

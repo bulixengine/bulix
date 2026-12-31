@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * {@link ByteSource} を決まった大きさの塊で読み、最近の塊だけを覚える読み手（計画書 §3.8 M6i ②）。分離器は位置を指して
+ * {@link ByteSource} を決まった大きさの塊で読み、最近の塊だけを覚える読み手（計画書 §3.8 BX-216 ②）。分離器は位置を指して
  * 数値とバイト列を読む。覚える量は {@code chunkBytes × maxChunks} を越えない（HTTP は 1 MiB × 8、メモリは写さない）。
  * 数値はビッグエンディアン（MP4・EBML・MP3 の見出し）。1 本のスレッドから使う。
  */

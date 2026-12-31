@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * M9-3B ②: {@code box-shadow}・{@code text-shadow} は宣言を読むときに影ごとの長さ・色・{@code inset} の型（{@link ShadowList}）にし、描画は
+ * BX-323B ②: {@code box-shadow}・{@code text-shadow} は宣言を読むときに影ごとの長さ・色・{@code inset} の型（{@link ShadowList}）にし、描画は
  * 要素の色で解くだけ（長さは算出の段で px）。以前は描くたびに算出値をカンマと空白で区切り直し、語ごとに字句へ分けて確かめた。
  */
 class ShadowListTest {

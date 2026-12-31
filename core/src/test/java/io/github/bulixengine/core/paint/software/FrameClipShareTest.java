@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * B12: 動く持ち主（アニメーション中の {@code overflow: hidden} の箱）の下の項目は、項目ごとのクリップの覚えが毎フレーム外れる。
+ * BX-100: 動く持ち主（アニメーション中の {@code overflow: hidden} の箱）の下の項目は、項目ごとのクリップの覚えが毎フレーム外れる。
  * 同じフレームの中で同じクリップの元を持つ項目どうしは、組んだクリップを分け合う（{@link SceneRasterizer.Switches#shareClips}。描画器ごとの設定）。
  * 分け合っても画素は 1 つも変わらないこと（移動・回転・拡縮の持ち主、入れ子のクリップ、角丸のクリップ）と、実際に分け合ったことを確かめる。
  */

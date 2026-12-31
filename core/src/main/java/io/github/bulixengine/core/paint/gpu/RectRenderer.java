@@ -32,7 +32,7 @@ public final class RectRenderer {
     }
 
     /**
-     * 描画順の {@code [first, first + count)} を現在開いている {@link GpuPass} に描く（上が {@code y = 0}。どの API も同じ向き。M9-2G）。
+     * 描画順の {@code [first, first + count)} を現在開いている {@link GpuPass} に描く（上が {@code y = 0}。どの API も同じ向き。BX-313G）。
      * 画像の図形は {@code images} の自分の番号の 1 枚を貼る（使うのは初めの {@code imageCount} 枚で、残りの番号には {@code none} を結ぶ）。
      */
     public void draw(GpuPass pass, GpuRecordStore store, GpuTexture atlasTex, GpuTexture[] images, int imageCount, GpuTexture none,

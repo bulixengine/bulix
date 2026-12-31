@@ -10,7 +10,7 @@ import io.github.bulixengine.platform.gpu.TextureDesc;
 import org.junit.jupiter.api.Test;
 
 /**
- * 窓への提示が、今のフレームの描画も直前の提示も待たないこと（M9-6 ②。{@link VkPresentRing}）。GPU の代わりの {@link FaultyVk} は、CPU が
+ * 窓への提示が、今のフレームの描画も直前の提示も待たないこと（BX-371 ②。{@link VkPresentRing}）。GPU の代わりの {@link FaultyVk} は、CPU が
  * フェンスを待ったときだけ仕事を終えるので、終わっていない仕事の数で、待った相手が分かる。
  *
  * <p>何が壊れていたか: 提示のたびに写し終わりを待ったので、CPU は毎フレーム GPU の描画が全て終わるまで止まり、終わっていない仕事は

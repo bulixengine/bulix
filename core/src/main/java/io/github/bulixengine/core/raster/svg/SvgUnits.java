@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * SVG の値（属性と CSS の宣言）を数にする口（M9-9A）。換算は {@link LengthUnits}・{@link FontValues}・{@link CssUnits} だけが行い、要素の基準は
+ * SVG の値（属性と CSS の宣言）を数にする口（BX-399A）。換算は {@link LengthUnits}・{@link FontValues}・{@link CssUnits} だけが行い、要素の基準は
  * 呼び手（{@link SvgStyle}）が渡す。
  *
  * <p>SVG の中の要素は文書のスタイルの算出を通らず、描くときに自分の小さなカスケードで値を決める。そのため、単位を px にする所が、
- * スタイルの段のほかに SVG の描き手だけは残る。基準は文書から受け取る（{@link io.github.bulixengine.core.css.SvgContext}。M9-9B）。</p>
+ * スタイルの段のほかに SVG の描き手だけは残る。基準は文書から受け取る（{@link io.github.bulixengine.core.css.SvgContext}。BX-399B）。</p>
  */
 final class SvgUnits {
     private SvgUnits() { }

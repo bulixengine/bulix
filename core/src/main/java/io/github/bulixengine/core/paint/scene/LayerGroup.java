@@ -4,7 +4,7 @@ import io.github.bulixengine.core.css.model.AnimationSpec;
 import io.github.bulixengine.core.paint.model.ClipShape;
 
 /**
- * 層 {@link SceneLayer} が自分と子孫をまとめて動かす・切る・合成する・並べる性質（M9-9C）: 変形・切り抜き・角丸・効果・重なりの順・{@code sticky}・
+ * 層 {@link SceneLayer} が自分と子孫をまとめて動かす・切る・合成する・並べる性質（BX-399C）: 変形・切り抜き・角丸・効果・重なりの順・{@code sticky}・
  * アンカーへの追従・補間。描画と当たり判定が読む。どれも層を組むときに 1 度だけ解いた値で、読む側はスタイルへ戻らない。
  *
  * <p>持つ層は少ない（変形か効果を持つ層は、どの見本の文書でも 7% 以下）ので、何も持たない層は {@link #PLAIN} の 1 個を分け合う。</p>

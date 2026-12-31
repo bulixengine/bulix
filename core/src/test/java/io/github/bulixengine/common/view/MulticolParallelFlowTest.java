@@ -7,7 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7 ②（⑧ で上から組む断片化へ移した）: float の中身は外の流れと並ぶ平行の流れとして同じ区切りの線で切れ、流れの外の子（包含ブロックが置いた箱）・外側の {@code ::marker} を持つ箱も分けて、それらは上端の入る列の断片が持つ。
+ * BX-309 ②（⑧ で上から組む断片化へ移した）: float の中身は外の流れと並ぶ平行の流れとして同じ区切りの線で切れ、流れの外の子（包含ブロックが置いた箱）・外側の {@code ::marker} を持つ箱も分けて、それらは上端の入る列の断片が持つ。
  * 段組の容器が置く流れの外の子孫の静的位置は、それが入る列へ写す。
  */
 class MulticolParallelFlowTest {
@@ -102,7 +102,7 @@ class MulticolParallelFlowTest {
     @Test
     void anAbsoluteBoxBeforeAPushedSiblingStaysInTheColumnBeforeTheBreak() {
         // 列の高さ 100: 30 の箱の後ろの 80 の避けたい箱は 2 列目へ送られる。その間の流れの外の箱の静的位置（組んだ中身の 30）は、区切りが
-        // 次の流れの中の子の前にあるので 1 列目の 30 に残る（M8-7 ⑨。WPT css-break multi-line-row-flex-fragmentation-021）
+        // 次の流れの中の子の前にあるので 1 列目の 30 に残る（BX-309 ⑨。WPT css-break multi-line-row-flex-fragmentation-021）
         TestBoxes.Box root = layout("<div id=m style='columns:2;column-gap:0;column-fill:auto;width:200px;height:100px;position:relative'>"
                 + "<div style='height:30px'></div><div id=a style='position:absolute;width:20px;height:70px'></div>"
                 + "<div id=b style='height:80px;break-inside:avoid'></div></div>");

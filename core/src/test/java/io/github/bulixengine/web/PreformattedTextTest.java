@@ -7,7 +7,7 @@ import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 /**
- * HTML を読むとき、改行と空白の文字は、どの要素の中でも原文のまま文書に入る（WHATWG HTML §13.2.6.4.7。M6f-7H）。数えないのは、{@code pre}・{@code listing}・
+ * HTML を読むとき、改行と空白の文字は、どの要素の中でも原文のまま文書に入る（WHATWG HTML §13.2.6.4.7。BX-367）。数えないのは、{@code pre}・{@code listing}・
  * {@code textarea} の開始タグのすぐ後の改行 1 つだけ。
  */
 class PreformattedTextTest {

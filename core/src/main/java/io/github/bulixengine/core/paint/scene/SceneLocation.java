@@ -7,10 +7,10 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
  * {@link DisplayScene} 上で {@link PropertyTrees}（スクロール・アンカー追従・sticky）を適用した
- * 1 要素の解決済み位置と節への参照。親参照や子リストを持たない純粋な値（M3b-3）。
+ * 1 要素の解決済み位置と節への参照。親参照や子リストを持たない純粋な値（BX-197）。
  *
  * <p>{@code originX/Y} と {@code portX/Y/W/H} は、この層を置いた枠（層の座標の原点と最も近いスクロールのポート。{@link ScrollTree}）。
- * 子の位置はこの枠から {@link SceneQuery#children} が求める（M3d-3）。{@code bases} は同じ枠の祖先の基準の層の子の原点（{@link OofBases}。M9-2C）。</p>
+ * 子の位置はこの枠から {@link SceneQuery#children} が求める（BX-279）。{@code bases} は同じ枠の祖先の基準の層の子の原点（{@link OofBases}。BX-313C）。</p>
  */
 public record SceneLocation(
         SceneLayer layer,

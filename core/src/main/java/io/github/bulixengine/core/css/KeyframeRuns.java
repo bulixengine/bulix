@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 論理の側が動かす（再スタイルで値を重ねる）{@code @keyframes} の次の値を、目標のスタイルから決める純な関数（M7-9 で書き手
+ * 論理の側が動かす（再スタイルで値を重ねる）{@code @keyframes} の次の値を、目標のスタイルから決める純な関数（BX-370 で書き手
  * {@link StyleAnimator} から分けた。描画の側のチャネルの {@link ChannelCurves} と対）。
  */
 final class KeyframeRuns {
@@ -23,7 +23,7 @@ final class KeyframeRuns {
      *
      * <p>同じ名前の間は続ける: 長さなどの指定と {@code @keyframes} の中身の変化は反映し、開始時刻は変えない（CSS Animations 1 §3）。論理の側が動かす段の
      * 無かったアニメーションに段ができたら、描画の側の曲線 {@code curve}（段の有無によらず名前と時刻を持つ。無ければ null）の時刻で続ける。
-     * 何が壊れていたか（M7-9）: 以前は規則の実体で比べ、シートを読み直すと中身が同じでも初めへ戻った。</p>
+     * 何が壊れていたか（BX-370）: 以前は規則の実体で比べ、シートを読み直すと中身が同じでも初めへ戻った。</p>
      */
     static KeyframeRun next(KeyframeRun current, MotionCurve curve, ComputedStyle target, Map<String, Keyframes> keyframes, double now) {
         AnimationTiming timing = AnimationTiming.of(target.typed().visual, keyframes::containsKey);
@@ -64,7 +64,7 @@ final class KeyframeRuns {
                 expandInto(declaration.getKey(), declaration.getValue().trim(), longhands, 0);
                 for (Map.Entry<String, String> longhand : longhands.entrySet()) {
                     String property = longhand.getKey();
-                    // 文字色の段は currentcolor を解くためだけに持つ（値は出さない。M9-4 ④）
+                    // 文字色の段は currentcolor を解くためだけに持つ（値は出さない。BX-329 ④）
                     if (!StyleAnimator.isGenericAnimatable(property) && !DISCRETE_KEYFRAME_PROPERTIES.contains(property) && !property.equals(CssProperty.COLOR)) continue;
                     String text = longhand.getValue().trim();
                     stops.computeIfAbsent(property, k -> new ArrayList<>()).add(new Stop(block.percent(), text, MotionValue.of(property, text), block.easing()));

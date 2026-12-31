@@ -3,7 +3,7 @@ package io.github.bulixengine.gl;
 import java.nio.ByteBuffer;
 
 /**
- * GL の描画器が呼ぶ OpenGL（3.2 core と、あればそれより新しい版の関数）の関数の口（計画書 §3.8 M6c ③）。{@code :core-gl} は LWJGL にも
+ * GL の描画器が呼ぶ OpenGL（3.2 core と、あればそれより新しい版の関数）の関数の口（計画書 §3.8 BX-259 ③）。{@code :core-gl} は LWJGL にも
  * FFM にも依らず、この口だけを呼ぶ。実装は 1 つの GL のコンテキストに付き、そのコンテキストが現在のスレッドでだけ呼ぶ
  * （LWJGL 版は LWJGL のモジュール、FFM 版はデスクトップのモジュール）。
  *

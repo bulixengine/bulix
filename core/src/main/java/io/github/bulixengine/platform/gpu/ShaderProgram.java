@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.List;
 
 /**
- * 頂点・フラグメントの対と、それが読む定数（uniform）とサンプラーの宣言（G1 段 2 / G2）。API 中立: ここにあるのは名前と型と並びだけで、
+ * 頂点・フラグメントの対と、それが読む定数（uniform）とサンプラーの宣言（BX-092 段 2 / BX-127）。API 中立: ここにあるのは名前と型と並びだけで、
  * GL はこれを {@code glUniform*} へ、Vulkan は 1 つの uniform ブロックへ写す。
  *
  * <p>定数は宣言の順に隙間なく並べた {@code ByteBuffer}（ネイティブ順）で渡す。型の大きさは {@link UniformType#bytes}。

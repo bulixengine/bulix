@@ -10,9 +10,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * R9 の小さな項目。期待値は Edge 156 ヘッドレスの実測。
+ * BX-024 の小さな項目。期待値は Edge 156 ヘッドレスの実測。
  */
-public class R9MiscLayoutTest {
+public class LayoutEdgeCasesTest {
 
     private static final int VIEWPORT_W = 400;
     private static final int VIEWPORT_H = 300;

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 文字の測定の 1 層の記憶（{@link TextMemo}。計画書 §2.3 の L1。M5-5）と、それを持つ書体（{@link BitmapFontFace}）。
+ * 文字の測定の 1 層の記憶（{@link TextMemo}。計画書 §2.3 の L1。BX-223）と、それを持つ書体（{@link BitmapFontFace}）。
  *
  * 守るもの: ① 鍵は文字列の値と整形の指定の値（別の実例でも当たり、指定が違えば当たらない）、② 大きさは欄の数を超えない、
  * ③ 複数のスレッドが 1 つの書体を同時に測っても、測り直した値と常に一致する（以前の {@code ThreadLocal} の表は

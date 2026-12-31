@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Web IDL と公開 Java API の対応表（{@code core/src/test/resources/web-idl-mapping.txt}。ビルドが資源へ写す。M6f-3A の {@code WebIdlMappingTest} が署名を検査する）
+ * Web IDL と公開 Java API の対応表（{@code core/src/test/resources/web-idl-mapping.txt}。ビルドが資源へ写す。BX-361A の {@code WebIdlMappingTest} が署名を検査する）
  * から、JS の束縛が作るインターフェース・属性・操作・定数・コンストラクターを読む。束縛はこの表だけに従い、試験ごとの分岐を持たない。
  *
  * <p>行の形: 型の行 {@code Node | interface Node : EventTarget; Node includes …}、メンバーの行 {@code Node#appendChild(Node) | Node.appendChild()}

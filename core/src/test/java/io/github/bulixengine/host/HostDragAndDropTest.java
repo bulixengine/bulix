@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 窓を持たない埋め込みホストが {@link HostInput} と {@link ViewInput} だけで
- * 両方向のドラッグ＆ドロップを行う公開 API 契約の試験（M6f-3G）。
+ * 両方向のドラッグ＆ドロップを行う公開 API 契約の試験（BX-361G）。
  */
 class HostDragAndDropTest {
 

@@ -7,7 +7,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * ぼかした影の濃さ {@link SoftShapes#blurredRoundRect}（M9-1 ③）を、角丸矩形の内外を直に判定して 2 次元のガウスで数値積分した基準と比べる
+ * ぼかした影の濃さ {@link SoftShapes#blurredRoundRect}（BX-322 ③）を、角丸矩形の内外を直に判定して 2 次元のガウスで数値積分した基準と比べる
  * （CSS Backgrounds 3 §7.1: 影は形をガウスぼかしした絵）。以前の式（角丸矩形の符号付き距離を 1 次元でぼかす）は角が濃く、直角の角の頂点で
  * 1/2（正しくは 1/4）を返した。
  */

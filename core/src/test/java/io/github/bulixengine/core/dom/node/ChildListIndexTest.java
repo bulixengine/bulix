@@ -12,7 +12,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * 子の並びが各子の位置（{@link HtmlNode#siblingIndex}）を<b>正確に</b>保つこと（M5-1）。
+ * 子の並びが各子の位置（{@link HtmlNode#siblingIndex}）を<b>正確に</b>保つこと（BX-198）。
  *
  * <p>{@link HtmlNode#indexInParent} は位置が古くても並びを走査して正しい答えを返すので、照合の結果だけを見る試験では
  * 位置の付け直し忘れが見えない（O(1) が黙って O(n) に戻る）。ここでは欄そのものを、全ての変更の経路の後で確かめる。</p>
@@ -29,7 +29,7 @@ class ChildListIndexTest {
         for (int i = 0, e = 0; i < parent.children.size(); i++) {
             HtmlNode c = parent.children.get(i);
             assertEquals(i, c.siblingIndex, "子 " + i + " の位置");
-            // 数える要素の中の位置（M5-11。:nth-child・:nth-last-child が O(1) で読む）。数えない節（文字・template）は -1
+            // 数える要素の中の位置（BX-265。:nth-child・:nth-last-child が O(1) で読む）。数えない節（文字・template）は -1
             boolean counted = c.countsAsSiblingElement();
             assertEquals(counted ? e : -1, c.siblingElementPosition(false), "子 " + i + " の要素の位置");
             assertEquals(counted ? elements - 1 - e : -1, c.siblingElementPosition(true), "子 " + i + " の末尾からの要素の位置");
@@ -115,7 +115,7 @@ class ChildListIndexTest {
     }
 
     /**
-     * 要素の位置は読むときに数え直す（M5-11。変更は古い所を下げるだけ）。読まずに何手も重ねた後でも、前からでも後ろからでも、
+     * 要素の位置は読むときに数え直す（BX-265。変更は古い所を下げるだけ）。読まずに何手も重ねた後でも、前からでも後ろからでも、
      * どの子から読み始めても正しい（1 手ごとに読む上の試験では、数え直しの始まりと要素の数の付け直しの漏れが見えない）。
      */
     @Test
@@ -242,7 +242,7 @@ class ChildListIndexTest {
 
     /**
      * 外へ渡す子の並び（{@link HtmlNode#children()}）は読み取り専用で、{@code List} の変える操作は全て
-     * {@link UnsupportedOperationException} になり、並びも位置も変えない（M5-4 ①。変更の入口は DOM の木の操作と構築の口だけ）。
+     * {@link UnsupportedOperationException} になり、並びも位置も変えない（BX-221 ①。変更の入口は DOM の木の操作と構築の口だけ）。
      */
     @Test
     void childrenViewRejectsEveryListMutation() {

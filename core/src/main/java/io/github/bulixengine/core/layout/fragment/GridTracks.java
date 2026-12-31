@@ -9,9 +9,9 @@ import java.util.BitSet;
 import java.util.List;
 
 /**
- * グリッドのトラック（Engine v3 M2b-3）: {@code grid-template-columns / -rows}・{@code grid-auto-*} の型付きの値
- * {@link GridTrackList}（M8-9 ①。字句はスタイルを組むときに読む）の展開と、トラックの位置。寸法の解決は
- * {@link GridTrackSizing}（§11。M8-9 ②）。純粋な static 関数。
+ * グリッドのトラック（Engine v3 BX-178）: {@code grid-template-columns / -rows}・{@code grid-auto-*} の型付きの値
+ * {@link GridTrackList}（BX-310 ①。字句はスタイルを組むときに読む）の展開と、トラックの位置。寸法の解決は
+ * {@link GridTrackSizing}（§11。BX-310 ②）。純粋な static 関数。
  */
 final class GridTracks {
     private GridTracks() { }
@@ -37,7 +37,7 @@ final class GridTracks {
     }
 
     /**
-     * 暗黙のトラックを含むトラックの定義の並び（M8-22。前の暗黙のトラック {@code lead} 本・明示的なトラック・後ろの暗黙のトラックで、全部で
+     * 暗黙のトラックを含むトラックの定義の並び（BX-354。前の暗黙のトラック {@code lead} 本・明示的なトラック・後ろの暗黙のトラックで、全部で
      * {@code count} 本）。暗黙のトラックは {@code grid-auto-*} の繰り返しで、後ろは明示的なグリッドに近い方から先頭の値を、前は近い方から
      * 末尾の値を逆の順に取る（§7.6）。トラックの数に比例する並びを毎回作らないよう、位置から定義を引く。
      */
@@ -150,7 +150,7 @@ final class GridTracks {
     }
 
     /**
-     * 型付きの並び {@code list}（M8-9 ①。宣言が無い・{@code none}・{@code subgrid} なら空）をトラックへ展開する。{@code available} は %
+     * 型付きの並び {@code list}（BX-310 ①。宣言が無い・{@code none}・{@code subgrid} なら空）をトラックへ展開する。{@code available} は %
      * と {@code repeat(auto-fill)} の基準（不定なら NaN）。
      */
     static Template expand(GridTrackList list, float available, float gap) {

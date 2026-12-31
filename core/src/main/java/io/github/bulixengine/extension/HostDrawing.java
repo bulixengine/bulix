@@ -45,7 +45,7 @@ public sealed interface HostDrawing permits HostDrawing.Pixels, HostDrawing.Text
 
     /**
      * {@link #texture(long, int, int, long)} と同じく、ホストがこのフレームに描いたテクスチャを貼る。{@code bottomUp} なら行が下から上へ
-     * 並んでいる（GL の描画先〈フレームバッファ〉へ描いたテクスチャ）とみて上下を返して貼る（M6f-7F）。
+     * 並んでいる（GL の描画先〈フレームバッファ〉へ描いたテクスチャ）とみて上下を返して貼る（BX-365F）。
      */
     @ApiStatus.AvailableSince("2.0")
     static HostDrawing texture(long handle, int width, int height, long fence, boolean bottomUp) {

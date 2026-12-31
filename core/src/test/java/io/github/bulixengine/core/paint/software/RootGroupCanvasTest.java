@@ -9,7 +9,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ②: ルートのグループの背景は透明（合成 1 §3.1）。UA の塗りの色（{@link SoftwareRenderBackend#clearColor}）は根のグループを描いた後に
+ * BX-322 ②: ルートのグループの背景は透明（合成 1 §3.1）。UA の塗りの色（{@link SoftwareRenderBackend#clearColor}）は根のグループを描いた後に
  * 下へ敷くので、{@code mix-blend-mode} は塗りの色と混ざらない（WPT mix-blend-mode-root-element-group）。根へ直に重ねる {@code backdrop-filter}
  * の背景には塗りの色が入る（WPT backdrop-filter-basic: 白い地の反転は黒）。差分の描き直しと保つ層の合成でも同じ絵になる。
  */
@@ -18,7 +18,7 @@ class RootGroupCanvasTest {
     /**
      * WPT mix-blend-mode-root-element-group の重なりと描く順（青の上に緑を soft-light で混ぜる）。{@code wrap} なら参照（isolation: isolate の箱で
      * 包む）。青は WPT の絶対配置でなく相対配置にする: 包含ブロック（初期包含ブロック）の流れの子 {@code html} の中の位置指定の子孫と、絶対配置の箱の
-     * 間の順は、包含ブロックの流れの子の粒度でしか決まらない（M9-2 ① の残す穴。計画書 §3.5）。
+     * 間の順は、包含ブロックの流れの子の粒度でしか決まらない（BX-313 ① の残す穴。計画書 §3.5）。
      */
     private static String blendPage(boolean wrap, String extra) {
         return "<style>div{width:200px;height:200px}.green{background:rgba(0,160,0,0.5);mix-blend-mode:soft-light;margin-top:-200px}"

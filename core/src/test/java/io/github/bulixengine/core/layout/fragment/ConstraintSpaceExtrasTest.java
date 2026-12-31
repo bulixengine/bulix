@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 付加の入力の合成（M8-7。決定 CV）。以前は表の枠線・サブグリッドの軸・段組の切り出しの印が排他の 1 スロットで、同時に持てなかった。
+ * 付加の入力の合成（BX-309。決定 CV）。以前は表の枠線・サブグリッドの軸・段組の切り出しの印が排他の 1 スロットで、同時に持てなかった。
  * 3 つを別々の欄にして、どの組み合わせでも互いを消さず、値等価の鍵に全て入ることを確かめる。
  */
 class ConstraintSpaceExtrasTest {

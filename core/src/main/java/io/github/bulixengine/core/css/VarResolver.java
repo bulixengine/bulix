@@ -5,8 +5,8 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * カスタムプロパティの参照（{@code var()}）と環境変数（{@code env()}。CSS Environment Variables 1）を解く（M5-8a で
- * {@code StyleResolver} の入れ子から最上位へ出した。{@code env()} は M7-2a）。{@code var()} の参照先は呼び出し側が渡す引き当て
+ * カスタムプロパティの参照（{@code var()}）と環境変数（{@code env()}。CSS Environment Variables 1）を解く（BX-240A で
+ * {@code StyleResolver} の入れ子から最上位へ出した。{@code env()} は BX-317A）。{@code var()} の参照先は呼び出し側が渡す引き当て
  * （要素自身の表〈{@code :root} の変数は継承で届く〉→ 埋め込み側の環境変数）、{@code env()} は埋め込み側の環境変数 → UA の既定
  * （{@link #uaEnvironment}）で、循環・未定義・長すぎる置換は算出時に無効（null）。関数名は大文字小文字を区別しない。
  */

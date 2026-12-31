@@ -85,7 +85,7 @@ class RecordingGpuDeviceTest extends GpuDeviceContract {
         assertEquals(256, b.size());
     }
 
-    /** 重ね方と奥行きの設定（P6f）は値で比べられ、奥行きのずらしは命令として記録する。 */
+    /** 重ね方と奥行きの設定（BX-213M）は値で比べられ、奥行きのずらしは命令として記録する。 */
     @Test
     void drawSettingsAreValuesAndTheDepthBiasIsACommand() {
         var shader = io.github.bulixengine.core.kernel.gpu.shader.ShaderPrograms.byId("scene3d_lit");

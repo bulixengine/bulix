@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * DOM の {@code matches}・{@code closest}・{@code querySelector(All)} は、要素の対話状態（:hover・:focus など）をスタイルと同じ値で読む
  * （Selectors 4 の利用者の動作の擬似クラス。以前は属性だけの既定の状態で照合し、ポインタが乗った要素にも {@code matches(':hover')} が偽だった。
- * M6g-0 の Chrome との比較で終わりの状態を照合して見つけた）。
+ * BX-331 の Chrome との比較で終わりの状態を照合して見つけた）。
  */
 class ElementMatchesInteractionStateTest {
     private static final String HTML = "<html><head><style>body{margin:0} div{width:100px;height:50px}</style></head>"

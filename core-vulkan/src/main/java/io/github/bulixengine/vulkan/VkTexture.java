@@ -17,9 +17,9 @@ import java.lang.foreign.MemorySegment;
 import java.util.function.Supplier;
 
 /**
- * {@link VkDevice} のテクスチャ（{@code VkImage}・メモリ・ビューと、描画先にしたときのフレームバッファ）。計画書 §3.8 M6c ⑤ で
+ * {@link VkDevice} のテクスチャ（{@code VkImage}・メモリ・ビューと、描画先にしたときのフレームバッファ）。計画書 §3.8 BX-259 ⑤ で
  * {@link VkDevice} の内側の型から分けた。画像の実体と今の配置は {@link VkSharedImage} が
- * 持ち、ほかの装置と分け合うことがある（M9-12）。
+ * 持ち、ほかの装置と分け合うことがある（BX-403）。
  */
 final class VkTexture implements GpuTexture {
     private final OwnedResources names = new OwnedResources();
@@ -38,7 +38,7 @@ final class VkTexture implements GpuTexture {
     private final VkSharedImage shared;
     /** 配置を最後に移した記録の番号（{@link VkDevice#recording}。まだなら -1）。 */
     private long movedIn = -1L;
-    /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側に置く）。 */
+    /** 使う範囲（BX-313H。{@link GpuTexture#use}。上端の原点の側に置く）。 */
     int uw, uh;
     private long fboNoDepth;
     private long fboWithDepth;
@@ -47,7 +47,7 @@ final class VkTexture implements GpuTexture {
     boolean closed;
     private final VkDevice dev;
 
-    /** 実体 {@code of} を使う物（閉じると、GPU が使い終えた後に、使い終えたと知らせる。M9-7）。 */
+    /** 実体 {@code of} を使う物（閉じると、GPU が使い終えた後に、使い終えたと知らせる。BX-396）。 */
     VkTexture(VkDevice dev, long uid, VkSharedImage of) {
         this(dev, uid, of.w, of.h, of.format, of.vkFormat, of.samples, of.levels, of.renderTarget, of.filter, of, of.image);
     }

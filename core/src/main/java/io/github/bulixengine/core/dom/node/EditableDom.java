@@ -6,7 +6,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * {@code contenteditable} 属性と編集の根（editing host）の判定（HTML §6.6。M6f-3E）。
+ * {@code contenteditable} 属性と編集の根（editing host）の判定（HTML §6.6。BX-361E）。
  *
  * <p>{@code contentEditable} IDL 属性・{@code isContentEditable}・{@code :read-write}・Tab 順・入力の振り分けが
  * 全てこの 1 つの規則を参照する。値は ASCII の大小を無視して照合し、前後の空白は除かない。</p>

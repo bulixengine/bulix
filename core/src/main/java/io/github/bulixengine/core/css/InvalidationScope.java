@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css;
 
 /**
- * 変化した要素 X から見て、スタイルが変わり得る要素の範囲（M7-4b。Blink の自身・子孫・兄弟の invalidation set に当たる）。不変。
+ * 変化した要素 X から見て、スタイルが変わり得る要素の範囲（BX-312B。Blink の自身・子孫・兄弟の invalidation set に当たる）。不変。
  *
  * <ul>
  *   <li>{@link #self}: X 自身。</li>
@@ -11,7 +11,7 @@ package io.github.bulixengine.core.css;
  *   <li>{@link #subtreeSiblings}・{@link #subtreeTargets}: 後続の兄弟（前から {@link #subtreeSpan} 個目まで）のうち {@link #subtreeSiblings} に合う
  *       ものの子孫で、{@link #subtreeTargets} に合う要素。{@code .x + .y .z} の {@code .x} が変わったら、直後の {@code .y} の中の {@code .z}。</li>
  *   <li>{@link #ancestors}・{@link #precedingSpan}: {@code :has()} の持ち主（祖先・先行する兄弟のうち近い方から {@link #precedingSpan} 個。
- *       {@code :has(+ X)} は 1、{@code :has(+ A + X)} は 2、{@code ~} を含めば {@link InvalidationSets#UNBOUNDED}。M7-7 で真偽値から数にした。
+ *       {@code :has(+ X)} は 1、{@code :has(+ A + X)} は 2、{@code ~} を含めば {@link InvalidationSets#UNBOUNDED}。BX-334 で真偽値から数にした。
  *       以前は {@code :has(+ X)} でも先行する兄弟を全て解き直した）。</li>
  *   <li>{@link #wholeTree}: 範囲を絞れない。文書全体を見る。</li>
  * </ul>
@@ -147,7 +147,7 @@ public final class InvalidationScope {
                 subSpan = Math.max(subSpan, extend(subtreeSpan, c));
             }
             // :has() の持ち主は X と同じ親の下（X の祖先の祖先）なので祖先は変わらない。M から k 個前の持ち主は、+ で 1 つ前の X から
-            // k - 1 個前（M7-7）。~ を挟む・限りが無い・段が尽きる場合は X からの位置を追えないので文書全体にする
+            // k - 1 個前（BX-334）。~ を挟む・限りが無い・段が尽きる場合は X からの位置を追えないので文書全体にする
             int preceding = c == '+' && precedingSpan > 1 && precedingSpan != InvalidationSets.UNBOUNDED ? precedingSpan - 1 : 0;
             return new InvalidationScope(false, null, null, sibSpan, sib, subSpan, subSiblings, subTargets,
                     ancestors, preceding, wholeTree || (precedingSpan != 0 && preceding == 0));

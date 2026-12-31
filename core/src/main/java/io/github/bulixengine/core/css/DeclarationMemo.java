@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 宣言の解析の結果の記憶（M5-8b。計画書 §2.3 の L1 の行）: {@code (プロパティ, 値の字句)} → 型付きの値（{@link SpecifiedValue}）・
+ * 宣言の解析の結果の記憶（BX-240B。計画書 §2.3 の L1 の行）: {@code (プロパティ, 値の字句)} → 型付きの値（{@link SpecifiedValue}）・
  * 解析のときに展開したロングハンド（{@link Shorthands.Expansion}）。どちらも鍵だけで決まる不変の値。置き場は文書のシート
  * （{@link StyleSheet}）で、プロセスで共有しない（要素ごとの展開の静的な記憶 {@code ShorthandPlan.CACHE} を置き換えた）。
  * 要素ごとの {@code style} 属性は要素の数だけ解析するので、同じ宣言を書いた要素が値と展開を共有する。上限 {@link #LIMIT} 件を
@@ -65,7 +65,7 @@ final class DeclarationMemo {
 
     private static final int INLINE = Integer.MAX_VALUE;
 
-    /** 表現の属性を写した宣言の字句 {@code text}（{@link PresentationalHints#text}）を前処理した組（M8-4 ⑤）。 */
+    /** 表現の属性を写した宣言の字句 {@code text}（{@link PresentationalHints#text}）を前処理した組（BX-325 ⑤）。 */
     CompiledDeclarations hints(String text) {
         return (CompiledDeclarations) lookup(new Key(Integer.MIN_VALUE, text), k -> PresentationalHints.compile(text, this));
     }

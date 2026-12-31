@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** P6d: 骨で動く形と主ライトの影を OpenGL で描く（{@link SceneMotionCheck}）。 */
+/** BX-213K: 骨で動く形と主ライトの影を OpenGL で描く（{@link SceneMotionCheck}）。 */
 class GlSceneMotionTest {
     private static void with(int width, Consumer<GpuRenderBackend> check) {
         GpuRenderBackend b;

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.css.model.Position;
 import io.github.bulixengine.core.layout.fragment.UsedEdges;
 
 /**
- * {@code position: sticky} の貼り付き制約（M3b-2）。スクロール量に依らない静的な値だけを保持し、
+ * {@code position: sticky} の貼り付き制約（BX-196）。スクロール量に依らない静的な値だけを保持し、
  * 実際のずれは走査時に {@link PropertyTrees} から計算する。
  */
 public final class StickyConstraint {

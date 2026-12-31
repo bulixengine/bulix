@@ -5,7 +5,7 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.function.LongConsumer;
 
 /**
- * 別の面へ全てを渡す {@link GpuSurface}（M6f-7A）。窓の系が面の一部の振る舞い（提示の前に窓の飾りを描く・閉じるときに窓も閉じる）を
+ * 別の面へ全てを渡す {@link GpuSurface}（BX-365A）。窓の系が面の一部の振る舞い（提示の前に窓の飾りを描く・閉じるときに窓も閉じる）を
  * 足すときに、変える口だけを上書きして使う。
  */
 @ApiStatus.AvailableSince("2.0")

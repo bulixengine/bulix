@@ -295,7 +295,7 @@ public final class AtRuleProcessor {
 
     /**
      * メディアクエリ・コンテナクエリの長さ。字の単位は初期値の 16px（CSS の規定でルートの font-size ではない）。単位の無い数は 0 だけが
-     * 長さ（CSS Values 4 §6.1。M8-4 ①。以前は単位の無い数を px として読み、{@code (min-width: 500)} が当たっていた）。数式も解く。
+     * 長さ（CSS Values 4 §6.1。BX-325 ①。以前は単位の無い数を px として読み、{@code (min-width: 500)} が当たっていた）。数式も解く。
      */
     private static double parseLength(String v) {
         List<CssSyntax.ComponentValue> values = CssSyntax.trim(CssSyntax.parseComponentValues(v));
@@ -355,7 +355,7 @@ public final class AtRuleProcessor {
     /**
      * 範囲構文の名前を数にする。答えられない軸は NaN（比較は偽になる）。{@code inline-size}・{@code block-size} はコンテナの書字方向の
      * 行とブロックの寸法で、{@code container-type: inline-size} が答えられるのは行の軸だけ（縦書きなら高さ。CSS Contain 3 §6.1。
-     * M8-4 ①。以前は横書きに決め打ちしていた）。
+     * BX-325 ①。以前は横書きに決め打ちしていた）。
      */
     private static ToDoubleFunction<ContainerBox> containerOperand(String name) {
         switch (name) {
@@ -424,7 +424,7 @@ public final class AtRuleProcessor {
         // 条件の宣言は !important を付けて書いてよい（宣言として読む。CSS Conditional 3 §6.1。WPT at-supports-007）
         value = withoutImportant(value);
         if (value.isEmpty()) return false;
-        // 宣言を解析のときに受け取るのと同じ判定（文法・ショートハンドの展開・色・キーワード。M7-2a。CSS Conditional 3 §6.1）
+        // 宣言を解析のときに受け取るのと同じ判定（文法・ショートハンドの展開・色・キーワード。BX-317A。CSS Conditional 3 §6.1）
         return CompiledDeclarations.accepts(property, value);
     }
 

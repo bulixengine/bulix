@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * M3b-4.29: 走査が描画側へ渡す項目は、層の命令を語から直接読む使い回しの読み口（{@link OpItem}）で、メタ・描画 ID の文字列・項目の
+ * BX-208: 走査が描画側へ渡す項目は、層の命令を語から直接読む使い回しの読み口（{@link OpItem}）で、メタ・描画 ID の文字列・項目の
  * オブジェクトをフレームごとに作らない。
  * <ul>
  *   <li>描く項目は 1 回の走査で 1 つの実体を使い回し、テストの値（{@link TestItem}）ではない。節の錨も値の項目でない</li>
@@ -43,7 +43,7 @@ class WalkItemsReadWordsTest {
 
     /**
      * 描く項目の欄を値で写したもの（描いたときに読む。使い回す読み口なので、後で読むと次の項目の中身になる）。読み口が別に渡す自分のクリップと
-     * 基準のずれ（M3b-4.30f）は、値の項目と同じ規則で積んで比べる（{@link TestItem#of}）。
+     * 基準のずれ（BX-209F）は、値の項目と同じ規則で積んで比べる（{@link TestItem#of}）。
      */
     private record Seen(String id, ElementType type, int x, int y, int w, int h, int color, int bgColor, String text, float fontHeight,
                         float baseline, Object clip, Object radii, float shadowBlur, Object shadow, Object gradient, String parentId) {
@@ -69,7 +69,7 @@ class WalkItemsReadWordsTest {
             };
             SceneWalkAccess.walk(v, new SceneWalker(), 1000L, Matrix2D.IDENTITY, rec);
             assertTrue(drawn.size() > 20, "前提: 項目を描いた: " + drawn.size());
-            // 項目は組み立ての 1 つの実体を使い回す（M3b-4.30f。写しを作らない）。部品が 1 つのグループも待たせない（層にするかはシーンの値。M9-1）
+            // 項目は組み立ての 1 つの実体を使い回す（BX-209F。写しを作らない）。部品が 1 つのグループも待たせない（層にするかはシーンの値。BX-322）
             assertEquals(1, instances.size(), "描く項目を項目ごとに作った・項目の写しを作った: " + instances.size() + " 個の実体");
 
             var f = v.ui().renderFrame(null, null, 0L);

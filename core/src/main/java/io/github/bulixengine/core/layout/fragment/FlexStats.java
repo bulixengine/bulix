@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.layout.fragment;
 
 /**
- * flex の行の区画の測る段の要約の値（M8-22）: 測った区画は {@link FlexSegment} の欄、使い回す区画は前回の区画の鍵 {@link FlexSegment.Input}。
+ * flex の行の区画の測る段の要約の値（BX-354）: 測った区画は {@link FlexSegment} の欄、使い回す区画は前回の区画の鍵 {@link FlexSegment.Input}。
  * 容器全体の結果はこの値の足し合わせで決める（{@link FlexChunks}）。
  */
 interface FlexStats {

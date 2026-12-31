@@ -19,7 +19,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * R8 のソフトウェア描画の実測（{@code ./gradlew :core:test --tests "*RasterBenchmarkTest" -Dbenchmark.enforce=true}）。厳密な閾値は benchmark.enforce=true のときだけ判定する
+ * BX-023 のソフトウェア描画の実測（{@code ./gradlew :core:test --tests "*RasterBenchmarkTest" -Dbenchmark.enforce=true}）。厳密な閾値は benchmark.enforce=true のときだけ判定する
  * （通常の {@code test} は値を出すだけ。GC や他テストの負荷で実時間が揺れるため）。
  *
  * 予算は「1 フレーム（16.7ms）に何回入るか」から逆算した広めの上限: ラスタライズは寸法が変わったときと初回だけで、
@@ -63,7 +63,7 @@ class RasterBenchmarkTest {
         // 同じ内容の写しを引き直す費用（署名を計算して前回の写しを返す。箱の組み立てがコンパイルのたびに払う）
         double sig = medianMs(200, () -> io.github.bulixengine.core.raster.svg.SvgSnapshot.copyOf(img.root(), null, () -> io.github.bulixengine.core.css.SvgContext.image(200, 200, 16, null), null, first));
         double parse = medianMs(30, () -> SvgImage.parse(icon()));
-        System.out.printf("%n[R8 benchmark] svg 22 shapes+gradient: raster 64px %.2f ms, 256px %.2f ms, signature %.3f ms, parse %.2f ms%n",
+        System.out.printf("%n[BX-023 benchmark] svg 22 shapes+gradient: raster 64px %.2f ms, 256px %.2f ms, signature %.3f ms, parse %.2f ms%n",
                 r64, r256, sig, parse);
         if (ENFORCE) {
             assertTrue(r64 < 20, "64px のラスタライズが遅い: " + r64);
@@ -96,7 +96,7 @@ class RasterBenchmarkTest {
             }
         });
         double imageData = medianMs(15, () -> c.putImageData(c.getImageData(0, 0, 300, 150), 0, 0));
-        System.out.printf("[R8 benchmark] canvas 300x150: 500 fillRect %.2f ms, 200-segment stroke %.2f ms, 50 arcs (r25) %.2f ms, get+putImageData %.2f ms%n",
+        System.out.printf("[BX-023 benchmark] canvas 300x150: 500 fillRect %.2f ms, 200-segment stroke %.2f ms, 50 arcs (r25) %.2f ms, get+putImageData %.2f ms%n",
                 rects, strokes, arcs, imageData);
         if (ENFORCE) {
             assertTrue(rects < 20, "fillRect 500 回: " + rects);
@@ -115,7 +115,7 @@ class RasterBenchmarkTest {
         RasterImageStore.clear();
         double first = medianMs(1, () -> TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, 800, 600, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState())));
         double warm = medianMs(15, () -> TestItems.of(io.github.bulixengine.common.view.FrameRender.document(doc, 800, 600, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK, new io.github.bulixengine.core.dom.InteractionState())));
-        System.out.printf("[R8 benchmark] display list with 40 inline svgs: cold %.2f ms, warm (raster cached) %.2f ms, rasters stored %d%n",
+        System.out.printf("[BX-023 benchmark] display list with 40 inline svgs: cold %.2f ms, warm (raster cached) %.2f ms, rasters stored %d%n",
                 first, warm, RasterImageStore.size());
         assertTrue(RasterImageStore.size() >= 1);
         if (ENFORCE) {

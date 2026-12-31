@@ -38,11 +38,11 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 文書 1 つの {@link Window}（M6f-3A）。文書が 1 つ持ち（{@link HtmlDocument#window}）、節へ送ったイベントは文書の後にここへ伝わる。
+ * 文書 1 つの {@link Window}（BX-361A）。文書が 1 つ持ち（{@link HtmlDocument#window}）、節へ送ったイベントは文書の後にここへ伝わる。
  * タイマーと {@code requestAnimationFrame} はビューが差し込む {@link Host} が持ち、文書をビューに読み込んでいない間（{@link Host} が無い）は
  * {@link IllegalStateException}。寸法・スクロール・算出スタイルは文書のレイアウトの問い合わせ（{@link HtmlDocument#layoutQuery}）を読む。
  *
- * <p>マイクロタスクの列（{@link Microtasks}。M6f-3B）もここが持つ。エンジンが利用者のコールバックを呼ぶ口は {@link #runCallback} を
+ * <p>マイクロタスクの列（{@link Microtasks}。BX-361B）もここが持つ。エンジンが利用者のコールバックを呼ぶ口は {@link #runCallback} を
  * 通り、外側に利用者のコードが無くなったところで checkpoint を行う。タイマー・rAF のコールバックはここで包んでからホストへ渡す。</p>
  */
 public final class DomWindow implements Window, ListenerTarget {
@@ -63,7 +63,7 @@ public final class DomWindow implements Window, ListenerTarget {
     }
 
     /**
-     * スクリプトの実行系が持つジョブの列（M6f-3C。{@code ScriptHost#enqueueMicrotask} の内部の口）。HTML のマイクロタスクの列は 1 本で、
+     * スクリプトの実行系が持つジョブの列（BX-361C。{@code ScriptHost#enqueueMicrotask} の内部の口）。HTML のマイクロタスクの列は 1 本で、
      * JavaScript の Promise のジョブと DOM のマイクロタスク（{@code queueMicrotask}・{@code MutationObserver} の通知）が入れた順に動く。
      * 実行系が受け取った（true）マイクロタスクは実行系がジョブと同じ列で動かし、受け取らなかった分は {@link Microtasks} が持つ。
      */
@@ -72,7 +72,7 @@ public final class DomWindow implements Window, ListenerTarget {
     }
 
     private final HtmlDocument document;
-    /** ポインタの捕捉（入力の振り分けと、ホストへ渡す入力の写しが読む。P6c）。 */
+    /** ポインタの捕捉（入力の振り分けと、ホストへ渡す入力の写しが読む。BX-213J）。 */
     public final PointerLock pointerLock;
     private final TargetListeners listeners = new TargetListeners();
     private final Microtasks microtasks;
@@ -242,7 +242,7 @@ public final class DomWindow implements Window, ListenerTarget {
 
     @Override
     public void scrollTo(double x, double y) {
-        if (document.getScrollingElement() instanceof HtmlElement root) root.scrollTo((float) x, (float) y); // ビューポートの箱の口（M8-23）
+        if (document.getScrollingElement() instanceof HtmlElement root) root.scrollTo((float) x, (float) y); // ビューポートの箱の口（BX-356）
     }
 
     @Override

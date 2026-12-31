@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * ホストの描画エンジンに合わせるビュー（M9-8。{@link HostGpu#device}）: GL・Vulkan の実装のモジュールを使わず、ホストが渡した装置へだけ、番の中でだけ
+ * ホストの描画エンジンに合わせるビュー（BX-398。{@link HostGpu#device}）: GL・Vulkan の実装のモジュールを使わず、ホストが渡した装置へだけ、番の中でだけ
  * 命令する。描き手の中から別のビューを描く・閉じる、ほかのスレッドから閉じる、も公開の口で確かめる。
  */
 class HostDeviceViewTest {

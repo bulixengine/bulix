@@ -13,7 +13,7 @@ import io.github.bulixengine.core.paint.model.TextProps;
 
 /**
  * 命令のメタ（生成器の入力 {@link RenderMeta}）と部品の付帯情報（{@link DrawOpsBuilder.Hints}）を {@link DrawOps} の語に詰める・読む
- * （M3b-4c-1c。計画書 §1.6 決定 S。M3b-4.30d で付帯情報のオブジェクト {@code RenderHints} を消し、付帯情報も語に直接書く）。
+ * （BX-204。計画書 §1.6 決定 S。BX-209D で付帯情報のオブジェクト {@code RenderHints} を消し、付帯情報も語に直接書く）。
  *
  * <p>メタは箱ごとに作られ、層の中の命令が共有する。層の列の末尾に、層の中で別のメタを 1 つずつ並べる: 印の語・固定の 4 語（書体の高さ・
  * ベースライン・変形の原点 2 つ）と、有る欄だけの語（クリップ・角丸・円・角丸の枠の参照、親の錨の ID の参照と鍵の 2 語、
@@ -33,33 +33,33 @@ final class MetaWords {
     static final int ROUNDED = 1 << 3;
     /** 親の錨の ID の参照と鍵（上位・下位）の 3 語。 */
     static final int PARENT = 1 << 4;
-    // 1 << 5 は空き（以前の title。ツールチップはホストが要素の写し {@code SceneLayer#values} から読む。M9-3B ②）
+    // 1 << 5 は空き（以前の title。ツールチップはホストが要素の写し {@code SceneLayer#values} から読む。BX-323B ②）
     static final int BLUR = 1 << 6;
     static final int SHAPE = 1 << 7;
     static final int GRADIENT = 1 << 8;
-    // 1 << 9〜11 は空き（以前の遷移の遅れ・緩急・プロパティの名前。補間の時間は曲線がスタイルの組から持つ。M9-4 ③）
+    // 1 << 9〜11 は空き（以前の遷移の遅れ・緩急・プロパティの名前。補間の時間は曲線がスタイルの組から持つ。BX-329 ③）
     static final int SKEW = 1 << 12;
     static final int FONT = 1 << 13;
     /** 文字の型付きの指定 {@code TextProps} の参照。 */
     static final int TEXT = 1 << 14;
-    /** 項目の箱に相対の部品の図形 {@code ItemFigure} の参照（M9-3C ②）。 */
+    /** 項目の箱に相対の部品の図形 {@code ItemFigure} の参照（BX-323C ②）。 */
     static final int FIGURE = 1 << 15;
-    /** 画像を敷き詰める格子 {@code Tiling} の参照（M9-3B ②）。 */
+    /** 画像を敷き詰める格子 {@code Tiling} の参照（BX-323B ②）。 */
     static final int TILING = 1 << 16;
-    /** 中身の置き場所 {@code ObjectPosition} の参照（M9-3B ②）。 */
+    /** 中身の置き場所 {@code ObjectPosition} の参照（BX-323B ②）。 */
     static final int POSITION = 1 << 17;
     /** 層の指定（いちばん後ろの語。{@link #withLayer}）。 */
     static final int LAYER = 1 << 18;
     private static final int WORD_FIELDS = (LAYER << 1) - 1;
 
     // ---- 語を持たない真偽の欄 ----
-    // 1 << 20・21 は空き（以前の操作できる箱かと pointer-events。描画は読まず、当たり判定は層から答える。M9-9E）
+    // 1 << 20・21 は空き（以前の操作できる箱かと pointer-events。描画は読まず、当たり判定は層から答える。BX-399E）
     /** 節の錨が自分の位置に原点を移す（{@code relativeOrigin}）。 */
     static final int RELATIVE_ORIGIN = 1 << 22;
-    /** 画像の画素を混ぜない（{@code image-rendering}。M6f-13）。 */
+    /** 画像の画素を混ぜない（{@code image-rendering}。BX-397）。 */
     static final int PIXELATED = 1 << 23;
 
-    /** 印の語と固定の 4 語（誰も読まない語は持たない。M9-3B ② で項目の数〈{@code data-count}〉、M9-9A で行の高さを消した）。 */
+    /** 印の語と固定の 4 語（誰も読まない語は持たない。BX-323B ② で項目の数〈{@code data-count}〉、BX-399A で行の高さを消した）。 */
     static final int FIXED = 5;
     /** メタ 1 つの語の数の上限（固定 5 語＋参照 4＋親の錨 3＋付帯情報 12〈BLUR〜POSITION〉＋層 1）。 */
     static final int MAX_WORDS = FIXED + 4 + 3 + 12 + 1;
@@ -135,7 +135,7 @@ final class MetaWords {
     }
 
     /**
-     * {@code a[p..]} に書いたメタと付帯情報を、オブジェクトに戻さずに項目 {@code o} の欄へ写す（M3b-4.29。描く項目は語から読む）。
+     * {@code a[p..]} に書いたメタと付帯情報を、オブジェクトに戻さずに項目 {@code o} の欄へ写す（BX-208。描く項目は語から読む）。
      * 印の語を写し、語を持つ欄は有るものだけを写す（無い欄は項目の読む口が印で既定値にする。描く項目ごとに書く語を増やさない）。
      */
     static void load(int[] a, int p, Object[] r, OpItem o) {

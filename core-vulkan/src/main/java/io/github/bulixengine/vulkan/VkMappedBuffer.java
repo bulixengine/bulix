@@ -14,7 +14,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * CPU から書ける（host visible・coherent）Vulkan のバッファと、写し続ける番地の窓（計画書 §3.8 M6c ⑤ で {@link VkDevice} から分けた）。
+ * CPU から書ける（host visible・coherent）Vulkan のバッファと、写し続ける番地の窓（計画書 §3.8 BX-259 ⑤ で {@link VkDevice} から分けた）。
  * 動的な UBO・転送の段・読み戻しの段・記録列のリングの 1 面に使う。
  */
 final class VkMappedBuffer implements AutoCloseable {

@@ -6,14 +6,14 @@ import io.github.bulixengine.core.css.model.EasingFunction;
 import java.util.List;
 
 /**
- * 1 つの節の描画の側のチャネル（不透明度・変形・文字色・背景色）の補間の不変の曲線（M3d-5・M3d-6。計画書 §3.5a）: 遷移の始点と目標（算出値）と、
- * チャネルごとの遷移（{@link Track}: 始めた時刻・長さ・遅れ・緩急。M9-4 ①）と、キーフレームの開始時刻。時刻を与えると値が決まる純粋な関数で、
+ * 1 つの節の描画の側のチャネル（不透明度・変形・文字色・背景色）の補間の不変の曲線（BX-281・BX-282。計画書 §3.5a）: 遷移の始点と目標（算出値）と、
+ * チャネルごとの遷移（{@link Track}: 始めた時刻・長さ・遅れ・緩急。BX-329 ①）と、キーフレームの開始時刻。時刻を与えると値が決まる純粋な関数で、
  * スタイルが変わるたびに新しい曲線に替える（書き換えない）。作るのは補間の書き手 {@link StyleAnimator} の 1 つで（{@link ChannelCurves}。
- * 表 {@link MotionTable} に載せて公開する。M9-4 ⑦）、遷移を始めるか・どの組で動かすかは他のプロパティと同じ 1 か所（{@link TransitionStarts}）が
+ * 表 {@link MotionTable} に載せて公開する。BX-329 ⑦）、遷移を始めるか・どの組で動かすかは他のプロパティと同じ 1 か所（{@link TransitionStarts}）が
  * 決め、色は他のプロパティと同じ式（{@link ColorParser#SRGB}。アルファを掛けて混ぜる）で混ぜる。
  *
- * <p><b>算出値で持つ</b>（M3d-6）: 曲線はスタイルの解決の段の新旧の {@code Style} から作るので、箱の大きさを知らない。変形は 4 つのプロパティの
- * 関数の列のまま持ち（{@link TransformValue}）、引くときに読み手が渡す箱の大きさで解いて関数ごとに補間する（CSS Transforms 1 §9。M9-4 ⑤。
+ * <p><b>算出値で持つ</b>（BX-282）: 曲線はスタイルの解決の段の新旧の {@code Style} から作るので、箱の大きさを知らない。変形は 4 つのプロパティの
+ * 関数の列のまま持ち（{@link TransformValue}）、引くときに読み手が渡す箱の大きさで解いて関数ごとに補間する（CSS Transforms 1 §9。BX-329 ⑤。
  * 以前は移動・回転・拡大・せん断の 6 つの数〈平行移動は箱の大きさ 3 通りで解いた 1 次式〉へ潰して数ごとに補間した）。</p>
  *
  * <p><b>引き方</b>: 遷移は「静的な値 +（今の値 − 目標）」で引く（{@link #sample}・{@link #sampleItem}）。静的な値は読み手の錨・項目が持つ
@@ -47,7 +47,7 @@ public final class MotionCurve {
     }
 
     /**
-     * 補間するプロパティの算出値（不変）。変形は 4 つのプロパティの関数の列のまま持ち（{@link TransformValue}。M9-4 ⑤）、引くときに箱の大きさで
+     * 補間するプロパティの算出値（不変）。変形は 4 つのプロパティの関数の列のまま持ち（{@link TransformValue}。BX-329 ⑤）、引くときに箱の大きさで
      * 解いて関数ごとに補間する。
      */
     public static final class Values {
@@ -79,14 +79,14 @@ public final class MotionCurve {
     }
 
     /**
-     * 1 つのチャネルの遷移（不変。M9-4 ①）: 始めた時刻・長さ・遅れ・緩急。遅れが負なら始めた時刻に途中から進む（CSS Transitions 1 §3。以前は 0 に
+     * 1 つのチャネルの遷移（不変。BX-329 ①）: 始めた時刻・長さ・遅れ・緩急。遅れが負なら始めた時刻に途中から進む（CSS Transitions 1 §3。以前は 0 に
      * 丸めた）。チャネルごとに持つので、別のチャネルの変化が走っている遷移の時計を始め直さない（以前は 4 つのチャネルで 1 つの時計を持ち、色が
      * 変わると不透明度の遷移も今の値から全部の長さでやり直した）。
      */
     public static final class Track {
         final double startTime;
         final int durationMs, delayMs;
-        /** 緩急（スタイルの側が 1 度だけ読んだ型付きの値。M9-4 ③）。 */
+        /** 緩急（スタイルの側が 1 度だけ読んだ型付きの値。BX-329 ③）。 */
         final EasingFunction easing;
 
         public Track(double startTime, int durationMs, int delayMs, EasingFunction easing) {
@@ -195,7 +195,7 @@ public final class MotionCurve {
     }
 
     /**
-     * スタイルが変わったときの次の曲線（M9-4 ①。遷移の始動判定は {@code core.css.TransitionStarts} の 1 か所）: 値の変わったチャネル
+     * スタイルが変わったときの次の曲線（BX-329 ①。遷移の始動判定は {@code core.css.TransitionStarts} の 1 か所）: 値の変わったチャネル
      * {@code changed}（{@code CH_*} の和）は、今の値（前の曲線 {@code prev} の遷移の値。前の曲線が無ければ変化の前の値 {@code before}）から時刻
      * {@code now} に {@code specs[c]} の遷移で始め（null なら すぐ目標。{@code specs} が null なら全て null）、変わらないチャネルは前の曲線の走っている遷移を、{@code specs[c]} が
      * まだ掛かる（{@code transition-property} が挙げる）間だけ続ける（CSS Transitions 1 §3）。
@@ -233,7 +233,7 @@ public final class MotionCurve {
     /**
      * 時刻 {@code at} に始めた遷移・キーフレームを時刻 {@code now} に始めたものに替えた曲線（止めた時刻も同じだけずらす。替えるものが無ければ
      * この曲線）。フレームの外の組み立てが始めた補間を次のフレームの時刻に始める保留の開始（{@link StyleAnimator}）と、1 回だけのフレームが
-     * 組み立ての時刻に始めた補間を描く時刻に始めたものにする口（{@code FrameRender}）が使う（M9-4 ⑦）。
+     * 組み立ての時刻に始めた補間を描く時刻に始めたものにする口（{@code FrameRender}）が使う（BX-329 ⑦）。
      */
     public MotionCurve rebased(double at, double now) {
         return rebased(at, now, null);
@@ -305,7 +305,7 @@ public final class MotionCurve {
 
     /**
      * 曲線が動かしうるチャネル（{@code AnimationSpec.CH_*} の和。時刻に依らない）: 遷移の対象と、キーフレーム {@code spec}（節の錨の解決済みの
-     * 値。無ければ null）が宣言したチャネル。層割り（{@link Layerization}。M3g-1）が合成の理由を決める。
+     * 値。無ければ null）が宣言したチャネル。層割り（{@link Layerization}。BX-298）が合成の理由を決める。
      */
     public int channels(AnimationSpec spec) {
         int ch = transitionMask;
@@ -315,7 +315,7 @@ public final class MotionCurve {
 
     /**
      * 曲線が変形に取らせうる拡大率の絶対値の最大（遷移の始点と目標・キーフレーム {@code spec} の値。変形を動かさなければ 0）。層を画素にする倍率は
-     * 補間の最大の拡大で決める（Chrome と同じ。拡大した途中で画素が粗くならない。M3g-1）。
+     * 補間の最大の拡大で決める（Chrome と同じ。拡大した途中で画素が粗くならない。BX-298）。
      */
     public float maxScale(AnimationSpec spec) {
         float m = 0f;
@@ -337,12 +337,12 @@ public final class MotionCurve {
     private static final int REACH_STEPS = 16;
 
     /**
-     * 変形の値が補間の全部の時刻に取りうる範囲（M3g-5 ②。保つ層の動く範囲を見積もる。時刻に依らない値）: 静的な値（{@code tx}〜{@code skew}。
+     * 変形の値が補間の全部の時刻に取りうる範囲（BX-301 ②。保つ層の動く範囲を見積もる。時刻に依らない値）: 静的な値（{@code tx}〜{@code skew}。
      * {@code w}・{@code h} は箱の大きさ）と、遷移とキーフレーム {@code spec} の姿勢を、緩急の行き過ぎ（{@code cubic-bezier} の y が 0〜1 を出る分）
      * まで含めて覆う。{@code out} へ {@code {txLo, txHi, tyLo, tyHi, sxLo, sxHi, syLo, syHi, rotLo, rotHi, skewLo, skewHi}} を書く。
      * {@code ps} は掛け合わせの作業域（走査器が持ち回す）。
      *
-     * <p>関数ごとの補間（M9-4 ⑤）では途中の姿勢が両端の値の間に収まらない（{@code rotate(0→360deg) translateX(100px)} の平行移動は ±100px を
+     * <p>関数ごとの補間（BX-329 ⑤）では途中の姿勢が両端の値の間に収まらない（{@code rotate(0→360deg) translateX(100px)} の平行移動は ±100px を
      * 回る）ので、進みを区間ごとに {@link #REACH_STEPS} に刻んで姿勢を引き、刻みの間の分だけ広げる。</p>
      */
     public void reach(AnimationSpec spec, float tx, float ty, float sx, float sy, float rot, float skew, float w, float h, PoseScratch ps,
@@ -388,7 +388,7 @@ public final class MotionCurve {
 
     /**
      * {@code linear()} の折れる点（{@link EasingFunction#knots}）の姿勢を足す: 点の間は直線なので、行き過ぎの頂点は点の上にある。刻み
-     * （{@link #REACH_STEPS}）の間の尖った点を落とさない。同じ位置に 2 つの出力を書いた点は、左からの値も取る（M9-3B）。
+     * （{@link #REACH_STEPS}）の間の尖った点を落とさない。同じ位置に 2 つの出力を書いた点は、左からの値も取る（BX-323B）。
      */
     private static void widenKnots(float[] out, AnimationSpec.TransformTrack k, EasingFunction own, PoseScratch ps) {
         for (int p = 0; p < 4; p++) {
@@ -435,7 +435,7 @@ public final class MotionCurve {
     }
 
     /**
-     * 時刻 {@code now} に {@code transform}・{@code opacity} を動かす補間が current か in effect か（M3g-7。走っている補間の重ねの文脈）:
+     * 時刻 {@code now} に {@code transform}・{@code opacity} を動かす補間が current か in effect か（BX-306。走っている補間の重ねの文脈）:
      * 遷移が値を動かす変形・不透明度を遅延の間を含めて走らせているか、変形・不透明度を宣言したキーフレーム（{@code keyframesStack}。
      * {@code @keyframes} の宣言から呼び手が決める）が走っている（遅延の間を含む）か、終わった・止めた値に止まっている（{@link #holdsAfterEnd}）。
      * 色だけの遷移、{@code transition: all} で値の変わらない変形は数えない。
@@ -507,7 +507,7 @@ public final class MotionCurve {
      * 節の部品（背景・文字など。静的な値は {@code op}〜{@code bg}、{@code w}・{@code h} は箱の大きさ、{@code spec} は解決済みのキーフレーム）の
      * 時刻 {@code now} の値を {@code out} へ渡す。遷移は色だけ（不透明度と変形は節の錨が持つ）で、部品が遷移を受ける（{@code transitions}）
      * ときだけ足す。{@code inherited} なら、この曲線は文字が色を継いだ祖先のもので、文字色の遷移とキーフレーム（{@code spec} は祖先の文字色の
-     * キーフレーム）だけを引く（背景色・不透明度・変形は継がない。M9-4 ②）。
+     * キーフレーム）だけを引く（背景色・不透明度・変形は継がない。BX-329 ②）。
      */
     public void sampleItem(double now, float op, float tx, float ty, float sx, float sy, float rot, float skew, int col, int bg, float w, float h,
                            AnimationSpec spec, boolean inherited, boolean transitions, Sink out) {
@@ -543,7 +543,7 @@ public final class MotionCurve {
             if (geometry) {
                 if ((k = remaining(OPACITY, now)) > 0f) op += (start.opacity - target.opacity) * k;
                 if ((k = remaining(TRANSFORM, now)) > 0f && start.transform != target.transform) {
-                    // 関数ごとに補間した今の姿勢と目標の姿勢の差（M9-4 ⑤。静的な値は目標の姿勢）
+                    // 関数ごとに補間した今の姿勢と目標の姿勢の差（BX-329 ⑤。静的な値は目標の姿勢）
                     float[] tgt = target.transform.applyTo(ps.reset(), w, h).trs();
                     tx -= tgt[0];
                     ty -= tgt[1];
@@ -573,7 +573,7 @@ public final class MotionCurve {
                 List<AnimationSpec.Keyframe> frames = spec.frames(); // 進行度の順（AnimationSpec が並べる）
                 EasingFunction own = spec.easing();
                 int ch = spec.animatedChannels();
-                // @keyframes で宣言されたチャネルだけを上書きし、他のチャネルの遷移を潰さない。区間と緩急はチャネルごと（M9-3B）
+                // @keyframes で宣言されたチャネルだけを上書きし、他のチャネルの遷移を潰さない。区間と緩急はチャネルごと（BX-323B）
                 if ((ch & AnimationSpec.CH_OPACITY) != 0) {
                     int i = intervalStart(frames, AnimationSpec.CH_OPACITY, pct);
                     AnimationSpec.Keyframe a = frames.get(i), b = frames.get(intervalEnd(frames, AnimationSpec.CH_OPACITY, i));
@@ -609,7 +609,7 @@ public final class MotionCurve {
 
     /**
      * 変形のキーフレームの列 {@code k} の進行度 {@code pct}（0〜100）の姿勢: プロパティごとに、宣言したキーフレームの区間を、始まりの段の緩急
-     * （書かなければ要素の緩急 {@code own}）で進め、関数ごとに補間して合成の順に {@code ps} へ掛ける（M9-4 ⑤）。返す配列は {@code ps} のもの。
+     * （書かなければ要素の緩急 {@code own}）で進め、関数ごとに補間して合成の順に {@code ps} へ掛ける（BX-329 ⑤）。返す配列は {@code ps} のもの。
      */
     static float[] keyframePose(AnimationSpec.TransformTrack k, float pct, EasingFunction own, PoseScratch ps) {
         ps.reset();
@@ -671,7 +671,7 @@ public final class MotionCurve {
 
     /**
      * 静的な色 {@code base} に、遷移の残り {@code k} の分（アルファを掛けて混ぜた今の値 − 目標）を成分ごとに足す（静的な色が目標なら、混ぜた値
-     * そのもの。M9-4 ②: 論理の側と同じ {@link ColorParser#SRGB}）。
+     * そのもの。BX-329 ②: 論理の側と同じ {@link ColorParser#SRGB}）。
      */
     private static int offsetColor(int base, int start, int target, float k) {
         if (start == target) return base;

@@ -13,7 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * inline の {@code <svg>} の部分木が引く、部分木の外の文書の要素（M9-3B ②。{@link SvgSnapshot} の委譲）: {@code url(#id)}（{@code fill}・
+ * inline の {@code <svg>} の部分木が引く、部分木の外の文書の要素（BX-323B ②。{@link SvgSnapshot} の委譲）: {@code url(#id)}（{@code fill}・
  * {@code stroke}・{@code clip-path}・{@code mask}・{@code mask-image}。属性・{@code style} 属性・規則の宣言）と {@code href="#id"}（{@code <use>}・
  * 勾配の継承）で引く id のうち部分木に無いものを、文書の索引（{@link HtmlNode#getElementById}）で引く。引いた要素の中の参照もたどる。
  *

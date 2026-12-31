@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * 画像の GPU のテクスチャを同じエンジンのビューが分け合うこと（M9-7）と、描き手が返す GPU のテクスチャ（計画書 §1.2 の 31）を、実機の GL と
+ * 画像の GPU のテクスチャを同じエンジンのビューが分け合うこと（BX-396）と、描き手が返す GPU のテクスチャ（計画書 §1.2 の 31）を、実機の GL と
  * Vulkan へ同じ検査で通す。絵は CPU の描画器と比べる。
  */
 public abstract class SharedImagesOnGpuContract {
@@ -105,7 +105,7 @@ public abstract class SharedImagesOnGpuContract {
         check();
     }
 
-    /** 1 回の描く命令が貼れる枚数（8）を超える画像が、間の図形と重なり合っても、描く順と画素は同じ（M9-6 ③）。 */
+    /** 1 回の描く命令が貼れる枚数（8）を超える画像が、間の図形と重なり合っても、描く順と画素は同じ（BX-371 ③）。 */
     @Test
     void moreImagesThanOneDrawHoldsKeepTheirOrder() {
         SurfaceImage[] images = images(21, 24);

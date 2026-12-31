@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  */
 class TimingTagPolicyTest {
 
-    /** 試験のソースの根（GL の描画器の試験は :core-gl。M6f-7H-4）。 */
+    /** 試験のソースの根（GL の描画器の試験は :core-gl。BX-367D）。 */
     private static final List<Path> TEST_ROOTS = List.of(Path.of("core/src/test/java"), Path.of("core-gl/src/test/java"));
     private static final Path WORKFLOWS = Path.of(".github/workflows");
     private static final String EXCLUDE = "-Ptest.excludeTags=timing";
@@ -132,7 +132,7 @@ class TimingTagPolicyTest {
         assertEquals(List.of("A:6"), untaggedTimeAsserts("A", inHelper), "@Test の付かないメソッドの中の時間の assert は外せない");
     }
 
-    /** 文字列の中の「ms」と「<」（HTML の {@code <code>1.00 ms</code>} など）は比較でない。文字列の後ろの本物の比較は拾う（M6f-7H-8）。 */
+    /** 文字列の中の「ms」と「<」（HTML の {@code <code>1.00 ms</code>} など）は比較でない。文字列の後ろの本物の比較は拾う（BX-367G）。 */
     @Test
     void textInsideStringLiteralsIsNotAComparison() {
         String html = "class A {\n  @Test\n  void a() {\n    assertTrue(s.contains(\"<code>1.00 ms</code>\"));\n"

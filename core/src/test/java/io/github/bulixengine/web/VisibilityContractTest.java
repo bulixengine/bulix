@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * 見えないビュー（M6f-12。Page Visibility と {@code View#setVisible}）: 頁へ届く知らせ、見えない間に休む物と動く物、見えた後の最初のフレーム。
+ * 見えないビュー（BX-376。Page Visibility と {@code View#setVisible}）: 頁へ届く知らせ、見えない間に休む物と動く物、見えた後の最初のフレーム。
  * 知らせの順と値、タイマーの間引きは、実機の Chrome 159 で後ろの頁を測ったもの。
  */
 class VisibilityContractTest {

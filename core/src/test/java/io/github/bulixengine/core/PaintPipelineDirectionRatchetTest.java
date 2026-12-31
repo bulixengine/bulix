@@ -13,10 +13,10 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 /**
- * L5 の描画パイプラインの依存の向きのラチェット（ENGINE_REARCHITECTURE_PLAN S6・M3b-4.28）。
+ * L5 の描画パイプラインの依存の向きのラチェット（ENGINE_REARCHITECTURE_PLAN BX-138・BX-207）。
  * 共有の型（{@code paint.model}・{@code paint.resource}・{@code paint.port}・{@code paint.emit}）は描画実装（{@code paint.gpu}・{@code paint.software}）を知らない。
  *
- * <p>GPU と CPU の向きは一方向（M3b-4.28）: CPU の側（{@code paint.software}）は GPU の側を知らない。GPU の描画器は、走査と図形への分解・
+ * <p>GPU と CPU の向きは一方向（BX-207）: CPU の側（{@code paint.software}）は GPU の側を知らない。GPU の描画器は、走査と図形への分解・
  * 画布が断った図形の CPU の画素の部品 {@code SceneRasterizer} だけを読み、自分で回す。以前は「互いに参照しない」を守るために
  * {@code port} の工場（{@code CpuFallback}）越しに CPU の描画器へフレームを任せ、CPU の描画器が GPU の描画器へ問い返していた（呼び合い）。
  */
@@ -63,7 +63,7 @@ class PaintPipelineDirectionRatchetTest {
                 if (!type.equals("SceneRasterizer")) bad.add(f.getFileName() + " -> " + type);
             }
         }
-        assertEquals(Set.of(), bad, "paint.gpu が SceneRasterizer 以外の CPU の側の型を読んでいる（CPU の描画器へフレームを任せない。M3b-4.28）");
+        assertEquals(Set.of(), bad, "paint.gpu が SceneRasterizer 以外の CPU の側の型を読んでいる（CPU の描画器へフレームを任せない。BX-207）");
     }
 
     @Test

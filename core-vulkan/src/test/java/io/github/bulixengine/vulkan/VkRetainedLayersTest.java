@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3g-10 の番人を Vulkan で（層のテクスチャの行の向きが GL と逆）: GPU の描画器が層割りの層をテクスチャで保って描いた画素が、同じフレームを
+ * BX-296 の番人を Vulkan で（層のテクスチャの行の向きが GL と逆）: GPU の描画器が層割りの層をテクスチャで保って描いた画素が、同じフレームを
  * 新しい描画器で全面に描いた画素と毎フレーム全画素で一致し、実際に層を保って写したこと。場面は GL の {@code GpuRetainedLayersTest} と同じ
  * （{@code RetainedLayerScenes}）。
  */
@@ -35,7 +35,7 @@ class VkRetainedLayersTest {
         PartialRepaintCheck.check(SKEWED, W, H, 1f, 12, 41, VkTestBackends::backend);
     }
 
-    /** 補間の間だけ保つ層が 0 から入り 0 へ抜けるフレームも全面で描かない（M9-2K。GL の {@code GpuRetainedLayersTest} と同じ）。 */
+    /** 補間の間だけ保つ層が 0 から入り 0 へ抜けるフレームも全面で描かない（BX-313K。GL の {@code GpuRetainedLayersTest} と同じ）。 */
     @Test
     void layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea() {
         requireVk();

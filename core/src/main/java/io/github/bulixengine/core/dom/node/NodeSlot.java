@@ -6,7 +6,7 @@ import java.lang.ref.WeakReference;
 import java.util.function.Supplier;
 
 /**
- * 節ごとの状態の置き場（M6a-11）: 持ち主（ビューの対話状態・スクロール量）がこれを 1 つ持ち、値は節の側（{@link NodeRare}）に置く。文書やビューに
+ * 節ごとの状態の置き場（BX-386）: 持ち主（ビューの対話状態・スクロール量）がこれを 1 つ持ち、値は節の側（{@link NodeRare}）に置く。文書やビューに
  * 節を鍵にした表は無いので、消し忘れる所も、弱い参照の表も要らない。
  *
  * <ul>

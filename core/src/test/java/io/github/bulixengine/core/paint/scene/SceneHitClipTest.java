@@ -15,7 +15,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 当たり判定の形が描く形と同じこと（M9-1 ⑥）: 角丸の箱の角の外（CSS Backgrounds 3 §5.3）・両方向を切る箱の内側の角丸の外の子・{@code clip-path}
+ * 当たり判定の形が描く形と同じこと（BX-322 ⑥）: 角丸の箱の角の外（CSS Backgrounds 3 §5.3）・両方向を切る箱の内側の角丸の外の子・{@code clip-path}
  * の外（CSS Masking 1 §5.1）は当たらない。描画は角丸と {@code clip-path} で切るのに、以前の当たり判定は矩形だけを見た。
  */
 class SceneHitClipTest {

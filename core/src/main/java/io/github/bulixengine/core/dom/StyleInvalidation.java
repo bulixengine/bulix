@@ -14,17 +14,17 @@ import java.util.Set;
 
 /**
  * 1 つのビュー（{@link InteractionState}）の再スタイルの無効化: 対話状態・属性・子の並びの変化から、規則が読む範囲
- * （{@link InvalidationSets}）の要素を変更台帳へ書く（M5-2 で {@code InteractionState} から分けた。公開の入口は
- * {@code InteractionState} の同名のメソッド）。節に汚れの印は付けない: 再スタイルも「仕事があるか」も台帳だけを読む（M3f-1）。
+ * （{@link InvalidationSets}）の要素を変更台帳へ書く（BX-199 で {@code InteractionState} から分けた。公開の入口は
+ * {@code InteractionState} の同名のメソッド）。節に汚れの印は付けない: 再スタイルも「仕事があるか」も台帳だけを読む（BX-284）。
  *
- * <p>子孫・後続の兄弟へ及ぶ範囲は、規則の主語の特徴（{@link InvalidationTarget}）に合う要素だけを台帳へ書く（M7-4b。Blink の invalidation set の
+ * <p>子孫・後続の兄弟へ及ぶ範囲は、規則の主語の特徴（{@link InvalidationTarget}）に合う要素だけを台帳へ書く（BX-312B。Blink の invalidation set の
  * 的の絞り込み）。部分木は子孫の Bloom で足切りし、兄弟は {@code +} の段の数までしか見ない。的が {@link InvalidationTarget#ANY} の子孫だけは
  * 部分木の全て（{@link ChangeKind#STYLE_SUBTREE}）として書く。</p>
  */
 final class StyleInvalidation {
 
     private final InteractionState s;
-    /** フォームの部品の無効と検証の状態の範囲（M6a-13）。 */
+    /** フォームの部品の無効と検証の状態の範囲（BX-388）。 */
     private final FormInvalidation forms = new FormInvalidation(this);
 
     StyleInvalidation(InteractionState s) {
@@ -88,7 +88,7 @@ final class StyleInvalidation {
         }
         invalidate(node, scope);
         forms.attributeChanged(node, lower, oldValue, sets);
-        // 表の cellpadding・border はセルの表現の属性に写る（HTML §15.3.8。M8-4 ⑤）: 規則の外で子孫が読むので部分木を解き直す
+        // 表の cellpadding・border はセルの表現の属性に写る（HTML §15.3.8。BX-325 ⑤）: 規則の外で子孫が読むので部分木を解き直す
         if (io.github.bulixengine.core.css.PresentationalHints.affectsDescendants(node.tag, lower)) s.ledger.append(node, ChangeKind.STYLE_SUBTREE);
     }
 
@@ -120,7 +120,7 @@ final class StyleInvalidation {
     }
 
     /**
-     * 子の増減を台帳へ書く: 記録は親（{@code :empty}）の 1 件だけ（M5-11）。兄弟・位置の規則が及ぶ範囲（子・子の部分木・
+     * 子の増減を台帳へ書く: 記録は親（{@code :empty}）の 1 件だけ（BX-265）。兄弟・位置の規則が及ぶ範囲（子・子の部分木・
      * {@code :empty} が変わった親の兄弟）は、箱の木が子の並びの変わった親から解き直す（{@code BoxTreeCompiler#compileChildren}。範囲は
      * {@link InvalidationSets#childListReach}）。以前は後続・先行の兄弟を全て台帳に積み、1 万個の子の先頭近くの 1 個の挿入で台帳が
      * あふれて全体の作り直しへ退いていた（箱の木は印に依らずに子を全て解き直していた）。
@@ -163,7 +163,7 @@ final class StyleInvalidation {
                 if (seen <= scope.subtreeSpan() && scope.subtreeSiblings().matches(sib)) descendants(sib, scope.subtreeTargets());
             }
         }
-        if (scope.precedingSpan() != 0 && index >= 0) { // :has(+ X) の持ち主は近い方から段の数だけ（M7-7。以前は先行する兄弟を全て書いた）
+        if (scope.precedingSpan() != 0 && index >= 0) { // :has(+ X) の持ち主は近い方から段の数だけ（BX-334。以前は先行する兄弟を全て書いた）
             List<HtmlNode> siblings = parent.children();
             for (int i = index - 1, left = scope.precedingSpan(); i >= 0 && left > 0; i--) {
                 HtmlNode sib = siblings.get(i);

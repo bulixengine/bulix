@@ -1,4 +1,4 @@
-// Chrome のコールド起動（B1①）: プロセス起動 → 初回描画までの壁時計。新しいプロファイルで Chrome を起動し、ページが
+// Chrome のコールド起動（BX-090①）: プロセス起動 → 初回描画までの壁時計。新しいプロファイルで Chrome を起動し、ページが
 // load 後に rAF を 2 回回した（= 初回フレームが提示された）時点で POST を送る。node がその到着までを測る。
 //   node cold.js <showcase|large-list-2000> [runs=5] [soft|gpu]  → 各回の ms と中央値
 const http=require('http'),fs=require('fs'),path=require('path'),cp=require('child_process'),os=require('os');

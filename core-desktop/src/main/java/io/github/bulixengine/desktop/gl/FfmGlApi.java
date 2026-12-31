@@ -16,7 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * GL の口 {@link GlApi} の FFM 版（計画書 §3.8 M6c ③。Java 25）: 生成した呼び出しの部品 {@link GlFunctions} の上で、配列・文字列・
+ * GL の口 {@link GlApi} の FFM 版（計画書 §3.8 BX-259 ③。Java 25）: 生成した呼び出しの部品 {@link GlFunctions} の上で、配列・文字列・
  * 直接のバッファを C の形（番地）へ写す。1 つの GL のコンテキストに付き、そのコンテキストを現在にしたスレッドだけが呼ぶ
  * （小さな値の受け渡しの面はそのスレッドのもの）。版と拡張は作るときに 1 度だけ問い合わせる（コンテキストが現在であること）。
  */

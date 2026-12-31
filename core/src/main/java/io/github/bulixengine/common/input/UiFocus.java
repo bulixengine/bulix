@@ -76,7 +76,7 @@ public final class UiFocus {
 
     /** {@code Tab} で巡る順の候補。箱の無い（{@code display:none}）要素・無効・{@code hidden}・負の {@code tabindex} は含めない。 */
     public static List<Candidate> tabOrder(EngineView ui) {
-        Map<HtmlNode, SceneLocation> boxes = SceneQuery.indexAllElements(ui.scene(), ui.propertyTrees()); // 窓の外の要素も巡る（M3d-1）
+        Map<HtmlNode, SceneLocation> boxes = SceneQuery.indexAllElements(ui.scene(), ui.propertyTrees()); // 窓の外の要素も巡る（BX-271）
         List<Candidate> out = new ArrayList<>();
         collect(ui, boxes, ui.rootNode(), out, new int[]{0});
         out.sort((a, b) -> {
@@ -123,7 +123,7 @@ public final class UiFocus {
             }
         }
         for (int i = step > 0 ? 0 : order.size() - 1; at < 0 && current != null && i >= 0 && i < order.size(); i += step) {
-            Candidate c = order.get(i); // 巡る順に入らない要素（tabindex が負）からは、文書順で次の要素へ（M6f-14）
+            Candidate c = order.get(i); // 巡る順に入らない要素（tabindex が負）からは、文書順で次の要素へ（BX-402）
             if (c.tabIndex() == 0 && (current.compareDocumentPosition(c.node())
                     & (step > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING)) != 0) return c.node();
         }
@@ -132,7 +132,7 @@ public final class UiFocus {
     }
 
     /**
-     * ラジオボタンの組は {@code Tab} で 1 度だけ止まる（M6f-14）: 選ばれているボタンに、どれも選ばれていなければ、入る側の端のボタンに。今の要素の組には
+     * ラジオボタンの組は {@code Tab} で 1 度だけ止まる（BX-402）: 選ばれているボタンに、どれも選ばれていなければ、入る側の端のボタンに。今の要素の組には
      * 止まらない（選ばれているボタンへは移る）。{@code current} は、位置を知るために残す。
      */
     private static List<Candidate> oneStopPerRadioGroup(List<Candidate> order, HtmlNode current, int step) {

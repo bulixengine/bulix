@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.function.UnaryOperator;
 
 /**
- * SVG の要素の変換（M9-3B ②。{@link SvgRenderer} と {@link SvgClipPaths} が同じ入口 {@link #of} を使う）。字句は 2 つある:
+ * SVG の要素の変換（BX-323B ②。{@link SvgRenderer} と {@link SvgClipPaths} が同じ入口 {@link #of} を使う）。字句は 2 つある:
  * <ul>
  *   <li>{@code transform}・{@code transform-origin} の属性（と {@code gradientTransform}）は SVG の字句: {@code transform} の引数は単位の無い数だけで、
  *   単位のある値（{@code translate(10px)}・{@code skewX(45deg)}）は誤りとして変換しない（WPT の {@code svg-*-with-units}）。{@code transform-origin}
@@ -279,7 +279,7 @@ final class SvgTransforms {
     /**
      * 値 1 つ（長さは px、角度は度に揃える。単位は {@link CssUnits} で読む）。{@code css} でなければ単位の無い数だけ（長さの提示属性は px の数も
      * 読む）。CSS の長さと角度は単位が要る（0 は省ける）。長さの割合は {@code ref} に対して（NaN なら割合を読まない）。CSS は数式も読む
-     * （M9-9B）。読めなければ NaN。
+     * （BX-399B）。読めなければ NaN。
      */
     private static double value(String p, Arg kind, boolean css, double ref) {
         if (css && p.endsWith(")")) {

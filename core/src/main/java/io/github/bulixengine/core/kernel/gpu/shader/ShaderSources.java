@@ -3,8 +3,8 @@ package io.github.bulixengine.core.kernel.gpu.shader;
 import io.github.bulixengine.platform.gpu.Glsl;
 
 /**
- * GLSL シェーダーの源を 1 か所（このパッケージ）に集めたもの（ENGINE_REARCHITECTURE_PLAN G2）。ここは記録の表の読み口と矩形（SDF 図形）。
- * 層の合成は {@link LayerShaderSources}、3D と Bloom は {@link Scene3DShaderSources}（M5-9 で分けた）。版の行（{@code #version}）は付けない: 実行時に
+ * GLSL シェーダーの源を 1 か所（このパッケージ）に集めたもの（ENGINE_REARCHITECTURE_PLAN BX-127）。ここは記録の表の読み口と矩形（SDF 図形）。
+ * 層の合成は {@link LayerShaderSources}、3D と Bloom は {@link Scene3DShaderSources}（BX-242 で分けた）。版の行（{@code #version}）は付けない: 実行時に
  * {@link Glsl} が API ごとの前置きを付ける。ここ以外の本体ファイルに GLSL の main 関数を書いてはならない
  * （{@code PortabilityRatchetTest} が数える）。
  */
@@ -139,7 +139,7 @@ public final class ShaderSources {
                 float r = poly * exp(-z * z);
                 return x >= 0.0 ? r : 2.0 - r;
             }
-            // 角丸矩形を 2 次元でガウスぼかしした濃さ（M9-1 ③。CPU の SoftShapes.blurredRoundRect と同じ式）: 矩形は横と縦の誤差関数の積、
+            // 角丸矩形を 2 次元でガウスぼかしした濃さ（BX-322 ③。CPU の SoftShapes.blurredRoundRect と同じ式）: 矩形は横と縦の誤差関数の積、
             // 角の楕円の外の欠けは縁の積分を ±3.5σ の窓の中だけ 8 点のガウス・ルジャンドルで引く
             float cdfK(float t, float k) { return 0.5 * erfcf(-t * k); }
             float tOfX(float x, float x0, float kx) {
@@ -389,7 +389,7 @@ public final class ShaderSources {
                     float v01 = glyphCov(c0 + ivec2(0, 1), gl), v11 = glyphCov(c0 + ivec2(1, 1), gl);
                     a = (v00 * (1.0 - fr.x) + v10 * fr.x) * (1.0 - fr.y) + (v01 * (1.0 - fr.x) + v11 * fr.x) * fr.y;
                 } else if (op == 7) {
-                    // 画像（事前乗算のテクスチャ）: 角丸の形の被覆率 × 画像の標本。敷き詰め（M9-3B ②）は位置を最初のタイルへ畳み、継ぎ目・隙間の
+                    // 画像（事前乗算のテクスチャ）: 角丸の形の被覆率 × 画像の標本。敷き詰め（BX-323B ②）は位置を最初のタイルへ畳み、継ぎ目・隙間の
                     // 境から半画素の内は両側を被覆率で混ぜる（op 5 と同じ tileAxis。並べない軸は畳まない）
                     a = cover(sdRR(vLocal, extF4(0), extF4(16), extF4(20)), vScale);
                     if (a <= 0.0) discard;
@@ -437,7 +437,7 @@ public final class ShaderSources {
                 }
                 if (a <= 0.0) discard;
                 if (op == 5) {
-                    // 多段のグラデーション（M9-3B ②。gradAt）。敷き詰めは位置を最初のタイルへ畳み、継ぎ目・隙間の境から半画素の内は両側の色を
+                    // 多段のグラデーション（BX-323B ②。gradAt）。敷き詰めは位置を最初のタイルへ畳み、継ぎ目・隙間の境から半画素の内は両側の色を
                     // 被覆率で混ぜる（軸ごとに 2 標本。tileAxis）
                     vec4 tG = extF4(8);
                     vec2 tS = vec2(extF(12), extF(13));

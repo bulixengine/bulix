@@ -17,7 +17,7 @@ import java.nio.ByteOrder;
 
 /**
  * {@link VkDevice} のバッファ（3 面リング）。CPU 側の写し（{@link #map}）へ書き、フレームの面へ汚れた範囲だけを写す。
- * 計画書 §3.8 M6c ⑤ で {@link VkDevice} の内側の型から分けた。
+ * 計画書 §3.8 BX-259 ⑤ で {@link VkDevice} の内側の型から分けた。
  */
 final class VkBuffer implements GpuBuffer {
     private final OwnedResources names = new OwnedResources();

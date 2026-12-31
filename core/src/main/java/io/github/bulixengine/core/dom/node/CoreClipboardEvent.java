@@ -5,7 +5,7 @@ import io.github.bulixengine.web.ClipboardEventInit;
 import io.github.bulixengine.web.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
-/** {@link ClipboardEvent} の実装（Clipboard API and events §7。M6f-12）。 */
+/** {@link ClipboardEvent} の実装（Clipboard API and events §7。BX-376）。 */
 public final class CoreClipboardEvent extends CoreEvent implements ClipboardEvent {
 
     private final @Nullable DataTransfer clipboardData;

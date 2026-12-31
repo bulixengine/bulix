@@ -8,7 +8,7 @@ import io.github.bulixengine.core.text.model.WhiteSpace;
 import java.util.Arrays;
 
 /**
- * 文字の項目の最後の語が、後ろの項目へ折り返しの機会なしに続く分の幅（{@link InlineLineBuilder} の作業域。M8-16）。行を組む側は項目ごとに語を
+ * 文字の項目の最後の語が、後ろの項目へ折り返しの機会なしに続く分の幅（{@link InlineLineBuilder} の作業域。BX-345）。行を組む側は項目ごとに語を
  * 置くので、{@code サンプル文<span>ぁ</span>} の「文」と「ぁ」の間で割れないとき（{@code line-break: strict} の小書きの仮名・
  * {@code abc<b>def</b>}）、前の項目の「文」を置いてから「ぁ」が入らないと分かっても「文」を次の行へ戻せず、「ぁ」が行からはみ出した。続く分の
  * 幅を最後の語の幅に足して入るかを決めれば（閉じる箱の終了端 {@code trail} と同じ）、割れない並びは要素の境目をまたいでも一緒に次の行へ移る

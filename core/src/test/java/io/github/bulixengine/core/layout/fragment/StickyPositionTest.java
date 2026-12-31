@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-1: {@code position: sticky} の静的位置（計画書 §3.4.2-5: レイアウトは静的位置だけを出し、スクロールに応じたずれは描画の側で
+ * BX-181: {@code position: sticky} の静的位置（計画書 §3.4.2-5: レイアウトは静的位置だけを出し、スクロールに応じたずれは描画の側で
  * 解く）。sticky の箱は流れの中の位置に置かれ（{@code top} などはレイアウトの位置を変えない）、絶対配置の子孫の包含ブロックになる。
  */
 class StickyPositionTest {

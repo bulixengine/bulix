@@ -12,7 +12,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 利用者のコピー・切り取り・貼り付け（Clipboard API and events。M6f-12）: 頁へイベントを 1 つ送り、止められなければ既定の動作を行う。
+ * 利用者のコピー・切り取り・貼り付け（Clipboard API and events。BX-376）: 頁へイベントを 1 つ送り、止められなければ既定の動作を行う。
  *
  * <ul>
  *   <li>受け手はフォーカスも選択も替えられるので、既定の動作は、送り終わった後の、今のフォーカスと選択に行う（Chrome と同じ。{@code chrome-clipboard.txt}）。</li>

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /**
  * ポインターのイベントの的は要素（UI Events §4.3「the topmost event target」・Pointer Events の hit test。Chrome も文字の上の押下は文字を
  * 持つ要素を的にする）。文字の上で動かす・押す・離す・回すと、イベントの {@code target} は文字の節でなく親の要素で、{@code :hover}・
- * {@code :active} もその要素に付く（M6f-7H-7。MOD のコンテナの見本で、見出しの文字の上の押下の的が {@code Text} だった）。
+ * {@code :active} もその要素に付く（BX-368。MOD のコンテナの見本で、見出しの文字の上の押下の的が {@code Text} だった）。
  */
 class PointerTargetContractTest {
 

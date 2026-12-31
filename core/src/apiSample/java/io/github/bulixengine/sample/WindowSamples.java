@@ -16,7 +16,7 @@ import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 
 /**
- * 公開 API だけで組む対話型のデスクトップアプリ（{@code View.Builder#openWindow(java.util.function.Consumer)}。M6f-7W）。初期化は最初の表示の前に
+ * 公開 API だけで組む対話型のデスクトップアプリ（{@code View.Builder#openWindow(java.util.function.Consumer)}。BX-365I）。初期化は最初の表示の前に
  * 論理の側で 1 度だけ動くので、その中で DOM を組み・リスナーを登録すれば最初の表示から反映される。窓の実装（Windows は {@code bulix-desktop}、
  * 他の OS は {@code bulix-lwjgl}）をクラスパスに置いて {@code main} を動かす。
  */

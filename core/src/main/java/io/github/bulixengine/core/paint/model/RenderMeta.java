@@ -5,8 +5,8 @@ import io.github.bulixengine.core.text.model.BitmapFontFace;
 /**
  * 生成器が描画命令の語へ書くメタの入力（箱ごとに作り、層の命令が共有する。{@code MetaWords} が語に詰める）。描画側はオブジェクトとして読まない
  * （描く項目は語から写す {@code OpItem}）。描くときに読む値だけを持つ: 命令は層の鍵の中身として前回と比べるので、描かない値を載せると、見た目の
- * 同じ描き直しが起きる（操作できる箱か・{@code pointer-events} は当たり判定が層から答える。M9-9E で外した）。付帯情報（親の錨・影の形・グラデーション・遷移など）は持たず、生成器が命令を足すときに
- * 部品の付帯情報から語へ直接書く（M3b-4.30d で {@code RenderHints} を消した）。
+ * 同じ描き直しが起きる（操作できる箱か・{@code pointer-events} は当たり判定が層から答える。BX-399E で外した）。付帯情報（親の錨・影の形・グラデーション・遷移など）は持たず、生成器が命令を足すときに
+ * 部品の付帯情報から語へ直接書く（BX-209D で {@code RenderHints} を消した）。
  */
 public record RenderMeta(
         ClipRect clipRect,

@@ -48,7 +48,7 @@ class CompiledDeclarationsTest {
 
     @Test
     void ruleCompilesItsImmutableDeclarationsOnce() {
-        // 宣言は規則を作るときに決まり、書き換えない（M3f-2。以前は書き換えを版で数えて前処理を作り直した）
+        // 宣言は規則を作るときに決まり、書き換えない（BX-285。以前は書き換えを版で数えて前処理を作り直した）
         StyleSheet.StyleRule rule = new StyleSheet.StyleRule("div", Map.of("color", "red"));
         CompiledDeclarations first = rule.compiled();
         assertSame(first, rule.compiled(), "1 度だけ作る");

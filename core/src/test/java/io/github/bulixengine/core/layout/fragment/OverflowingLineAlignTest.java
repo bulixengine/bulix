@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 入らない行は {@code text-align} に依らず始めに揃え、終わりの側へはみ出す（CSS Text 3 §7.1。ltr は右へ、rtl は左へ）。以前は揃えのずれを
- * 0 で止めたので、rtl の行も左端から置かれて右へはみ出した（M8-16 ⑦。WPT css-lists/list-style-type-string-002 の参照・CSS2 の
+ * 0 で止めたので、rtl の行も左端から置かれて右へはみ出した（BX-345 ⑦。WPT css-lists/list-style-type-string-002 の参照・CSS2 の
  * absolute-non-replaced-width-021〜024 ほか）。
  */
 class OverflowingLineAlignTest {

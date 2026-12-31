@@ -16,7 +16,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開 API が内部の型を外へ出さない番人（計画書 §2.5 の M6f-1）。{@link CoreApiBoundaryTest} はソースの字句だけを見るので、
+ * 公開 API が内部の型を外へ出さない番人（計画書 §2.5 の BX-359）。{@link CoreApiBoundaryTest} はソースの字句だけを見るので、
  * ここでは 2 つの道で見る。
  *
  * <ol>
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
  *       JDK か公開のパッケージ（{@link PublicFaces#PACKAGES}）の型だけを名指す。第三者のライブラリの型も出さない。</li>
  *   <li><b>クラスファイル</b>: 公開のパッケージのクラス（生成物を含む）の定数プール（型の参照・記述子・総称の署名・文字列）が
  *       {@code core}・{@code common}・{@code internal} と MOD を名指さない。例外は起動用の橋（{@code internal} の 2 型）を本体で使う
- *       呼ぶ側と型の組 {@link #BRIDGE_REFERENCES} だけ。モジュールパスでは明示のモジュール（M6f-7H-4）が export しないパッケージを
+ *       呼ぶ側と型の組 {@link #BRIDGE_REFERENCES} だけ。モジュールパスでは明示のモジュール（BX-367D）が export しないパッケージを
  *       コンパイルで拒み、クラスパスの利用者はこの検査が守る。</li>
  * </ol>
  */
@@ -62,7 +62,7 @@ class PublicApiLeakTest {
             EngineNameRatchetTest.MOD_NAMESPACE, EngineNameRatchetTest.MOD_NAMESPACE.replace('.', '/'));
 
     /**
-     * 公開の型の本体が参照してよい起動用の橋（M6f-7H-4）。鍵は呼ぶ側のソース（{@code host/View.java}。入れ子とラムダの持ち主を含む）、値は
+     * 公開の型の本体が参照してよい起動用の橋（BX-367D）。鍵は呼ぶ側のソース（{@code host/View.java}。入れ子とラムダの持ち主を含む）、値は
      * 名指してよい型（{@code ROOT} を除いた内部名の点の形。入れ子は 1 つずつ書き、パッケージ全体を許さない）。橋はモジュールが export しない
      * パッケージ {@code internal} にあり、署名には出せない（{@link #signaturesNameNoInternalType}）。名前の文字列で引く参照は許さない。
      */

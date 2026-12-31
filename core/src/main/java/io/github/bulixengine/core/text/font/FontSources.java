@@ -36,7 +36,7 @@ public final class FontSources implements FontFaceRules.FontReader {
     private final SafeHttpClient http;
     private final Map<String, byte[]> remote = new ConcurrentHashMap<>();
     private final AtomicBoolean loaded = new AtomicBoolean();
-    /** 書体が届くたびに（取得のスレッドで）呼ぶ口（眠っている窓を起こす。M6a-1）。 */
+    /** 書体が届くたびに（取得のスレッドで）呼ぶ口（眠っている窓を起こす。BX-338）。 */
     private volatile Runnable onLoaded = () -> { };
     private final java.util.concurrent.atomic.AtomicInteger inFlight = new java.util.concurrent.atomic.AtomicInteger();
     private volatile String base = "";
@@ -68,7 +68,7 @@ public final class FontSources implements FontFaceRules.FontReader {
         return loaded.get();
     }
 
-    /** 書体が届くたびに（取得のスレッドで）{@code listener} を呼ぶ（M6a-1。null で外す）。 */
+    /** 書体が届くたびに（取得のスレッドで）{@code listener} を呼ぶ（BX-338。null で外す）。 */
     public void onLoaded(Runnable listener) {
         onLoaded = listener != null ? listener : () -> { };
     }
@@ -84,7 +84,7 @@ public final class FontSources implements FontFaceRules.FontReader {
         if (pool != null) for (Runnable waiting : pool.shutdownNow()) waiting.run();
     }
 
-    /** {@code data:} の URL だけを読む読み手（ファイル・HTTP を読まない。読み手を持たないホストの面の既定。M6a-0）。 */
+    /** {@code data:} の URL だけを読む読み手（ファイル・HTTP を読まない。読み手を持たないホストの面の既定。BX-337）。 */
     public static FontFaceRules.FontReader dataUrls() {
         return source -> {
             if (source == null) return null;
@@ -97,7 +97,7 @@ public final class FontSources implements FontFaceRules.FontReader {
     public byte[] read(String source) throws IOException {
         if (source == null || source.isBlank()) return null;
         String src = source.trim();
-        if (DataUri.is(src)) return DataUri.decode(src, MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
+        if (DataUri.is(src)) return DataUri.decode(src, MAX_BYTES); // 復号の前に長さで断る（BX-263 ⑤）
         if (ResourceUrls.isClasspath(src)) return readClasspath(src.substring("classpath:".length()));
         String resolved = resolve(src);
         if (resolved == null) return null;

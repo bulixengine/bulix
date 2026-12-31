@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * A14: ホストが持つ Vulkan デバイスの上に描く。ホスト役は {@link VkContext}（エンジンの外で作った instance・device・queue）。
+ * BX-108: ホストが持つ Vulkan デバイスの上に描く。ホスト役は {@link VkContext}（エンジンの外で作った instance・device・queue）。
  * 結果がホストのデバイスのコピーなしのハンドルで返ること、自前デバイスと同じ画素になること、面を閉じてもホストのデバイスが壊れないことを見る。
  */
 class VkHostDeviceTest {
@@ -101,7 +101,7 @@ class VkHostDeviceTest {
         }
     }
 
-    /** 同じ装置のビューが、シェーダーと作業用の層を分け合っても、絵は 1 枚だけで描いたものと同じ（M9-12）。検証レイヤも何も言わない。 */
+    /** 同じ装置のビューが、シェーダーと作業用の層を分け合っても、絵は 1 枚だけで描いたものと同じ（BX-403）。検証レイヤも何も言わない。 */
     @Test
     void viewsOfOneHostDrawTheSamePicturesAsAlone() {
         VkContext c = openHost();

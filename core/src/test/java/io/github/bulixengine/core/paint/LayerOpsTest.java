@@ -25,7 +25,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 層ごとに記憶する描画命令（M3b-4a。{@link LayerOps}・{@link OpComposer}）。
+ * 層ごとに記憶する描画命令（BX-190。{@link LayerOps}・{@link OpComposer}）。
  *
  * <ul>
  *   <li>命令は層の位置に依らない（位置だけ違う同じ箱から同じ命令ができる）。</li>
@@ -67,7 +67,7 @@ class LayerOpsTest {
                     .append(it.x()).append(',').append(it.y()).append(',').append(it.w()).append(',').append(it.h())
                     .append(" c=").append(it.color()).append(" bg=").append(it.bgColor()).append(" r=").append(it.radius())
                     .append(" f=").append(it.flags());
-            var item = new io.github.bulixengine.core.paint.scene.OpItem(); // メタは語から写して読む（M3b-4.30d）
+            var item = new io.github.bulixengine.core.paint.scene.OpItem(); // メタは語から写して読む（BX-209D）
             it.load(item);
             if (item.metaClip() != null) {
                 for (var part : item.metaClip().chain()) sb.append(" clip").append(java.util.Arrays.toString(part.rect()));
@@ -108,7 +108,7 @@ class LayerOpsTest {
     }
 
     /**
-     * 層の命令は詰めた列で、命令ごとのオブジェクトを持たない（M3b-4c-1b）: 文字の命令は層の断片を番号で指し、箱の文字のメタは 1 つを共有し、
+     * 層の命令は詰めた列で、命令ごとのオブジェクトを持たない（BX-203）: 文字の命令は層の断片を番号で指し、箱の文字のメタは 1 つを共有し、
      * 参照の表に描画 ID の文字列は無い。
      */
     @Test
@@ -119,7 +119,7 @@ class LayerOpsTest {
         Built b = build(html);
         SceneLayer text = null;
         for (SceneLayer l : allLayers(b.scene.root, new ArrayList<>())) {
-            if (l.ops().runCount() >= 10) text = l; // 文字の命令は行の片ごと（M5-4a）: 幅 200px に 120 語で 10 行以上
+            if (l.ops().runCount() >= 10) text = l; // 文字の命令は行の片ごと（BX-221A）: 幅 200px に 120 語で 10 行以上
         }
         assertNotNull(text, "120 語の文字の層");
         DrawOps ops = text.ops();
@@ -138,7 +138,7 @@ class LayerOpsTest {
         assertTrue(ops.refCount() < 20, "参照の表は持ち主・接尾辞・属性・メタ・7 種の語だけ: " + ops.refCount());
         int runWords = ops.runCount() * 7;
         // 文字の命令は 頭 2・断片の番号 1・鍵 1（部品の番号）・色 1・属性 1・メタ 1・接尾辞と番号 2 の 9 語（座標・中身・行の値は断片の語、
-        // 持ち主は層の持ち主。M3b-4c-1c）。残りは錨の命令とメタの表（メタ 2 つ。1 つ 7 語と参照の語）
+        // 持ち主は層の持ち主。BX-204）。残りは錨の命令とメタの表（メタ 2 つ。1 つ 7 語と参照の語）
         assertTrue(ops.words() - runWords <= textOps * 9 + 48, "断片を指す文字の命令は 9 語以下: " + (ops.words() - runWords) + " / " + textOps);
     }
 

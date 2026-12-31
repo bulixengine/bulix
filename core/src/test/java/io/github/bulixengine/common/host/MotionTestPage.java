@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.text.model.FontResolver;
 
 /**
- * 補間の試験の頁（M9-4 ③④）: 呼び手のスレッドで描く CPU のビューと、時刻を指定した描画・算出値・画素の読み取り。時刻はすべて {@link #frame} が
+ * 補間の試験の頁（BX-329 ③④）: 呼び手のスレッドで描く CPU のビューと、時刻を指定した描画・算出値・画素の読み取り。時刻はすべて {@link #frame} が
  * 渡す（実時間を読まない）。
  */
 public final class MotionTestPage implements AutoCloseable {

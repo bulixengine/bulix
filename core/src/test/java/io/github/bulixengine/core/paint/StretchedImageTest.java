@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** 数画素の画像を画面いっぱいに拡げても、画素の境と縁は実機の Chrome 159 と同じ所にある（標本の歩みの丸めを、画素の数だけ積もらせない。M6f-13）。 */
+/** 数画素の画像を画面いっぱいに拡げても、画素の境と縁は実機の Chrome 159 と同じ所にある（標本の歩みの丸めを、画素の数だけ積もらせない。BX-397）。 */
 class StretchedImageTest {
     private static final int RED = 0xFFFF0000, GREEN = 0xFF008000, BLUE = 0xFF0000FF;
 

@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M9-3B の 2: {@code transition} と {@code animation} は、ほかのショートハンドと同じくロングハンドへ展開し（{@link MotionShorthands}）、
+ * BX-323B の 2: {@code transition} と {@code animation} は、ほかのショートハンドと同じくロングハンドへ展開し（{@link MotionShorthands}）、
  * ロングハンドの値は宣言を読むときに 1 回だけ型付きの列（{@link MotionList}）にする。再現: 一括指定とロングハンドを文字列のまま別々に持ち、
  * 読むたびに合わせていたので、後に書いた一括指定が先のロングハンドを初期値へ戻さなかった。
  */

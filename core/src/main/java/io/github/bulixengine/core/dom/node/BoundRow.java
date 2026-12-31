@@ -6,7 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 一覧（{@code data-list}・{@code data-for}）の 1 行（M6a-10）: どの一覧の、どの鍵の、何番目の行かと、項目の値・行の節（雛形の順）。行の節の束縛
+ * 一覧（{@code data-list}・{@code data-for}）の 1 行（BX-382）: どの一覧の、どの鍵の、何番目の行かと、項目の値・行の節（雛形の順）。行の節の束縛
  * （{@link NodeBinding#row}）がこれを指すので、どの行かを節の属性や位置から推し量らない。項目か位置の替わった行は、節を引き継いで新しく作る。
  */
 @ApiStatus.Internal

@@ -131,7 +131,7 @@ public class ClipMaskDisplayListTest {
 
     // ==========================================
 
-    /** 描画器の準備と同じく組んだ列と、その階層（層の中身は錨の子孫、マスクの項目は階層の印。M3b-4c-2b-3b-2a）。 */
+    /** 描画器の準備と同じく組んだ列と、その階層（層の中身は錨の子孫、マスクの項目は階層の印。BX-230）。 */
     private record Rendered(TestBoxes.Box root, List<TestItem> elements, TestItems.Walked structure) {}
 
     private static Rendered render(String html) {

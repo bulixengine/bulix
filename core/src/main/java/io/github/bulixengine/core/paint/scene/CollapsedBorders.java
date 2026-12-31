@@ -12,10 +12,10 @@ import io.github.bulixengine.core.layout.fragment.WritingModeConverter;
 import java.util.Arrays;
 
 /**
- * 枠線を重ねる表の描く形（M8-9 ④）: レイアウトの行の帯と線の位置（{@link TableBorderPaint}）に、勝った枠線を持つ箱の今のスタイルから読んだ色と
+ * 枠線を重ねる表の描く形（BX-310 ④）: レイアウトの行の帯と線の位置（{@link TableBorderPaint}）に、勝った枠線を持つ箱の今のスタイルから読んだ色と
  * 線種を合わせたもの。不変。表の層が持ち（{@link SceneLayer#tableBorders}）、子のブロックの段の後に描く（{@code WalkSupport#tableBorderOps}）。
  *
- * <p>色と線種は帯ごとに詰めた配列（決定 O・P）で、前の形と同じ帯（{@link TableBorderBand} が同じ実体）の分は使い回す（M9-5）。片（辺の線の
+ * <p>色と線種は帯ごとに詰めた配列（決定 O・P）で、前の形と同じ帯（{@link TableBorderBand} が同じ実体）の分は使い回す（BX-355）。片（辺の線の
  * 中心に沿った全幅の矩形）は描く帯の分だけを描くときに作り、物理の枠へ写す。描き直す範囲は、見た目の違う帯だけ（{@link #forEachChange}）。</p>
  */
 public final class CollapsedBorders {

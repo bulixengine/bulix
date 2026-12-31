@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link FakeWindowSystem} を通じた OS とビューの両方向のドラッグ＆ドロップ試験（M6f-3G）。
+ * {@link FakeWindowSystem} を通じた OS とビューの両方向のドラッグ＆ドロップ試験（BX-361G）。
  */
 class WindowDragAndDropTest {
     private static final String PAGE = "<html><body style='margin:0;font:14px sans-serif'>"

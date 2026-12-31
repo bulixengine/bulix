@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 部品の持ち主の form（HTML §4.10.17.3。M6a-13）: {@code form} 属性があれば、文書でその id を持つ最初の要素が form のときだけそれで、祖先の form には
+ * 部品の持ち主の form（HTML §4.10.17.3。BX-388）: {@code form} 属性があれば、文書でその id を持つ最初の要素が form のときだけそれで、祖先の form には
  * 戻らない。属性が無ければ最も近い祖先の form。照会（{@code form}）・送信・検証（API と {@code :valid}）・リセット・送信とリセットのボタン・
  * 欄の Enter・ラジオボタンの組の全てが、同じ答えを使う。
  */

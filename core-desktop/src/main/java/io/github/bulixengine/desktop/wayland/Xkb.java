@@ -8,7 +8,7 @@ import java.util.function.IntFunction;
 import java.util.function.LongUnaryOperator;
 
 /**
- * キーボードの配列（{@code libxkbcommon}。FFM。計画書 §3.8 M6j）: コンポジタが {@code wl_keyboard.keymap} で渡す配列を読み、押したキーの
+ * キーボードの配列（{@code libxkbcommon}。FFM。計画書 §3.8 BX-258）: コンポジタが {@code wl_keyboard.keymap} で渡す配列を読み、押したキーの
  * 文字・修飾キー・押しっぱなしで繰り返すか・印字キーの名前を答える。1 つの配列と、修飾キーを追う状態を持つ。窓の系のスレッドだけが触る。
  */
 final class Xkb implements AutoCloseable {

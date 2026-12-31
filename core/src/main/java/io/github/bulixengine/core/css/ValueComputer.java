@@ -21,11 +21,11 @@ import java.util.Map;
  * <ul>
  *   <li>CSS 全域キーワード（{@code inherit} / {@code initial} / {@code unset}）を親の算出値か初期値に置き換える</li>
  *   <li>{@code font-size} を親のフォントサイズとビューポートで px に解く</li>
- *   <li>それ以外の値の px のほかの長さの単位を、全て px に解く（換算は {@link LengthUnits} だけがする。M9-9A）。残る長さは px・{@code %}・
+ *   <li>それ以外の値の px のほかの長さの単位を、全て px に解く（換算は {@link LengthUnits} だけがする。BX-399A）。残る長さは px・{@code %}・
  *       その 2 つの式で、{@code %} は基準の箱が決まる段（配置・描画）で解く</li>
  *   <li>{@code line-height} の {@code %} と数式を px か数に解く（単位の無い数値はそのまま継承する）</li>
  *   <li>色の関数（{@code color-mix()} など）の中の {@code currentcolor} を {@code color} の算出値に置き換える（素の
- *       {@code currentcolor} は語のまま。M7-6）</li>
+ *       {@code currentcolor} は語のまま。BX-328）</li>
  * </ul>
  *
  * 何が壊れていたか: 以前は子がカスケード直後の文字列を継承していたため、
@@ -44,9 +44,9 @@ final class ValueComputer {
      * @param containerW     最も近い問い合わせコンテナの幅（px）。コンテナが無い・測っていなければ NaN
      * @param containerH     同じく高さ
      * @param rootLineHeight ルート要素の行の高さ（px、{@code rlh} の基準）
-     * @param glyphFonts     {@code ch}・{@code ex} を測るビューの書体の解決（M8-6 ②。null ならホストが入れた解決か 0.5em。{@link GlyphUnits}）
+     * @param glyphFonts     {@code ch}・{@code ex} を測るビューの書体の解決（BX-308 ②。null ならホストが入れた解決か 0.5em。{@link GlyphUnits}）
      * @param root           ルート要素か。{@code rootFontSize}・{@code rootLineHeight} は初期値で、{@code font-size}（と {@code line-height} の
-     *                       {@code rlh}）だけがこれを基準にし、ほかのプロパティは要素自身の算出値を基準にする（CSS Values 4 §6.1.1。M9-9B・不具合 46）
+     *                       {@code rlh}）だけがこれを基準にし、ほかのプロパティは要素自身の算出値を基準にする（CSS Values 4 §6.1.1。BX-399B・不具合 46）
      */
     record Context(Style parent, float parentFontSize, float rootFontSize,
                    int viewportW, int viewportH, float containerW, float containerH, float rootLineHeight,
@@ -103,7 +103,7 @@ final class ValueComputer {
 
     private ValueComputer() {}
 
-    /** 添字ごとの、長さとして解かない（文字列・名前・URL を持つ）プロパティか（宣言の表の {@code opaque}。M7-1）。 */
+    /** 添字ごとの、長さとして解かない（文字列・名前・URL を持つ）プロパティか（宣言の表の {@code opaque}。BX-316）。 */
     private static final boolean[] OPAQUE_BY_ID = new boolean[ComputedStyle.CssPropertyId.count()];
 
     static {
@@ -114,7 +114,7 @@ final class ValueComputer {
 
     /**
      * 算出値を決める。値は解析のときに型付きにした {@link SpecifiedValue} で、算出で書き換わり得るか（単位・{@code currentcolor}・
-     * {@code line-height} の %）は値が知っているので、書き換えない値の文字列は走査しない（M5-8b）。
+     * {@code line-height} の %）は値が知っているので、書き換えない値の文字列は走査しない（BX-240B）。
      */
     static void compute(StyleTable style, Context ctx) {
         resolveCssWideKeywords(style, ctx);
@@ -157,7 +157,7 @@ final class ValueComputer {
         }
         String ownColor = style.textById(CssPropertyIndex.COLOR); // currentcolor の置き換えは、color を解く前の値で
 
-        // 表は要素が宣言した値だけを持つ（M5-8a）。継承する値は親が算出済みで、群を組むときに型付きのまま写すので、ここでは解かない
+        // 表は要素が宣言した値だけを持つ（BX-240A）。継承する値は親が算出済みで、群を組むときに型付きのまま写すので、ここでは解かない
         for (int id = 0; id < v.length; id++) {
             SpecifiedValue raw = v[id];
             if (raw == null || id == CssPropertyIndex.FONT_SIZE || id == CssPropertyIndex.LINE_HEIGHT) continue;
@@ -200,7 +200,7 @@ final class ValueComputer {
 
     /**
      * 1 つの宣言の算出値: 単位の px 化・色の関数の中の {@code currentcolor} の置き換え（書き換えなければ {@code value} そのもの）。素の
-     * {@code currentcolor} は語のまま（CSS Color 4 §4.3。継承した子は子の色で解く。M7-6）。
+     * {@code currentcolor} は語のまま（CSS Color 4 §4.3。継承した子は子の色で解く。BX-328）。
      */
     private static ParsedValue finishValue(ParsedValue value, boolean replaceColor, boolean opaque, UnitBasis basis, String ownColor, Context ctx) {
         if (!opaque) value = UnitText.absolutizeUnits(value, basis);
@@ -249,7 +249,7 @@ final class ValueComputer {
                 ctx.containerW(), ctx.containerH(), glyphs, vertical, hasContainer ? ctx.containerVertical() : vertical);
     }
 
-    /** 要素の書字方向が縦か（宣言が無ければ親から継承した値。{@code vi}・{@code vb} の軸。M8-4 ①）。 */
+    /** 要素の書字方向が縦か（宣言が無ければ親から継承した値。{@code vi}・{@code vb} の軸。BX-325 ①）。 */
     private static boolean isVertical(StyleTable style, Context ctx) {
         String declared = style.textById(CssPropertyIndex.WRITING_MODE);
         if (declared != null) return WritingModes.isVertical(WritingModes.flowOf(declared.trim()));

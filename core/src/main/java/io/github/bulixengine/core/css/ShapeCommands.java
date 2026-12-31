@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * CSS Shapes 2 §3.2.1 の {@code shape()} の命令の列（{@code clip-path} の基本図形。M9-3B ②）。算出値を作るときに 1 度だけ字句から読み、長さは式と
+ * CSS Shapes 2 §3.2.1 の {@code shape()} の命令の列（{@code clip-path} の基本図形。BX-323B ②）。算出値を作るときに 1 度だけ字句から読み、長さは式と
  * 基準のまま持つ（% は基準の箱の幅・高さで決まる）。描画が基準の箱の寸法で {@link #edges} を解き、{@link PathEdges} と同じ辺の列にする。
  *
  * <p>対応する命令: {@code move}・{@code line}（{@code to <position>}・{@code by <coordinate-pair>}）、{@code hline}・{@code vline}（{@code to} は

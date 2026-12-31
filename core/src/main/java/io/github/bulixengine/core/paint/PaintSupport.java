@@ -77,10 +77,10 @@ final class PaintSupport {
     }
 
     /**
-     * 描画要素を 1 つ命令として足す（M3b-4a）。座標は今の原点（{@link OpList#originX}）からの float のまま持ち、整数に丸めるのは
+     * 描画要素を 1 つ命令として足す（BX-190）。座標は今の原点（{@link OpList#originX}）からの float のまま持ち、整数に丸めるのは
      * 組み立て（{@link ItemComposer}）の 1 箇所だけ（軸 3）。丸めは幅と高さを個別にせず左右（上下）の辺を丸めて差を取る
      * （隣り合う箱の辺が同じ整数に落ち、端数の幅が並んでも隙間や重なりが出ない）。命令の同一性は鍵 {@code key} だけで、描画 ID の文字列は
-     * 渡さない（M3b-4.30e。ID は読む側が持ち主の節の鍵と鍵の部品の番号から組む。鍵は {@link #partKey}）。
+     * 渡さない（BX-209E。ID は読む側が持ち主の節の鍵と鍵の部品の番号から組む。鍵は {@link #partKey}）。
      */
     static void addElement(OpList elements, ElementType type, ImageFitMode fitMode,
                             float x, float y, float w, float h, String text,
@@ -100,7 +100,7 @@ final class PaintSupport {
     }
 
     /**
-     * 文字の命令を足す（M3b-4c-1b）。{@code textMeta} は箱で共有する文字のメタ（行の値は 0）で、行ごとのベースライン {@code baseline}
+     * 文字の命令を足す（BX-203）。{@code textMeta} は箱で共有する文字のメタ（行の値は 0）で、行ごとのベースライン {@code baseline}
      * は命令の語に持つ（組み立てた項目のメタは、行ごとにメタを作っていた以前と同じ値）。{@code run} は命令を
      * 作った層の断片の番号（無ければ -1）で、座標・中身・行の値が断片と同じなら命令は断片を指すだけになる。
      */
@@ -123,7 +123,7 @@ final class PaintSupport {
             x -= ox;
             y -= oy;
         }
-        // 付帯情報は部品の値を命令のメタの語へ直接書く（M3b-4.30d。以前は付帯情報のオブジェクトをメタに載せ直していた）
+        // 付帯情報は部品の値を命令のメタの語へ直接書く（BX-209D。以前は付帯情報のオブジェクトをメタに載せ直していた）
         io.github.bulixengine.core.paint.scene.DrawOpsBuilder.Hints hints = elements.hints;
         events.writeHints(hints);
         if (ox != 0 || oy != 0) hints.shift(-ox, -oy, !events.isShaderGradientLocal());
@@ -139,7 +139,7 @@ final class PaintSupport {
     }
 
     /**
-     * 何も描かない四角か（M9-9C: 透明で、文字も画像も勾配も図形も持たない）。命令にしない。以前は背景の無い箱も {@code _bg} の命令を持ち、
+     * 何も描かない四角か（BX-399C: 透明で、文字も画像も勾配も図形も持たない）。命令にしない。以前は背景の無い箱も {@code _bg} の命令を持ち、
      * {@code backdrop-filter} の土台と、動く箱・消えた箱の範囲を兼ねていた（今はそれぞれ、箱の錨〔{@code SceneWalker}〕と {@link SceneDamage} が受け持つ）。
      * 背景色が動く箱（{@link OpList#backgroundMoves}）の四角は、今の色が透明でも途中の色を描くので残す。
      */
@@ -155,7 +155,7 @@ final class PaintSupport {
         return radius <= 0 ? 0 : Math.max(0, Math.round(radius + grow));
     }
 
-    /** 箱 {@code box} の節の部品 {@code part} の項目の鍵（文書の外の木の節は ID を綴った文字列の鍵。M3b-4.30e）。節も鍵も無ければ 0。 */
+    /** 箱 {@code box} の節の部品 {@code part} の項目の鍵（文書の外の木の節は ID を綴った文字列の鍵。BX-209E）。節も鍵も無ければ 0。 */
     static long partKey(BoxPaint box, int part) {
         int handle = box.paintHandle();
         return handle > 0 ? PaintKeys.keyOf(handle, part) : partKey(0, box.key(), part);
@@ -179,7 +179,7 @@ final class PaintSupport {
 
     private static TextProps computeFontProps(ComputedStyle style) {
         InheritedStyle inh = style.typed().inherited;
-        // 成形の機能（合字・font-feature-settings・font-kerning: none は kern=0。M8-6 ③）
+        // 成形の機能（合字・font-feature-settings・font-kerning: none は kern=0。BX-308 ③）
         String features = inh.fontStyleSpec.features();
         // 長さの解決は要素ごとには重いので、指定があるときだけ（初期値は normal = 0）
         float letterSpacing = 0f;

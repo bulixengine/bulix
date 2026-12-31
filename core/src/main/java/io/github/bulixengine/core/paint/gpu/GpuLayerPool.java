@@ -11,7 +11,7 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * GPU の作業用の層（グループ・マスク・フィルターの途中・背景の写し・まとめた兄弟）の置き場（M9-2H・M9-12。計画書 §1.3 決定 DI）。作成・再利用・予算・
+ * GPU の作業用の層（グループ・マスク・フィルターの途中・背景の写し・まとめた兄弟）の置き場（BX-313H・BX-403。計画書 §1.3 決定 DI）。作成・再利用・予算・
  * 回収をここだけが決める。形式と用途は 1 つ（双一次で読める RGBA8 の描画先）なので、候補は場所と物理寸法で絞る。
  *
  * <p><b>分け合う範囲</b>: ホストの場所を借りる描画器（{@link LentSurface}）は、エンジンの 1 つの置き場を使う（{@link GpuShared}）。命令が 1 本の列に並ぶ
@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>スレッドセーフ。層の中身は持ち越さない（借りた側が消すか全部を書く）。</p>
  */
 final class GpuLayerPool implements AutoCloseable {
-    /** 既定の予算（物理寸法の RGBA8 のバイト）。面の予算が狭ければ毎フレームそれに合わせて縮める（{@code GpuResources}。M9-2J）。 */
+    /** 既定の予算（物理寸法の RGBA8 のバイト）。面の予算が狭ければ毎フレームそれに合わせて縮める（{@code GpuResources}。BX-313J）。 */
     static final long DEFAULT_BUDGET = 512L << 20;
     /** 空きの層を閉じるまでの周の数（使わない周がこれだけ続いたら閉じる）。 */
     static final int IDLE_ROUNDS = 8;
@@ -92,7 +92,7 @@ final class GpuLayerPool implements AutoCloseable {
 
     synchronized void budget(long bytes) { budget = Math.max(0, bytes); }
 
-    /** 予算の空きのバイト（予算 − 生きている層 − 完了待ち。負なら 0。保つ層の置き場が資源の復旧を見る。M9-2E）。 */
+    /** 予算の空きのバイト（予算 − 生きている層 − 完了待ち。負なら 0。保つ層の置き場が資源の復旧を見る。BX-313E）。 */
     synchronized long headroom() { return Math.max(0L, budget - liveBytes - retiringBytes); }
 
     /**
@@ -194,7 +194,7 @@ final class GpuLayerPool implements AutoCloseable {
         return shrink(by, budget);
     }
 
-    /** 空きの層を全て閉じる（低メモリの知らせ。M9-2J。使用中の層は閉じない）。閉じたバイトを返す。 */
+    /** 空きの層を全て閉じる（低メモリの知らせ。BX-313J。使用中の層は閉じない）。閉じたバイトを返す。 */
     synchronized long evictFree(GpuWorkLayers by) {
         return shrink(by, 0L);
     }
@@ -266,7 +266,7 @@ final class GpuLayerPool implements AutoCloseable {
         if (account != null) account.publish();
     }
 
-    /** 生きている層（使用中と空き）のバイト（資源の勘定。M9-2J）。 */
+    /** 生きている層（使用中と空き）のバイト（資源の勘定。BX-313J）。 */
     synchronized long liveBytes() { return liveBytes; }
 
     /**

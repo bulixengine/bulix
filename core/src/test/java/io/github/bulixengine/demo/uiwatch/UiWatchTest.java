@@ -11,7 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@link UiWatch}（P8f-8c の監視モードの本体）: 比べる元を覚え、保存した今の版と動きを含めて比べ、報告を書く。 */
+/** {@link UiWatch}（BX-384D の監視モードの本体）: 比べる元を覚え、保存した今の版と動きを含めて比べ、報告を書く。 */
 class UiWatchTest {
 
     private static Path copyExample(Path dir) throws Exception {

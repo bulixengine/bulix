@@ -5,7 +5,7 @@ import io.github.bulixengine.platform.window.Clipboard;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つのビューから見たクリップボードの中身（M6f-12）。窓のクリップボード（{@link Clipboard}）が受けるのは文字だけなので、頁の入れたほかの形式は、このビューだけが持つ。
+ * 1 つのビューから見たクリップボードの中身（BX-376）。窓のクリップボード（{@link Clipboard}）が受けるのは文字だけなので、頁の入れたほかの形式は、このビューだけが持つ。
  * それが中身なのは、窓の文字が、一緒に入れた文字のままの間だけ（ほかの所でコピーされたら捨てる。文字を入れなかったコピーでは、窓の文字を空にする）。
  */
 final class ClipboardContents {

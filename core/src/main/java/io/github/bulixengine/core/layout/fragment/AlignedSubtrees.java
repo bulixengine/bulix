@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import java.util.Arrays;
 
 /**
- * 今の行の揃えの部分木（CSS 2.2 §10.8.1 の aligned subtree。M8-6 ②）。{@code vertical-align: top | bottom} の箱（インライン要素か原子）と、
+ * 今の行の揃えの部分木（CSS 2.2 §10.8.1 の aligned subtree。BX-308 ②）。{@code vertical-align: top | bottom} の箱（インライン要素か原子）と、
  * その子孫のうち自分も top / bottom でないものは、1 つのまとまりとして行の上端・下端へ寄せる（以前は中の項目を 1 つずつ寄せ、大きさの違う字が
  * 自分のベースラインで揃わなかった）。部分木ごとに、根のベースラインから上と下の広がりの最大を覚える。1 行の間だけの作業域。
  */
@@ -29,7 +29,7 @@ final class AlignedSubtrees {
     /**
      * ベースラインに揃えた中身（根のベースラインから上 {@code asc}・下 {@code desc}）の行の、部分木を入れた後の上端から根のベースラインまで。
      * 部分木を置いた順に、行より高い部分木は行を寄せる端の反対へ伸ばす: top は下へ、bottom は上へ（行の高さの増える分だけ根のベースラインが
-     * 下がる。Blink・Gecko と同じ。M8-16 ⑭。以前は常に下へ伸ばし、bottom の高い箱の行でベースラインの中身が行の上端に寄った。WPT CSS2/linebox
+     * 下がる。Blink・Gecko と同じ。BX-345 ⑭。以前は常に下へ伸ばし、bottom の高い箱の行でベースラインの中身が行の上端に寄った。WPT CSS2/linebox
      * の vertical-align-121）。行の高さは {@link #maxHeight} と同じく {@code asc + desc} と部分木の高さの最大。
      */
     float ascent(float asc, float desc) {

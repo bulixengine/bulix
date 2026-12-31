@@ -12,7 +12,7 @@ import java.util.Locale;
 
 /**
  * Vulkan のローダ（Windows は {@code vulkan-1}、Linux は {@code libvulkan.so.1}、macOS は {@code libvulkan.1.dylib}）を FFM で開き、
- * 関数の番地を {@code vkGetInstanceProcAddr}・{@code vkGetDeviceProcAddr} で引く（計画書 §3.8 M6c ⑤。LWJGL を使わない）。
+ * 関数の番地を {@code vkGetInstanceProcAddr}・{@code vkGetDeviceProcAddr} で引く（計画書 §3.8 BX-259 ⑤。LWJGL を使わない）。
  * 1 つのコンテキスト（{@link VkContext}）が 1 つ持ち、閉じるとローダの参照を返す。
  */
 final class VkLoader implements VkProcs {

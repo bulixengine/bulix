@@ -51,7 +51,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /**
      * この文書の独自要素の展開の規則（{@link CustomTagExpander}。{@code innerHTML}・{@code outerHTML} の断片と、この文書の Window の
-     * {@code DOMParser} が読む）。ビューは自分の拡張の、エンジンの {@code DOMParser} は既定の拡張の規則を結ぶ（M6f-7E。以前は断片の解析を
+     * {@code DOMParser} が読む）。ビューは自分の拡張の、エンジンの {@code DOMParser} は既定の拡張の規則を結ぶ（BX-365E。以前は断片の解析を
      * プロセスに 1 つの static の口で差し替えていた）。
      */
     private Map<String, TagMacro> tagMacros = Map.of();
@@ -65,7 +65,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         this.ownerDocument = this;
     }
 
-    /** 画像と動画の成否の知らせ（初めて使うときに作る。M6f-13）。 */
+    /** 画像と動画の成否の知らせ（初めて使うときに作る。BX-397）。 */
     @Nullable
     private volatile ResourceLoads loads;
 
@@ -75,7 +75,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     @Nullable
     public ResourceLoads loadsIfCreated() { return loads; }
 
-    /** この文書の Window（初めて読まれたときに作る。M6f-3A）。 */
+    /** この文書の Window（初めて読まれたときに作る。BX-361A）。 */
     private DomWindow window;
     boolean ended;
     /** 寿命の終わりの {@code pagehide} を送り終えた（ここからは、まだ持ち主がいても見えない）。 */
@@ -83,7 +83,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     /** この文書で始まる操作の範囲。寿命が終わると替わる: 途中の操作はそこで止まり、終わった文書の節へ頁が新しく始める操作は動く。 */
     private EventScope events = new EventScope(this);
 
-    /** この文書で始まる操作の範囲（続きのイベントと既定の動作の、届いてよい所。M6a-16）。 */
+    /** この文書で始まる操作の範囲（続きのイベントと既定の動作の、届いてよい所。BX-391）。 */
     public EventScope events() { return events; }
 
     /** この文書の Window（{@code document.defaultView}。無ければ作る）。 */
@@ -106,7 +106,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     /**
      * 文書の寿命を終える（ビューを閉じた・別の文書を読み込んだ）: Window へ {@code pagehide} を送り、タイマーの口を外す（範囲を渡さずに作った
-     * 購読はこの知らせで外れる）。終わりにビューへの道（持ち主と対話状態）を外し、以後は自分だけの文書になる（M6a-10。フォーカスは無くなり、レイアウトの
+     * 購読はこの知らせで外れる）。終わりにビューへの道（持ち主と対話状態）を外し、以後は自分だけの文書になる（BX-382。フォーカスは無くなり、レイアウトの
      * 問いは 0 を返し、書き換えてもビューには届かない）。2 度目からは何もしない。
      */
     public void endLifetime() {
@@ -127,7 +127,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         }
     }
 
-    // ---- Page Visibility（M6f-12）
+    // ---- Page Visibility（BX-376）
 
     @Override
     public boolean isHidden() {
@@ -151,7 +151,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         if (!was) visibilityChanged();
     }
 
-    /** 拡張の要素の振る舞い（M6f-5A。{@link ElementReactions#install} が結ぶ。表が空なら null）。 */
+    /** 拡張の要素の振る舞い（BX-363A。{@link ElementReactions#install} が結ぶ。表が空なら null）。 */
     ElementReactions reactions;
 
     // ---- Range / Selection
@@ -169,7 +169,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         return new HtmlRange(this);
     }
 
-    /** 描いていない選択の変化があるか（編集の選択は木を変えないので、フレームを頼む合図をここに置く。M6f-10）。 */
+    /** 描いていない選択の変化があるか（編集の選択は木を変えないので、フレームを頼む合図をここに置く。BX-374）。 */
     private boolean selectionChange;
 
     void selectionChanged() {
@@ -213,7 +213,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         owner.targetChanged();
     }
 
-    /** {@code node} の祖先の {@code hidden=until-found} を見せる（{@code beforematch} を送る。見せたら true。M6f-3D）。 */
+    /** {@code node} の祖先の {@code hidden=until-found} を見せる（{@code beforematch} を送る。見せたら true。BX-361D）。 */
     public boolean revealUntilFound(HtmlNode node) { return GlobalAttributes.revealUntilFound(node); }
 
     /** フラグメント識別子に一致する id を持つ最初の要素。無ければ null。 */
@@ -224,13 +224,13 @@ public class HtmlDocument extends HtmlNode implements Document {
         return sameId == null || sameId.isEmpty() ? null : sameId.getFirst();
     }
 
-    /** 文書のスタイルシートの源（採用したシートと {@code <style>}・{@code <link>}。M6f-3D）。 */
+    /** 文書のスタイルシートの源（採用したシートと {@code <style>}・{@code <link>}。BX-361D）。 */
     private final DocumentSheets sheets = new DocumentSheets(this);
 
     DocumentSheets sheets() { return sheets; }
 
     /**
-     * 文書の CSS の並び（木の {@code <style>}・{@code <link>} を文書順に、その後ろに採用したシート。M7-10）。中身が変わらない間は同じ実体で、読み手は
+     * 文書の CSS の並び（木の {@code <style>}・{@code <link>} を文書順に、その後ろに採用したシート。BX-409）。中身が変わらない間は同じ実体で、読み手は
      * {@code ==} で比べてよい。{@code resolver} は {@code <link>} の中身を読む。
      */
     public List<PageSheet> pageSheets(@Nullable java.util.function.Function<String, String> resolver) { return sheets.pageSheets(resolver); }
@@ -241,7 +241,7 @@ public class HtmlDocument extends HtmlNode implements Document {
 
     @Override public io.github.bulixengine.web.StyleSheetList getStyleSheets() { return sheets.styleSheets(); }
 
-    /** 読み込んだ文書の最初の {@code autofocus} へフォーカスする（何もフォーカスしていなければ。M6f-3D）。 */
+    /** 読み込んだ文書の最初の {@code autofocus} へフォーカスする（何もフォーカスしていなければ。BX-361D）。 */
     public void focusAutofocus() { TopLayerOps.focusAutofocus(this); }
 
     /** シートの源が変わった（持ち主に次のフレームを頼む）。 */
@@ -318,7 +318,7 @@ public class HtmlDocument extends HtmlNode implements Document {
         return layoutObservers.added;
     }
 
-    /** この文書の節に {@code MutationObserver} が付いたことがあるか（無ければ、記録を作る前にやめる。登録は節が持つ。M6a-11）。 */
+    /** この文書の節に {@code MutationObserver} が付いたことがあるか（無ければ、記録を作る前にやめる。登録は節が持つ。BX-386）。 */
     boolean mutationObserved;
 
     public void notifyLayoutObservers() { layoutObservers.deliver(this, window()); }
@@ -363,7 +363,7 @@ public class HtmlDocument extends HtmlNode implements Document {
     }
 
     /**
-     * 外した部分木 {@code subtree} が同じ番号で戻った。外れていた間の変更は台帳に載っていないので、前に組んだ箱を使わせない（M6a-11）。
+     * 外した部分木 {@code subtree} が同じ番号で戻った。外れていた間の変更は台帳に載っていないので、前に組んだ箱を使わせない（BX-386）。
      */
     void returned(HtmlNode subtree) {
         interactionState.changeLedger().append(subtree, ChangeKind.RETURNED);

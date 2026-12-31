@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M9-4 ③: {@code @keyframes} の描画の側のチャネルの値と緩急は、規則・スタイルを読むときに 1 度だけ型付きで読む。描画は型付きの値を読み、字句を
+ * BX-329 ③: {@code @keyframes} の描画の側のチャネルの値と緩急は、規則・スタイルを読むときに 1 度だけ型付きで読む。描画は型付きの値を読み、字句を
  * 読み直さない（番人 {@code css-parse}・{@code css-helper} の描画は 0）。以前は描画の {@code BoxAnimation} が文書を組むたびに不透明度の数・色・
  * {@code background} の展開を字句から読み、{@code KeyframeTransforms} が要素ごとに変形の関数の列を読み直し、曲線が緩急の字句から制御点を読んだ。
  */

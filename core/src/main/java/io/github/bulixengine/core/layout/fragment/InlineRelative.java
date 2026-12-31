@@ -6,7 +6,7 @@ import io.github.bulixengine.core.layout.fragment.InlineSpans.Open;
 import java.util.IdentityHashMap;
 
 /**
- * 行の中の {@code position: relative} のずれ（{@link InlineLineBuilder} の作業域。M9-1 ⓪）。インライン要素の箱は断片を持たないので、ブロックの子の
+ * 行の中の {@code position: relative} のずれ（{@link InlineLineBuilder} の作業域。BX-322 ⓪）。インライン要素の箱は断片を持たないので、ブロックの子の
  * ように親が置く位置へ足せない。行を組む側が流れ（行の幅・両端揃え・後ろの片の位置）を決めた後に、箱と中身（文字の片・原子・入れ子の箱）を
  * 自分と祖先の箱のずれの和だけずらす（CSS 2.2 §9.4.3）。箱のずれは {@link Open#relX}・{@link Open#relY}、箱の分は
  * {@link InlineSpans.SpanAt#span} が、原子は {@link InlineSpans#atoms} が足す。

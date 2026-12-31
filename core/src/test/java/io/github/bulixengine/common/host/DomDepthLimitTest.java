@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M6a-6（計画書 §1.8 の P2）: DOM API で作る深い木は、解析と同じ深さの上限（{@code ParseLimits#maxDepth}）で断る
+ * BX-351（計画書 §1.8 の 重さ「中」の不具合）: DOM API で作る深い木は、解析と同じ深さの上限（{@code ParseLimits#maxDepth}）で断る
  * （{@code HierarchyRequestError}）。以前は解析の上限 256 が DOM API に掛からず、深さ 1,000 の木でフレームが {@code StackOverflowError} になった。
  */
 class DomDepthLimitTest {

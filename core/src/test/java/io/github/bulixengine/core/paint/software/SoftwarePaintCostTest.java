@@ -32,7 +32,7 @@ class SoftwarePaintCostTest {
         var document = DocumentLoader.parseDocument(html, "", w, h);
         TestBoxes.Box root = TestBoxes.root(FrameRender.document(document, w, h, Map.of(), new ScrollState(), FontResolver.FALLBACK, new InteractionState()).scene());
         return io.github.bulixengine.common.view.FrameRender.document(document, w, h, java.util.Map.of(), new ScrollState(), FontResolver.FALLBACK,
-                new io.github.bulixengine.core.dom.InteractionState()).renderFrame(); // シーンのフレーム（M3b-4.30b で列だけのフレームを消した）
+                new io.github.bulixengine.core.dom.InteractionState()).renderFrame(); // シーンのフレーム（BX-209B で列だけのフレームを消した）
     }
 
     private static SceneRasterizer.Switches switches(boolean fast, boolean strips) {
@@ -136,7 +136,7 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * M3b-4.27: ぼかした外側の影は、影を抜く穴（箱そのもの）の被覆率 1 の内側を距離を測らずに飛ばす（カードの影は面積のほとんどが穴）。
+     * BX-237: ぼかした外側の影は、影を抜く穴（箱そのもの）の被覆率 1 の内側を距離を測らずに飛ばす（カードの影は面積のほとんどが穴）。
      * 角の丸み（円・楕円・50%・角ごと）・広げる量（正・負）・ずらし・変形（拡縮・回転・端数の平行移動）・不透明度・切り抜き・複数の影で、
      * 近道あり／なしの画素が完全に一致する。
      */
@@ -198,7 +198,7 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * M3e-1: ぼかしの無い外側の影（箱を穴として抜く輪）と、斜めの姿勢（回転・傾き）の近道（領域を画面へ写した四角形の行ごとの区間）で、
+     * BX-269: ぼかしの無い外側の影（箱を穴として抜く輪）と、斜めの姿勢（回転・傾き）の近道（領域を画面へ写した四角形の行ごとの区間）で、
      * 角の丸み・広げる量・ずらし・不透明度・切り抜き・半透明の背景の組み合わせの画素が、近道あり／なしで完全に一致する。
      */
     @Test
@@ -237,7 +237,7 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * M3e-3: 箱の飾りを乱数で組み合わせた文書（{@link io.github.bulixengine.core.paint.DecorationCorpus}。GPU と CPU の比較と同じ。
+     * BX-253: 箱の飾りを乱数で組み合わせた文書（{@link io.github.bulixengine.core.paint.DecorationCorpus}。GPU と CPU の比較と同じ。
      * 辺ごとの幅と色・楕円の角・半透明・影の 3 種・輪郭線・破線と点線・変形）で、形の値から導く近道あり／なしの画素が完全に一致する。
      */
     @Test
@@ -249,8 +249,8 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * M3e-3: 穴の角が平たい楕円（20px / 1px）の影の輪。楕円の近似の距離は外接矩形から半画素より外でも半画素を下回るので、外接矩形＋半画素を
-     * 穴の縁の届く範囲とした手組みの近道（M3e-1）は、穴の角の右下の 1 画素を影の色で埋めた（シェーダーは 94%）。形の値は範囲を半径の比で広げる。
+     * BX-253: 穴の角が平たい楕円（20px / 1px）の影の輪。楕円の近似の距離は外接矩形から半画素より外でも半画素を下回るので、外接矩形＋半画素を
+     * 穴の縁の届く範囲とした手組みの近道（BX-269）は、穴の角の右下の 1 画素を影の色で埋めた（シェーダーは 94%）。形の値は範囲を半径の比で広げる。
      */
     @Test
     void flatEllipticalHoleCornersAreIdenticalWithAndWithoutTheShortcut() {
@@ -322,7 +322,7 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * M3e-2: 斜めの姿勢の命令は、外接矩形のうち画素の正方形が描く範囲（局所の範囲を写した四角形）に触れない画素でシェーダーを呼ばない。
+     * BX-270: 斜めの姿勢の命令は、外接矩形のうち画素の正方形が描く範囲（局所の範囲を写した四角形）に触れない画素でシェーダーを呼ばない。
      * 塗りの命令を作る全ての形と画像の要素を、回転・傾き・縮小を伴う回転で描き、近道（行ごとに埋める内側の四角形）あり／なしの画素が
      * 完全に一致する。
      */
@@ -334,7 +334,7 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * M3e-2: 描く範囲の外で飛ばす画素では、シェーダーが必ず 0 を返す（飛ばしても描く結果は変わらない）。診断の口 {@link RasterProbe} で
+     * BX-270: 描く範囲の外で飛ばす画素では、シェーダーが必ず 0 を返す（飛ばしても描く結果は変わらない）。診断の口 {@link RasterProbe} で
      * 受け付けた塗りの命令ごとに、描く範囲 {@link PixelOps#touchSpan} の外の画素の中心でシェーダーを呼んで確かめる（画像を除く全ての形。
      * 画像は範囲の外へにじむので、描く範囲が切る: 下の {@link #rotatedContainedImageDoesNotBleedOutsideItsPlacement}）。飛ばす画素が十分あること（範囲の外を本当に飛ばしていること）も見る。
      */
@@ -372,7 +372,7 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * M3e-2 で直した不具合: 拡大して余白を残して収めた画像（{@code object-fit: contain}）を回すと、双一次補間が貼った範囲の外へ半テクセル
+     * BX-270 で直した不具合: 拡大して余白を残して収めた画像（{@code object-fit: contain}）を回すと、双一次補間が貼った範囲の外へ半テクセル
      * （ここでは約 3.9px）にじみ、余白に端の画素の色が帯になって出ていた（軸平行の姿勢では外接矩形が切るので出ない）。貼った範囲
      * （31×31 の正方形）を 1.5px 広げた範囲の外は地の色のまま。
      */

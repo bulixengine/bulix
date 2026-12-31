@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.Assertions;
 
 /**
- * 失敗の注入（M6a-14）: 装置・OS の口の偽物が、呼び出しを 1 つずつ {@link #step} に通し、{@link #failAt} 番目で投げる。作った物と消した回数も
+ * 失敗の注入（BX-389）: 装置・OS の口の偽物が、呼び出しを 1 つずつ {@link #step} に通し、{@link #failAt} 番目で投げる。作った物と消した回数も
  * ここで数える。{@link #failEveryCall} は、持ち主を「作る・使う・閉じる」場面を、呼び出しの数だけ失敗の位置を変えて回し、どの位置でも残る物が無く、
  * どの物も 1 度だけ消えることを確かめる。
  *

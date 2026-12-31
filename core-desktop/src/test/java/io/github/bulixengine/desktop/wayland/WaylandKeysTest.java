@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** evdev の番号 → エンジンのキー（M6j ①。GLFW の Wayland の窓と同じ対応。ネイティブを使わない）。 */
+/** evdev の番号 → エンジンのキー（BX-258 ①。GLFW の Wayland の窓と同じ対応。ネイティブを使わない）。 */
 class WaylandKeysTest {
     @Test
     void mapsPhysicalKeysToEngineKeys() {

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.text.font;
 import java.util.Arrays;
 
 /**
- * 成形の作業域（M8-6 ③）: 字形の番号と、それぞれが元の文字列のどこから来たか（クラスタ。char の位置）の並び。GSUB が置き換え・分け・
+ * 成形の作業域（BX-308 ③）: 字形の番号と、それぞれが元の文字列のどこから来たか（クラスタ。char の位置）の並び。GSUB が置き換え・分け・
  * 合わせ、GPOS が位置を足す。1 回の成形の間だけ使う（呼び出しの外へは {@link OtShaper.Shaped} に写して渡す）。
  */
 final class GlyphRun {

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-4 の表（計画書 §3.4.1）: 新経路の {@link TableFlow}（格子 {@link TableStructure}・列幅 {@link TableColumns}・枠線の重ね
+ * BX-183 の表（計画書 §3.4.1）: 新経路の {@link TableFlow}（格子 {@link TableStructure}・列幅 {@link TableColumns}・枠線の重ね
  * {@link TableBorders}）と入力側の匿名の表の箱（{@code TableBoxes}）が CSS 2.2 §17 の規則どおりに置くこと。期待値は仕様から手で求めた数
  * （旧経路との比較は {@link LegacyParityTest#tableMatchesLegacy}）。文字を含まない固定の大きさの箱だけで組むので、書体に依らない。
  */
@@ -71,7 +71,7 @@ class TableLayoutTest {
 
     /**
      * {@code rowspan} は行グループの端で切る（HTML の表の処理の規則。WHATWG HTML §4.9.12.1「行グループの終わり」）: 行グループの外の行へ届く
-     * {@code rowspan} と、行グループの終わりまで届く {@code rowspan=0} は、次の行グループの格子を塞がない（M8-22 の帯は行グループの中で閉じる）。
+     * {@code rowspan} と、行グループの終わりまで届く {@code rowspan=0} は、次の行グループの格子を塞がない（BX-354 の帯は行グループの中で閉じる）。
      */
     @Test
     void rowspanStopsAtTheEndOfTheRowGroup() {

@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * ポインタの形（計画書 §3.8 M6j。CSS の {@code cursor}）: コンポジタが {@code wp_cursor_shape_manager_v1} を持てば形の番号を渡し
+ * ポインタの形（計画書 §3.8 BX-258。CSS の {@code cursor}）: コンポジタが {@code wp_cursor_shape_manager_v1} を持てば形の番号を渡し
  * （名前は CSS と同じ）、無ければ {@code libwayland-cursor} の XCursor のテーマから画像を引いてポインタの面に載せる（CSS の名前、
  * 無ければ昔の X の名前、それも無ければ矢印）。テーマは倍率ごとに読み直す。ポインタ 1 つ（{@code wl_pointer}）に 1 つ。
  */

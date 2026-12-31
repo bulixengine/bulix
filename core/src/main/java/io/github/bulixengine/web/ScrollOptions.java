@@ -2,7 +2,7 @@ package io.github.bulixengine.web;
 
 import org.jetbrains.annotations.ApiStatus;
 
-/** スクロールの動き方（CSSOM View §3 {@code dictionary ScrollOptions}。M6f-12）。 */
+/** スクロールの動き方（CSSOM View §3 {@code dictionary ScrollOptions}。BX-376）。 */
 @ApiStatus.AvailableSince("2.0")
 public sealed class ScrollOptions permits ScrollIntoViewOptions {
 

@@ -16,7 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.zip.CRC32;
 
 /**
- * M9-3B ②: 画像のファイルの向き（EXIF の {@code Orientation}）と {@code image-orientation}（CSS Images 3 §5.4）。既定の {@code from-image} は
+ * BX-323B ②: 画像のファイルの向き（EXIF の {@code Orientation}）と {@code image-orientation}（CSS Images 3 §5.4）。既定の {@code from-image} は
  * ファイルの向きに直して描き、固有の大きさも 5〜8 の向きで幅と高さを入れ替える。{@code none} は保存の向きのまま。以前は向きを読まず、
  * 縦に撮った写真が横に寝て、箱も横長になった（WPT の image-orientation の 12 本）。
  */

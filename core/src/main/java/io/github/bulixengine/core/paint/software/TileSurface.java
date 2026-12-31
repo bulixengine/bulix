@@ -4,7 +4,7 @@ package io.github.bulixengine.core.paint.software;
 import java.util.Arrays;
 
 /**
- * 保つ画素の疎なタイルの面（M3g-5 ①。計画書 §1.20 決定 CM・§3.5d）: 段と保つ層の画素を {@value #SIZE}×{@value #SIZE} のタイル（1 枚 16 KB の
+ * 保つ画素の疎なタイルの面（BX-301 ①。計画書 §1.20 決定 CM・§3.5d）: 段と保つ層の画素を {@value #SIZE}×{@value #SIZE} のタイル（1 枚 16 KB の
  * {@code int[]}。G1 の Humongous〈領域の半分を越える確保〉にならない）に分けて持つ。全部が透明なタイルは配列を持たず（0 B）、全部が同じ色の
  * タイルも配列を持たずに色の 1 語だけを持つ。タイルの配列は {@link Pool} から借りて返す（画素は描画器の作業用の画素に描いてから {@link #put} で
  * 詰める。タイルの格子は差分描画の {@link DamageRegion} の格子と同じ）。
@@ -108,7 +108,7 @@ final class TileSurface {
     }
 
     /**
-     * 画素を {@code (dtx, dty)} タイルだけずらす（M9-2F。保つ層の窓がタイルの格子の上で動いた: 新しいタイル {@code (tx, ty)} は前の
+     * 画素を {@code (dtx, dty)} タイルだけずらす（BX-313F。保つ層の窓がタイルの格子の上で動いた: 新しいタイル {@code (tx, ty)} は前の
      * {@code (tx - dtx, ty - dty)}）。面の外へ出たタイルは空きへ返し、外から入ったタイルは透明（描き直す範囲）。幅と高さがタイルの倍数でない面は
      * ずらせない（縁のタイルが欠ける）: 偽を返して何もしない。
      */

@@ -21,7 +21,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** R8: 置換要素（インライン SVG・画像としての SVG・canvas・srcset / image-set・object-fit）のレイアウトと描画項目。 */
+/** BX-023: 置換要素（インライン SVG・画像としての SVG・canvas・srcset / image-set・object-fit）のレイアウトと描画項目。 */
 public class ReplacedElementsTest {
 
     private static final int W = 400;
@@ -63,7 +63,7 @@ public class ReplacedElementsTest {
         return "data:image/svg+xml;utf8," + URLEncoder.encode(svg, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
-    /** エンジンが描いた SVG の画素（項目の置換の中身。M9-3B ② で項目の文字 {@code raster:…} を区切り直す形を消した）。 */
+    /** エンジンが描いた SVG の画素（項目の置換の中身。BX-323B ② で項目の文字 {@code raster:…} を区切り直す形を消した）。 */
     private static RasterImage raster(TestItem item) {
         assertTrue(item.content() instanceof RasterImage, "描いた画素を項目が持つ: " + item);
         assertEquals("", item.text(), "項目の文字に画素の出どころを書かない");
@@ -105,7 +105,7 @@ public class ReplacedElementsTest {
 
     /**
      * 寸法も {@code viewBox} も無い svg は既定の物の大きさ 300 x 150。{@code viewBox} だけなら比だけを持ち、行の幅いっぱいに広がって高さは比で
-     * 決まる（CSS 2 §10.3.2・CSS Images 3 §5.2。M9-3B ②。以前は {@code viewBox} の数 80 x 20 を固有の大きさにした）。
+     * 決まる（CSS 2 §10.3.2・CSS Images 3 §5.2。BX-323B ②。以前は {@code viewBox} の数 80 x 20 を固有の大きさにした）。
      */
     @Test
     public void svgWithoutSizeIs300By150AndAViewBoxOnlySvgFillsTheLine() {
@@ -157,7 +157,7 @@ public class ReplacedElementsTest {
 
     /**
      * {@code viewBox} だけの SVG（固有の比 3:1 だけを持ち、固有の幅も高さも持たない）の {@code img} は、包含ブロックの幅いっぱいに広がり、
-     * 高さは比で決まる（CSS 2 §10.3.2・CSS Images 3 §5.2。M9-3B ②）。以前は {@code viewBox} の数（30 x 10）を固有の大きさにした。
+     * 高さは比で決まる（CSS 2 §10.3.2・CSS Images 3 §5.2。BX-323B ②）。以前は {@code viewBox} の数（30 x 10）を固有の大きさにした。
      */
     @Test
     public void imgWithViewBoxOnlySvgFillsTheContainingBlockWidth() {
@@ -316,7 +316,7 @@ public class ReplacedElementsTest {
         TestItem item = item(a, "c_canvas");
         assertEquals(ElementType.CANVAS, item.type());
         assertEquals(ImageFitMode.CONTAIN, item.fitMode());
-        assertEquals(new CanvasContent(64, 32), item.content(), "画素の大きさは箱の組み立てが読んだ固有の大きさ（M9-3B ②）");
+        assertEquals(new CanvasContent(64, 32), item.content(), "画素の大きさは箱の組み立てが読んだ固有の大きさ（BX-323B ②）");
         assertEquals(new CanvasContent(300, 150), item(d, "c_canvas").content(), "属性が無ければ既定の 300×150");
         Rendered bad = render("<canvas id=\"c\" width=\"x\" height=\"9000\"></canvas>");
         assertEquals(new CanvasContent(300, 150), item(bad, "c_canvas").content(), "読めない値・上限を超える値は既定");

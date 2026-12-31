@@ -4,7 +4,7 @@ import io.github.bulixengine.core.paint.gpu.GpuBackends;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend;
 
 /**
- * 試験の Vulkan の描画器（M6f-7A で Vulkan の描画器の包み {@code GpuRenderBackend} を消した代わり）: 自前の文脈の窓の無い面
+ * 試験の Vulkan の描画器（BX-365A で Vulkan の描画器の包み {@code GpuRenderBackend} を消した代わり）: 自前の文脈の窓の無い面
  * {@link VkSurfaceHost} の上に、エンジンの描画器を載せる（製品の道と同じ {@link GpuBackends#renderer}）。
  */
 final class VkTestBackends {

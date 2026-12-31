@@ -45,7 +45,7 @@ public final class DomNodeServices implements NodeServices {
 
     /**
      * 利用者の動作の擬似クラス（:hover・:focus・:checked など）を照合する状態: 節の文書の対話状態（スタイルが読むのと同じ値。Selectors 4 §8）。
-     * 文書に結ばれていない節は属性だけの既定の状態（null）。以前は常に既定の状態で照合し、ポインタの下の要素も {@code matches(':hover')} が偽だった（M6g-0）。
+     * 文書に結ばれていない節は属性だけの既定の状態（null）。以前は常に既定の状態で照合し、ポインタの下の要素も {@code matches(':hover')} が偽だった（BX-331）。
      */
     private static StateLookup state(HtmlNode node) {
         HtmlDocument doc = document(node);
@@ -58,8 +58,8 @@ public final class DomNodeServices implements NodeServices {
     }
 
     /**
-     * DOM §4.2.6: 解析できないセレクタは {@code SyntaxError}（M7-4a。以前は黙って何にも当てなかった）。解いた結果は節の文書の記憶
-     * （{@link InteractionState#selectors}。M8-8 ③）から引き、文書に結ばれていない節は記憶せずに解く。
+     * DOM §4.2.6: 解析できないセレクタは {@code SyntaxError}（BX-312A。以前は黙って何にも当てなかった）。解いた結果は節の文書の記憶
+     * （{@link InteractionState#selectors}。BX-330 ③）から引き、文書に結ばれていない節は記憶せずに解く。
      */
     private static List<Selector> parse(HtmlNode node, String selectors) {
         HtmlDocument doc = document(node);

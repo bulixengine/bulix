@@ -32,7 +32,7 @@ public interface VideoFeed extends AutoCloseable {
     void setLoop(boolean loop);
 
     /**
-     * 一時停止（計画書 §3.8 M6i ⑤）。止めている間は時刻・フレーム・音が進まない。ホストは渡された音の再生も止める。
+     * 一時停止（計画書 §3.8 BX-216 ⑤）。止めている間は時刻・フレーム・音が進まない。ホストは渡された音の再生も止める。
      * 既定は何もしない（止められない流れ）。
      */
     default void setPaused(boolean paused) {}

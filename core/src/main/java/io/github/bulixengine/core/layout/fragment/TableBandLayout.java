@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 表の行の帯を整形する（M8-22。CSS 2.2 §17.5.3）: 帯のセルを列幅で整形し、行の高さ・縦揃え・行の高さで整形し直したセルを決め、行の断片を
+ * 表の行の帯を整形する（BX-354。CSS 2.2 §17.5.3）: 帯のセルを列幅で整形し、行の高さ・縦揃え・行の高さで整形し直したセルを決め、行の断片を
  * 帯の上端を 0 とした位置に並べた {@link FlowChunk}（鍵は箱の塊と全体の結果 {@link TableBand.Input}）にする。帯の外の値は鍵の値だけを読む
  * ので、鍵が同じ帯は前回の断片をそのまま使える（{@link TableFlow}）。
  *
@@ -260,7 +260,7 @@ final class TableBandLayout {
     /**
      * 行の高さ {@code h} に伸ばし、中身を {@code off} だけ下げたセルの断片（中身・行・子の断片は同じ参照。中身の原点 {@code insetTop}
      * だけが変わる）。制約は整形したときのまま手を加えた印（{@link ConstraintSpace#ADJUSTED}）を付け、中身の高さで整形した元の断片と
-     * キャッシュの上で取り違えない（M8-5 ②）。
+     * キャッシュの上で取り違えない（BX-326 ②）。
      */
     private static LayoutFragment stretched(LayoutFragment f, float h, float off) {
         if (h == f.height && off == 0) return f;

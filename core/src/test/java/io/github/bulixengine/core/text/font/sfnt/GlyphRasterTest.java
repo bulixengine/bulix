@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** M6b: 面積の被覆率・重なりの印・SDF・擬似太字・縦の軽い合わせ。値は図形の面積と距離から決まる。 */
+/** BX-215: 面積の被覆率・重なりの印・SDF・擬似太字・縦の軽い合わせ。値は図形の面積と距離から決まる。 */
 class GlyphRasterTest {
 
     /** y が上向きの多角形（画素の単位）。 */

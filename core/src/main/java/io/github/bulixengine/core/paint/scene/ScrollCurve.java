@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.dom.node.HtmlNode;
 
 /**
- * 減速して近づけるスクロール 1 つの、時刻から量を引く不変の曲線（M9-6 ①）。論理の側（{@code SmoothScrolls}）が作って自分の時刻で引き、同じ曲線を
+ * 減速して近づけるスクロール 1 つの、時刻から量を引く不変の曲線（BX-371 ①）。論理の側（{@code SmoothScrolls}）が作って自分の時刻で引き、同じ曲線を
  * 確定したフレームに載せて（{@link ScrollMotion}）描画の側も自分の時刻で引く。残りは {@link #STEP_MS} ごとに 7 割になる。
  *
  * <p>途中の量は装置の画素に揃える（中身の節を画素の途中へ動かすと、縁が 1 画素ぼける）。残りが装置の画素の半分より小さければ目標に着く。</p>

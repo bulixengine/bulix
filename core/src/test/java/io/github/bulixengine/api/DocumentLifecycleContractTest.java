@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * 文書の寿命の知らせ（計画書 §2.5 の M6f-7G-4。公開 API だけ）: {@code View.Builder#lifecycleListener} で登録した知らせは、最初の文書から
+ * 文書の寿命の知らせ（計画書 §2.5 の BX-366D。公開 API だけ）: {@code View.Builder#lifecycleListener} で登録した知らせは、最初の文書から
  * 最初の {@code <script>} より前に {@code onDocumentAttached} を受け、読み直すたびに前の文書の {@code onDocumentDetached} → 次の文書の
  * {@code onDocumentAttached} → {@code onLoaded} の順に 1 度ずつ受ける。閉じるときは {@code onClosed} の後に 1 度だけ外し、閉じた後は何も来ない。
  * 呼び手方式とワーカー方式で同じ列になる。MOD のセッションがサーバーの木・入力・束縛を文書ごとに結ぶ口（以前の内部の橋 {@code HostedViews}）。
@@ -144,7 +144,7 @@ class DocumentLifecycleContractTest {
         assertTrue(log.detached.get(0) != null);
     }
 
-    // ---- 終了と並行する仕事・通知の失敗（M6f-7H-1） ----
+    // ---- 終了と並行する仕事・通知の失敗（BX-367A） ----
 
     /** 呼び手方式・ワーカー方式のビュー（{@code engine} の子）。 */
     private static View view(BulixEngine engine, boolean worker, ViewLifecycleListener... listeners) {

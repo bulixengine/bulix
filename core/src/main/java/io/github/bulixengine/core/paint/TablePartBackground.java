@@ -19,7 +19,7 @@ import java.util.List;
 import static io.github.bulixengine.core.paint.PaintSupport.addElement;
 
 /**
- * 表の行・行グループの背景をセルの中だけに描く（M8-9 ④。CSS 2.2 §17.5.1: 行と行グループの背景は、その中のセルの箱の下に見える。
+ * 表の行・行グループの背景をセルの中だけに描く（BX-310 ④。CSS 2.2 §17.5.1: 行と行グループの背景は、その中のセルの箱の下に見える。
  * 分離した枠線の表のセルの間隔には描かず、{@code empty-cells: hide} の空のセル〈{@link BoxPaint#isEmptyCellHidden}〉は行・行グループの
  * 背景も透かして表の背景を見せる）。背景の画像の位置の基準は行・行グループの箱のまま、塗る範囲をセルの枠線の箱で切る（Blink・Gecko と同じ）。
  * 以前は行の箱いっぱいに塗り、間隔と隠した空のセルの下にも行の背景が出ていた（WPT CSS2/tables/table-backgrounds-bs-row-001 ほか）。

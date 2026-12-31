@@ -13,7 +13,7 @@ import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link VideoPlayer} と {@link VideoAudio} の寿命（M6a-14）: 復号の口・音の出口・実行器の呼び出しが 1 つ失敗しても、開いた流れと出口を 1 度ずつ
+ * {@link VideoPlayer} と {@link VideoAudio} の寿命（BX-389）: 復号の口・音の出口・実行器の呼び出しが 1 つ失敗しても、開いた流れと出口を 1 度ずつ
  * 閉じ、閉じた後の呼び出しは何も開き直さない。
  */
 class MediaPlaybackFailureTest {

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StageProfilerTest {
 
-    /** 試験ごとの計測器（ビューごとの実体。M6f-4C）。 */
+    /** 試験ごとの計測器（ビューごとの実体。BX-362C）。 */
     private final StageProfiler profiler = new StageProfiler();
 
     private StageStats stats(PipelineStage s) {

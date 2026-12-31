@@ -12,7 +12,7 @@ import java.text.Bidi;
  *
  * LIMITATION: 並べ替えるだけで、アラビア文字の字形の選択（語頭・語中・語末の連結形）は行わない
  * （書体の GSUB による整形が要る）。ヘブライ語のように連結しない文字は正しく並ぶ。
- * 文書の行の並べ替えは、レイアウトが IFC 全体の段落の段（{@link #levels}）から行ごとに行う（M8-6 ①。{@code InlineBidi}・{@code BidiLine}）。
+ * 文書の行の並べ替えは、レイアウトが IFC 全体の段落の段（{@link #levels}）から行ごとに行う（BX-308 ①。{@code InlineBidi}・{@code BidiLine}）。
  * 描画は行の片を {@link #visualRun} で視覚順にするだけ。{@link #toVisual} は 1 つの文字列で閉じる場面（フォームの入力欄・textarea）の並べ替え。
  */
 public final class BidiText {
@@ -21,7 +21,7 @@ public final class BidiText {
 
     /**
      * 右から左の文字（R / AL / AN の強い向き・RLE / RLO）を含むか。含まなければ並べ替えは要らない。
-     * {@link Bidi#requiresBidi} と同じ答えを、文字列を {@code char[]} へ写さずに字ごとに出す（M5-5。以前はスレッドごとの
+     * {@link Bidi#requiresBidi} と同じ答えを、文字列を {@code char[]} へ写さずに字ごとに出す（BX-223。以前はスレッドごとの
      * 作業用の配列 {@code ThreadLocal} へ写していた）。字ごとの判定は {@code BidiTextTest} が全ての字で突き合わせる。
      */
     public static boolean hasRtl(String text) {
@@ -60,7 +60,7 @@ public final class BidiText {
 
     /**
      * 論理順の文字列を視覚順にする。双方向の書式文字（LRM・RLM・ALM・LRE/RLE/PDF/LRO/RLO・LRI/RLI/FSI/PDI）は
-     * 並べ替えの入力に使い、出力からは除く（描かず幅も持たない。CSS Text 3 §4.1.1、M8-6）。
+     * 並べ替えの入力に使い、出力からは除く（描かず幅も持たない。CSS Text 3 §4.1.1、BX-308）。
      *
      * @param baseRtl 段落の向き（{@code direction: rtl}）。{@code null} は最初の強い文字で決める（HTML の {@code dir=auto} 相当）
      */
@@ -122,7 +122,7 @@ public final class BidiText {
 
     /**
      * {@link #levels} の、偶数だけでも段を返し、全ての段に {@code under}（偶数）を足す版。{@link Bidi} は分離を知らないので、分離 1 つを囲む側の中立の字 1 つに替えて外側を求め、中は
-     * 囲む側の埋め込みの段から始まる別の段落として求める（UAX #9 の X5a〜X6a・BD13。M8-16 ㉑。以前は分離を埋め込みへ写したので、右から左の段落で
+     * 囲む側の埋め込みの段から始まる別の段落として求める（UAX #9 の X5a〜X6a・BD13。BX-345 ㉑。以前は分離を埋め込みへ写したので、右から左の段落で
      * 分離の中の語と後ろの数字が 1 続きになり、逆の順に並んだ）。
      */
     private static byte[] resolve(String text, Boolean baseRtl, int under) {
@@ -240,7 +240,7 @@ public final class BidiText {
     /**
      * 右から左の段（奇数）に置いた行の片 {@code [start, end)} を描く順にする: コードポイント単位で逆順にし、対の括弧を反転し、書式文字を除く
      * （UAX #9 の L2・L4。字の連なりの中の並べ替えは段が同じなので要らない）。結合の字（マーク）は基の字の後ろのまま置く（L3。成形が
-     * マークを前の基の字に付ける。M8-6 ③）。{@code rtl} でなければ書式文字を除くだけ。
+     * マークを前の基の字に付ける。BX-308 ③）。{@code rtl} でなければ書式文字を除くだけ。
      */
     public static String visualRun(String text, boolean rtl) {
         if (!rtl) return BidiFormat.has(text) ? BidiFormat.strip(text) : text;

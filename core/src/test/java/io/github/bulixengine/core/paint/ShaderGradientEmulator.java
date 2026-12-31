@@ -8,7 +8,7 @@ import io.github.bulixengine.core.paint.model.Tiling;
  * フラグメントシェーダー（{@code ShaderSources} の op 5）の多段のグラデーションの計算を CPU で再現する参照（テスト専用）。
  * 式・敷き詰め（位置を最初のタイルへ畳み、隙間は透明）・繰り返し・停止点の探し方（位置が u 以下の最後の停止点。端の区間は 0〜n−2）・ヒント・色の補間を、シェーダーと同じ順で
  * {@code double} の角度で行う。製品の {@link ShaderGradient#segmentAt} は使わない（線形に探す）。
- * CPU の描画器は表 {@code GradientRamp}（M3g-4 ③）で描き、これとの差を {@code GradientRampTest} が確かめる。
+ * CPU の描画器は表 {@code GradientRamp}（BX-302 ③）で描き、これとの差を {@code GradientRampTest} が確かめる。
  */
 public final class ShaderGradientEmulator {
     private ShaderGradientEmulator() {}

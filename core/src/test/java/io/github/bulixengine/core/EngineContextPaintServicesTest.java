@@ -11,8 +11,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * A13: {@code PaintServices} の差し込み（SVG の中の文字の書体・画素数の既定）が面ごとの文脈（HostServices）にあり、面同士で混ざらない。
- * 画像としての SVG と画像の固有サイズは M6f-7G で文脈から外し、ビューの画像の読み方だけが答える（{@code ViewImageSourceTest}）。
+ * BX-107: {@code PaintServices} の差し込み（SVG の中の文字の書体・画素数の既定）が面ごとの文脈（HostServices）にあり、面同士で混ざらない。
+ * 画像としての SVG と画像の固有サイズは BX-366 で文脈から外し、ビューの画像の読み方だけが答える（{@code ViewImageSourceTest}）。
  */
 class EngineContextPaintServicesTest {
     private static final FontResolver RED = FontResolver.FALLBACK;
@@ -83,7 +83,7 @@ class EngineContextPaintServicesTest {
         assertNull(EngineContext.global().host().fontResolver());
     }
 
-    /** 番人: static の差し込み口（setter・volatile 欄）と、文脈の画像の取得元（M6f-7G で消した SVG・固有サイズ）が PaintServices に戻らない。 */
+    /** 番人: static の差し込み口（setter・volatile 欄）と、文脈の画像の取得元（BX-366 で消した SVG・固有サイズ）が PaintServices に戻らない。 */
     @Test
     void paintServicesStaysStateless() throws Exception {
         String src = Files.readString(Path.of("core/src/main/java/io/github/bulixengine/core/paint/PaintServices.java"));

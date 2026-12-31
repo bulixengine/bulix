@@ -13,10 +13,10 @@ import io.github.bulixengine.core.paint.scene.DrawOps;
 
 /**
  * シーンの外の重ね描き（テキスト欄の選択・キャレット・IME の未確定文字、選択の一覧、インスペクタ、MOD の面の編集）を、層の命令と同じ詰めた列
- * {@link DrawOps} に組む（M3b-4.30b。計画書 §3.4）。以前は値の項目 {@code DisplayItem} の列で渡していた。
+ * {@link DrawOps} に組む（BX-209B。計画書 §3.4）。以前は値の項目 {@code DisplayItem} の列で渡していた。
  *
  * <p>座標はビューポートの左上からの整数の CSS px（作る側が丸める）で、親の錨・クリップを持たない（走査器はシーンの後ろに、変形なしで描く）。
- * 項目は節を持たないので、描画 ID {@code id} を綴った文字列の鍵だけを持つ（M3b-4.30e。ID は鍵の原子の名前。持ち主の節の ID は無い）。
+ * 項目は節を持たないので、描画 ID {@code id} を綴った文字列の鍵だけを持つ（BX-209E。ID は鍵の原子の名前。持ち主の節の ID は無い）。
  * 使い回さない（{@link #build} の後は捨てる）。</p>
  */
 public final class OverlayOps {
@@ -38,7 +38,7 @@ public final class OverlayOps {
     }
 
     /**
-     * 番号 {@code number} の 3D の板（P6c）の絵の上に描く重ね描き。項目は文書の座標で足し、板の左上 {@code (x, y)} からの位置に
+     * 番号 {@code number} の 3D の板（BX-213J）の絵の上に描く重ね描き。項目は文書の座標で足し、板の左上 {@code (x, y)} からの位置に
      * 直す。1 フレームに 1 枚の板だけ（フォーカスは 1 つ）。
      */
     public OverlayOps inPanel(int number, float x, float y) {
@@ -51,7 +51,7 @@ public final class OverlayOps {
         return panel == null || panel.size() == 0 ? null : new RenderFrame.PanelOverlays(panelNumber, panel.build());
     }
 
-    /** {@code from} 番目から後に足した項目は、編集の欄 {@code field}（節の番号 {@code number}）の中身に付いて動く（描画の側がスクロールを進めたとき。M9-6 ①）。 */
+    /** {@code from} 番目から後に足した項目は、編集の欄 {@code field}（節の番号 {@code number}）の中身に付いて動く（描画の側がスクロールを進めたとき。BX-371 ①）。 */
     public void carriedBy(HtmlNode field, int number, int from) {
         if (size() > from) carrier = new OverlayCarrier(number, field, from, size(), false);
     }
@@ -77,12 +77,12 @@ public final class OverlayOps {
         return this;
     }
 
-    /** 1 行の文字（書体の大きさ {@code fontHeight}。ベースラインの記録は無く、描画器は字の上端を矩形の上端に置く。M8-8 ⑤）。 */
+    /** 1 行の文字（書体の大きさ {@code fontHeight}。ベースラインの記録は無く、描画器は字の上端を矩形の上端に置く。BX-330 ⑤）。 */
     public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight) {
         return text(id, x, y, w, h, text, color, fontHeight, null, null);
     }
 
-    /** 1 行の文字（書体のファミリと {@link io.github.bulixengine.core.paint.model.TextProps}〔言語を含む〕を指定する版。M6f-3H）。 */
+    /** 1 行の文字（書体のファミリと {@link io.github.bulixengine.core.paint.model.TextProps}〔言語を含む〕を指定する版。BX-361H）。 */
     public OverlayOps text(String id, int x, int y, int w, int h, String text, int color, float fontHeight,
                            String fontFamily, io.github.bulixengine.core.paint.model.TextProps textProps) {
         RenderMeta meta = new RenderMeta(null, null, null, fontHeight, 0f, 0f);
@@ -106,7 +106,7 @@ public final class OverlayOps {
 
     /**
      * 画像 {@code src}（ホストの画像の読み手が引く URL。{@code item:…} のようなホストの参照を含む）を矩形いっぱいに不透明度 {@code opacity}
-     * で描く項目（M9-3B ②。MOD のゴーストの品物が使う）。
+     * で描く項目（BX-323B ②。MOD のゴーストの品物が使う）。
      */
     public OverlayOps image(String id, int x, int y, int w, int h, String src, float opacity) {
         PaintSupport.addElement(ops(), ElementType.IMAGE, x - left, y - top, w, h, src, 0, 0, new ItemProps(), 0, opacity,
@@ -114,7 +114,7 @@ public final class OverlayOps {
         return this;
     }
 
-    /** エンジンが描いた画素（{@link RasterImage}）を矩形いっぱいに不透明度 {@code opacity} で描く項目（M6f-3F のドラッグ像）。 */
+    /** エンジンが描いた画素（{@link RasterImage}）を矩形いっぱいに不透明度 {@code opacity} で描く項目（BX-361F のドラッグ像）。 */
     public OverlayOps raster(String id, int x, int y, int w, int h, RasterImage content, float opacity) {
         ItemProps props = new ItemProps().content(content);
         PaintSupport.addElement(ops(), ElementType.IMAGE, x - left, y - top, w, h, "", 0, 0, props, 0, opacity,

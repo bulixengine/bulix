@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * 文書 1 つの、生きた位置（M6a-18 で {@link HtmlDocument} から出した）: DOM の範囲 {@link HtmlRange} と、文字の印 {@link TextMark}。節の増減と文字の変更の
+ * 文書 1 つの、生きた位置（BX-393 で {@link HtmlDocument} から出した）: DOM の範囲 {@link HtmlRange} と、文字の印 {@link TextMark}。節の増減と文字の変更の
  * たびに、変わった所を渡して直す。どちらも弱く指し、使われなくなったものは集められる。
  */
 final class LivePositions {

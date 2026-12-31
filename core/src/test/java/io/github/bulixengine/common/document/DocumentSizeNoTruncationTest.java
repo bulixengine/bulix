@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** W8: 128 KiB 超の HTML・64 KiB 超の外部 CSS が黙って切り捨てられず、全行が DOM に残る。 */
+/** BX-056: 128 KiB 超の HTML・64 KiB 超の外部 CSS が黙って切り捨てられず、全行が DOM に残る。 */
 public class DocumentSizeNoTruncationTest {
 
     private static int count(HtmlNode n, String tag) {

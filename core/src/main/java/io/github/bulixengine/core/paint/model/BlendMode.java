@@ -4,7 +4,7 @@ package io.github.bulixengine.core.paint.model;
  * {@code mix-blend-mode} の合成の種類（Compositing and Blending 1 §10）。
  *
  * <p>層の合成シェーダー（{@code LayerCompositor}）の {@code blendMode} は {@link #ordinal()} と同じ番号。CPU の画素の式は
- * {@code PixelBlend}（整数の事前乗算。M3g-4）、仕様の浮動小数点の式はテストの {@code BlendFormula} が持つ。
+ * {@code PixelBlend}（整数の事前乗算。BX-302）、仕様の浮動小数点の式はテストの {@code BlendFormula} が持つ。
  */
 public enum BlendMode {
     // 順序はシェーダーの番号と同じ（変えるときはシェーダーも）

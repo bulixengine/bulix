@@ -8,7 +8,7 @@ import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * GL のコンテキストと窓の口 {@link GlPlatform} の GLFW 版（計画書 §3.8 M6c ③・M6d）: GLFW の窓（見えない窓を含む）に OpenGL 3.2 core の
+ * GL のコンテキストと窓の口 {@link GlPlatform} の GLFW 版（計画書 §3.8 BX-259 ③・BX-260）: GLFW の窓（見えない窓を含む）に OpenGL 3.2 core の
  * コンテキストを作る。{@code shareWith} にエンジンの根の窓（{@link GlRootDevice}）を渡すと、そのコンテキストと物を共有する見えない窓を作り、
  * {@link #exit()} で前のコンテキストへ戻す。作れなければ、作った物を消して前のコンテキストへ戻す。
  */
@@ -34,7 +34,7 @@ final class GlfwGlPlatform implements GlPlatform {
         this.prevCaps = glfw.capabilities();
         try {
             if (!shared) mine.own(glfw.use());
-            // 見せる窓は画面の倍率で拡げて開く（Windows・Linux。macOS は画素の面が倍率で拡がる）。倍率は窓の口が読む（M6c ①）
+            // 見せる窓は画面の倍率で拡げて開く（Windows・Linux。macOS は画素の面が倍率で拡がる）。倍率は窓の口が読む（BX-259 ①）
             window = glfw.createWindow(Math.max(1, Math.round(widthPx / dpr)), Math.max(1, Math.round(heightPx / dpr)),
                     title == null ? "Bulix" : title, visible, resizable, visible && !shared, shareWith);
             if (window == MemoryUtil.NULL) throw new IllegalStateException("OpenGL 3.2 のコンテキストを作れない");

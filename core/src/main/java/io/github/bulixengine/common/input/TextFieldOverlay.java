@@ -17,8 +17,8 @@ import io.github.bulixengine.core.text.model.FontStyle;
  *
  * <p>欄の文字はコアの描画（{@code TextRaster}）が、欄の項目の左上から {@link #PAD} だけ内側に、{@link #face} の書体で描く。
  * ここも同じ書体・同じ原点で位置を決めるので、描いた文字とキャレットがずれない。スタンドアロンのビュー（{@code StandaloneHost}）と
- * Minecraft の MOD の画面が、この同じ計算を使う（M3a で MOD の旧レンダラの欄の描き方を撤去した）。{@code <textarea>} の中身は文書の流れに組むので、
- * 組んだ行から求める（{@link AreaLines}。M8-16 ⑳）。
+ * Minecraft の MOD の画面が、この同じ計算を使う（BX-172 で MOD の旧レンダラの欄の描き方を撤去した）。{@code <textarea>} の中身は文書の流れに組むので、
+ * 組んだ行から求める（{@link AreaLines}。BX-345 ⑳）。
  */
 public final class TextFieldOverlay {
 
@@ -53,7 +53,7 @@ public final class TextFieldOverlay {
     }
 
     /**
-     * 欄の字の上端（文書の座標）: 描いた文字と同じく、レイアウトが記録したベースライン（{@link SceneLocation#textBaseline}。M8-8 ⑤）
+     * 欄の字の上端（文書の座標）: 描いた文字と同じく、レイアウトが記録したベースライン（{@link SceneLocation#textBaseline}。BX-330 ⑤）
      * から ascent だけ上。記録が無ければ（縦書きの流れの部品）内側の上端（描画も字の上端を項目の上端に置く）。
      */
     private static float glyphTop(SceneLocation loc, OutlineFontFace face, FontStyle style) {
@@ -74,7 +74,7 @@ public final class TextFieldOverlay {
     }
 
     /**
-     * 選択範囲・キャレット・IME の未確定文字を重ね描き {@code out} へ足す（M3b-4.30b。以前は値の項目の列を返した）。
+     * 選択範囲・キャレット・IME の未確定文字を重ね描き {@code out} へ足す（BX-209B。以前は値の項目の列を返した）。
      * {@code key} は項目の ID の頭（欄の要素の ID）。
      *
      * @param loc  欄の要素の位置（画面の上の位置）

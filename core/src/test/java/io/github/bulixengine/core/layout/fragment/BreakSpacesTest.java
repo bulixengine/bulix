@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * {@code white-space: break-spaces} で割れるのは保った空白の後ろだけ（空白の間を含む。CSS Text 3 §3）。最初の空白の手前では割らず、
- * 行末の空白はぶら下がらずにはみ出す（M8-16）。以前は語を最初の空白の手前で切り、空白だけを次の行へ送った（WPT css-text/white-space の
+ * 行末の空白はぶら下がらずにはみ出す（BX-345）。以前は語を最初の空白の手前で切り、空白だけを次の行へ送った（WPT css-text/white-space の
  * break-spaces-002・-003・-before-first-char-001 ほか）。
  */
 class BreakSpacesTest {

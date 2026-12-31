@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * M6a-13: 無効と検証の状態は、欄の属性のほかに、祖先の {@code fieldset}（最初の {@code legend} の中は除く）・持ち主の form・中の選択肢で決まる。
+ * BX-388: 無効と検証の状態は、欄の属性のほかに、祖先の {@code fieldset}（最初の {@code legend} の中は除く）・持ち主の form・中の選択肢で決まる。
  * どれが変わっても、状態を読む規則はゼロから組んだ結果（{@link FrameOracle}）と一致し、台帳に積む数は中の欄の数に比例する。
  */
 class FormStateInvalidationTest {

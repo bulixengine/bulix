@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * スクロールコンテナの疑似要素（{@code ::before { overflow: auto }}。M9-9B・不具合 39）: 箱に DOM の節が無いので、スクロール量を持たず、中身を
+ * スクロールコンテナの疑似要素（{@code ::before { overflow: auto }}。BX-399B・不具合 39）: 箱に DOM の節が無いので、スクロール量を持たず、中身を
  * 1 つの節にまとめる対象にもならない。同じ見た目の要素の頁と同じ絵になる。
  */
 class PseudoScrollContainerTest {

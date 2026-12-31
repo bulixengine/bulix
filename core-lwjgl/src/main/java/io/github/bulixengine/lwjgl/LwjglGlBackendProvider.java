@@ -8,8 +8,8 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 
 /**
  * OpenGL 3.2 core（LWJGL）の {@link GpuBackendProvider}（{@code META-INF/services} に登録）。エンジンの文脈は見せない根の窓の
- * コンテキスト（{@link GlRootDevice}）で、面はそれとコンテキストを共有する（M6f-4C・M6f-7A）。ホストが場所を貸すときは、根の窓も自前の
- * コンテキストも作らず、ホストのコンテキストの中で描く（{@link HostContext}。M9-8）。
+ * コンテキスト（{@link GlRootDevice}）で、面はそれとコンテキストを共有する（BX-362C・BX-365A）。ホストが場所を貸すときは、根の窓も自前の
+ * コンテキストも作らず、ホストのコンテキストの中で描く（{@link HostContext}。BX-398）。
  */
 public final class LwjglGlBackendProvider implements GpuBackendProvider {
     @Override public String id() { return "gl"; }
@@ -28,7 +28,7 @@ public final class LwjglGlBackendProvider implements GpuBackendProvider {
     }
 
     /**
-     * LWJGL の GL と GLFW をこのモジュールから使えるか（M6f-7H-5）。LWJGL は {@code requires static} なので、無い層（Minecraft の
+     * LWJGL の GL と GLFW をこのモジュールから使えるか（BX-367E）。LWJGL は {@code requires static} なので、無い層（Minecraft の
      * 専用サーバー）や、モジュールパスで解決の根に入っていないときは使えない。GLFW の窓の系も同じ判定を使う。
      */
     static boolean lwjglReadable() {

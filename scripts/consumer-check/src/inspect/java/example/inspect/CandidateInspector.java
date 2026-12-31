@@ -22,20 +22,20 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * 配布候補の検査（M6f-7H-6）: Maven の置き場所 {@code repo} にある 5 成果物の版 {@code version} を、公開物（JAR・POM・Gradle Module
+ * 配布候補の検査（BX-367F）: Maven の置き場所 {@code repo} にある 5 成果物の版 {@code version} を、公開物（JAR・POM・Gradle Module
  * Metadata）だけを読んで調べ、SHA-256 の記録を書く。エンジンのソース・ビルドの出力は読まない。
  *
  * <ul>
  *   <li>揃い: 各成果物に JAR・sources・javadoc・POM・{@code .module} があり、POM と {@code .module} の版が {@code version}。</li>
- *   <li>JAR の中身: 根に {@code module-info.class}（名前 {@code io.github.bulixengine.<成果物>}、版 {@code version}。7H-7C）、重複する項目 0、改名前の名前（{@code com/nishiyu}・{@code enderframe}。古いシェーダーの
+ *   <li>JAR の中身: 根に {@code module-info.class}（名前 {@code io.github.bulixengine.<成果物>}、版 {@code version}。BX-368 の候補の確定）、重複する項目 0、改名前の名前（{@code com/nishiyu}・{@code enderframe}。古いシェーダーの
  *       出力を含む）・試験の資料（JUnit を参照するクラス・{@code golden/}・{@code wpt/}）・GraalJS・fastutil の項目 0。</li>
  *   <li>改行: 本体・sources・javadoc の JAR のテキストの項目（NUL を含まない UTF-8。{@code MANIFEST.MF} と画像などのバイナリを除く）に
- *       CR が無い（7H-8。作業木の改行や javadoc を動かした OS に依らず、同じコミットから同じバイト列になる）。</li>
- *   <li>javadoc の {@code legal/} の告知が本文を持つ（JDK の中を指す 1 行でない。7H-8）。</li>
+ *       CR が無い（BX-367G。作業木の改行や javadoc を動かした OS に依らず、同じコミットから同じバイト列になる）。</li>
+ *   <li>javadoc の {@code legal/} の告知が本文を持つ（JDK の中を指す 1 行でない。BX-367G）。</li>
  *   <li>告知: 本体の JAR が {@code LICENSE}・{@code NOTICE}・{@code THIRD_PARTY_LICENSES.txt} を持ち、NOTICE は Bulix のもので、同梱する
- *       第三者のデータと生成物（{@link #BUNDLED}）の許諾が一覧にある（M6a）。</li>
+ *       第三者のデータと生成物（{@link #BUNDLED}）の許諾が一覧にある（BX-251）。</li>
  *   <li>依存のメタデータ: POM と {@code .module} に fastutil・GraalJS・JUnit が無く、改行に CR が無い。</li>
- *   <li>クラスの参照: {@code jdeps} で fastutil（{@code it.unimi.dsi.fastutil}）と GraalJS の参照 0（7L）。</li>
+ *   <li>クラスの参照: {@code jdeps} で fastutil（{@code it.unimi.dsi.fastutil}）と GraalJS の参照 0（BX-365G）。</li>
  * </ul>
  * 問題の一覧を返し、{@link #main} は記録（{@code manifest.tsv}）を書いて、問題があれば終了コード 1 で止まる。
  */
@@ -132,7 +132,7 @@ public final class CandidateInspector {
         return problems;
     }
 
-    /** 1 つの JAR の中身の問題。記述子は名前 {@code module} と版 {@code version} を持つ（MOD の版の照合が読む。7H-7B）。 */
+    /** 1 つの JAR の中身の問題。記述子は名前 {@code module} と版 {@code version} を持つ（MOD の版の照合が読む。BX-368A）。 */
     static List<String> jarProblems(String name, Path jar, String module, String version) throws IOException {
         List<String> problems = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -339,9 +339,9 @@ public final class CandidateInspector {
     /** 記録: 座標・ファイル・大きさ・SHA-256 の表（{@code # } の行は見出し）。 */
     public static String manifest(Path repo, String version, String commit) throws IOException {
         StringBuilder sb = new StringBuilder();
-        sb.append("# Bulix の配布候補 ").append(version).append("（M6f-7H-6。CandidateInspector が公開物から書く）\n");
+        sb.append("# Bulix の配布候補 ").append(version).append("（BX-367F。CandidateInspector が公開物から書く）\n");
         sb.append("# commit ").append(commit).append('\n');
-        // 再現の手がかり（M6f-7H-8）: javac は記述子に java.base の版（組んだ JDK の版）を書くので、同じバイト列を組み直すには同じ JDK が要る
+        // 再現の手がかり（BX-367G）: javac は記述子に java.base の版（組んだ JDK の版）を書くので、同じバイト列を組み直すには同じ JDK が要る
         sb.append("# 記述子の java.base の版");
         for (String a : ARTIFACTS) sb.append('\t').append(a).append(' ').append(javaBaseVersion(files(repo, a, version).jar()));
         sb.append('\n');

@@ -43,7 +43,7 @@ class FontFaceRulesTest {
         assertEquals("a{}", FontFaceRules.extractAndRegister("a{}", null));
     }
 
-    @Test @DisplayName("書体の形でない名前は読み手を呼ばない。ns:path は font/ を挟んだ置き場も試す。WOFF・WOFF2 も読む（M8-6 ③）")
+    @Test @DisplayName("書体の形でない名前は読み手を呼ばない。ns:path は font/ を挟んだ置き場も試す。WOFF・WOFF2 も読む（BX-308 ③）")
     void readerCandidates() {
         List<String> asked = new ArrayList<>();
         io.github.bulixengine.core.EngineContext.global().updateHost(h -> h.withFontReader(s -> { asked.add(s); return null; }));
@@ -56,7 +56,7 @@ class FontFaceRulesTest {
         assertEquals(List.of("x:f.woff2", "x:font/f.woff2"), asked);
     }
 
-    @Test @DisplayName("src の並びは読める形の url() を順に試す（local()・知らない format() は飛ばす。M8-6 ③）")
+    @Test @DisplayName("src の並びは読める形の url() を順に試す（local()・知らない format() は飛ばす。BX-308 ③）")
     void sourceList() {
         assertEquals(List.of("a.woff2", "b.woff", "c"), FontFaceRules.parseSources(
                 "local(Foo), url(a.woff2) format('woff2'), url(x.svg#f) format('svg'), url(b.woff), url(c) format(\"truetype\"), url(d.eot) format(\"embedded-opentype\")"));
@@ -67,7 +67,7 @@ class FontFaceRulesTest {
         assertEquals(List.of("first.woff2", "second.ttf"), asked, "読めなければ次の候補");
     }
 
-    @Test @DisplayName("宣言は引用符と括弧の外の ; で割る（data: の URL の ; ・ , で割らない。M8-6 ③）")
+    @Test @DisplayName("宣言は引用符と括弧の外の ; で割る（data: の URL の ; ・ , で割らない。BX-308 ③）")
     void dataUrlSource() {
         String data = "data:font/woff2;base64,d09GMgABAAAA";
         FontFaceRules.FaceDecl d = FontFaceRules.parseFontFaceBlock("font-family: x; src: url(\"" + data + "\") format(\"woff2\"); font-weight: 700");
@@ -80,6 +80,6 @@ class FontFaceRulesTest {
     void prefersHostFont() {
         assertTrue(FontFaceRules.prefersHostFont("Zork Font", n -> n.equals("zork font")), "ホストの名前（小文字で問う）");
         assertTrue(FontFaceRules.prefersHostFont("'Zork Font', serif", n -> n.equals("zork font")), "並びの先頭がホストの書体");
-        assertFalse(FontFaceRules.prefersHostFont("host:default", n -> false), "名前の形（ns:path）をエンジンは判定しない（ホストの判定。M6a-3）");
+        assertFalse(FontFaceRules.prefersHostFont("host:default", n -> false), "名前の形（ns:path）をエンジンは判定しない（ホストの判定。BX-340）");
     }
 }

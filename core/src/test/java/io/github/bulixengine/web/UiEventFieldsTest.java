@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 面への入力から作るイベントの欄（UI Events §3〜5・Pointer Events §4・Input Events §4）: 修飾キー・ボタン・関係する対象・ポインターの寸法と種類・
- * ホイールの量と単位・キーの code と位置・入力の種類（M6f-3A）。
+ * ホイールの量と単位・キーの code と位置・入力の種類（BX-361A）。
  */
 class UiEventFieldsTest {
 

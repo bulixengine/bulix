@@ -7,7 +7,7 @@ import io.github.bulixengine.core.layout.fragment.PlacedFragment;
 import java.util.Objects;
 
 /**
- * 通す列の 1 項（M9-2 ①。計画書 §3.5「M9-2 ① の設計」）: 包含ブロックが置いた流れの外の断片を、包含ブロックとの間の最も内側の重ねの文脈（主）の
+ * 通す列の 1 項（BX-313 ①。計画書 §3.5「BX-313 ① の設計」）: 包含ブロックが置いた流れの外の断片を、包含ブロックとの間の最も内側の重ねの文脈（主）の
  * 層の子に置くまで、道の上の層が順に受け渡す値。受けた層の座標で持つので、層の記憶の鍵の一部になる（§2.3。{@link #same}）。
  *
  * <p>シーンの木は描く順の木: 流れの外の層は主の子に置き（主の効果・z-index の局所性を受ける）、位置・スクロール・切り抜きは包含ブロックに従う
@@ -25,7 +25,7 @@ final class OofRoute {
     final BoxNode host;
     /** 受けた層の border-box の左上からの、置く箱の border-box の左上（物理）。 */
     final float x, y;
-    /** 包含ブロックとの間（主を含む）にスクロールコンテナか sticky の箱があれば、位置の基準（M9-2C。無ければ null）。 */
+    /** 包含ブロックとの間（主を含む）にスクロールコンテナか sticky の箱があれば、位置の基準（BX-313C。無ければ null）。 */
     final OofBase base;
     /** 主に置いたか（同じ項から写した項が共有する、1 回の組み立ての間の印）。 */
     private final boolean[] mark;

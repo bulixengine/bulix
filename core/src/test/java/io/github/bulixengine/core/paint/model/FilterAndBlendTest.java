@@ -174,7 +174,7 @@ public class FilterAndBlendTest {
 
     @Test
     public void keywordsMapToTheSameNamedBlendMode() {
-        // 算出値の列挙から引く（M9-3B ②: 以前は列挙の名前を小文字の文字列にして読み直していた）
+        // 算出値の列挙から引く（BX-323B ②: 以前は列挙の名前を小文字の文字列にして読み直していた）
         var keywords = io.github.bulixengine.core.css.model.PropertyKeywords.MixBlendMode.values();
         for (BlendMode mode : BlendMode.values()) {
             assertEquals(mode, BlendMode.of(io.github.bulixengine.core.css.model.PropertyKeywords.MixBlendMode.valueOf(mode.name())));

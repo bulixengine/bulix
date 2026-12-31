@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
 /**
- * 1 つのビューのテキスト編集の受け口（{@code <input>} の文字の欄・{@code <textarea>}・{@code contenteditable} の編集の根。M4-3a・M6f-3E・M6a-9）。
+ * 1 つのビューのテキスト編集の受け口（{@code <input>} の文字の欄・{@code <textarea>}・{@code contenteditable} の編集の根。BX-246A・BX-361E・BX-381）。
  *
  * <p>欄の種類ごとの編集は {@link TargetEditor} の 2 つの実装に任せ、ここは種類に依らないものだけを持つ: キャレットの点滅（{@link CaretBlink}）・
  * 取り消しとやり直し（{@link EditHistory}）・続けた押下の数えとドラッグの選択・描き直しの合図。</p>
@@ -352,7 +352,7 @@ public final class TextEditController {
         if (!isEditableTarget(target)) return;
         syncFocus(target);
         HtmlNode panel = PanelSpace.panelOf(target);
-        if (panel != null) { // 板の絵の上に描く（P6c）
+        if (panel != null) { // 板の絵の上に描く（BX-213J）
             SceneLocation at = view.locate(panel);
             if (at == null) return;
             out = out.inPanel(panel.nodeId(), at.x(), at.y());

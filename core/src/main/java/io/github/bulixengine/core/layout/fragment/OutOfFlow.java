@@ -9,7 +9,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.List;
 
 /**
- * 位置指定（Engine v3 M2b-1）。
+ * 位置指定（Engine v3 BX-181）。
  *
  * <ul>
  *   <li><b>relative</b>: 流れは変えず、親が子を置く位置にずれ（{@code left/right/top/bottom}）を足す（{@link #relativeOffset}）。</li>
@@ -18,8 +18,8 @@ import java.util.List;
  *       {@link #layout} で整形し、{@link PlacedFragment} として自分の断片に持つ（LayoutNG と同じ形。断片は純粋な出力のまま）。</li>
  * </ul>
  *
- * <p>M2b-1 の範囲外: {@code fixed} の包含ブロックはビューポートでなく文書の根（スクロール 0 のときに一致）・{@code sticky}。
- * {@code anchor()} などのアンカー位置指定は {@link AnchorPlacement}（M2b-5）。</p>
+ * <p>BX-181 の範囲外: {@code fixed} の包含ブロックはビューポートでなく文書の根（スクロール 0 のときに一致）・{@code sticky}。
+ * {@code anchor()} などのアンカー位置指定は {@link AnchorPlacement}（BX-179）。</p>
  */
 final class OutOfFlow {
     private OutOfFlow() { }
@@ -29,10 +29,10 @@ final class OutOfFlow {
      * （{@code areaW} × {@code areaH}。NaN なら点）で、箱の大きさが決まった後でその中を {@code alignX} / {@code alignY}
      * （0 = 始点・0.5 = 中央・1 = 終点）で揃える（CSS Flexbox §4.1・CSS Grid §9.4）。{@code next} はブロックの流れの子の間に置いた箱の、
      * 次の流れの中の子の番号（持ち主の子の流れの通し番号。子孫から渡った静的位置・行の中の静的位置は -1）: 段組の列の区切りがちょうどこの位置で
-     * 次の子の前にあれば、箱は区切りの前の列に入る（M8-7 ⑨。{@link ColumnMarks#map}）。{@code path} は今の持ち主の流れの子から箱までの道
+     * 次の子の前にあれば、箱は区切りの前の列に入る（BX-309 ⑨。{@link ColumnMarks#map}）。{@code path} は今の持ち主の流れの子から箱までの道
      * （{@link OofPath}。先頭は持ち主の流れの子のうち箱を含むもの: 直下の子なら箱そのもの、行の中なら行の外側で開いているインラインの箱。子から
      * 持ち上げるたびに {@link #lift} がその子を外側へ足す）。描画が流れの外の層を文書の順に差し込み、道の上の重ねの文脈の層の子に置く
-     * （{@link PlacedFragment#path}。M8-8 ②・M9-2 ①）。
+     * （{@link PlacedFragment#path}。BX-330 ②・BX-313 ①）。
      */
     record Pending(BoxNode box, float x, float y, float areaW, float areaH, float alignX, float alignY, int next, OofPath path) {
         Pending(BoxNode box, float x, float y) {
@@ -54,7 +54,7 @@ final class OutOfFlow {
         }
 
         /**
-         * 同じ持ち主の中で静的位置を {@code (x, y)} に置き直す（行を閉じて行の位置が決まった箱・ブロックの流れの子。M8-15）。{@code end} なら
+         * 同じ持ち主の中で静的位置を {@code (x, y)} に置き直す（行を閉じて行の位置が決まった箱・ブロックの流れの子。BX-344）。{@code end} なら
          * 点は箱の右の辺（静的位置の包含ブロックの {@code direction} が rtl: {@code right} を静的位置にする。CSS 2.2 §10.3.7）で、
          * 幅 0 の領域の終わりに揃える（{@link OrthogonalFlow} が軸の逆になった点を写すのと同じ形）。
          */
@@ -158,7 +158,7 @@ final class OutOfFlow {
     }
 
     /**
-     * 置いた子の断片 {@code f} の {@code position: relative} のずれ {dx, dy}（ずれなしなら null。M8-5 ④）。% の基準は子が受け取った制約の
+     * 置いた子の断片 {@code f} の {@code position: relative} のずれ {dx, dy}（ずれなしなら null。BX-326 ④）。% の基準は子が受け取った制約の
      * 包含ブロック（幅は {@link ConstraintSpace#availableWidth}、高さは {@link ConstraintSpace#percentHeightBase}。相対位置の % を持つ子には
      * 親が載せる {@link LayoutSession#childSpace}）。ブロック・flex・グリッド・表の全ての親がこの口を通るので、グリッドの項目は領域、
      * 表のセルは表が渡した基準で解ける（以前は親ごとに容器の内容の高さ・NaN などを別々に渡していた）。
@@ -169,7 +169,7 @@ final class OutOfFlow {
 
     /**
      * {@code position: relative} のずれ {dx, dy}（ずれなしなら null）。{@code cbw}, {@code cbh} は % の基準。行の中のインライン要素の箱は
-     * 断片を持たないので、行を組む側が包含ブロック（行の持ち主の内容ボックス）の基準で直接引く（{@link InlineLineBuilder}。M9-1 ⓪）。
+     * 断片を持たないので、行を組む側が包含ブロック（行の持ち主の内容ボックス）の基準で直接引く（{@link InlineLineBuilder}。BX-322 ⓪）。
      */
     static float[] relativeOffset(Style st, float cbw, float cbh, LayoutSession s) {
         if (st.box.position != Position.RELATIVE) return null;
@@ -190,7 +190,7 @@ final class OutOfFlow {
 
     /**
      * 包含ブロックのパディングの箱（border-box 基準の左上 {@code cbX, cbY}・大きさ {@code cbW, cbH}）で、流れの外の箱を整形して置く。
-     * {@code priors} は包含ブロックの前回の置いた断片（{@link PriorChildren#oof}。1 回の包含ブロックの整形で共有し、箱ごとに先頭から探し直さない。M8-12）。{@code anchors} は包含ブロックの中のアンカー（M2b-5。
+     * {@code priors} は包含ブロックの前回の置いた断片（{@link PriorChildren#oof}。1 回の包含ブロックの整形で共有し、箱ごとに先頭から探し直さない。BX-335）。{@code anchors} は包含ブロックの中のアンカー（BX-179。
      * {@code anchor()} などを使う箱は {@link AnchorPlacement} が置き、置いた断片は後ろの箱のアンカーになる）。
      */
     static PlacedFragment[] layout(List<Pending> list, float cbX, float cbY, float cbW, float cbH, PriorChildren priors, Anchors anchors,

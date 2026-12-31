@@ -22,7 +22,7 @@ import static io.github.bulixengine.core.paint.PaintSupport.addElement;
 import static io.github.bulixengine.core.paint.PaintSupport.intersectClip;
 
 /**
- * 背景・マスクの画像の層（{@code url()} とグラデーション）と枠の画像（{@code border-image}）を描画項目にする（M9-3B で
+ * 背景・マスクの画像の層（{@code url()} とグラデーション）と枠の画像（{@code border-image}）を描画項目にする（BX-323B で
  * {@link BoxDecorationPainter} から切り出した）。1 つの層は全てのタイルを敷き詰めの格子（{@link Tiling}）を持つ 1 項目にし、描画器が画素の位置を
  * 最初のタイルへ畳む。枠画像は区画ごとに 1 項目。描く場所は持ち主の {@link PaintBounds} を読む。
  */
@@ -30,7 +30,7 @@ final class LayerImagePainter {
     private final BoxDecorationPainter owner;
     private final PaintBounds bounds;
     private final ItemProps scratchGradientEvents = new ItemProps();
-    /** 画像の層の項目の付帯情報（中身と敷き詰めの格子 {@link Tiling} を足した写し。M9-3B）。 */
+    /** 画像の層の項目の付帯情報（中身と敷き詰めの格子 {@link Tiling} を足した写し。BX-323B）。 */
     private final ItemProps scratchImageEvents = new ItemProps();
 
     LayerImagePainter(BoxDecorationPainter owner) {
@@ -43,8 +43,8 @@ final class LayerImagePainter {
     }
 
     /**
-     * 背景・マスクの層の画像の固有の大きさ: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImages}。M9-3B）。後から届いた画像は
-     * 届いたときに箱を作り直して写す（{@code EngineView#imagesArrived}。M6f-7G で global の解決を引く道を消した）。分からなければ null
+     * 背景・マスクの層の画像の固有の大きさ: 箱を作るときにビューの画像の読み方から写した値（{@link LayerImages}。BX-323B）。後から届いた画像は
+     * 届いたときに箱を作り直して写す（{@code EngineView#imagesArrived}。BX-366 で global の解決を引く道を消した）。分からなければ null
      * （配置領域の大きさで描く）。
      */
     private static NaturalSize imageSize(BoxPaint box, String url) {
@@ -54,7 +54,7 @@ final class LayerImagePainter {
 
     /**
      * 画素数の答え {@code px}（{@code [w, h]} か {@code [w, h, EXIF の向き]}）を、{@code fromImage}（{@code image-orientation: from-image}）なら
-     * ファイルの向きで幅と高さを入れ替えた {@code [w, h]} にする（M9-3B ②）。
+     * ファイルの向きで幅と高さを入れ替えた {@code [w, h]} にする（BX-323B ②）。
      */
     private static int[] turned(int[] px, boolean fromImage) {
         if (px == null || !fromImage || !ExifOrientation.swapsAxes(ImageProvider.orientationOf(px))) return px;
@@ -77,7 +77,7 @@ final class LayerImagePainter {
     }
 
     /**
-     * キャンバスの背景の画像（CSS Backgrounds 3 §2.11.1。M9-3B ②）: 背景を譲った要素 {@code source} の背景の層を、根の要素 {@code root}（置いた層）の
+     * キャンバスの背景の画像（CSS Backgrounds 3 §2.11.1。BX-323B ②）: 背景を譲った要素 {@code source} の背景の層を、根の要素 {@code root}（置いた層）の
      * 箱で大きさと位置を決め、描く範囲をキャンバスの全面 {@code canvas} にして描く（{@code background-clip} は読まない。文字で切る層も切らない）。
      * 項目の鍵は {@code source} の背景の層のもの（{@code source} の箱は自分の背景の画像を描かない。{@code BoxDecorationPainter#canvasOwner}）。
      * {@code events} は項目の付帯情報（親の錨。null なら何も持たず、キャンバスの色と同じく根の下に置く）。
@@ -103,7 +103,7 @@ final class LayerImagePainter {
         try {
             for (int i = layers.size() - 1; i >= 0; i--) {
                 BoxDecorations.BackgroundLayer layer = layers.get(i);
-                // background-clip: text の層の項目は、走査器が文字の形で切る層にまとめる（M9-3B ②。DrawOps#CLIP_TEXT）
+                // background-clip: text の層の項目は、走査器が文字の形で切る層にまとめる（BX-323B ②。DrawOps#CLIP_TEXT）
                 elements.clipText = !maskLayers && paintArea == null && layer.clip() == LayerBoxes.Box.TEXT;
                 String url = layer.url();
                 io.github.bulixengine.core.css.Gradient gradient = layer.gradient();
@@ -113,7 +113,7 @@ final class LayerImagePainter {
                     continue;
                 }
 
-                // SVG の文書は箱の組み立てがビューの画像の読み方から引いて写したもの（大きさも文書から。M9-3B ②）
+                // SVG の文書は箱の組み立てがビューの画像の読み方から引いて写したもの（大きさも文書から。BX-323B ②）
                 LayerImages known = url != null && SvgImage.looksLikeSvg(url) ? images(box) : null;
                 SvgImage svgLayer = known != null ? known.svg(url) : null;
                 NaturalSize intrinsic = url == null ? null : imageSize(box, url);
@@ -135,7 +135,7 @@ final class LayerImagePainter {
                 if (gx1 <= gx0 || gy1 <= gy0) continue;
                 boolean tiled = grid.nx() > 1 || grid.ny() > 1;
                 // 角の無い描画領域の層（グラデーションと並べた画像）は、塗る範囲を項目の箱にし、縁を背景色と同じく画素に揃える（端数の幅の箱の右端が
-                // 背景色と 1 画素ずれていた。M8-16 ㉓。以前は描画領域で切り抜き、縁に被覆率が掛かった）。角丸の描画領域の全体を塗る 1 枚のグラデーションも、
+                // 背景色と 1 画素ずれていた。BX-345 ㉓。以前は描画領域で切り抜き、縁に被覆率が掛かった）。角丸の描画領域の全体を塗る 1 枚のグラデーションも、
                 // 形は描画領域そのもので、祖先のクリップは別に渡す。合成した 1 つの角丸矩形は、祖先の縁が円や角丸の箱を切ると、切り口の角に半径を当てて
                 // 形を歪め、祖先が動くと矩形ごと動いてしまう。形（角丸）と切り取り（祖先）を分ければどちらも正確に描ける。ほかの層は描画領域で切り抜く
                 // （1 枚だけの画像は、項目の箱が画像の箱で、置き場所が画素に揃う）
@@ -147,7 +147,7 @@ final class LayerImagePainter {
                 long bglPartKey = PaintSupport.partKey(box, frag >= 0 ? PaintParts.fragmentTile(frag, i, 0)
                         : maskLayers ? PaintParts.maskTile(i, 0) : PaintParts.backgroundTile(i, 0));
                 if (url != null) {
-                    // 画像は全てのタイルを 1 項目にする: 最初のタイルに画像を貼り、描画器が画素の位置を最初のタイルへ畳む（Tiling。M9-3B ②）。
+                    // 画像は全てのタイルを 1 項目にする: 最初のタイルに画像を貼り、描画器が画素の位置を最初のタイルへ畳む（Tiling。BX-323B ②）。
                     // 以前は隙間なく並ぶ軸を 512 × 512 画素までの塊に、space は 1 枚ずつの項目にして、1 層 400 項目で打ち切った
                     boolean svg = SvgImage.looksLikeSvg(url);
                     RasterImage raster = null;
@@ -164,7 +164,7 @@ final class LayerImagePainter {
                         gx1 = last.maxX();
                         gy1 = last.maxY();
                     }
-                    // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。M9-3B ②）
+                    // image-orientation: none のラスタの画像は保存の向きのまま敷く（既定は描画器が EXIF の向きに直す。BX-323B ②）
                     boolean stored = !svg && !ReplacedInput.fromImage(box.style.typed(), url);
                     scratchImageEvents.copyFrom(events);
                     ItemProps tileEvents = scratchImageEvents.content(stored ? StoredOrientation.INSTANCE : raster)
@@ -176,7 +176,7 @@ final class LayerImagePainter {
                     continue;
                 }
                 // グラデーションは全てのタイルを 1 つの多段の命令にする: シェーダーが画素の位置を最初のタイルへ畳み、タイルの間の隙間は塗らない
-                // （Tiling。M9-3B ②）。以前はタイルごとに 1 項目で、1 層 400 タイルより先を描かなかった
+                // （Tiling。BX-323B ②）。以前はタイルごとに 1 項目で、1 層 400 タイルより先を描かなかった
                 ShaderGradient shader = Gradients.shaderGradient(gradient, first.x(), first.y(), first.w(), first.h(), currentColor(box),
                         offX, offY);
                 if (shader == null) continue;
@@ -195,7 +195,7 @@ final class LayerImagePainter {
     }
 
     /**
-     * {@code mask-image: url(#id)} の層（CSS Masking 1 §7.1。M9-3B ②）: 文書の中の {@code <mask>} の中身を、{@code <mask>} の領域（{@code x}・
+     * {@code mask-image: url(#id)} の層（CSS Masking 1 §7.1。BX-323B ②）: 文書の中の {@code <mask>} の中身を、{@code <mask>} の領域（{@code x}・
      * {@code y}・{@code width}・{@code height} と {@code maskUnits}。枠の箱が基準）に描いた 1 項目。{@code mask-position}・{@code mask-size}・
      * {@code mask-repeat}・{@code mask-origin}・{@code mask-clip} は使わない（領域は枠の箱の外の影にも掛かる）。{@code <mask>} でない・無い要素を
      * 指す層は何も描かない（何も通さない層）。値は {@code mask-mode}（{@code match-source} なら {@code mask-type}。既定は明るさ）で
@@ -235,7 +235,7 @@ final class LayerImagePainter {
                                     float fontHVal, float ox, float oy) {
         String url = BorderImage.sourceUrl(box.style);
         if (url == null || url.isEmpty() || SvgImage.looksLikeSvg(url)) return false;
-        // 切り出しの範囲は from-image ならファイルの向き（EXIF）に直した画像の画素（CSS Images 3 §5.4。M9-3B ②）
+        // 切り出しの範囲は from-image ならファイルの向き（EXIF）に直した画像の画素（CSS Images 3 §5.4。BX-323B ②）
         boolean fromImage = ReplacedInput.fromImage(box.style.typed(), url);
         int[] size = turned(PaintServices.imagePixelSize(url), fromImage);
         if (size == null || size[0] <= 0 || size[1] <= 0) return false;

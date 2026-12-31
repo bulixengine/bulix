@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * 生成内容の文字列のエスケープ（CSS Syntax 3 §4.3.5・§4.3.7。M8-16 ⑨）: {@code content}・{@code quotes}・{@code list-style-type} の
+ * 生成内容の文字列のエスケープ（CSS Syntax 3 §4.3.5・§4.3.7。BX-345 ⑨）: {@code content}・{@code quotes}・{@code list-style-type} の
  * {@code <string>} と {@code counters()} の区切りは字句の読み手が解いた値で描く。以前は値を 1 字ずつ手で切り出し、{@code content} は
  * {@code \} の次の 1 字をそのまま出し（{@code "\A"} が {@code A}、{@code "\627 "} が {@code 627 }）、{@code list-style-type} は
  * {@code \} ごと出した。期待値は WPT（CSS2/generated-content の content-newline-001・content-white-space-00x・content-171〜174、

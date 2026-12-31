@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * 1 語のキーワードの読み方は {@link CssSyntax#soleIdent} の 1 か所（M6a-7 A5。以前は背景の層の位置・大きさ・敷き方・箱、変形の原点、
+ * 1 語のキーワードの読み方は {@link CssSyntax#soleIdent} の 1 か所（BX-357 A5。以前は背景の層の位置・大きさ・敷き方・箱、変形の原点、
  * マスクの合成が同じ私有の読み方を 1 つずつ持っていた）。大文字は小文字にし、関数・2 語・空の語・識別子でない字句は語として扱わない。
  * 読み手ごとの既定値（敷き方は {@code repeat}、大きさは {@code auto}、箱は {@code border-box}、合成は {@code add}）は読み手に残る。
  */

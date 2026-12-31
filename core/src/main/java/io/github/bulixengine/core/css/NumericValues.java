@@ -10,7 +10,7 @@ import io.github.bulixengine.core.kernel.style.CssUnits;
  * NaN で返し、代わりの値は決めない。
  *
  * <p>何が壊れていたか: 変形・フィルター・{@code color-mix()}・{@code @keyframes} の {@code opacity}・カウンタが別々に読み、どれも数式を読めなかった。
- * 変形は倍率 1・角度 0 で代用し、ほかは宣言ごと捨てた（不具合 50。M9-9B）。</p>
+ * 変形は倍率 1・角度 0 で代用し、ほかは宣言ごと捨てた（不具合 50。BX-399B）。</p>
  */
 public final class NumericValues {
     private NumericValues() {}

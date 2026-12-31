@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.ServiceLoader;
 
 /**
- * 窓の系（計画書 §3.8 M6c ①）: OS の窓を開き（{@link #open}。複数可）、出来事を回す。実装は {@link ServiceLoader} で見つける
+ * 窓の系（計画書 §3.8 BX-259 ①）: OS の窓を開き（{@link #open}。複数可）、出来事を回す。実装は {@link ServiceLoader} で見つける
  * （{@code core-desktop} の Win32〈FFM〉と {@code core-lwjgl} の GLFW）。1 つのスレッド（窓を開いたスレッド）だけが触る。
  * 窓と出来事の配り方だけを持ち、ページ・ビュー・フレームの進め方はエンジンの側が持つ。
  */
@@ -38,7 +38,7 @@ public interface WindowSystem extends AutoCloseable {
     void waitEvents(long timeoutMs);
 
     /**
-     * 待っている {@link #waitEvents} を起こす（M6a-1）。どのスレッドから呼んでもよい。待つ前に呼んだ分も失わない（次の {@link #waitEvents}
+     * 待っている {@link #waitEvents} を起こす（BX-338）。どのスレッドから呼んでもよい。待つ前に呼んだ分も失わない（次の {@link #waitEvents}
      * がすぐ戻る）。論理のスレッドが仕事を片付けた・画像や書体が届いたときに呼ばれる。
      */
     default void wakeUp() {}

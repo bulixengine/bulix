@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * CSS プロパティ 1 つの宣言（M7-1。計画書 §1.3 決定 CQ）。{@link PropertySpecs} が並べ、{@link CssSourceGen} がここから
+ * CSS プロパティ 1 つの宣言（BX-316。計画書 §1.3 決定 CQ）。{@link PropertySpecs} が並べ、{@link CssSourceGen} がここから
  * 登録表・名前と添字の定数・型付きスタイル群・公開の型付き API を生成する。値はエンジンの型を参照しない（このソースの集合はエンジンより
  * 先にコンパイルする）ので、エンジンの型・式は Java のソースの断片（文字列）で持ち、生成したソースのコンパイルが確かめる。
  */
@@ -47,7 +47,7 @@ final class PropertySpec {
     }
 
     /** 群の中での持ち方。{@link #AUTO} は値の型から決める（長さ・数・色・キーワード・文字列）。 */
-    /** 算出値の持ち方。{@code VALUE} は {@link #valueType} の不変の値（字句を 1 回だけ解く。M7-2b）。 */
+    /** 算出値の持ち方。{@code VALUE} は {@link #valueType} の不変の値（字句を 1 回だけ解く。BX-317B）。 */
     enum Storage { AUTO, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
 
     /** 公開 API の関数 1 つ（引数の並びと、{@code Declaration} へ渡す値の式）。 */
@@ -77,7 +77,7 @@ final class PropertySpec {
      * {@code static parse(String)}・{@code cssText()} を持つ）。
      */
     String valueType;
-    /** {@link #valueType} の字句を読む static メソッドの名前（既定 {@code parse}。同じ型を文法の違うプロパティが持つとき。M9-3A）。 */
+    /** {@link #valueType} の字句を読む static メソッドの名前（既定 {@code parse}。同じ型を文法の違うプロパティが持つとき。BX-323A）。 */
     String valueParser = "parse";
     /** 算出で長さとして解かない（文字列・名前・URL を持つ）。 */
     boolean opaque;
@@ -87,12 +87,12 @@ final class PropertySpec {
     String validator;
     String normalizer;
     /**
-     * 値の文法（CSS の値定義の記法。CSS Values 4 §2。M7-2a）。解析のときに値がこれに合わなければ宣言を捨てる。null は文法を
+     * 値の文法（CSS の値定義の記法。CSS Values 4 §2。BX-317A）。解析のときに値がこれに合わなければ宣言を捨てる。null は文法を
      * 宣言していない（型とキーワードの一般の規則だけで受ける）。ショートハンドの文法は、展開器が分けたロングハンドの値もそれぞれの文法で見る。
      */
     String syntax;
     /**
-     * 論理プロパティ（CSS Logical 1。M7-3a）の物理への写像（{@code LogicalProperties.Mapping} の式）。null は物理のプロパティか、論理の
+     * 論理プロパティ（CSS Logical 1。BX-318A）の物理への写像（{@code LogicalProperties.Mapping} の式）。null は物理のプロパティか、論理の
      * ショートハンド。論理のプロパティは算出値を持たず（群の欄が無い）、算出の前に {@code writing-mode}・{@code direction} で物理へ写す。
      */
     String logical;
@@ -101,11 +101,11 @@ final class PropertySpec {
     /**
      * 描画の側（{@code MotionCurve}）が補間するチャネル（{@code AnimationSpec} の {@code CH_*} の定数名）。null は論理の側
      * （{@code StyleAnimator}）が補間する。遷移の対象（{@code transition-property}）・キーフレームの読み分け・二重に動かさない線引きが
-     * この 1 つの表を引く（M7-3b）。
+     * この 1 つの表を引く（BX-318B）。
      */
     String channel;
     /**
-     * 色の値（{@code COLOR}）が {@code currentcolor} のほかに取る語（{@code outline-color} の {@code auto}。M7-6）。算出値はその語で、
+     * 色の値（{@code COLOR}）が {@code currentcolor} のほかに取る語（{@code outline-color} の {@code auto}。BX-328）。算出値はその語で、
      * 描くときは {@code currentcolor} と同じに要素の色を使う。null は語を取らない。
      */
     String colorKeyword;
@@ -187,7 +187,7 @@ final class PropertySpec {
 
     /**
      * 算出値を型 {@code type}（{@code core.css.model}）の不変の値で持つ。宣言が無い・解けないなら null。{@code Type::method} は読む
-     * メソッドを選ぶ（{@code translate}・{@code rotate}・{@code scale} は変形の列の型を別の文法で読む。M9-3A）。
+     * メソッドを選ぶ（{@code translate}・{@code rotate}・{@code scale} は変形の列の型を別の文法で読む。BX-323A）。
      */
     PropertySpec typed(String type) {
         storage = Storage.VALUE;

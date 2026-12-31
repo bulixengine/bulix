@@ -15,7 +15,7 @@ import java.util.function.DoubleSupplier;
  * ID はプロセス全体で一意なので、{@code cancel*} は所有者が分からなくても登録簿ごとに試せる。
  * 文書（セッション）を閉じると {@link #clear()} で全登録が消える。
  *
- * <p>タイマーの時刻は持ち主のビューの時計（{@code EngineView#clock}。テストは {@code Clock.Manual}）で読む（M3b-4.25a）。実時間の時計を
+ * <p>タイマーの時刻は持ち主のビューの時計（{@code EngineView#clock}。テストは {@code Clock.Manual}）で読む（BX-235A）。実時間の時計を
  * 直に読むと、描くフレームが遅いほど毎フレームにタイマーが入り、テストで決まった時刻に再現できない。</p>
  */
 public final class UiTimers {
@@ -100,9 +100,9 @@ public final class UiTimers {
     }
 
     /**
-     * いちばん早いタイマーの時刻（登録簿の時計のミリ秒。無ければ {@link Double#POSITIVE_INFINITY}）。M6a-1: タイマーがあるだけでは次のフレームを
+     * いちばん早いタイマーの時刻（登録簿の時計のミリ秒。無ければ {@link Double#POSITIVE_INFINITY}）。BX-338: タイマーがあるだけでは次のフレームを
      * 頼まず、この時刻に起きる（タイマーの数に比例。フレームごとではなく、論理の側が仕事を片付けたときに読む）。前に動かした時から {@code gapMs} は
-     * 空ける（見えないビューの間引き。0 なら空けない。M6f-12）。
+     * 空ける（見えないビューの間引き。0 なら空けない。BX-376）。
      */
     public double nextDueMs(double gapMs) {
         double due = Double.POSITIVE_INFINITY;

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.paint.OverlayOps;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code title} のツールチップ（HTML §3.2.6.1 の助言の情報。M6f-3D）。ポインターの下の要素から最も近い {@code title} を持つ要素（空の
+ * {@code title} のツールチップ（HTML §3.2.6.1 の助言の情報。BX-361D）。ポインターの下の要素から最も近い {@code title} を持つ要素（空の
  * {@code title} はそこで止めて出さない）を選び、同じ要素の上に {@link #DELAY_MS} 留まると出し、ほかの要素へ移る・押す・キー・スクロール・
  * 窓の外へ出ると消す（消した後は別の要素へ移るまで出さない。Chrome と同じ）。遅延はビューのタイマー（注入した時計）で数える。出ている間は
  * 重ね描き（{@link #overlay}）でポインターの下に描き、文字と位置を入力の口（{@code ViewInput#tooltip}）へ公開する。1 つのビューの論理の

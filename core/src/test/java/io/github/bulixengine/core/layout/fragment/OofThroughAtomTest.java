@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 子の断片の未解決の位置指定を親へ一度だけ渡す契約（決定 DD・M8-10）: 流れの外の箱（{@code absolute}・{@code fixed}）は、間に
+ * 子の断片の未解決の位置指定を親へ一度だけ渡す契約（決定 DD・BX-332）: 流れの外の箱（{@code absolute}・{@code fixed}）は、間に
  * 原子的インライン（{@code inline-block}・{@code inline-flex}・{@code inline-grid}）・flex・grid・表・段組のどれがあっても、正しい包含ブロックの
  * {@link LayoutFragment#oof} にちょうど 1 度だけ置かれる。
  *
@@ -80,7 +80,7 @@ class OofThroughAtomTest {
         }
     }
 
-    /** 不透明度は包含ブロックを作らないので、届く先は同じ（効果の受け渡しは M9-2C）。 */
+    /** 不透明度は包含ブロックを作らないので、届く先は同じ（効果の受け渡しは BX-313C）。 */
     @Test
     void theOpacityOfTheAtomDoesNotChangeTheContainingBlock() {
         Placed p = only(layout("<div id=cb style='position:relative'><span style='display:inline-block;opacity:.5;width:80px;height:80px'>"

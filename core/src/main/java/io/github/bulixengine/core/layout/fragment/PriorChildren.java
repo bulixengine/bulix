@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.box.BoxNode;
 
 /**
- * 親の前回の断片が持つ子の並びから、今の子の前回の断片を引く作業域（M8-12）。グリッド・flex の項目、流れの外の箱（{@link LayoutFragment#oof}）、
+ * 親の前回の断片が持つ子の並びから、今の子の前回の断片を引く作業域（BX-335）。グリッド・flex の項目、流れの外の箱（{@link LayoutFragment#oof}）、
  * 段組のスパナーが使う。1 回の親の整形の間だけ持ち、記憶ではない（再利用の可否は {@link LayoutCache} の鍵が決める。ここは候補を渡すだけ）。
  *
  * <p>照合の鍵は {@link #same}（節の同一性と疑似要素の種類）。順序が変わらなければ直前に当たった次の位置から 1 回の比較で当たる。外れたときだけ、

@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 /**
  * {@code int} の鍵 → 値の表（開番地法・線形探索・消すときは後ろの項を詰め直す）。補間の書き手（{@link StyleAnimator}）の下書きの曲線と保留の
- * 開始を持つ（M6f-7L で fastutil の {@code Int2ObjectOpenHashMap} から替えた。JDK の表は鍵を箱に詰め、項ごとに 1 つの物を作るので、hover で
+ * 開始を持つ（BX-365G で fastutil の {@code Int2ObjectOpenHashMap} から替えた。JDK の表は鍵を箱に詰め、項ごとに 1 つの物を作るので、hover で
  * 遷移を始めるフレームの確保が増えた）。鍵と値を 2 本の配列に持ち、引く・置く・消すときに確保しない（器を広げるときだけ）。
  *
  * <p>同期しない（論理のスレッドの書き手だけが使う）。値に null は置けない（無いことを表す）。</p>

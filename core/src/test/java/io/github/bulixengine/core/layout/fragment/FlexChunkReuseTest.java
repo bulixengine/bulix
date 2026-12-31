@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * flex の塊の使い回し（M8-22）: 箱の塊ごとの項目の要約（{@link FlexRun}）と区間（{@link FlexSegment}。折り返す flex は塊で始まる行、
+ * flex の塊の使い回し（BX-354）: 箱の塊ごとの項目の要約（{@link FlexRun}）と区間（{@link FlexSegment}。折り返す flex は塊で始まる行、
  * 折り返さない flex は塊の項目）を、全体の結果（主軸の目標・行の交差の大きさ・寄せの間隔ほか）を鍵に使い回しても、挿入・削除・並べ替え・
  * {@code order}・折り返し・逆順・{@code wrap-reverse}・{@code direction:rtl}・ベースライン・自動の余白・伸び縮み・{@code align-content}・
  * 高さの上限のある縦の折り返し・書字方向・流れの外の子の変更のたびに、一から組んだ断片とシーンと同じになる（{@code FrameOracle} と同じ独立の面）。

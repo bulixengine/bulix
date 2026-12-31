@@ -14,7 +14,7 @@ import io.github.bulixengine.core.paint.scene.SceneLocation;
 import java.util.List;
 
 /**
- * 1 つのビューのスクロールの入力（M4-4a で {@code UiView} から分けた入力の部品。{@link UiInput#scrolling()}）: ホイールでカーソルの下の
+ * 1 つのビューのスクロールの入力（BX-247A で {@code UiView} から分けた入力の部品。{@link UiInput#scrolling()}）: ホイールでカーソルの下の
  * スクロールする箱を動かす（すぐに・減速して）・アンカーへ寄せる・スクロールバーの溝の押下とつまみのドラッグ。スクロール量はビューの {@link ScrollState} が持ち、ここは動かすだけ。
  * 座標は文書の CSS px。
  */
@@ -72,7 +72,7 @@ public final class ScrollInput {
     }
 
     /**
-     * 窓のホイール（M4-4b で {@code StandaloneView} から移した）: {@link #wheel} と同じ箱を、1 目盛り 40 px ずつ減速して動かす
+     * 窓のホイール（BX-247B で {@code StandaloneView} から移した）: {@link #wheel} と同じ箱を、1 目盛り 40 px ずつ減速して動かす
      * （{@link SmoothScrolls}。ビューの時刻で毎フレーム進む）。続けて回したときは、今の位置ではなく前に置いた目標から積む。動かしたか。
      */
     public boolean glide(double pixelX, double pixelY, double notchesX, double notchesY) {
@@ -104,7 +104,7 @@ public final class ScrollInput {
         return false;
     }
 
-    /** {@code #id} の要素へ、それを囲む最も近い縦にスクロールする箱を減速して寄せる（M4-4b で {@code StandaloneView} から移した）。寄せたか。 */
+    /** {@code #id} の要素へ、それを囲む最も近い縦にスクロールする箱を減速して寄せる（BX-247B で {@code StandaloneView} から移した）。寄せたか。 */
     public boolean scrollToAnchor(String id) {
         HtmlNode node = id == null || id.isEmpty() ? null : view.rootNode().getElementById(id);
         if (node != null && node.getOwnerDocument() instanceof io.github.bulixengine.core.dom.node.HtmlDocument doc && doc.revealUntilFound(node)) {
@@ -119,7 +119,7 @@ public final class ScrollInput {
             float limit = Math.max(0f, box.scrollHeight() - box.h());
             if (limit <= 0f) continue;
             float x = state.getScrollX(p), y = target.y();
-            if (PanelSpace.panelOf(node) != PanelSpace.panelOf(p)) { // 3D の板の中の的を、板の外の箱で寄せる（P6c）
+            if (PanelSpace.panelOf(node) != PanelSpace.panelOf(p)) { // 3D の板の中の的を、板の外の箱で寄せる（BX-213J）
                 float[] seen = PanelSpace.toScreen(view, node, new float[]{target.x(), target.y(), target.w(), target.h()});
                 if (seen == null) return false;
                 y = seen[1];
@@ -136,7 +136,7 @@ public final class ScrollInput {
     /**
      * スクロールのキー（{@code PageUp}・{@code PageDown}・{@code Space}〔{@code shift} で上〕・{@code Home}・{@code End}・矢印）の既定動作: {@code from}
      * （フォーカス中の要素。無ければ文書）を囲む最も近い、その軸を利用者がスクロールでき範囲のある箱を減速して動かす。どれも無ければ文書の根の箱
-     * （ビューポート）が最後の候補（M8-23）。スクロールのキーでない・動かす箱が無いなら false。
+     * （ビューポート）が最後の候補（BX-356）。スクロールのキーでない・動かす箱が無いなら false。
      */
     public boolean key(HtmlNode from, int key, boolean shift) {
         boolean vertical = key == KeyCodes.PAGE_UP || key == KeyCodes.PAGE_DOWN || key == KeyCodes.SPACE || key == KeyCodes.HOME || key == KeyCodes.END

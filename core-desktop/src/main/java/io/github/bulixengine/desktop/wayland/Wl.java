@@ -11,7 +11,7 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 
 /**
- * Wayland のホストの呼び出しの部品（FFM。計画書 §3.8 M6j）: {@code libwayland-client} の接続と物（proxy）の関数と、共有の画素に要る
+ * Wayland のホストの呼び出しの部品（FFM。計画書 §3.8 BX-258）: {@code libwayland-client} の接続と物（proxy）の関数と、共有の画素に要る
  * libc の関数（{@code memfd_create}・{@code mmap} ほか）。ほかのライブラリは入れ子のクラスに分け、使うときに引く。64 ビットの Linux だけ
  * （ポインタは {@code long} で渡す）。関数の口は不変で、呼ぶのは {@link WaylandHandles} だけ。このクラスを初期化する（ライブラリを引く）のは
  * {@link WaylandWindowSystem#available()} で確かめてからにする。

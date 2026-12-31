@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 /**
- * 編集の根の変換 1 回（{@link HostEditor}。M6a-17〜20）。未確定の文字は文書の中にあり、頁はいつでもそれを替えられる。
+ * 編集の根の変換 1 回（{@link HostEditor}。BX-392〜BX-395）。未確定の文字は文書の中にあり、頁はいつでもそれを替えられる。
  *
  * <p>消してよい物は 2 つだけ: 始めた時に利用者が選んでいた物と、自分の入れた文字（{@link #own}）。頁の書いた文字は、文字列や位置が同じでも、どちらにも入らない。
  * 隣の、平文に出ない節も入らない（{@link EditDelete} の {@code exact}）。</p>

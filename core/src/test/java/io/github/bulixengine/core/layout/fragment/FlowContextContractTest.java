@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-5 ③: 箱の木が箱に渡す文脈（書字方向の根・インラインの中の float）を、増分と全組みで同じに決める番人。どれも増分と全組みの
+ * BX-326 ③: 箱の木が箱に渡す文脈（書字方向の根・インラインの中の float）を、増分と全組みで同じに決める番人。どれも増分と全組みの
  * 差分のファズ（書字方向・display・位置・float・% の高さ・比を変える 80,000 フレーム）で見つけ、縮めた文書。
  */
 class FlowContextContractTest {

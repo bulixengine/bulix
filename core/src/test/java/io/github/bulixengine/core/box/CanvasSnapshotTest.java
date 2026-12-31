@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * {@code <canvas>} の確定した画素の写し（M6f-7G-2）: 描いていなければ写さない（同じ参照・同じ器）、描けば新しい写し、描画の側の器は同じ大きさなら
+ * {@code <canvas>} の確定した画素の写し（BX-366B）: 描いていなければ写さない（同じ参照・同じ器）、描けば新しい写し、描画の側の器は同じ大きさなら
  * 同じ {@link Pixmap} の版を進める（GPU は同じテクスチャへ上げ直す）。写した後に描いても、写した値は変わらない（フレームの途中の画素を見せない）。
  */
 class CanvasSnapshotTest {

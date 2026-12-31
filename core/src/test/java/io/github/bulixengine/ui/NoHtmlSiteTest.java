@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * HTML を一切使わず、Java UI（{@link UI}・{@link Signals}）だけで 1 から Web サイト（ヘッダ・タブ遷移・状態・検索リスト・テーマ切替・タイマー・
- * 描画）を組み、公開の View で操作して確かめる。UI は {@code web} だけに依存し、要素は DOM の標準の口で探す（計画書 M6f-6）。
+ * 描画）を組み、公開の View で操作して確かめる。UI は {@code web} だけに依存し、要素は DOM の標準の口で探す（計画書 BX-364）。
  */
 class NoHtmlSiteTest {
 

@@ -1,4 +1,4 @@
-# 行の箱の飾り（::first-line・::first-letter・縦の揃え・引用符・マーカー・効果）の、Chrome 159 の結果（M8-16。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs decor）。
+# 行の箱の飾り（::first-line・::first-letter・縦の揃え・引用符・マーカー・効果）の、Chrome 159 の結果（BX-345。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs decor）。
 # 行: HTML（JSON の文字列） => 描いた 200×100 の 5px おきの色（x = 2, 7, …、y = 5, 15, …。行は / で切り、末の白は除く）。r u の字・g s の字・b 容器の字・m 原子・y 箱の背景・c float と流れの外の箱
 # head <style>html{color-scheme:only light;background:white;overflow:hidden}body{margin:0;width:200px;font:10px/10px Ahem;color:blue}u{color:red;text-decoration:none}s{color:lime;text-decoration:none}.a{display:inline-block;width:20px;height:10px;background:magenta;vertical-align:top}.y{background:yellow}.c{background:cyan}ul,ol{margin:0;padding:0 0 0 40px}</style>
 "<style>#d::first-line{background:cyan;color:transparent}</style><div id=d style=\"\">aa bb cc</div>" => "cccccccccccccccc"

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.Arrays;
 
 /**
- * 器で組んだ断片の並び（列・行に置いた子の断片と位置。M8-7 ⑧）。1 つの塊の流れにする（塊は使い回さない）。断片化の器で区切ったなら、器ごとの
+ * 器で組んだ断片の並び（列・行に置いた子の断片と位置。BX-309 ⑧）。1 つの塊の流れにする（塊は使い回さない）。断片化の器で区切ったなら、器ごとの
  * 塊にする（{@link #segment}）。
  */
 final class PlacedFlow {

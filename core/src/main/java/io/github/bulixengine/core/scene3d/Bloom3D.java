@@ -3,7 +3,7 @@ package io.github.bulixengine.core.scene3d;
 import io.github.bulixengine.core.kernel.gpu.DualKawase;
 
 /**
- * 3D の仕上げ（ブルーム・背景・トーンマップ・sRGB 化。X3-2・P6b）。GL / Vulkan のシェーダー（{@code Scene3DShaderSources.POST_FRAGMENT}）と同じ式の CPU 実装で、
+ * 3D の仕上げ（ブルーム・背景・トーンマップ・sRGB 化。X3-2・BX-213I）。GL / Vulkan のシェーダー（{@code Scene3DShaderSources.POST_FRAGMENT}）と同じ式の CPU 実装で、
  * ソフトウェア描画（{@code SoftwareScene3DRasterizer}）が使い、GPU 版の照合基準にもなる。
  *
  * <p>流れ: ①HDR の画素（事前乗算の RGBA、制限なし）から、しきい値を超える分だけを取り出しつつ 1/2 へ縮小（Dual-Kawase の 5 タップ。

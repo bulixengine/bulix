@@ -2,7 +2,7 @@ package io.github.bulixengine.core.media.demux;
 
 /**
  * Vorbis の包みの長さ（標本の数）を、識別の見出しの 2 つの窓の大きさと、設定の見出しの末尾にあるモードの表（各モードが長い窓か）から求める
- * （計画書 §3.8 M6i ②）。設定の見出しは符号帳から読むと長いので、ffmpeg の {@code vorbis_parser} と同じく末尾から後ろ向きにモードの表を探す。
+ * （計画書 §3.8 BX-216 ②）。設定の見出しは符号帳から読むと長いので、ffmpeg の {@code vorbis_parser} と同じく末尾から後ろ向きにモードの表を探す。
  * 長さは「前の窓の 1/4 ＋ 今の窓の 1/4」。
  */
 final class VorbisDurations {

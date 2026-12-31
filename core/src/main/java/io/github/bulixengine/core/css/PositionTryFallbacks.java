@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code position-try-fallbacks} の算出の値（M8-5 ④。以前は宣言の文字列のまま持ち、レイアウトが置くたびに項と語を分け直していた）。
+ * {@code position-try-fallbacks} の算出の値（BX-326 ④。以前は宣言の文字列のまま持ち、レイアウトが置くたびに項と語を分け直していた）。
  * 項ごとに {@code @position-try} の名前・反転（try tactic）・{@code position-area} を持つ（CSS Anchor Positioning 1 §5.2）。
  *
  * @param text    宣言の書き方（算出値の直列化）

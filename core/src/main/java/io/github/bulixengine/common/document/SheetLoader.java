@@ -27,9 +27,9 @@ public final class SheetLoader {
     private SheetLoader() {}
 
     /**
-     * 既定の資源の解決: {@code ns:path} を {@code classpath} の範囲（エンジン自身 → ビューの資源のクラスローダー。M6f-7H-6）の
+     * 既定の資源の解決: {@code ns:path} を {@code classpath} の範囲（エンジン自身 → ビューの資源のクラスローダー。BX-367F）の
      * {@code /assets/<ns>/<path>} から引く。ホストの資源（Minecraft のデータパック・資源パックほか）はビューの資源の解決口
-     * （{@code View.Builder#resources}）で渡す（M6f-7E。以前は文脈の代わりの読み口を先に引いた）。
+     * （{@code View.Builder#resources}）で渡す（BX-365E。以前は文脈の代わりの読み口を先に引いた）。
      */
     public static Function<String, String> defaultResourceTextResolver(ClasspathResources classpath) {
         return path -> {
@@ -95,7 +95,7 @@ public final class SheetLoader {
         return CssResources.load(CssResources.USER_AGENT);
     }
 
-    /** 利用者の層の CSS: 文脈の語彙の利用者の層（ホストと拡張の既定のスタイル。{@code ExtensionStyles#addUserSheet}・計画書 M6a-3）。 */
+    /** 利用者の層の CSS: 文脈の語彙の利用者の層（ホストと拡張の既定のスタイル。{@code ExtensionStyles#addUserSheet}・計画書 BX-340）。 */
     static String userCss() {
         return io.github.bulixengine.core.EngineContext.current().host().vocabulary().userSheet();
     }

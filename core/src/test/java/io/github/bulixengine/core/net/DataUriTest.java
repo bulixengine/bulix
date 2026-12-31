@@ -9,7 +9,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code data:} の URI の唯一の復号の口（M6g ⑤・決定 BO）。復号は WHATWG Fetch の {@code data:} URL の処理に合わせ、上限は復号の前に
+ * {@code data:} の URI の唯一の復号の口（BX-263 ⑤・決定 BO）。復号は WHATWG Fetch の {@code data:} URL の処理に合わせ、上限は復号の前に
  * 数えて断る（巨大な本文でメモリを確保しない）。
  */
 class DataUriTest {

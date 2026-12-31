@@ -216,7 +216,7 @@ class VkDeviceAndRendererTest {
                     if (Math.max(Math.max(mr, mg), Math.max(mb, ma)) > 8) diffOver4++;
                 }
             }
-            System.out.printf("G3 3D rotating cube GL<->Vulkan: maxDiff=%d, pixels(>8)=%d%n", maxDiff, diffOver4);
+            System.out.printf("BX-077 3D rotating cube GL<->Vulkan: maxDiff=%d, pixels(>8)=%d%n", maxDiff, diffOver4);
             assertTrue(maxDiff <= 4 && diffOver4 == 0,
                     "GL と Vulkan の 3D 回転キューブが乖離: pixels(>8)=" + diffOver4 + ", maxDiff=" + maxDiff);
         }

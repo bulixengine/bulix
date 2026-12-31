@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 計画書 M6a-0 と §2.5 の M6f-2 の完了条件（公開 API だけで動かす）: 翻訳（{@code View.Builder#i18n}）・資源
+ * 計画書 BX-337 と §2.5 の BX-360 の完了条件（公開 API だけで動かす）: 翻訳（{@code View.Builder#i18n}）・資源
  * （{@code View.Builder#resources}）・画像（{@code View.Builder#images}）・書体（文書の {@code @font-face}。同じ名前に別の書体）が異なる 2 つの
  * ビューを、同じエンジンの上で・どちらの順で作っても・交互に更新しても・同時に別のスレッドで動かしても、各ビューの毎フレームの画素・翻訳の
  * 文字・文字の幅がそのビューだけを作ったときと一致する。一方の再読込（3 歩目）・終了の後も他方は変わらず、作り直したビューにも前のビューの
@@ -149,7 +149,7 @@ class SurfaceContextIsolationTest {
     }
 
     /**
-     * 開いた書体はプロセスで共有する表に入るが、鍵にファイルの版を含める（M6f-2。同一性を保証できない入力は共有しない）: 同じパスを別の書体で
+     * 開いた書体はプロセスで共有する表に入るが、鍵にファイルの版を含める（BX-360。同一性を保証できない入力は共有しない）: 同じパスを別の書体で
      * 書き換えた後に作ったビューは、前の版の書体を使い回さない。
      */
     @Test
@@ -194,7 +194,7 @@ class SurfaceContextIsolationTest {
         List<Shot> soloA = solo(Config.A), soloB = solo(Config.B);
         for (boolean aFirst : new boolean[]{true, false}) {
             List<Shot> a = new ArrayList<>(), b = new ArrayList<>();
-            BulixEngine engine = BulixEngine.builder().build(); // 同じエンジンの 2 つのビュー（作業スレッドと予算を分け合う。M6f-2）
+            BulixEngine engine = BulixEngine.builder().build(); // 同じエンジンの 2 つのビュー（作業スレッドと予算を分け合う。BX-360）
             Driven first = new Driven(aFirst ? Config.A : Config.B, engine);
             Driven second = new Driven(aFirst ? Config.B : Config.A, engine);
             try (engine; Driven da = aFirst ? first : second; Driven db = aFirst ? second : first) {

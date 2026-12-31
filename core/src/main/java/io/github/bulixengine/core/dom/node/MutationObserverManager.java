@@ -21,10 +21,10 @@ import java.util.function.Predicate;
  * MutationObserver の登録と記録（DOM Standard §4.3）。
  *
  * <p>登録（registered observer）は対象の節が持ち（{@link NodeRare#mutationObservers}）、記録は対象の節から根までの登録へ配る。文書の側に観測者の列は無い。
- * 観測者は、登録した節を弱く指す（やめるときに外すため）ので、観測をやめずに捨てた要素は残らない（M6a-11）。{@code subtree} の登録の下から外れた部分木には、
+ * 観測者は、登録した節を弱く指す（やめるときに外すため）ので、観測をやめずに捨てた要素は残らない（BX-386）。{@code subtree} の登録の下から外れた部分木には、
  * 次の知らせまでの登録（transient registered observer）を付ける: 外した後に中で起きた変化も、同じ知らせで届く。</p>
  *
- * <p>通知は文書の Window のマイクロタスク（{@link Microtasks}。M6f-3B）: 記録が入ると通知のマイクロタスクを 1 つ入れ（DOM §4.3.2
+ * <p>通知は文書の Window のマイクロタスク（{@link Microtasks}。BX-361B）: 記録が入ると通知のマイクロタスクを 1 つ入れ（DOM §4.3.2
  * queue a mutation observer microtask）、利用者のコールバックの終わりかフレームの初めの checkpoint で渡す。知らせの中の変更は、同じ checkpoint の
  * 次のマイクロタスクで渡す。</p>
  */

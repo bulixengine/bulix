@@ -10,7 +10,7 @@ import java.util.Set;
 
 /**
  * 型付きスタイル群（{@code InheritedStyle} ほか 7 つ）と、名前で値を引く {@code StyleProperties}・型付きの差分 {@code StyleDiff} を生成する
- * （M1 の {@code scripts/GenStyleGroups.java} を M7-1 で宣言の表から読む形へ移した）。値を文字列にする式と差分の式は群ごとのクラスに置き、
+ * （BX-160 の {@code scripts/GenStyleGroups.java} を BX-316 で宣言の表から読む形へ移した）。値を文字列にする式と差分の式は群ごとのクラスに置き、
  * {@code StyleProperties}・{@code StyleDiff} は群へ振り分けるだけにする（群を足しても 1 つのクラスが膨らまない）。
  */
 final class StyleGroupGen {
@@ -19,7 +19,7 @@ final class StyleGroupGen {
     static final String PKG = "io.github.bulixengine.core.css";
     private static final String MODEL = "io.github.bulixengine.core.css.model.";
 
-    /** 値の格納の型。{@code INTEGER} は {@code <integer>} を {@code long} で正確に持つ（{@code auto} は int の範囲の外の印。M9-2A）。 */
+    /** 値の格納の型。{@code INTEGER} は {@code <integer>} を {@code long} で正確に持つ（{@code auto} は int の範囲の外の印。BX-313A）。 */
     private enum Kind { LENGTH, NUMBER, INTEGER, COLOR, ENUM, TEXT, VALUE, FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT }
 
     /**
@@ -74,7 +74,7 @@ final class StyleGroupGen {
 
     /**
      * 値の型の完全な名前。単純名は {@code core.css.model}、{@code css.} で始まる名前は {@code core.css} の型（算出値が長さの式
-     * {@code LengthResolver.CompiledLength} を持つ型。{@code core.css.model} は {@code core.css} を参照できない。M8-8 ④）。
+     * {@code LengthResolver.CompiledLength} を持つ型。{@code core.css.model} は {@code core.css} を参照できない。BX-330 ④）。
      */
     static String valueClass(String valueType) {
         return valueType.startsWith("css.") ? "io.github.bulixengine.core." + valueType : MODEL + valueType;
@@ -98,7 +98,7 @@ final class StyleGroupGen {
         out.put("TypedValues", renderTypedValues(groups));
     }
 
-    // ---- TypedValues（型で持つ値を宣言の解析のときに 1 回だけ解く口。M9-3A）
+    // ---- TypedValues（型で持つ値を宣言の解析のときに 1 回だけ解く口。BX-323A）
 
     private static String renderTypedValues(Map<Group, List<Field>> groups) {
         StringBuilder s = new StringBuilder(header("型で持つ値（{@code Storage.VALUE}）を、宣言の値（{@link SpecifiedValue}）を作るときに\n"
@@ -143,7 +143,7 @@ final class StyleGroupGen {
             }
         }
         s.append("\n    };\n\n");
-        // 群のビットの名前（M8-4 ④。以前は Style・InheritanceRecipe が 1・64 などの数を 12 箇所に直書きしていた）
+        // 群のビットの名前（BX-325 ④。以前は Style・InheritanceRecipe が 1・64 などの数を 12 箇所に直書きしていた）
         for (Group g : Group.values()) {
             s.append("    /** 群 {@link ").append(g.cls).append("} のビット。 */\n    public static final int GROUP_").append(g.name()).append(" = ")
              .append(1 << g.ordinal()).append(";\n");
@@ -166,7 +166,7 @@ final class StyleGroupGen {
             s.append("            case GROUP_").append(g.name()).append(" -> s.").append(g.styleField).append(".cssText(id);\n");
         }
         s.append("            default -> s.custom != null ? s.custom.get(name) : null;\n        };\n    }\n\n");
-        s.append("    /** 色の値 {@code id} の CSSOM の形（色でない添字は null。M7-6）。 */\n");
+        s.append("    /** 色の値 {@code id} の CSSOM の形（色でない添字は null。BX-328）。 */\n");
         s.append("    static String cssomColor(Style s, int id) {\n        return switch (id) {\n");
         for (var e : groups.entrySet()) {
             for (Field f : colorFields(e.getValue())) {
@@ -215,7 +215,7 @@ final class StyleGroupGen {
 
                     /**
                      * CSSOM {@code getComputedStyle} 形式（色は {@code rgb(...)} / {@code rgba(...)}）。算出値の {@code currentcolor} は
-                     * 解いた値（要素の {@code color}。CSSOM §9 の解決値）で書く（M7-6）。
+                     * 解いた値（要素の {@code color}。CSSOM §9 の解決値）で書く（BX-328）。
                      */
                     public static String getCssom(Style s, String name) {
                         if (s == null || name == null) return null;
@@ -223,7 +223,7 @@ final class StyleGroupGen {
                         String color = cssomColor(s, id);
                         if (color != null) return color;
                         // 登録表に無い名前の宣言は添字の無い表（custom）に文字列のまま残るが、CSSOM は対応しないプロパティを算出値に出さない
-                        // （WPT の構文テスト〔P7c〕で、未対応のプロパティに書いた文字列がそのまま返っていた）
+                        // （WPT の構文テスト〔BX-214C〕で、未対応のプロパティに書いた文字列がそのまま返っていた）
                         if (!name.startsWith("--") && PropertyRegistry.get(name) == null) return null;
                         String v = get(s, name);
                         return v != null && !name.startsWith("--") ? UnitText.replaceCurrentColor(v, currentColorText(s)) : v;
@@ -290,7 +290,7 @@ final class StyleGroupGen {
     // ---- 群のクラス
 
     /**
-     * 継承する群の 1 つの値: 要素が宣言していれば宣言を解き、していなければ親の群の型付きの値をそのまま写す（M5-8a）。
+     * 継承する群の 1 つの値: 要素が宣言していれば宣言を解き、していなければ親の群の型付きの値をそのまま写す（BX-240A）。
      * {@code font-size} は算出した値（宣言が無ければ親の大きさ）を入力が持つので、常に入力から読む。
      */
     private static String inheritRead(Field f) {
@@ -311,7 +311,7 @@ final class StyleGroupGen {
 
     /**
      * 群の中から値を CSS の文字列にする式（{@code g} は群の参照）。色は宣言が無い（継承する群は祖先にも無い）なら null、色の語・
-     * {@code currentcolor} は語のまま（算出値。CSS Color 4 §4.3）、ほかは色の値（M7-6。名前ごとの特例を宣言の表の属性へ移した）。
+     * {@code currentcolor} は語のまま（算出値。CSS Color 4 §4.3）、ほかは色の値（BX-328。名前ごとの特例を宣言の表の属性へ移した）。
      */
     private static String formatExpr(String g, Field f) {
         return switch (f.kind) {
@@ -327,7 +327,7 @@ final class StyleGroupGen {
             case TEXT -> g + "." + f.name;
             case VALUE -> g + "." + f.name + " != null ? " + g + "." + f.name + ".cssText() : null";
             case FONT_SIZE -> "StyleProperties.px(" + g + ".fontSize)";
-            // 算出値は数（CSS Fonts 4 §2.2。M8-4 ③。以前は 700・400 を bold・normal と書いた）
+            // 算出値は数（CSS Fonts 4 §2.2。BX-325 ③。以前は 700・400 を bold・normal と書いた）
             case FONT_WEIGHT -> "Integer.toString(" + g + ".fontWeight)";
             case LINE_HEIGHT -> "StyleProperties.lh(" + g + ".lineHeightKind, " + g + ".lineHeightValue)";
         };
@@ -388,7 +388,7 @@ final class StyleGroupGen {
 
     /**
      * 値 {@code f} が {@code a} と {@code b} で違うかの式。{@link #renderEquals} が比べる欄を全て比べる（色は ARGB・宣言と語の印・色空間の
-     * 値。M7-6 で色空間の値だけの違いを拾うようにした。以前は {@code equals} が違うのに差分が何も知らせなかった）。
+     * 値。BX-328 で色空間の値だけの違いを拾うようにした。以前は {@code equals} が違うのに差分が何も知らせなかった）。
      */
     private static String diffCond(String a, String b, Field f) {
         if (f.kind == Kind.COLOR) {
@@ -420,8 +420,8 @@ final class StyleGroupGen {
         boolean visual = group == Group.VISUAL;
         boolean hasLength = fields.stream().anyMatch(f -> f.kind == Kind.LENGTH);
         StringBuilder s = new StringBuilder(header(inherited ? "子孫へ継承される、レイアウトに効くプロパティの型付き不変構造体。"
-                : inheritedPaint ? "子孫へ継承される、描画だけのプロパティの型付き不変構造体（レイアウトは読まない。M2c）。"
-                : visual ? "継承されない、描画だけのプロパティの型付き不変構造体（レイアウトは読まない。M2c）。"
+                : inheritedPaint ? "子孫へ継承される、描画だけのプロパティの型付き不変構造体（レイアウトは読まない。BX-176）。"
+                : visual ? "継承されない、描画だけのプロパティの型付き不変構造体（レイアウトは読まない。BX-176）。"
                 : "継承されないプロパティの型付き不変構造体。"));
         s.append("\n * 値は構築時に 1 回だけ解いた型付きのフィールドで、文字列を読み直さない。{@link #equals} は全フィールドの値等価。\n */\n");
         s.append("public final class ").append(cls).append(" {\n");
@@ -445,13 +445,13 @@ final class StyleGroupGen {
             s.append("    public final ").append(type(f)).append(' ').append(f.name).append("; // ").append(f.prop).append('\n');
         }
         if (!colors.isEmpty()) {
-            s.append("    /**\n     * 色の算出値のうち {@code rgb()} で書けないもの（{@code color()}・{@code lab()} など。{@code CS_*} の位置。M7-2b）。どれも\n");
+            s.append("    /**\n     * 色の算出値のうち {@code rgb()} で書けないもの（{@code color()}・{@code lab()} など。{@code CS_*} の位置。BX-317B）。どれも\n");
             s.append("     * 以前の書き方の sRGB なら null（ほとんどの群）。描画は ARGB のフィールドだけを読む。\n     */\n");
             s.append("    final CssColor[] colorSpaces;\n");
-            s.append("    /** 色の宣言がある（継承する群は祖先の宣言を含む）印（{@code CS_*} のビット。M7-6）。 */\n");
+            s.append("    /** 色の宣言がある（継承する群は祖先の宣言を含む）印（{@code CS_*} のビット。BX-328）。 */\n");
             s.append("    final int declaredColors;\n");
             s.append("    /**\n     * 色の算出値が {@code currentcolor}（宣言の無い初期値を含む）か色の語（{@code outline-color: auto}）で、描くときに要素の色を\n");
-            s.append("     * 使う印（{@code CS_*} のビット）。色のフィールドは 0（CSS Color 4 §4.3。継承しても子の色で解く。M7-6）。\n     */\n");
+            s.append("     * 使う印（{@code CS_*} のビット）。色のフィールドは 0（CSS Color 4 §4.3。継承しても子の色で解く。BX-328）。\n     */\n");
             s.append("    final int currentColors;\n");
             s.append("    /** 色の算出値が色の語（{@code PropertySpecs} の {@code colorKeyword}）の印（{@code CS_*} のビット）。 */\n");
             s.append("    final int keywordColors;\n");
@@ -459,9 +459,9 @@ final class StyleGroupGen {
         if (inherited) {
             s.append("    /** 文書のルートのフォントサイズ（px）。{@code rem} の基準で、ルートから子孫へ受け継がれる。 */\n");
             s.append("    public final float rootFontSizePx;\n");
-            s.append("    /** 文書のルートの行の高さ（px）。{@code rlh} の基準で、ルートから子孫へ受け継がれる（M9-9B）。 */\n");
+            s.append("    /** 文書のルートの行の高さ（px）。{@code rlh} の基準で、ルートから子孫へ受け継がれる（BX-399B）。 */\n");
             s.append("    public final float rootLineHeightPx;\n");
-            s.append("    /** 要素の言語（{@code lang} / {@code xml:lang}。不明の明示は {@code \"\"}、未指定は null）。CSS のプロパティではない内部の値（M6f-3H）。 */\n");
+            s.append("    /** 要素の言語（{@code lang} / {@code xml:lang}。不明の明示は {@code \"\"}、未指定は null）。CSS のプロパティではない内部の値（BX-361H）。 */\n");
             s.append("    public final String language;\n");
             s.append("    /** 書体と字間の不変指定（継承群と同一寿命）。 */\n");
             s.append("    public final io.github.bulixengine.core.text.model.FontStyle fontStyleSpec;\n");
@@ -473,7 +473,7 @@ final class StyleGroupGen {
          .append(inheritable ? "(cs, null);\n    }\n\n" : "(cs);\n    }\n\n");
         if (inheritable) {
             s.append("    /**\n     * カスケードの入力（要素が宣言した値だけ）から、この群の値を取り出す。宣言の無い値は親の群 {@code parent} の型付きの値を\n");
-            s.append("     * そのまま写す（継承。M5-8a）。{@code parent} が null なら初期値。\n     */\n");
+            s.append("     * そのまま写す（継承。BX-240A）。{@code parent} が null なら初期値。\n     */\n");
             s.append("    public static ").append(cls).append(" of(StyleReader.Source cs, ").append(cls).append(" parent) {\n        return new ")
              .append(cls).append("(cs, parent);\n    }\n\n");
         }
@@ -577,7 +577,7 @@ final class StyleGroupGen {
         }
         s.append(String.join("\n                && ", terms)).append(";\n    }\n\n");
         s.append("    @Override\n    public int hashCode() {\n        int h = ").append(fields.size()).append(";\n");
-        // equals() と同じ欄を全て混ぜる（M8-4 ④。以前は exprs・lineHeightKind・*Safe・rootFontSizePx の 4 欄を落としていた）
+        // equals() と同じ欄を全て混ぜる（BX-325 ④。以前は exprs・lineHeightKind・*Safe・rootFontSizePx の 4 欄を落としていた）
         if (hasLength) s.append("        h = h * 31 + exprs.hashCode();\n");
         for (Field f : fields) {
             s.append("        h = h * 31 + ").append(hash(f)).append(";\n");
@@ -597,7 +597,7 @@ final class StyleGroupGen {
     }
 
     /**
-     * 色の印の構築（M7-6。以前は群ごとに名前で書いた特例）: 宣言があれば宣言の印、{@code currentcolor}・色の語ならその印。宣言が無ければ
+     * 色の印の構築（BX-328。以前は群ごとに名前で書いた特例）: 宣言があれば宣言の印、{@code currentcolor}・色の語ならその印。宣言が無ければ
      * 継承する群は親の印を写し、ほかは初期値が {@code currentcolor} の色だけ {@code currentColors}。
      */
     private static void renderColorMarks(StringBuilder s, List<Field> colors, boolean inheritable) {

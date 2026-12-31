@@ -5,7 +5,7 @@ import io.github.bulixengine.core.media.demux.MediaTrack.Codec;
 import java.io.IOException;
 
 /**
- * MP4 の stsd の最初の記述（sample entry）から、圧縮の形式・寸法・復号の設定を読む（計画書 §3.8 M6i ②）。
+ * MP4 の stsd の最初の記述（sample entry）から、圧縮の形式・寸法・復号の設定を読む（計画書 §3.8 BX-216 ②）。
  * 映像は avc1/avc3（avcC）・vp08・vp09（vpcC）・av01（av1C）、音声は mp4a（esds の AAC・MP3）・{@code .mp3}・Opus（dOps を OpusHead に直す）。
  * ほかは {@link Codec#UNSUPPORTED}（分けて読むが復号しない）。
  */

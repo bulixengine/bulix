@@ -4,7 +4,7 @@ import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 節とつながっている文書の間の手入れ（M5-3b で上位の {@code NodeState} から出した部品。計画書 §1.4 決定 L）: 節が属する文書を結ぶ・引く、
+ * 節とつながっている文書の間の手入れ（BX-164B で上位の {@code NodeState} から出した部品。計画書 §1.4 決定 L）: 節が属する文書を結ぶ・引く、
  * DOM の操作による変化を文書へ知らせる、子の部分木の付け外しで文書の id 索引・番号・セレクタの索引を保つ、id 属性の付け替え。
  *
  * <p>子の並びに載った節の文書は、いつも親の文書と同じ（{@link #attached} が結ぶ。解析・バインディング・複製・DOM の操作のどれで載せても同じ）。外した後も
@@ -64,7 +64,7 @@ final class DocumentLink {
         if (doc != null) doc.nodeChanged(n, attributeName);
     }
 
-    /** 子の挿入・削除を知らせる。断片の挿入は子の数に依らず 1 回で知らせる（M5-7）。 */
+    /** 子の挿入・削除を知らせる。断片の挿入は子の数に依らず 1 回で知らせる（BX-239）。 */
     static void childListChanged(HtmlNode parent) {
         HtmlDocument doc = connected(parent);
         if (doc != null) doc.childListChanged(parent);
@@ -104,7 +104,7 @@ final class DocumentLink {
         if (doc != null) controlsMoved(doc, parent, child);
     }
 
-    /** 部品を含む部分木か {@code legend} の出入り（{@code child} が null なら、残る子の並べ替え）を、文書の状態へ知らせる（M6a-13）。 */
+    /** 部品を含む部分木か {@code legend} の出入り（{@code child} が null なら、残る子の並べ替え）を、文書の状態へ知らせる（BX-388）。 */
     private static void controlsMoved(HtmlDocument doc, HtmlNode parent, @Nullable HtmlNode child) {
         DocumentState st = doc.interactionState();
         if (st != null && (child == null || FormRules.mayHoldControls(child))) st.invalidateMoved(parent, child);
@@ -117,7 +117,7 @@ final class DocumentLink {
     }
 
     /**
-     * {@code child} の部分木が {@code parent} の子から外れた。文書につながった節が文書を離れるのはここだけで（M6a-11）、文書とビューが節のために
+     * {@code child} の部分木が {@code parent} の子から外れた。文書につながった節が文書を離れるのはここだけで（BX-386）、文書とビューが節のために
      * 持つもの（id 索引・対話の状態・スクロール量・捕捉・途中の操作）を、後から見つけて捨てるのではなくここで外す。
      */
     static void detached(HtmlNode parent, HtmlNode child) {

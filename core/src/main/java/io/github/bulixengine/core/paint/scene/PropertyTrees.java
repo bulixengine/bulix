@@ -3,13 +3,13 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.layout.model.ScrollOffsets;
 
 /**
- * 描くフレームの property tree（M3d-3。計画書 §2.2・§2.4・§3.5a）: 不変の {@link DisplayScene} と並べて描画・当たり判定・CSSOM の問い・描き直す範囲へ
+ * 描くフレームの property tree（BX-279。計画書 §2.2・§2.4・§3.5a）: 不変の {@link DisplayScene} と並べて描画・当たり判定・CSSOM の問い・描き直す範囲へ
  * 渡す、フレームごとの値。シーンを作り直さずに変わる値（今はスクロール量とビューポート）は、全てこの値から読む。
  *
- * <p>今の木は scroll（{@link ScrollTree}。スクロール・sticky・アンカー追従。M3d-3 で以前の {@code DynamicSceneState} を置き換えた）と
- * transform（{@link TransformTree}。今の姿勢。M3d-4）の 2 本。どちらも木の形は層の親子が表し、節の局所の値は層が 1 度だけ持つ
+ * <p>今の木は scroll（{@link ScrollTree}。スクロール・sticky・アンカー追従。BX-279 で以前の {@code DynamicSceneState} を置き換えた）と
+ * transform（{@link TransformTree}。今の姿勢。BX-280）の 2 本。どちらも木の形は層の親子が表し、節の局所の値は層が 1 度だけ持つ
  * （{@link SceneLayer#transform}・{@link SceneLayer#clip}・{@link SceneLayer#effects}）。木が持つのはフレームの値だけ。動いている変形と
- * 不透明度（effect）の値は、論理の側が目標を渡した錨ごとの不変の曲線（{@link MotionFrame}。M3d-5）で、変形の木が持つ
+ * 不透明度（effect）の値は、論理の側が目標を渡した錨ごとの不変の曲線（{@link MotionFrame}。BX-281）で、変形の木が持つ
  * （{@link TransformTree#motion}。CSS の遷移は錨ごとに変形と不透明度を一緒に解くので、曲線は 1 つ）。clip はフレームで動く値を持たない。</p>
  *
  * <p>不変の値で、フレームをまたいで持つのは前のフレームの値と比べる読み手（描き直す範囲）だけ。プロセス共有の状態は持たない。</p>
@@ -30,7 +30,7 @@ public final class PropertyTrees {
         return new PropertyTrees(new ScrollTree(scroll, null, viewportW, viewportH), TransformTree.STATIC);
     }
 
-    /** {@link #of(ScrollOffsets, float, float)} に、シーン {@code scene} の減速して動いている箱の曲線 {@code moving}（後で書かない）を添えた木（M9-6 ①）。 */
+    /** {@link #of(ScrollOffsets, float, float)} に、シーン {@code scene} の減速して動いている箱の曲線 {@code moving}（後で書かない）を添えた木（BX-371 ①）。 */
     public static PropertyTrees of(DisplayScene scene, ScrollOffsets scroll, ScrollCurve[] moving, float viewportW, float viewportH) {
         ScrollMotion motion = moving.length == 0 ? null : new ScrollMotion(scene, scroll, moving);
         return new PropertyTrees(new ScrollTree(scroll, motion, viewportW, viewportH), TransformTree.STATIC);

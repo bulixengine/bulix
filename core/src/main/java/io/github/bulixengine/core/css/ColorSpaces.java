@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.css;
 
-/** 色空間どうしの変換と色域の写像（行列は CSS Color 4 の color-conversion のもの）。{@link ColorParser} から分けた（M5-9）。 */
+/** 色空間どうしの変換と色域の写像（行列は CSS Color 4 の color-conversion のもの）。{@link ColorParser} から分けた（BX-242）。 */
 final class ColorSpaces {
 
     private ColorSpaces() {}

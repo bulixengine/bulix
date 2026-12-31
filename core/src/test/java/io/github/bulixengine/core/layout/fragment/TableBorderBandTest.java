@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * 枠線を重ねる表の帯の辺（{@link TableBorderBand}。M9-5）: 1 行の変更で選び直すのは、その帯と、端の行が変わった隣の帯だけ。鍵の値のどれが変わっても
+ * 枠線を重ねる表の帯の辺（{@link TableBorderBand}。BX-355）: 1 行の変更で選び直すのは、その帯と、端の行が変わった隣の帯だけ。鍵の値のどれが変わっても
  * 選び直す。絵が作り直しと同じになることは {@code CollapsedBorderReuseTest} が見る。
  */
 class TableBorderBandTest {

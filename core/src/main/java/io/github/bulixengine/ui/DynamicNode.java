@@ -63,7 +63,7 @@ final class DynamicNode<T> extends VNode {
             out.add(end);
         }
 
-        /** 子を {@code output} に替える。新しい子を全て作り終えてから木に触れるので、途中で投げたら前の子がそのまま残る（M6f-10）。 */
+        /** 子を {@code output} に替える。新しい子を全て作り終えてから木に触れるので、途中で投げたら前の子がそのまま残る（BX-374）。 */
         void update(Object output) {
             Node parent = end.getParentNode();
             if (parent == null || start.getParentNode() != parent) return; // 描いた所を利用者が空にした（購読は Mount の見張りが外す）

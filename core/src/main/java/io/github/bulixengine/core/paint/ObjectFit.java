@@ -32,7 +32,7 @@ public final class ObjectFit {
      * <p>置く矩形の辺は画素（局所の CSS px の整数）に寄せる。項目の箱は組み立てで整数に丸めてあり（{@code ItemComposer}）、背景の画像の
      * タイルも同じく箱ごと寄る。中身だけ端数の位置に貼ると、画像の中の色の境が隣の行・列と混ざって 1 画素ぼける（WPT の
      * {@code object-position-svg-001i}・{@code 001p} は背景の位置の参照と比べる。Chrome も貼る矩形を画素に寄せる）。左上と右下を別々に
-     * 寄せるので、隣の要素と継ぎ目が開かない。M9-3B ②。</p>
+     * 寄せるので、隣の要素と継ぎ目が開かない。BX-323B ②。</p>
      */
     public static ImagePlacement place(ImageFitMode fit, ObjectPosition position, float imgW, float imgH, float boxW, float boxH) {
         float[] size = objectSize(fit, imgW, imgH, boxW, boxH);

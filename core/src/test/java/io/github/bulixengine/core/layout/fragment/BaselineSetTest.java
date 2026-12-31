@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-6 ④: ベースラインの組（{@link Baselines}）。断片は最初と最後のベースラインとその種類を持ち、持たないことが合成の印で、揃える側が
+ * BX-308 ④: ベースラインの組（{@link Baselines}）。断片は最初と最後のベースラインとその種類を持ち、持たないことが合成の印で、揃える側が
  * 自分の文脈の縁から合成する（直交する書字方向の根も）。行の片は文字の並びの位置を記録し、描画とはみ出しの計算はそれを読むだけ。
  * 期待値は固定の大きさの箱から手で求めた数。直交する箱の合成と最初の行の書式のはみ出しは、組の前の版で落ちる（前の版は直交する根の
  * ベースラインを枠線の箱の下の端に決め打ちし、はみ出しの計算は最初の行の書式を見ずに節の書式で式を写していた）。
@@ -52,7 +52,7 @@ class BaselineSetTest {
 
     /**
      * 最後のベースラインを子の流れから求めるとき、ブロック水準のスクロールコンテナの子は中身の行に依らず下の margin の縁（Blink・Gecko と
-     * 同じ。M8-16 ⑮。以前は中の最後の行を読んだ。WPT CSS2/linebox の baseline-block-with-overflow-001）。最初の組は中の行のまま。
+     * 同じ。BX-345 ⑮。以前は中の最後の行を読んだ。WPT CSS2/linebox の baseline-block-with-overflow-001）。最初の組は中の行のまま。
      */
     @Test
     void aScrollContainerChildGivesItsBottomMarginEdgeAsTheLastBaseline() {

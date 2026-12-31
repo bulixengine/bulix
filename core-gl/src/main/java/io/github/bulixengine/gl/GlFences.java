@@ -5,7 +5,7 @@ import static io.github.bulixengine.gl.Gl.*;
 import io.github.bulixengine.platform.OwnedResources;
 
 /**
- * {@link GlDevice} の、フレームごとに回す面のフェンス（M6a-14 で {@link GlDevice} から分けた）: フレームの終わりにその面のフェンスを置き、同じ面を
+ * {@link GlDevice} の、フレームごとに回す面のフェンス（BX-389 で {@link GlDevice} から分けた）: フレームの終わりにその面のフェンスを置き、同じ面を
  * 次に使うフレームの始まりで待つ。面を持つのは、永続マップのバッファ（{@link GlBuffer}）と、定数の塊（{@link GlConstants}）。フェンスは {@link #fences} の欄だけが持ち、
  * 消す前に欄から外す（同じフェンスを 2 度消さない）。
  */

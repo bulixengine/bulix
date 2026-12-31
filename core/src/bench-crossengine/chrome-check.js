@@ -1,4 +1,4 @@
-// Chrome 側の表示の照合の 1 回の走り（計画書 M6g-1。run-matrix.sh の pair 段が時間の試行の前に呼ぶ）。本エンジン側（CoreCheck）と同じ形の記録を
+// Chrome 側の表示の照合の 1 回の走り（計画書 BX-353。run-matrix.sh の pair 段が時間の試行の前に呼ぶ）。本エンジン側（CoreCheck）と同じ形の記録を
 // 1 行で出す。時間は測らない。
 //   node chrome-check.js <export-dir> <場面> [<png の先>]   → "CHECK {...}"
 //

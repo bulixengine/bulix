@@ -3,9 +3,9 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.core.kernel.memory.AtomTable;
 
 /**
- * 描く項目の鍵（M3b-4.30c で値の項目 {@code DisplayItem} から移した。計画書 §3.4）: 節の番号と部品の番号から作る鍵（{@code nodeHandle << 16 | part}）と、
+ * 描く項目の鍵（BX-209C で値の項目 {@code DisplayItem} から移した。計画書 §3.4）: 節の番号と部品の番号から作る鍵（{@code nodeHandle << 16 | part}）と、
  * 文字列から作る鍵（{@link #STRING_KEY_BIT} を立てた原子の番号。文書の外の木の節と重ね描き）。補間の状態・ホストの中身・描かない節の判定・
- * 当たり判定が項目を鍵で引く。命令は描画 ID の綴りを持たず、鍵が同一性で、ID は持ち主の節の鍵と部品の番号から組む（M3b-4.30e。
+ * 当たり判定が項目を鍵で引く。命令は描画 ID の綴りを持たず、鍵が同一性で、ID は持ち主の節の鍵と部品の番号から組む（BX-209E。
  * 部品の番号の領域と綴りは {@link PaintParts}。ここには固定の名前の部品 {@code 0x7000〜} を置く）。
  */
 public final class PaintKeys {
@@ -13,7 +13,7 @@ public final class PaintKeys {
     }
 
     /**
-     * 文字列から作る鍵の印（M3b-4b-1）。節の番号と部品から作る鍵（最大でも 2^47 未満）と値の範囲を分ける。以前は文字列の番号をそのまま
+     * 文字列から作る鍵の印（BX-191）。節の番号と部品から作る鍵（最大でも 2^47 未満）と値の範囲を分ける。以前は文字列の番号をそのまま
      * 鍵にしていたので、番号が 65,536 を超えると節の鍵と衝突し得た。
      */
     public static final long STRING_KEY_BIT = 1L << 62;

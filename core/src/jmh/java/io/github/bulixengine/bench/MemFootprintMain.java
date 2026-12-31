@@ -63,7 +63,7 @@ public final class MemFootprintMain {
         return m;
     }
 
-    /** 文書を開く前後のヒストグラムの差のうち、増えたバイト数の多いクラス（保持の内訳。B1④: 土台に載った JAR の中央ディレクトリは差に出ない）。 */
+    /** 文書を開く前後のヒストグラムの差のうち、増えたバイト数の多いクラス（保持の内訳。BX-090④: 土台に載った JAR の中央ディレクトリは差に出ない）。 */
     private static void printGrowth(String doc, java.util.Map<String, long[]> before, java.util.Map<String, long[]> after) {
         java.util.List<java.util.Map.Entry<String, Long>> rows = new java.util.ArrayList<>();
         long total = 0;
@@ -91,9 +91,9 @@ public final class MemFootprintMain {
     private static final java.util.List<java.util.zip.ZipFile> HELD_JARS = new java.util.ArrayList<>();
 
     /**
-     * クラスパスの JAR を全部開いたままにする（B1④）。JAR を開くと中央ディレクトリ（{@code ZipFile.Source.cen} の {@code byte[]}）が
+     * クラスパスの JAR を全部開いたままにする（BX-090④）。JAR を開くと中央ディレクトリ（{@code ZipFile.Source.cen} の {@code byte[]}）が
      * ヒープに載る。これは起動方法（Gradle のクラスパス）の都合で、文書を開いたときに初めて開かれる JAR があると、
-     * エンジンの保持量に誤って数えられる（Y4: large-2000 で約 1.8 MB）。土台の側へ寄せて、文書ごとの差分から外す。
+     * エンジンの保持量に誤って数えられる（BX-079: large-2000 で約 1.8 MB）。土台の側へ寄せて、文書ごとの差分から外す。
      */
     private static int holdClasspathJars() {
         int n = 0;
@@ -110,7 +110,7 @@ public final class MemFootprintMain {
     }
 
     public static void main(String[] args) {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         int jars = Boolean.getBoolean("mem.nohold") ? 0 : holdClasspathJars();
         System.out.println("MEM held classpath jars=" + jars + " (中央ディレクトリを土台へ寄せる。-Dmem.nohold=true で従来の測り方)");
         // 文書に依らない土台（フォント・キャッシュ）を先に温める

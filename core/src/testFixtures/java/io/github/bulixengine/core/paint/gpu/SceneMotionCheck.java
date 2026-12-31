@@ -22,7 +22,7 @@ import io.github.bulixengine.platform.gpu.CompareOp;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 
 /**
- * P6d: 骨で動く形と影を 1 つの GPU の描画器で描いて確かめる（GL と Vulkan の試験が同じ検査を使う）。骨で動く形は CPU の描画と比べる。影は、画素ごとに
+ * BX-213K: 骨で動く形と影を 1 つの GPU の描画器で描いて確かめる（GL と Vulkan の試験が同じ検査を使う）。骨で動く形は CPU の描画と比べる。影は、画素ごとに
  * 見えている点からライトへ引いた光線が遮られるか（{@link Raycaster3D}）を正解とし、遮られる画素は主ライトを消した絵、遮られない画素は影の無い絵と比べる。
  */
 public final class SceneMotionCheck {
@@ -251,7 +251,7 @@ public final class SceneMotionCheck {
         ViewportState v = TestScenes.of(new Scene3DWorld(1));
         Scene3DWorld w = v.world();
         v.camera().lookAt(0, 0, 9f, 0, 0, 0, 0, 1, 0);
-        MaterialDesc[] looks = new MaterialDesc[5]; // 命令ごとに GL の状態が変わる（P6f）
+        MaterialDesc[] looks = new MaterialDesc[5]; // 命令ごとに GL の状態が変わる（BX-213M）
         for (int k = 0; k < looks.length; k++) {
             looks[k] = w.materials().register(0xFFC0C0C0, 0f, 1f, 0, 0f, null, false, false);
             w.materials().replace(looks[k].materialId(), looks[k].withState(looks[k].state().withOffset(k, -k).withDepthWrite(k != 2)

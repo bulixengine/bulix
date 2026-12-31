@@ -6,7 +6,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Path2D;
 
 /**
- * SVG の要素の境界の箱（SVG 2 §8.10 の {@code fill-box}・{@code stroke-box}。M9-3B ②）: 切り抜き・マスクの {@code objectBoundingBox} と、基本図形の
+ * SVG の要素の境界の箱（SVG 2 §8.10 の {@code fill-box}・{@code stroke-box}。BX-323B ②）: 切り抜き・マスクの {@code objectBoundingBox} と、基本図形の
  * {@code clip-path} の参照の箱。座標は要素の利用者空間（要素自身の {@code transform} は含まない。子の {@code transform} は含む）。
  *
  * <p>容器（{@code g}・{@code a}・{@code switch}）は描く子の箱の和、{@code use} は参照先の箱を {@code x}・{@code y} だけ動かした箱、入れ子の

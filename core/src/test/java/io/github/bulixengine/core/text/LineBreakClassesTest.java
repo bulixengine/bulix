@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 行分割クラスの表（{@code line-break.txt}。M8-16）は {@code scripts/GenLineBreakTable.java} が Unicode の LineBreak.txt から作った
+ * 行分割クラスの表（{@code line-break.txt}。BX-345）は {@code scripts/GenLineBreakTable.java} が Unicode の LineBreak.txt から作った
  * 生成物のままで、手で直していないこと（生成し直して比べる）。
  */
 class LineBreakClassesTest {

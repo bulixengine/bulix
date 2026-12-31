@@ -29,7 +29,7 @@ final class CpuRaster {
         final Group group;
         final Pixmap pixmap;
         final int[] parentDirty;
-        /** 錨の祖先の切り抜き（{@link Group#clip} をデバイス画素にしたもの。無ければ null）。フィルターの出力と貼る背景を切る（M9-1 ①）。 */
+        /** 錨の祖先の切り抜き（{@link Group#clip} をデバイス画素にしたもの。無ければ null）。フィルターの出力と貼る背景を切る（BX-322 ①）。 */
         final Clip ancestors;
         /** 中の項目が掛けない祖先の連鎖（この層か外側の層が重ねるときに掛ける。{@link ItemClips#skip}。無ければ null）。 */
         final List<ClipChainPart> skip;
@@ -62,18 +62,18 @@ final class CpuRaster {
     private Pixmap target;
     /**
      * UA の塗りの色（事前乗算）と、根のグループの下へ後から敷く色（根が閉じた群のフレームだけ塗りの色。でなければ 0 で、根は塗りの色で消す）、
-     * フレームの終わりに敷く範囲（全面か汚れたタイル。M9-1 ②）。
+     * フレームの終わりに敷く範囲（全面か汚れたタイル。BX-322 ②）。
      */
     private int clear, canvas;
     private boolean underAll;
     private DamageRegion underTiles;
     /**
-     * 根へ直に重ねる {@code backdrop-filter} が読む背景（M3g-9。null なら根の画素そのもの）: 保つ層の描画器は段ごとに根の画素へ描くので、
+     * 根へ直に重ねる {@code backdrop-filter} が読む背景（BX-305。null なら根の画素そのもの）: 保つ層の描画器は段ごとに根の画素へ描くので、
      * 根の画素には今の段の中身しか無い。背景は下の段と層を重ねた絵から作る（{@link RetainedLayers}）。
      */
     BackdropSource backdropSource;
 
-    /** 根へ直に重ねる {@code backdrop-filter} の背景を作る口（M3g-9）。 */
+    /** 根へ直に重ねる {@code backdrop-filter} の背景を作る口（BX-305）。 */
     interface BackdropSource {
         /**
          * 読む範囲（{@code areas} の 5〜8 語。{@link LayerFx#backdropArea}。デバイス画素）の背景の絵を、全部 0 の画素 {@code into}（根と同じ
@@ -86,7 +86,7 @@ final class CpuRaster {
         this(w, h, new PixmapPool(w, h), new FilterScratch());
     }
 
-    /** フィルターの作業用の画素 {@code fx} を別の描画先と分け合う描画先（保つ層の画素。M3g-4 ②）。 */
+    /** フィルターの作業用の画素 {@code fx} を別の描画先と分け合う描画先（保つ層の画素。BX-302 ②）。 */
     CpuRaster(int w, int h, FilterScratch fx) {
         this(w, h, new PixmapPool(w, h), fx);
     }
@@ -135,7 +135,7 @@ final class CpuRaster {
     }
 
     /**
-     * 根の描画先を借りた画素 {@code pm}（{@code w × h}。透明）にする（保つ層の描画先。M3g-5: 層の画素はタイルの面に持ち、描く間だけ作業用の
+     * 根の描画先を借りた画素 {@code pm}（{@code w × h}。透明）にする（保つ層の描画先。BX-301: 層の画素はタイルの面に持ち、描く間だけ作業用の
      * 画素を借りる）。層が開いていないときに呼ぶ。
      */
     void adopt(Pixmap pm) {
@@ -221,7 +221,7 @@ final class CpuRaster {
 
     /**
      * フレームを始める。{@code clear} は UA の塗りの色（事前乗算）。{@code isolated} なら根のグループは閉じた群で（{@link
-     * io.github.bulixengine.core.paint.RenderFrame#isolatesRoot}）、透明の上に描いて塗りの色は後から下へ敷く（M9-1 ②）。
+     * io.github.bulixengine.core.paint.RenderFrame#isolatesRoot}）、透明の上に描いて塗りの色は後から下へ敷く（BX-322 ②）。
      */
     void beginFrame(int clear, boolean isolated) {
         target = root;
@@ -235,7 +235,7 @@ final class CpuRaster {
      * 根を全面で消して開く。根が閉じた群なら透明で消し、フレームの終わりに塗りの色を下へ敷く（合成 1 §3.1: ルートのグループの背景は透明なので、
      * mix-blend-mode は UA の地の色と混ざらない。根へ直に重ねる背景のフィルターの背景には塗りの色も入る〈{@link LayerFx#backdrop} の
      * {@code under}〉）。群でなければ塗りの色で消す（混ぜる子孫の無い文書は今までどおり白い地へ直に描く: 半透明が重なる画素の 8 ビットの丸めが
-     * 透明の上で重ねてから敷くのと 1 違う。M9-1 ②）。
+     * 透明の上で重ねてから敷くのと 1 違う。BX-322 ②）。
      */
     void openCanvas() {
         clearAll(canvas != 0 ? 0 : clear);
@@ -345,8 +345,8 @@ final class CpuRaster {
      *                 backdrop-filter が読む絵）は GPU 側にあるので、これを読み戻して CPU で混ぜ、結果を書き戻す
      * @param cpuLayer 外した後にも CPU の層が残っているか（{@link #hasCpuLayer}）
      * @param clamp    親へ重ねる範囲 {@code {x0, y0, x1, y1}} を 4 語ずつ 1 つ以上（差分描画の描き直す範囲。互いに重ならない。範囲を塊に分けた
-     *                 フレームは塊ごと。M9-2K。null なら層の描いた範囲の全部。M3g-8: フィルターの層は範囲の外の中身も描いてぼかすので、範囲の外へは
-     *                 重ねない。M3g-9: {@code backdrop-filter} も範囲の中だけ貼る）
+     *                 フレームは塊ごと。BX-313K。null なら層の描いた範囲の全部。BX-303: フィルターの層は範囲の外の中身も描いてぼかすので、範囲の外へは
+     *                 重ねない。BX-305: {@code backdrop-filter} も範囲の中だけ貼る）
      */
     void closeCpuLayer(Layer l, GpuSink rootSink, boolean cpuLayer, int[] clamp) {
         Layer owner = l.isMask() ? layers.get(layers.size() - 1) : null;
@@ -359,7 +359,7 @@ final class CpuRaster {
         target = parent;
         if (l.isMask()) {
             // マスクは合成せず、中身の層に預ける。描く画素が無いマスク（届いていない・読めない画像）は透明な黒で、中身の全てを消す
-            // （CSS Masking 1 §6。以前は CPU だけがマスクなしと同じに描いた。M9-3B の 5）
+            // （CSS Masking 1 §6。以前は CPU だけがマスクなしと同じに描いた。BX-323B の 5）
             owner.maskPixmap = l.pixmap;
             owner.maskRegion = any ? region : new int[4];
             return;
@@ -384,7 +384,7 @@ final class CpuRaster {
             for (int k = 0; k < spec.filters().size(); k++) probe.layer(RasterProbe.Layer.FILTER, region);
             region = LayerFx.filter(l.pixmap, region, spec.filters(), l.group.map(), fx);
         }
-        // 中身（中の項目は祖先の切り抜きを掛けずに描いた）とフィルターで外へ広がった画素は、祖先の切り抜きの中だけ（M9-1 ①）
+        // 中身（中の項目は祖先の切り抜きを掛けずに描いた）とフィルターで外へ広がった画素は、祖先の切り抜きの中だけ（BX-322 ①）
         if (any && l.ancestors != null) LayerFx.clipTo(l.pixmap, region, l.ancestors);
         if (any && spec != null && spec.clip() != null) {
             probe.layer(RasterProbe.Layer.CLIP, region);
@@ -394,7 +394,7 @@ final class CpuRaster {
             int[] areas = LayerFx.backdropArea(parent.width(), parent.height(), spec.backdrop(), l.group.map(), l.group.pose(), spec.backdropShape(),
                     spec.clip(), l.ancestors, l.group.opacity());
             boolean outside = false;
-            if (areas != null && clamp != null) { // 差分のフレームは描き直す範囲の中だけ貼る（範囲の外の親の画素は前のフレームの絵。M3g-9）
+            if (areas != null && clamp != null) { // 差分のフレームは描き直す範囲の中だけ貼る（範囲の外の親の画素は前のフレームの絵。BX-305）
                 areas[0] = Math.max(areas[0], clamp[4 * c]);
                 areas[1] = Math.max(areas[1], clamp[4 * c + 1]);
                 areas[2] = Math.min(areas[2], clamp[4 * c + 2]);
@@ -406,10 +406,10 @@ final class CpuRaster {
             } else if (areas != null) {
                 Pixmap scratch = pool.take();
                 int[] drawnBelow = null;
-                if (backdropSource != null && parent == root && !viaGpu) { // 根へ直に重ねる: 下の段と層を重ねた背景を読む（M3g-9）
+                if (backdropSource != null && parent == root && !viaGpu) { // 根へ直に重ねる: 下の段と層を重ねた背景を読む（BX-305）
                     drawnBelow = backdropSource.compose(scratch, areas);
                 }
-                // 根のグループへ直に重ねるなら、背景は塗りの色の上（下の段を重ねた絵は塗りの色を含む。M9-1 ②）
+                // 根のグループへ直に重ねるなら、背景は塗りの色の上（下の段を重ねた絵は塗りの色を含む。BX-322 ②）
                 int under = drawnBelow == null && (parent == root || viaGpu) ? canvas : 0;
                 int[] area = LayerFx.backdrop(parent, scratch, drawnBelow != null, under, areas, spec.backdrop(), l.group.map(),
                         l.group.pose(), spec.backdropShape(), spec.clip(), l.ancestors, l.group.opacity(), fx);
@@ -434,7 +434,7 @@ final class CpuRaster {
             for (int y = mr[1]; y < mr[3]; y++) java.util.Arrays.fill(mp, y * w + mr[0], y * w + mr[2], 0);
             pool.give(l.maskPixmap);
         }
-        if (spec != null && spec.composite() != null) { // mask-composite のマスクの層: 層の全体を演算で下の層の結果へ重ねる（M9-3B ②）
+        if (spec != null && spec.composite() != null) { // mask-composite のマスクの層: 層の全体を演算で下の層の結果へ重ねる（BX-323B ②）
             int[] area = LayerFx.composite(l.pixmap, any ? region : null, parent, l.parentDirty, spec.composite());
             if (area != null) grow(null, area);
             pool.give(l.pixmap);
@@ -477,7 +477,7 @@ final class CpuRaster {
         pool.give(l.pixmap);
     }
 
-    /** 今の描く先（一番内側の CPU の層か根）へ、描き命令を通さずに画素を書いた範囲を、汚れ範囲に足す（保つ層を写した所。M3g-8）。 */
+    /** 今の描く先（一番内側の CPU の層か根）へ、描き命令を通さずに画素を書いた範囲を、汚れ範囲に足す（保つ層を写した所。BX-303）。 */
     void touched(int x0, int y0, int x1, int y1) {
         dirty.add(x0, y0, x1, y1);
     }

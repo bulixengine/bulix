@@ -11,7 +11,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code timeStamp} になる。
  *
  * <p>後の版で項目が増える（筆圧・傾き・接触の大きさなど）ので、名前で値を決める {@link #builder} と読み取りのメソッドだけを公開する
- * （M6f-9）。決めない項目は {@link #DEFAULT} の値。</p>
+ * （BX-373）。決めない項目は {@link #DEFAULT} の値。</p>
  *
  * <pre>{@code
  * view.input().dispatch(HostInput.wheel(0, 1, PointerState.builder().modifiers(KeyMods.CONTROL).build()));

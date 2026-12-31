@@ -13,7 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 公開 SPI の復号の口が、エンジンの内側の口へそのまま写ること（M6e。{@code core} は {@code api.spi} を知らない）。 */
+/** 公開 SPI の復号の口が、エンジンの内側の口へそのまま写ること（BX-261。{@code core} は {@code api.spi} を知らない）。 */
 class VideoDecoderBridgeTest {
 
     /** 呼ばれた操作を記録する、映像と音声を持つ流れ。 */

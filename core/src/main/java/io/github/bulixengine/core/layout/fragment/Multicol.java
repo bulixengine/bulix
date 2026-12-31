@@ -8,8 +8,8 @@ import io.github.bulixengine.core.css.model.BorderStyle;
 import io.github.bulixengine.core.css.model.PropertyKeywords;
 
 /**
- * 段組（multicol。CSS Multicol 1。M3c・M8-7）。{@link BlockFlow} が段組の容器の中身を列の幅で 1 回組み、その結果を上から組む断片化
- * （{@link ColumnFlow}・{@link Fragmenter}。CSS Fragmentation 3。M8-7 ⑧）で列に分ける。
+ * 段組（multicol。CSS Multicol 1。BX-185・BX-309）。{@link BlockFlow} が段組の容器の中身を列の幅で 1 回組み、その結果を上から組む断片化
+ * （{@link ColumnFlow}・{@link Fragmenter}。CSS Fragmentation 3。BX-309 ⑧）で列に分ける。
  *
  * <ul>
  *   <li>列の数と幅は §3（{@code column-count} と {@code column-width} の組み合わせ。{@code column-gap: normal} は 1em）。</li>
@@ -22,9 +22,9 @@ import io.github.bulixengine.core.css.model.PropertyKeywords;
  *   <li>{@code column-span: all} の箱（スパナー。同じ整形コンテキストなら子孫でもよい）は内容ボックスの幅で組み直して全幅に置き、その前後は別々の
  *       列の並びにする。スパナーの祖先は前後の列の並びで別々の断片になる。スパナーは独立した整形コンテキストの根で、その余白は列の中身とも
  *       祖先とも相殺せず（列の幅で組む流れには余白なしで置く。{@link #lift}）、隣り合うスパナーの余白どうしだけを相殺する。スパナーの前の列の
- *       中身の最後の余白は区切りで切り捨てる。指定した高さの箱は中のスパナーの高さを使わない（M8-7 ④）。</li>
+ *       中身の最後の余白は区切りで切り捨てる。指定した高さの箱は中のスパナーの高さを使わない（BX-309 ④）。</li>
  *   <li>{@code column-rule} は、どちらも中身のある列の間の中央に矩形を置く（{@link LayoutFragment#columnRules}。色は描画が読む）。</li>
- *   <li>外側の段組の列の中の段組の容器（入れ子の段組。M8-7 ①）は、列に丸ごと収まらなければ、外側の列の残りと列の高さを断片化の器
+ *   <li>外側の段組の列の中の段組の容器（入れ子の段組。BX-309 ①）は、列に丸ごと収まらなければ、外側の列の残りと列の高さを断片化の器
  *       （{@link Fragmentainer}）にして組み直し、列の並び（行）ごとに外側の列をまたぐ（{@link NestedRows}）。</li>
  *   <li>流れの外の子（包含ブロックが置いた箱）・外側の {@code ::marker}・legend は、上端の入る列の断片が持つ。列をまたぐ流れの外の箱は器の並びで
  *       分ける（{@link OofSplit}）。段組の容器が置く流れの外の子孫の静的位置は、それが入る列へ写す（{@link ColumnMarks#map}）。</li>
@@ -43,7 +43,7 @@ final class Multicol {
     /** 列の数・幅・間隔。 */
     record Columns(int count, float width, float gap) {
         /**
-         * 列 {@code col} の左端（内容ボックスの行の左から）。{@code direction: rtl} の容器は列を行の右から並べる（M8-2。CSS Multicol 1 §2:
+         * 列 {@code col} の左端（内容ボックスの行の左から）。{@code direction: rtl} の容器は列を行の右から並べる（BX-307。CSS Multicol 1 §2:
          * 列は容器のインラインの向きに並ぶ）。
          */
         float x(int col, boolean rtl) {
@@ -101,7 +101,7 @@ final class Multicol {
 
     /**
      * 段組の容器と同じ整形コンテキストで組んだ箱 {@code f}（{@link ConstraintSpace#IN_COLUMNS}）がスパナーなら、上下の余白を流れへ出さない断片にする
-     * （M8-7 ④）。スパナーの余白は列の中身の余白とも、祖先の余白とも相殺しない: 列の幅で組む中身の流れにはスパナーを余白なしで置き、段組の容器が
+     * （BX-309 ④）。スパナーの余白は列の中身の余白とも、祖先の余白とも相殺しない: 列の幅で組む中身の流れにはスパナーを余白なしで置き、段組の容器が
      * 列の並びの外で自分の余白を足す（{@link #fragment}。隣り合うスパナーの余白どうしだけを相殺する）。高さ 0 のスパナーも余白を素通しさせない。
      */
     static LayoutFragment lift(BoxNode box, LayoutFragment f) {

@@ -18,7 +18,7 @@ import java.util.Objects;
 /**
  * 構築されたスタイルシート（{@link CSSStyleSheet}。{@code Window#newCSSStyleSheet}）。作った文書（構築の文書）だけが採用でき
  * （CSSOM §6.1.2。ほかの文書は {@code NotAllowedError}）、規則を変えると、採用している文書へ知らせる（{@link DocumentSheets#sheetChanged}）。
- * 文書の {@code <style>}・{@code <link>} のシート（持ち主のある、M6f-3D）も同じ型で、規則を変えると要素の中身の代わりにその規則を描く。
+ * 文書の {@code <style>}・{@code <link>} のシート（持ち主のある、BX-361D）も同じ型で、規則を変えると要素の中身の代わりにその規則を描く。
  * 文書へ渡す CSS（{@link #cssText()}）は変更のたびに 1 度だけ作る不変の文字列。
  */
 public final class DomStyleSheet implements CSSStyleSheet {

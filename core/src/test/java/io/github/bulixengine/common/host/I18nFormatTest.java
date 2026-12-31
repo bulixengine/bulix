@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code View.Builder#i18n} の差し込みは引数つきの翻訳（{@code {{i18n:key, arg…}}}）にも効き、訳文の書式へ引数を入れる（M6f-7F。以前は
+ * {@code View.Builder#i18n} の差し込みは引数つきの翻訳（{@code {{i18n:key, arg…}}}）にも効き、訳文の書式へ引数を入れる（BX-365F。以前は
  * MOD がプロセスに 1 つの文脈の欄へ書式を差し込んでいた）。
  */
 class I18nFormatTest {

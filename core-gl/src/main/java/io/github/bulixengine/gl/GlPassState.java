@@ -106,7 +106,7 @@ final class GlPassState {
     }
 
     private void cull(CullMode mode) {
-        // 描画先の行を上から持つ（クリップ空間の y を返す）ので、GL の窓の座標では巻きが逆（M9-2G）。裏の面も描くときも、シェーダーが gl_FrontFacing で法線を選ぶ
+        // 描画先の行を上から持つ（クリップ空間の y を返す）ので、GL の窓の座標では巻きが逆（BX-313G）。裏の面も描くときも、シェーダーが gl_FrontFacing で法線を選ぶ
         gl.glFrontFace(GL_CW);
         if (mode == CullMode.BACK) {
             gl.glEnable(GL_CULL_FACE);

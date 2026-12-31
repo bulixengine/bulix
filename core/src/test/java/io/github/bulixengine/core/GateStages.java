@@ -5,7 +5,7 @@ import io.github.bulixengine.core.diag.StageProfiler;
 import java.util.Locale;
 
 /**
- * {@link MemoryAndLatencyGate} の {@code -Pgate.stages}: latency の場面の 1 フレームを段に分けて出す（M3b-5a の測り直し）。
+ * {@link MemoryAndLatencyGate} の {@code -Pgate.stages}: latency の場面の 1 フレームを段に分けて出す（BX-173A の測り直し）。
  *
  * <p>段は {@link StageProfiler} が測る 4 つ（箱の木〔再スタイルを含む〕・断片のレイアウト・シーンの生成・描画器の {@code render}）と、
  * 1 フレームの平均からそれらを引いた残り（DOM の変更・無効化の伝搬・描画器の準備 {@code prepare}・ビューの後始末）。
@@ -16,7 +16,7 @@ final class GateStages {
     private static final PipelineStage[] STAGES = {
             PipelineStage.BOX_TREE, PipelineStage.LAYOUT, PipelineStage.PAINT_TREE, PipelineStage.PAINT};
 
-    /** 測るビューに渡す計測器（M6f-4C で計測器がビューごとになった。開き直す場面は新しいビューにも渡す）。 */
+    /** 測るビューに渡す計測器（BX-362C で計測器がビューごとになった。開き直す場面は新しいビューにも渡す）。 */
     static final StageProfiler PROFILER = new StageProfiler();
 
     private GateStages() { }

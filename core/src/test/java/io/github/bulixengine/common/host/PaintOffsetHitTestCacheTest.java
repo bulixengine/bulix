@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@link EngineView#setPaintOffset} / {@link EngineView#clearPaintOffset} の更新が {@link DisplayScene} や表示リストを
- * 作り直さずに直接の当たり判定へ反映されることを検証する（M3b-3）。
+ * 作り直さずに直接の当たり判定へ反映されることを検証する（BX-197）。
  */
 class PaintOffsetHitTestCacheTest {
 
@@ -53,7 +53,7 @@ class PaintOffsetHitTestCacheTest {
     }
 
     /**
-     * M3f-6: ビューの当たり判定の文脈の 1 層メモ（鍵はフレームの property tree の実体と inert の有無。{@code UiHitSupport}）は、どの手順でも
+     * BX-273: ビューの当たり判定の文脈の 1 層メモ（鍵はフレームの property tree の実体と inert の有無。{@code UiHitSupport}）は、どの手順でも
      * その時の値からゼロから作った文脈と同じ答えを返す（利用者の平行移動の付け外し・スクロール・シーンを変えない inert の付け外し）。
      */
     @Test

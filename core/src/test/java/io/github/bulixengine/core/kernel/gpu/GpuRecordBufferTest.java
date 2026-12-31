@@ -7,7 +7,7 @@ import java.lang.management.ManagementFactory;
 import java.nio.ByteBuffer;
 import org.junit.jupiter.api.Test;
 
-class Milestone4KernelTest {
+class GpuRecordBufferTest {
 
     /** 転送を数える偽デバイス。persistent=true なら永続マップを返す。 */
     static final class FakeDevice implements PersistentVramBuffer.Device {

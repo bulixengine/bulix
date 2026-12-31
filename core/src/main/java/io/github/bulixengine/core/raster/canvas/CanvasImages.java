@@ -2,7 +2,7 @@ package io.github.bulixengine.core.raster.canvas;
 
 import io.github.bulixengine.core.raster.*;
 
-/** {@link CanvasRenderingContext2D} の画像（{@code drawImage} の切り抜きと拡大・{@code getImageData}・{@code putImageData}）。本体から分けた（M5-9）。 */
+/** {@link CanvasRenderingContext2D} の画像（{@code drawImage} の切り抜きと拡大・{@code getImageData}・{@code putImageData}）。本体から分けた（BX-242）。 */
 final class CanvasImages {
     private final CanvasRenderingContext2D ctx;
 

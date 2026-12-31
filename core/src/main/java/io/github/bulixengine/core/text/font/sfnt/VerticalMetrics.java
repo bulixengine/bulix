@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.text.font.sfnt;
 
 /**
- * 縦書きの計量（M8-2）: {@code vhea}・{@code vmtx}（字形ごとの縦の送り幅と上の余白。設計単位）と {@code VORG}（CFF の字形の縦の原点の y）。
+ * 縦書きの計量（BX-307）: {@code vhea}・{@code vmtx}（字形ごとの縦の送り幅と上の余白。設計単位）と {@code VORG}（CFF の字形の縦の原点の y）。
  * 表の外の字形は最後の送り幅・余白 0（{@code hmtx} と同じ規約）。表が無ければ {@link #present()} が偽で、呼ぶ側は ascent + descent を使う。
  */
 final class VerticalMetrics {

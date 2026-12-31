@@ -1,314 +1,314 @@
-# 公開 API の公開範囲と移行先の台帳（計画書 §2.5 の M6f-1。PublicApiMigrationTest が検査する）。
+# 公開 API の公開範囲と移行先の台帳（計画書 §2.5 の BX-359。PublicApiMigrationTest が検査する）。
 # 形式: 型（io.github.bulixengine. を除く。入れ子は $）または 型#メンバー | 面 | 段 | 移行先（削除なら「削除: 理由」） | 利用例の試験
 # - 公開の最上位の型は全て行を持つ（未分類 0）。入れ子の型とメンバーは外側の行に従い、移す先が違うものだけ行を足す。
-# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は M6f-2〜7（M6f-4 は 4A〈フレームの写しと分離した駆動〉・4B〈入力と編集の状態・フレームの要求〉・4C〈診断と GPU の装置の共有〉に、M6f-5 は 5A〈拡張の登録と寿命〉・5B〈独自構文と資源の解決〉・5C〈採寸と描画・公式の 3D 拡張〉に、M6f-6 は 6A〈Signals・Java UI・Mount の寿命〉・6B〈型付き CSS〉に、M6f-7 は 7A〈装置の契約 platform と公式のモジュール〉と残り（M6f-7。MOD・明示の JPMS・配布の判定）に分けた。残りの行だった起動用の橋 2 型〈EnginePlatform・InspectableView〉は M6f-7H-4 で出さないパッケージ internal へ移し、台帳から外した（公開の面の @ApiStatus.Internal は 0）。M6f-2・M6f-3A・M6f-3C・M6f-4A・M6f-4B・M6f-4C・M6f-5A・M6f-5B・M6f-5C・M6f-6A・M6f-6B・M6f-7A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
+# - 面は web・ui・host・extension・platform・inspect・testing・internal（依存の向きは PublicFaces#ALLOWED）。段は BX-360〜BX-365（BX-362 は BX-362A〈フレームの写しと分離した駆動〉・BX-362B〈入力と編集の状態・フレームの要求〉・BX-362C〈診断と GPU の装置の共有〉に、BX-363 は BX-363A〈拡張の登録と寿命〉・BX-363B〈独自構文と資源の解決〉・BX-363C〈採寸と描画・公式の 3D 拡張〉に、BX-364 は BX-364A〈Signals・Java UI・Mount の寿命〉・BX-364B〈型付き CSS〉に、BX-365 は BX-365A〈装置の契約 platform と公式のモジュール〉と残り（BX-365。MOD・明示の JPMS・配布の判定）に分けた。残りの行だった起動用の橋 2 型〈EnginePlatform・InspectableView〉は BX-367D で出さないパッケージ internal へ移し、台帳から外した（公開の面の @ApiStatus.Internal は 0）。BX-360・BX-361A・BX-361C・BX-362A・BX-362B・BX-362C・BX-363A・BX-363B・BX-363C・BX-364A・BX-364B・BX-365A は済んだ: 行は面のパッケージへ移した型で、移行先は「済み」で始める）。
 # - 利用例の試験は、コンパイルしたクラスがその型（メンバーの行ならそのメンバー）を参照する試験。段で型を移すときはこの試験も移す。
 # - 実装を動かすだけで行や面を変えない。型を面のパッケージへ移したら行の鍵を新しい名前にし、旧い入口は同じ段で消す。
-host.BulixEngine | host | M6f-2 | 済み（M6f-2）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（M6f-4C） | ViewOwnershipTest
-host.BulixEngine$Target | host | M6f-2 | 済み（M6f-2）: host のビューの描画先（SOFTWARE・GPU）。別名 GPU_OFFSCREEN は消し、GPU の API は View.Builder#gpu（platform の GpuApi）で選ぶ | GpuModulesTest
-platform.GpuApi | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の API の種類（旧 api.GpuApi。View.Builder#gpu と装置の実装が使う。core の重複した GpuApiKind を消した） | HostGpuTest
-platform.gpu.HostGpu | platform | M9-8 | 済み（M9-8 で platform から platform.gpu へ。ホストの番 HostTurn を持ち、ホストの作った装置も渡せる）: platform のホストの装置（旧 api.HostGpu。ホストが渡した装置をエンジンは破棄しない。内部の写し HostDevice を消し、実装の面の求めへそのまま渡す） | HostGpuTest
-platform.gpu.HostTurn | platform | M9-8 | 済み（M9-8）: ホストが GPU を使わせる番（HostGpu の全ての形が持つ） | HostGpuTest
-platform.OwnedResources | platform | M6a-10 | 済み（M6a-10）: 持ち主が決まった資源を、作った順と逆に 1 度だけ閉じる入れ物（1 つの失敗で残りを止めない。途中で失敗した組み立ての後始末にも使う）。エンジンと、装置・窓の系を実装する側が共通に使う | OwnedResourcesTest
-platform.gpu.BlendOp | platform | P6f | 済み（P6f）: platform の GPU の、描く色を既にある色へ合わせる式 | RecordingGpuDeviceTest
-platform.gpu.BufferDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの記述（旧 core.kernel.gpu.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest
-platform.gpu.BufferUsage | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの用途 | RecordingGpuDeviceTest
-platform.gpu.CompareOp | platform | P6f | 済み（P6f）: platform の GPU の、奥行きの比べ方 | RecordingGpuDeviceTest
-platform.gpu.CullMode | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の面の裏の捨て方 | PlatformContractTest
-platform.gpu.DirtyRanges | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファの書き換えた範囲 | DirtyRangesTest
-platform.gpu.FilterMode | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの引き方 | GpuWorkLayersTest
-platform.gpu.ForwardingGpuSurface | platform | M6f-7A | 済み（M6f-7A）: platform の面の包み（窓の系が提示の前の窓の飾り・閉じるときの窓の後始末だけを足す。Wayland と GLFW の窓が使う） | PlatformContractTest
-platform.gpu.Glsl | platform | M6f-7A | 済み（M6f-7A）: platform の GLSL の前置き（API ごとの違いを吸収するマクロ。GL の実装がシェーダの本体に付ける） | ShaderSourcesTest
-platform.gpu.GpuBackendProvider | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の装置の実装（ServiceLoader）。文脈 openContext と面 openSurface だけを作り、描画器はエンジンが面の上に組む（旧 core.paint.gpu.GpuBackendProvider の create・colorTexture・Request を消した） | GpuBackendsTest
-platform.gpu.GpuBindings | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の束縛（バッファ・テクスチャ・定数） | RecordingGpuDeviceTest
-platform.gpu.GpuBuffer | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のバッファ | RecordingGpuDeviceTest
-platform.gpu.GpuCaps | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の能力 | GpuWorkLayersTest
-platform.gpu.GpuContext | platform | M6f-7A | 済み（M6f-7A）: platform のエンジンが持つ GPU の文脈（旧 core.paint.gpu.GpuDevice。API ごとに 1 つ開き、そのエンジンの面が分け合う） | GpuBackendsTest
-platform.gpu.GpuDevice | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の装置（描画の命令を受ける口。旧 core.kernel.gpu.rhi.GpuDevice） | RecordingGpuDeviceTest
-platform.gpu.GpuFrame | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の 1 フレームの命令 | RecordingGpuDeviceTest
-platform.gpu.GpuPass | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の描画先 1 つへの命令の列 | RecordingGpuDeviceTest
-platform.gpu.GpuPipeline | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のパイプライン | RecordingGpuDeviceTest
-platform.gpu.GpuSurface | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の面（旧 core.paint.gpu.GpuSurfaceHost。装置の所有・コンテキストの切り替え・提示・共有のフェンス。GPU の時間は onGpuTime で渡し、エンジンの計測器を見ない） | GpuBackendsTest
-platform.gpu.GpuTexture | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャ | RecordingGpuDeviceTest
-platform.gpu.LoadOp | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の描画先の始め方 | RecordingGpuDeviceTest
-platform.gpu.PipelineDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のパイプラインの記述（シェーダは名前でなく ShaderProgram を運ぶ） | RecordingGpuDeviceTest
-platform.gpu.RecordView | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダのレコードの見え方 | ShaderBindingConsistencyTest
-platform.gpu.ShaderProgram | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダ（GLSL の本体と SPIR-V。SPIR-V は自分のパッケージの資源から spirv(stage) で読む） | ShaderSourcesTest
-platform.gpu.TextureDesc | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの記述 | RecordingGpuDeviceTest
-platform.gpu.TextureFormat | platform | M6f-7A | 済み（M6f-7A）: platform の GPU のテクスチャの形式 | PlatformContractTest
-platform.gpu.VertexAttr | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の頂点の属性 | PlatformContractTest
-platform.gpu.VertexFormat | platform | P6b | 済み（P6b）: 頂点の属性の成分の形（float・1 バイト） | PlatformContractTest
-platform.gpu.VertexLayout | platform | M6f-7A | 済み（M6f-7A）: platform の GPU の頂点の並び | PlatformContractTest
-platform.gpu.ViewFormat | platform | M6f-7A | 済み（M6f-7A）: platform のシェーダのレコードの形式 | PlatformContractTest
-platform.media.NativeCall | platform | M6f-7A | 済み（M6f-7A）: platform の OS の関数を呼ぶ口（旧 core.media.os.NativeCall。デスクトップのモジュールが FFM で ServiceLoader に、MOD が JNA で出し、エンジンが OS のデコーダを組む） | OsVideoSourceTest
-platform.window.CursorShape | platform | M6f-7A | 済み（M6f-7A）: platform の窓のポインタの形（箱から形を決める処理は内部の Cursors へ分けた） | WindowChromeTest
-platform.window.DragData | platform | M6f-3G | 済み（M6f-3G）: platform の OS との間のドラッグデータ（遅延読み取りと許可効果） | HostDragAndDropTest
-platform.window.DragFile | platform | M6f-3G | 済み（M6f-3G）: platform の OS との間のドラッグファイル（名前・MIME・更新時刻・遅延バイト読み取り） | HostDragAndDropTest
-platform.window.DropEffect | platform | M6f-3G | 済み（M6f-3G）: platform のドロップ効果（none・copy・move・link） | HostDragAndDropTest
-platform.window.KeyCodes | platform | M6f-7A | 済み（M6f-7A）: platform の窓の系が渡すキーコードと修飾のビット（旧 common.Keys の値。DOM の名前との対応は内部に残す） | PlatformContractTest
-platform.window.PlatformWindow | platform | M6f-7A | 済み（M6f-7A）: platform の窓 1 つ（旧 common.PlatformWindow） | WindowedViewTest
-platform.window.PresentTarget | platform | M6f-7A | 済み（M6f-7A）: platform の窓の描画先（GPU の面 surface か、CPU の画素を受ける blit。描画器はエンジンが作り、窓の実装は持たない） | PlatformContractTest
-platform.window.WindowEvents | platform | M6f-7A | 済み（M6f-7A）: platform の窓の出来事の受け手（旧 common.WindowEvents） | WindowedViewTest
-platform.window.WindowSpec | platform | M6f-7A | 済み（M6f-7A）: platform の窓の求め（旧 common.WindowSpec。画像の読み方を外し、エンジンの型を運ばない） | WindowChromeTest
-platform.window.WindowState | platform | M6f-7A | 済み（M6f-7A）: platform の窓の状態 | WindowControlsTest
-platform.window.WindowSystem | platform | M6f-7A | 済み（M6f-7A）: platform の窓の系（ServiceLoader。旧 common.WindowSystem） | WindowedViewTest
-extension.ImageSource | extension | M6f-5B | 済み（M6f-5B）: extension の画像の出所（旧 api.ImageSource。拡張のスキームの解決 ctx.resources().register と、ビューの差し込み View.Builder#images が受ける。登録の無いスキームで外へ取りに行かない） | ExtensionResourcesTest
-host.KeyMods | host | M6f-4B | 済み（M6f-4B）: host の入力の修飾キーのビット（InputEvent.Key の modifiers。SUPER は DOM の metaKey にそろえて META） | ViewInputTest
-host.ErrorReport | host | M6f-9 | 済み（M6f-9）: host の利用者のコードの例外の報告（種類・名前・例外）。View.Builder#onError が受け取る | ErrorReportTest
-host.PointerState | host | M6f-9 | 済み（M6f-9）: host のポインターの入力の修飾キー・押しているボタン・種別・識別子・時刻。項目が増えるので builder | PointerStateInputTest
-host.PointerType | host | M6f-9 | 済み（M6f-9）: host のポインターの種別（DOM の pointerType） | PointerStateInputTest
-host.MouseButton | host | M6f-4B | 済み（M6f-4B）: host のポインターのボタン（DOM の MouseEvent#button の番号の順。GLFW の番号との変換はアダプターへ移し、glfwButton・fromGlfw を消した） | ViewInputTest
-host.PixelSink | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側の frame・render が描き終えるたびに渡す） | BulixEngineTest
-host.ScriptHost | host | M6f-3C | 済み（M6f-3C）: host の文書の <script> を動かす口（View.Builder#scripts。解析を </script> で止めて Window と本文を渡す。言語の実装は持たず、JS の実行系はホストが差す。GraalJS の WPT の実行器は開発用の :core:wptJsSmoke） | ScriptHostContractTest
-host.ResourceBudget | host | M6f-2 | 済み（M6f-2）: host の資源予算（エンジンが 1 つ持つ総予算。ビューの取り分は上限をビューの数で割った値） | ResourceBudgetTest
-host.ResourceUsage | host | M6f-2 | 済み（M6f-2）: host の資源の使用量（Inspector の資源の使用量と同じ値） | ResourceBudgetTest
-platform.window.Clipboard | platform | M6f-7A | 済み（M6f-7A）: platform のクリップボード（旧 host.SurfaceClipboard と内部の TextEditing.Clipboard を 1 つにした。窓の系の PlatformWindow#clipboard と view.input().setClipboard が受ける） | SurfaceInputTest
-host.ViewFont | host | M6f-2 | 済み（M6f-2）: host のビューの書体の登録（旧 SurfaceFont。開いた書体の共有の表の鍵にファイルの版を含める） | SurfaceContextIsolationTest
-extension.SurfaceImage | extension | M6f-5B | 済み（M6f-5B）: extension の画像の値（旧 api.SurfaceImage。復号した画素。資源の解決口とビューの差し込みが返す） | SurfaceResourcesTest
-host.ViewLifecycleListener | host | M6f-2 | 済み（M6f-2）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は M6f-3A の Window。M6f-5B で変換の失敗 onLoadFailed。M6f-7G-4 で文書を結ぶ・外す onDocumentAttached・onDocumentDetached と View.Builder#lifecycleListener〈内部の橋 HostedViews を消した〉） | SurfaceLifecycleTest
-host.ViewState | host | M6f-2 | 済み（M6f-2）: host のビューに置くモデル（旧 SurfaceState。文書を替えても残り、新しい文書へ当て直す） | SurfaceLifecycleTest
-host.TextureHandle | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドル（描いた結果のテクスチャ。安定した署名に装置の実装を出さない） | GpuModulesTest
-host.TextureKind | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドルの種類 | GpuModulesTest
-web.AbortController | web | M6f-3A | 済み（M6f-3A）: web の AbortController（入れ子の AbortSignal.Controller を独立させた。生成は Window#newAbortController） | WindowEventsTest
-web.AbortSignal | web | M6f-3A | 済み（M6f-3A）: web の AbortSignal（interface AbortSignal : EventTarget） | EventContractTest
-web.AddEventListenerOptions | web | M6f-3A | 済み（M6f-3A）: web の AddEventListenerOptions（dictionary AddEventListenerOptions : EventListenerOptions） | EventContractTest
-web.CSSRule | web | M6f-3A | 済み（M6f-3A）: web の CSSRule（interface CSSRule） | ConstructedStyleSheetTest
-web.CSSRuleList | web | M6f-3A | 済み（M6f-3A）: web の CSSRuleList（interface CSSRuleList） | ConstructedStyleSheetTest
-web.CSSStyleDeclaration | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleDeclaration（interface CSSStyleDeclaration） | ConstructedStyleSheetTest
-web.CSSStyleRule | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleRule（interface CSSStyleRule : CSSRule） | ConstructedStyleSheetTest
-web.CSSStyleSheet | web | M6f-3A | 済み（M6f-3A）: web の CSSStyleSheet（構築したシート。insertRule・deleteRule・replaceSync・disabled）。旧 StyleRule と Document#adoptStyleRules を置き換えた | ConstructedStyleSheetTest
-web.CharacterData | web | M6f-3A | 済み（M6f-3A）: web の CharacterData（interface CharacterData : Node） | WebTypeHierarchyTest
-web.ChildNode | web | M6f-3A | 済み（M6f-3A）: web の ChildNode（interface mixin ChildNode） | WebTypeHierarchyTest
-web.ClipboardEvent | web | M6f-12 | 済み（M6f-12）: web の ClipboardEvent（interface ClipboardEvent : Event） | ClipboardContractTest
-web.ClipboardEventInit | web | M6f-12 | 済み（M6f-12）: web の ClipboardEventInit（dictionary ClipboardEventInit : EventInit） | ClipboardContractTest
-web.Comment | web | M6f-3A | 済み（M6f-3A）: web の Comment（interface Comment : CharacterData） | WebTypeHierarchyTest
-web.CompositionEvent | web | M6f-3A | 済み（M6f-3A）: web の CompositionEvent（interface CompositionEvent : UIEvent） | ImeCompositionTest
-web.CustomEvent | web | M6f-3A | 済み（M6f-3A）: web の CustomEvent（interface CustomEvent : Event） | WebTypeHierarchyTest
-web.CustomEventInit | web | M6f-3A | 済み（M6f-3A）: web の CustomEventInit（dictionary CustomEventInit : EventInit） | WindowEventsTest
-web.DOMException | web | M6f-3A | 済み（M6f-3A）: web の DOMException（interface DOMException） | ConstructedStyleSheetTest
-web.DOMParser | web | M6f-7E | 済み（M6f-7E）: web の DOMParser（parseFromString。text/html だけ）。Window#newDOMParser（ビューの拡張）と BulixEngine#newDOMParser（エンジンの既定の拡張。ビューの外の文書。MOD のサーバーのセッション）で作る。解析した文書は独自要素の展開の表を覚え、後の innerHTML も同じ表で展開する（innerHTML の解析を替える global の差し込み口 DomUtils.innerHtmlParser を消した） | DomParserContractTest
-web.DOMRect | web | M6f-3A | 済み（M6f-3A）: web の DOMRect（interface DOMRectReadOnly） | DomValueContractTest
-web.DOMTokenList | web | M6f-3A | 済み（M6f-3A）: web の DOMTokenList（interface DOMTokenList） | InputBacklogTest
-web.Document | web | M6f-3A | 済み（M6f-3A）: web の Document（Node の派生。NonElementParentNode・ParentNode）。ビューポート・matchMedia・getComputedStyle は Window へ、adoptStyleRules は adoptedStyleSheets へ、getLifetimeSignal は Window の pagehide と AbortController へ移した | ConstructedStyleSheetTest
-web.DocumentFragment | web | M6f-3A | 済み（M6f-3A）: web の DocumentFragment（interface DocumentFragment : Node） | WebTypeHierarchyTest
-web.Element | web | M6f-3A | 済み（M6f-3A）: web の Element（Node の派生。ParentNode・ChildNode・NonDocumentTypeChildNode）。フォーム・メディアの操作は HTML の要素の型へ移した。getContentRect・getVisibleClientRect は観測者の実装の内部へ（調べる口は inspect の Inspector。M6f-4C） | ConstructedStyleSheetTest
-web.Event | web | M6f-3A | 済み（M6f-3A）: web の Event（interface Event） | EventContractTest
-web.EventInit | web | M6f-3A | 済み（M6f-3A）: web の EventInit（dictionary EventInit） | WindowEventsTest
-web.EventListener | web | M6f-3A | 済み（M6f-3A）: web の EventListener（callback interface EventListener） | EventContractTest
-web.EventListenerOptions | web | M6f-3A | 済み（M6f-3A）: web の EventListenerOptions（dictionary EventListenerOptions） | EventContractTest
-web.EventTarget | web | M6f-3A | 済み（M6f-3A）: web の EventTarget（interface EventTarget） | EventContractTest
-web.FocusEvent | web | M6f-3A | 済み（M6f-3A）: web の FocusEvent（interface FocusEvent : UIEvent） | FocusManagementTest
-web.FormData | web | M6f-3A | 済み（M6f-3A）: web の FormData（interface FormData） | DomValueContractTest
-web.FormDataEvent | web | M6f-3A | 済み（M6f-3A）: web の FormDataEvent（interface FormDataEvent : Event） | FormSubmissionAndResetTest
-web.FrameRequestCallback | web | M6f-3A | 済み（M6f-3A）: web の FrameRequestCallback（callback FrameRequestCallback） | ManualTimeTest
-web.HTMLAudioElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLAudioElement（interface HTMLAudioElement : HTMLMediaElement） | WebTypeHierarchyTest
-web.HTMLButtonElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLButtonElement（interface HTMLButtonElement : HTMLElement） | WebTypeHierarchyTest
-web.HTMLCollection | web | M6f-3A | 済み（M6f-3A）: web の HTMLCollection（interface HTMLCollection） | BenchScenariosTest
-web.HTMLElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLElement。作り方（createElement・解析・複製・innerHTML）に依らず同じ種類は同じ型 | ElementGeometryAndDatasetTest
-web.HTMLFieldSetElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLFieldSetElement（interface HTMLFieldSetElement : HTMLElement） | WebTypeHierarchyTest
-web.HTMLFormElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLFormElement（interface HTMLFormElement : HTMLElement） | MovedMemberHomesTest
-web.HTMLInputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLInputElement（interface HTMLInputElement : HTMLElement） | MovedMemberHomesTest
-web.HTMLMediaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLMediaElement（interface HTMLMediaElement : HTMLElement） | WebTypeHierarchyTest
-web.HTMLObjectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLObjectElement（interface HTMLObjectElement : HTMLElement） | WebTypeHierarchyTest
-web.HTMLOutputElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLOutputElement（interface HTMLOutputElement : HTMLElement） | WebTypeHierarchyTest
-web.HTMLStyleElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLStyleElement（media・disabled・sheet。挿入・削除・中身の変更を次のフレームで当てる） | GlobalAttributeBehaviorTest
-web.HTMLLinkElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLLinkElement（href・rel・media・disabled・sheet。rel=stylesheet の中身はビューの資源の解決で読む） | GlobalAttributeBehaviorTest
-web.HTMLImageElement | web | M6f-13 | 済み（M6f-13）: web の HTMLImageElement（src・srcset・sizes・alt・currentSrc・complete・naturalWidth・naturalHeight。load・error を受ける） | ImageLoadEventsTest
-web.MediaError | web | M6f-13 | 済み（M6f-13）: web の MediaError（code・message。動画と音を開けなかった理由） | MediaLoadsChromeParityTest
-web.HTMLTemplateElement | web | M6f-7D | 済み（M6f-7D）: web の HTMLTemplateElement（content。MOD の雛形が中身の DocumentFragment を読む） | TemplateContentTest
-web.HTMLDialogElement | web | M6f-3D | 済み（M6f-3D）: web の HTMLDialogElement（open・returnValue・show・showModal・close） | GlobalAttributeBehaviorTest
-web.HTMLCanvasElement | web | M6f-7G-2 | 済み（M6f-7G-2）: web の HTMLCanvasElement（width・height・getContext("2d")。画素は要素が持ち、箱の組み立てが写す） | CanvasContractTest
-web.CanvasRenderingContext2D | web | M6f-7G-2 | 済み（M6f-7G-2）: web の CanvasRenderingContext2D（状態・変換・合成・様式・影・矩形・パス・文字。内部の CanvasSurface と MOD の Canvas2DContext の継承を置き換えた） | CanvasContractTest
-web.CanvasGradient | web | M6f-7G-2 | 済み（M6f-7G-2）: web の CanvasGradient（addColorStop。IndexSizeError・SyntaxError） | CanvasContractTest
-web.ScrollIntoViewOptions | web | M6f-12 | 済み（M6f-12）: web の ScrollIntoViewOptions（dictionary ScrollIntoViewOptions : ScrollOptions） | ScrollIntoViewChromeParityTest
-web.ScrollOptions | web | M6f-12 | 済み（M6f-12）: web の ScrollOptions（dictionary ScrollOptions） | ScrollBehaviorTest
-web.TextMetrics | web | M6f-7G-2 | 済み（M6f-7G-2）: web の TextMetrics（measureText の答え。ビューの書体で測る） | CanvasContractTest
-web.AbstractRange | web | M6f-3E | 済み（M6f-3E）: web の AbstractRange（interface AbstractRange。Range と StaticRange の共通の型） | ContentEditableContractTest
-web.StaticRange | web | M6f-3E | 済み（M6f-3E）: web の StaticRange（interface StaticRange : AbstractRange。beforeinput の getTargetRanges） | ContentEditableContractTest
-web.Blob | web | M6f-3F | 済み（M6f-3F）: web の Blob（interface Blob。不変バイト列と slice・text・bytes） | DragAndDropContractTest
-web.BlobPropertyBag | web | M6f-3F | 済み（M6f-3F）: web の BlobPropertyBag（dictionary BlobPropertyBag） | DragAndDropContractTest
-web.DataTransfer | web | M6f-3F | 済み（M6f-3F）: web の DataTransfer（interface DataTransfer。ドラッグデータストアと効果） | DragAndDropContractTest
-web.DataTransferItem | web | M6f-3F | 済み（M6f-3F）: web の DataTransferItem（interface DataTransferItem） | DragAndDropContractTest
-web.DataTransferItemList | web | M6f-3F | 済み（M6f-3F）: web の DataTransferItemList（interface DataTransferItemList） | DragAndDropContractTest
-web.DragEvent | web | M6f-3F | 済み（M6f-3F）: web の DragEvent（interface DragEvent : MouseEvent） | DragAndDropContractTest
-web.DragEventInit | web | M6f-3F | 済み（M6f-3F）: web の DragEventInit（dictionary DragEventInit : EventInit） | DragAndDropContractTest
-web.File | web | M6f-3F | 済み（M6f-3F）: web の File（interface File : Blob） | DragAndDropContractTest
-web.FileList | web | M6f-3F | 済み（M6f-3F）: web の FileList（interface FileList） | DragAndDropContractTest
-web.FilePropertyBag | web | M6f-3F | 済み（M6f-3F）: web の FilePropertyBag（dictionary FilePropertyBag : BlobPropertyBag） | DragAndDropContractTest
-web.FunctionStringCallback | web | M6f-3F | 済み（M6f-3F）: web の FunctionStringCallback（callback FunctionStringCallback） | DragAndDropContractTest
-host.DragState | host | M6f-3F | 済み（M6f-3F）: host の DragState（view.input().drag() が返すドラッグ状態・形式・効果・カーソル） | DragAndDropContractTest
-web.StyleSheetList | web | M6f-3D | 済み（M6f-3D）: web の StyleSheetList（document.styleSheets の生きた一覧。length・item。文書ごとに同じ一覧） | GlobalAttributeBehaviorTest
-web.HTMLSelectElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLSelectElement（interface HTMLSelectElement : HTMLElement） | WebTypeHierarchyTest
-web.HTMLTextAreaElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLTextAreaElement（interface HTMLTextAreaElement : HTMLElement） | WebTypeHierarchyTest
-web.HTMLVideoElement | web | M6f-3A | 済み（M6f-3A）: web の HTMLVideoElement（interface HTMLVideoElement : HTMLMediaElement） | WebTypeHierarchyTest
-web.InputEvent | web | M6f-3A | 済み（M6f-3A）: web の InputEvent（interface InputEvent : UIEvent） | ImeCompositionTest
-web.IntersectionObserver | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserver（interface IntersectionObserver） | MovedMemberHomesTest
-web.IntersectionObserverCallback | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserverCallback（callback IntersectionObserverCallback） | MovedMemberHomesTest
-web.IntersectionObserverEntry | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserverEntry（interface IntersectionObserverEntry） | MovedMemberHomesTest
-web.IntersectionObserverInit | web | M6f-3A | 済み（M6f-3A）: web の IntersectionObserverInit（dictionary IntersectionObserverInit） | ObserverOptionsTest
-web.KeyboardEvent | web | M6f-3A | 済み（M6f-3A）: web の KeyboardEvent（interface KeyboardEvent : UIEvent） | InputBacklogTest
-web.MediaQueryList | web | M6f-3A | 済み（M6f-3A）: web の MediaQueryList（interface MediaQueryList） | DomValueContractTest
-web.MouseEvent | web | M6f-3A | 済み（M6f-3A）: web の MouseEvent（interface MouseEvent : UIEvent） | WebTypeHierarchyTest
-web.MutationCallback | web | M6f-3A | 済み（M6f-3A）: web の MutationCallback（callback MutationCallback） | MovedMemberHomesTest
-web.MutationObserver | web | M6f-3A | 済み（M6f-3A）: web の MutationObserver。生成は Window#newMutationObserver（プロセスに 1 つの Factory の static を消した） | MovedMemberHomesTest
-web.MutationObserverInit | web | M6f-3A | 済み（M6f-3A）: web の MutationObserverInit（dictionary MutationObserverInit） | MovedMemberHomesTest
-web.MutationRecord | web | M6f-3A | 済み（M6f-3A）: web の MutationRecord（interface MutationRecord） | MovedMemberHomesTest
-web.Node | web | M6f-3A | 済み（M6f-3A）: web の Node（EventTarget の派生）。updateTextContent は消し、ui の文字の束縛（Mounts）が CharacterData#setData を使う | MovedMemberHomesTest
-web.NodeList | web | M6f-3A | 済み（M6f-3A）: web の NodeList（interface NodeList） | DatasetTest
-web.NonDocumentTypeChildNode | web | M6f-3A | 済み（M6f-3A）: web の NonDocumentTypeChildNode（interface mixin NonDocumentTypeChildNode） | WebTypeHierarchyTest
-web.NonElementParentNode | web | M6f-3A | 済み（M6f-3A）: web の NonElementParentNode（interface mixin NonElementParentNode） | WebTypeHierarchyTest
-web.ParentNode | web | M6f-3A | 済み（M6f-3A）: web の ParentNode（interface mixin ParentNode） | WebTypeHierarchyTest
-web.PointerEvent | web | M6f-3A | 済み（M6f-3A）: web の PointerEvent（interface PointerEvent : MouseEvent） | WebTypeHierarchyTest
-web.Range | web | M6f-3A | 済み（M6f-3A）: web の Range（interface Range） | FragmentInsertTest
-web.ResizeObserver | web | M6f-3A | 済み（M6f-3A）: web の ResizeObserver（interface ResizeObserver） | MovedMemberHomesTest
-web.ResizeObserverCallback | web | M6f-3A | 済み（M6f-3A）: web の ResizeObserverCallback（callback ResizeObserverCallback） | MovedMemberHomesTest
-web.ResizeObserverEntry | web | M6f-3A | 済み（M6f-3A）: web の ResizeObserverEntry（interface ResizeObserverEntry） | MovedMemberHomesTest
-web.Selection | web | M6f-3A | 済み（M6f-3A）: web の Selection（interface Selection） | RangeSelectionTest
-web.SubmitEvent | web | M6f-3A | 済み（M6f-3A）: web の SubmitEvent（interface SubmitEvent : Event） | FormSubmissionAndResetTest
-web.Text | web | M6f-3A | 済み（M6f-3A）: web の Text（interface Text : CharacterData） | WebTypeHierarchyTest
-web.UIEvent | web | M6f-3A | 済み（M6f-3A）: web の UIEvent（interface UIEvent : Event） | WebTypeHierarchyTest
-web.ValidityState | web | M6f-3A | 済み（M6f-3A）: web の ValidityState（interface ValidityState） | FormValidationTest
-web.WheelEvent | web | M6f-3A | 済み（M6f-3A）: web の WheelEvent（interface WheelEvent : MouseEvent） | WebTypeHierarchyTest
-web.Window | web | M6f-3A | 済み（M6f-3A）: web の Window（Window extends EventTarget）。文書ごとに 1 つ。タイマー・rAF・ビューポート・スクロール・matchMedia・getComputedStyle と、IDL のコンストラクターの口 newEvent・newCustomEvent・newAbortController・newMutationObserver・newResizeObserver・newIntersectionObserver・newCSSStyleSheet を持つ。View の document()・dom()・タイマー・rAF・scrollToAnchor と WebDocument は消した | ConstructedStyleSheetTest
-host.View | host | M6f-2 | 済み（M6f-2）: host の View（旧 WebViewSurface。寸法・DPR・入力・描画先・時計・資源の解決を持ち、論理の実行列 1 本と post(window -> …)・文書の世代・スレッドの条件を持つ。拡張の実体は M6f-5A の extensions()〈入れた拡張とホストの値〉、解析の前の変換は M6f-5B の load(source, transform)） | ViewOwnershipTest
-extension.Extension | extension | M6f-5A | 済み（M6f-5A）: extension の拡張（旧 api.spi.ElementProvider の後継。View.Builder#extension・BulixEngine.Builder#extension で明示して入れ、1 つのビューにつき 1 回 install する。クラスパスにあるだけでは効かない。ElementProvider → ApiSpiBridge → HostElementProvider の自動の登録は消した） | ExtensionRegistrationTest
-extension.ExtensionContext | extension | M6f-5A | 済み（M6f-5A）: extension の登録の口（elements・behaviors・styles・services。install の後に使うと IllegalStateException。M6f-5B で資源の解決口 resources） | ExtensionRegistrationTest
-extension.ElementDefinitions | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の定義の口（define。HTML の valid custom element name・予約名・エンジンの標準の要素を断る） | ExtensionRegistrationTest
-extension.ElementSpec | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の定義（expand・image・behavior・register。旧 api.spi.ReplacedKind の IMAGE_LIKE は image。採寸 intrinsicSize と描画 renderer は M6f-5C で足した。expand・image と採寸・描画は組み合わせない） | ExtensionRegistrationTest
-extension.ElementTemplate | extension | M6f-5A | 済み（M6f-5A）: extension の独自要素の展開（旧 api.spi.TagTemplate。値を埋めるときは escape） | ExtensionRegistrationTest
-extension.ImageReference | extension | M6f-5A | 済み（M6f-5A）: extension の画像として描く独自要素の参照先（旧 api.spi.ElementPainter#resolveSrc。参照先はビューの画像の解決へ渡す） | ExtensionRegistrationTest
-extension.ElementBehavior | extension | M6f-5A | 済み（M6f-5A）: extension の要素の振る舞い（接続・見張る属性の変更・切断。論理の側のマイクロタスクの checkpoint に起きた順で届き、文書の終わりに切断する） | ElementBehaviorLifecycleTest
-extension.BehaviorFactory | extension | M6f-5A | 済み（M6f-5A）: extension の要素の振る舞いの作り方（要素ごとに最初の接続で 1 回） | ElementBehaviorLifecycleTest
-extension.AttributeBehaviors | extension | M6f-5A | 済み（M6f-5A）: extension の data-* 属性に結ぶ振る舞いの口（属性を付けると接続、外すと切断） | ElementBehaviorLifecycleTest
-extension.ExtensionStyles | extension | M6f-5A | 済み（M6f-5A）: extension の既定の CSS（利用者の層。旧 api.spi.ElementProvider#styleSheet。そのビューの文書にだけ効く） | ExtensionRegistrationTest
-extension.ExtensionServices | extension | M6f-5A | 済み（M6f-5A）: extension のホストの値（provide。同じ型の重なりは IllegalStateException） | ExtensionRegistrationTest
-host.ViewExtensions | host | M6f-5A | 済み（M6f-5A）: host のビューの拡張の読み口（view.extensions() の find・require・installed。他のビューの値は見えない） | ExtensionRegistrationTest
-extension.ExtensionResources | extension | M6f-5B | 済み（M6f-5B）: extension の独自のスキームの資源の解決口（register(scheme, ImageSource)。<img>・CSS の url()・画像の独自要素・Markdown の画像が同じ口を通り、登録したスキームは他へ回さない。標準のスキームは登録できず、重なりは両方の提供元を示す） | ExtensionResourcesTest
-extension.IntrinsicSize | extension | M6f-5C | 済み（M6f-5C）: extension の独自の置換要素の固有の大きさ（幅・高さ・比・包含ブロックの幅いっぱいか。of・fillingWidth） | ElementRendererTest
-extension.IntrinsicSizer | extension | M6f-5C | 済み（M6f-5C）: extension の採寸（属性から箱を作るときに 1 度。配置の途中では呼ばない。null は canvas と同じ 300 x 150） | ElementRendererTest
-extension.ElementRenderer | extension | M6f-5C | 済み（M6f-5C）: extension の描き手（描画の側で描くたびに呼ぶ。画素は内容の箱へ貼り、角の丸み・変形・不透明度・切り抜きはエンジンが合わせる。旧 CustomElementPainter の場面の描画） | ElementRendererTest
-extension.HostDrawSlot | extension | M6f-5C | 済み（M6f-5C）: extension の描く枠（内容の箱の CSS px・求める画素・版・属性の写し。版は属性の変化と invalidate().paint で進む。M6f-7F で作者の id〈利用者の状態と結ぶ鍵〉） | ElementRendererTest
-extension.HostDrawing | extension | M6f-5C | 済み（M6f-5C）: extension の描いた中身（pixels〈SurfaceImage〉・texture〈GPU のハンドル。GPU の描画先だけ。M6f-7F で同期〈fence〉と下から上の並び〈bottomUp〉〉） | ElementRendererTest
-extension.HostFont | extension | M6f-7F | 済み（M6f-7F）: extension の字形をホストが描く書体（ctx.resources().fonts で書体の名前から引く。単位・送り幅を答え、文字の並びを画素かテクスチャで描く。旧 MOD の McFontResolver と内部の HostTextures の文字） | HostFontContractTest
-extension.HostTextRun | extension | M6f-7F | 済み（M6f-7F）: extension の書体へ渡す文字の並び（文字・書体の名前・大きさ・ベースライン・色・太字ほかの飾り・CSS px と画素の大きさ。エンジンの内部の型は含まない） | HostFontContractTest
-extension.HostImage | extension | M6f-7G-1 | 済み（M6f-7G-1）: extension の画像の出所の答え（SurfaceImage〈復号した画素〉か EncodedImage〈エンジンが復号するファイルの中身〉の sealed。ImageSource#load が返す） | HostImageSourceTest
-extension.EncodedImage | extension | M6f-7G-1 | 済み（M6f-7G-1）: extension のエンジンが復号する画像のファイルの中身（PNG・JPEG・GIF・SVG ほか。SVG の名前の URL は描く大きさでラスタライズ。旧 MOD が global の文脈へ入れた SVG の取得元と資源の読み手〈HostServices の svgSource・svgResourceReader・svgHttpSource〉） | HostImageSourceTest
-host.OfficialExtensions | host | M6f-5C | 済み（M6f-5C）: host の公式の拡張の入口（scene3d()。<viewport-3d> の定義と Scene3D のサービス。標準の要素から外した） | SceneApiTest
-host.DocumentTransform | host | M6f-5B | 済み（M6f-5B）: host の解析の前の変換（view.load(source, transform) だけが掛ける。公式の Markdown は markdown()〈起動用の橋 EnginePlatform#markdownToHtml〉。通常の load・innerHTML は Markdown・<include>・独自の空要素・属性の別名を解かない。失敗したら今の文書を保つ） | DocumentTransformTest
-host.View#frame | host | M6f-4A | 済み（M6f-4A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest
-host.View#pixels | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側。最後に描いた画素） | SurfaceResourcesTest
-host.View#writePng | host | M6f-4A | 済み（M6f-4A）: host の画素の出力（描画の側） | BulixEngineTest
-host.View#texture | host | M6f-4A | 済み（M6f-4A）: host の GPU の共有のハンドル（描画の側。描いた結果をコピーなしで渡す） | GpuModulesTest
-host.FrameSnapshot | host | M6f-4A | 済み（M6f-4A）: host のフレームの不変の写し（番号・文書の世代・時刻・描き直した範囲と bounds・hitTest・localCoords・scrollContainersAt。シーンと変形の木だけを読み、どのスレッドからでも答える）。View#isPointerOverUi は消した（view.frames().drawn() の hitTest） | FrameSnapshotTest
-host.ViewOutput | host | M6f-7B | 済み（M6f-7B）: host の追加の出力（view.openOutput(dpr)。確定したフレームを別の細かさで描く。MOD が同じセッションを GUI と世界の板へ違う解像度で映す口。大きさはビューに従う） | ViewOutputTest
-host.ViewFrames | host | M6f-4A | 済み（M6f-4A）: host の view.frames()（committed は論理の側が確定した写し、drawn は描画の側が描き終えた写し） | FrameSnapshotTest
-host.ElementHandle | host | M6f-4A | 済み（M6f-4A）: host の要素のハンドル（ビュー・文書の世代・節。作者の id は鍵にしない。要素は弱く指す） | FrameSnapshotTest
-host.ViewElements | host | M6f-4A | 済み（M6f-4A）: host の view.elements()（論理の側の handle・resolve。他のビュー・前の文書・外した要素は空） | FrameSnapshotTest
-host.HitResult | host | M6f-4A | 済み（M6f-4A・4B）: host の当たりの答え（要素のハンドルと局所の座標。文字・疑似要素は持ち主の要素。4B で対話の種別 interaction〈NONE・ACTIVATE・EDIT・SCROLLBAR〉を足した） | ViewInputTest
-host.View#stepLogic | host | M6f-4A | 済み（M6f-4A）: host の分離した駆動の論理の側（時刻まで進めて不変のフレームを確定する。どのスレッドからでもよい） | FrameSnapshotTest
-host.View#render | host | M6f-4A | 済み（M6f-4A）: host の分離した駆動の描画の側（確定した写しを描く時刻の補間で描き、描き終えたら drawn を進める） | FrameSnapshotTest
-host.View#input | host | M6f-4B | 済み（M6f-4B）: host の view.input()（keyDown・keyUp・charTyped・mouseMove・mouseButton・mouseLeave・scroll・composition*・imeCursorRect・focusedId・setClipboard を消して置き換えた。キーは DOM の key・code の名前） | ViewInputTest
-host.View#requestFrame | host | M6f-4B | 済み（M6f-4B）: host のフレームの要求（引数の無い旧 invalidate） | ViewInputTest
-host.View#invalidate | host | M6f-4B | 済み（M6f-4B）: host の invalidate().paint(handle)・layout(handle)（layout は変更台帳 ChangeLedger の REPLACED へ。paint は組み直さずに描き直す） | ViewInputTest
-host.View#untilNextFrameMs | host | M6f-4B | 済み（M6f-4B）: host の次のフレームまでの時間（0 は今・タイマーの期限・Long.MAX_VALUE は眠ってよい。旧 needsFrame） | ViewInputTest
-host.ViewInput | host | M6f-4B | 済み（M6f-4B）: host の入力の口（dispatch が CompletionStage<InputResult> を返す。pointerCapture・focus・edit は論理の側が公開した値で、どのスレッドからでも読む） | ViewInputTest
-host.HostInput | host | M6f-4B | 済み（M6f-4B）: host の入力の値（DOM の web.InputEvent と名前がぶつからないよう HostInput。キーの key・code・修飾・繰り返し、文字、ポインター、ホイール、IME の開始・更新・確定） | ViewInputTest
-host.InputResult | host | M6f-4B | 済み（M6f-4B）: host の入力の結果（既定動作の取り消しとホストへの消費を分ける） | ViewInputTest
-host.FocusInfo | host | M6f-4B | 済み（M6f-4B）: host のフォーカスの答え（作者の id でなくハンドル。:focus-visible とテキスト欄か） | ViewInputTest
-host.TextInputHints | host | M6f-3D | 済み（M6f-3D）: host の IME・仮想キーボードへの助言（inputmode・enterkeyhint・autocapitalize・autocorrect・spellcheck。FocusInfo#hints） | GlobalAttributeBehaviorTest
-host.Tooltip | host | M6f-3D | 済み（M6f-3D）: host の title のツールチップ（文字と位置。ViewInput#tooltip。注入した時計で遅延） | GlobalAttributeBehaviorTest
-host.EditState | host | M6f-4B | 済み（M6f-4B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
-host.Invalidation | host | M6f-4B | 済み（M6f-4B）: host の外の入力の変化の知らせ | ViewInputTest
-extension.scene3d.Blending | extension | P6f | 済み（P6f）: 材質の色の重ね方（足し算・掛け算） | MaterialApiTest
-extension.scene3d.ColorSpace | extension | P6g | 済み（P6g）: 場面の色を計算するときの値（線形・表示の値） | MaterialApiTest
-extension.scene3d.DepthFunc | extension | P6f | 済み（P6f）: 材質の奥行きの比べ方 | MaterialApiTest
-extension.scene3d.FogShape | extension | P6f | 済み（P6f）: 霧の距離の測り方（球・円筒） | MaterialApiTest
-extension.scene3d.Scene3D | extension | P6a | 済み（P6a）: 公式の 3D 拡張のサービス（世界を作る createScene と、窓を引く・作る viewport(id)・createViewport・mount。拡張を入れたビューだけが持つ。旧 scene(id) は P6 の順 2〜3 で消した） | ViewportApiTest
-extension.scene3d.Scene | extension | P6a | 済み（P6a）: 1 つの 3D の世界（物・形・材質を作り、背景・霧・時刻を持つ。寿命は dispose まで。カメラ・仕上げ・当たりは Viewport3D へ移した） | SceneApiTest
-extension.scene3d.Viewport3D | extension | P6a | 済み（P6 の順 2〜3）: 世界を映す窓 <viewport-3d>（カメラ・ブルーム・トーンマップ・操作・当たり。同じ世界を何枚でも映す） | ViewportApiTest
-extension.scene3d.SceneStats | extension | P6a | 済み（P6 の順 4）: 世界の今の量（物・三角形・形の置き場・境界箱の木の作り直しと直し） | SceneSpaceTest
-extension.scene3d.ViewportStats | extension | P6a | 済み（P6 の順 4）: 窓が描く量（写る物・省いた物・描画命令・三角形） | SceneSpaceTest
-extension.scene3d.Box3 | extension | P6a | 済み（P6 の順 4）: 軸にそろった箱（純 Java の値） | SceneMathTest
-extension.scene3d.Ray | extension | P6a | 済み（P6 の順 4）: 始点と向きの半直線（純 Java の値） | SceneMathTest
-extension.scene3d.SceneNode | extension | P6a | 済み（P6a）: 物を子に持てるもの（場面と物。子の並びとイベントの受け手） | SceneApiTest
-extension.scene3d.Object3D | extension | P6a | 済み（P6a）: 場面の物（姿勢・親子・可視・名前。旧 Scene3DController の番号の口） | SceneApiTest
-extension.scene3d.Group | extension | P6a | 済み（P6a）: 形を持たない物 | SceneApiTest
-extension.scene3d.Mesh | extension | P6a | 済み（P6a）: 形と材質を持つ物 | SceneApiTest
-extension.scene3d.Panel3D | extension | P6c | 済み（P6c）: 場面の中に置く HTML の板（Scene#createPanel だけが作る。タグ <ui-panel-3d> は消した） | ScenePanelTest
-extension.scene3d.Camera | extension | P6a | 済み（P6a）: カメラの共通の口 | SceneApiTest
-extension.scene3d.PerspectiveCamera | extension | P6a | 済み（P6a）: 透視投影のカメラ | SceneApiTest
-extension.scene3d.OrthographicCamera | extension | P6a | 済み（P6a）: 正投影のカメラ | SceneApiTest
-extension.scene3d.Light | extension | P6a | 済み（P6a）: ライトの共通の口 | SceneApiTest
-extension.scene3d.AmbientLight | extension | P6a | 済み（P6a）: 環境光 | SceneApiTest
-extension.scene3d.DirectionalLight | extension | P6a | 済み（P6a）: 平行な光 | SceneApiTest
-extension.scene3d.PointLight | extension | P6a | 済み（P6a）: 点の光 | SceneApiTest
-extension.scene3d.SpotLight | extension | P6a | 済み（P6a）: 円錐の光 | SceneApiTest
-extension.scene3d.BufferGeometry | extension | P6a | 済み（P6a）: 三角形の形 | SceneApiTest
-extension.scene3d.BufferAttribute | extension | P6a | 済み（P6a）: 頂点ごとの値の並び（利用者が作る値） | SceneMathTest
-extension.scene3d.Material | extension | P6a | 済み（P6a）: 材質 | SceneApiTest
-extension.scene3d.Texture | extension | P6a | 済み（P6a）: 材質に貼る画像 | SceneApiTest
-extension.scene3d.TextureFilter | extension | P6b | 済み（P6b）: 画像の画素の間の色の決め方 | SceneApiTest
-extension.scene3d.TextureAtlas | extension | P6b | 済み（P6b）: 同じ大きさの絵を 1 枚の画像へ並べる道具（純 Java の値） | SceneApiTest
-extension.scene3d.ToneMapping | extension | P6b | 済み（P6b）: 明るさを画面の色へ収める方法 | SceneApiTest
-extension.scene3d.Raycaster | extension | P6a | 済み（P6a）: ワールドのレイで物を選ぶ道具 | SceneApiTest
-extension.scene3d.Intersection | extension | P6a | 済み（P6a）: レイが当たった所（旧 Hit3DResult） | SceneApiTest
-extension.scene3d.Object3DEvent | extension | P6a | 済み（P6a）: 3D の物のイベント | SceneEventsTest
-extension.scene3d.Object3DListener | extension | P6a | 済み（P6a）: 3D の物のイベントの受け手（利用者が実装） | SceneEventsTest
-extension.scene3d.Vector3 | extension | P6a | 済み（P6a）: 3 つの数の組（純 Java の値） | SceneMathTest
-extension.scene3d.Quaternion | extension | P6a | 済み（P6a）: 回転 | SceneMathTest
-extension.scene3d.Matrix4 | extension | P6a | 済み（P6a）: 4×4 の行列 | SceneMathTest
-extension.scene3d.Color | extension | P6a | 済み（P6a）: 色 | SceneMathTest
-extension.scene3d.AnimationAction | extension | P6d | 済み（P6d）: 動き 1 つの再生の状態 | SceneMotionApiTest
-extension.scene3d.AnimationClip | extension | P6d | 済み（P6d）: ひとまとまりの動き | SceneMotionApiTest
-extension.scene3d.AnimationLoop | extension | P6d | 済み（P6d）: 動きの繰り返し方 | SceneMotionApiTest
-extension.scene3d.AnimationMixer | extension | P6d | 済み（P6d）: 物の木を動かす再生機 | SceneMotionApiTest
-extension.scene3d.KeyframeInterpolation | extension | P6d | 済み（P6d）: キーの間の値の決め方 | SceneMotionApiTest
-extension.scene3d.KeyframeTrack | extension | P6d | 済み（P6d）: 1 つの性質を動かすキーの列 | SceneMotionApiTest
-extension.scene3d.Skeleton | extension | P6d | 済み（P6d）: 骨組み | SceneMotionApiTest
-extension.scene3d.SkinnedMesh | extension | P6d | 済み（P6d）: 骨で動く物 | SceneMotionApiTest
-platform.media.VideoDecoder | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
-platform.media.VideoStream | platform | M6f-7A | 済み（M6f-7A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
-platform.media.AudioOutput | platform | M6f-7G-3 | 済み（M6f-7G-3）: platform の動画の音の出口（旧 core.media.AudioSink。View.Builder#audio で要素ごとに作る。単体は JavaSound、MOD は OpenAL） | VideoAudioContractTest
-platform.media.UnsupportedVideoException | platform | M6f-7G-4 | 済み（M6f-7G-4）: platform の「この環境では解けない形式」（旧 core.media.UnsupportedVideoException。VideoDecoder#open が投げると要素に「再生できない」と描き、取得の失敗と分ける。ホストの復号の口も伝えられる） | OfficialDecodersContractTest
-host.NetworkPolicy | host | M6f-7G-4 | 済み（M6f-7G-4）: host の通信の規則（旧 core.net.HttpPolicy。外部の許可・公開でないアドレスの遮断・許すホスト。取得のたびに読む。matchesDomain は旧 SafeHttpClient#matchesDomainRule） | HttpFetcherContractTest
-host.HttpFetcher | host | M6f-7G-4 | 済み（M6f-7G-4）: host の取得の口（実体は内部の SafeHttpClient。確かめたアドレスへ直に繋ぎ、転送を 1 段ごとに確かめ、本文の上限で打ち切る。範囲取得・信頼するホストからの取得。MOD の画像・動画・yt-dlp の取得） | HttpFetcherContractTest
-host.OfficialDecoders | host | M6f-7G-4 | 済み（M6f-7G-4）: host の公式の OS のデコーダの作り手（osVideo。NativeCall と HttpFetcher の上にエンジンが Java の分離器と OS のデコーダを組む。旧 core.media.os.OsVideoSource・VideoFeed・Clock を MOD から外した） | OfficialDecodersContractTest
-testing.InputScript | testing | M6f-4B | 済み（M6f-4B）: testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
-testing.Sampling | testing | M6f-4B | 済み（M6f-4B）: testing の標本の取り方 | UiDiffTest
-testing.UiBaseline | testing | M6f-4B | 済み（M6f-4B）: testing の基準の記録 | UiBaselineTest
-testing.UiCase | testing | M6f-4B | 済み（M6f-4B）: testing の場面（BulixEngine.builder() と View で組む） | UiDiffTest
-testing.UiDiff | testing | M6f-4B | 済み（M6f-4B）: testing の差分（層は view.frames() の FrameSnapshot から） | UiDiffTest
-testing.UiReport | testing | M6f-4B | 済み（M6f-4B）: testing の報告 | UiReportTest
-testing.UiSweep | testing | M6f-4B | 済み（M6f-4B）: testing の掃引 | UiSweepTest
-ui.Batch | ui | M6f-6A | 済み（M6f-6A）: ui のまとめた変更（Signals.batch の中で set・update。効果は最も外の batch の終わりに 1 回ずつ。入れ子は同じ Batch を渡す。プロセスに 1 つの状態を持たない） | SignalsTest
-ui.Effect | ui | M6f-6A | 済み（M6f-6A）: ui の効果（Signals.effect。作るとすぐ 1 回、依存の変化ごとに 1 回。close で購読を外す。UI の中の効果は Mount が持つ） | SignalsTest
-ui.Mount | ui | M6f-6A | 済み（M6f-6A）: ui の描いた部分木と購読の持ち主（UI.render が返す AutoCloseable。同じ親への render・close はその場で、外からの削除は MutationObserver で checkpoint に、文書の終わりは前の Window の pagehide で外す。UI は host を参照しない） | SubscriptionLifetimeTest
-ui.Prop | ui | M6f-6A | 済み（M6f-6A）: ui の要素への指定（旧 api.ui.Prop。値に結ぶ指定は UI.bind が作り、購読は描いた Mount が持つ。範囲の外で掛けると IllegalStateException。Prop.bound と AbortSignal の範囲は消した） | UiTest
-ui.Ref | ui | M6f-6A | 済み（M6f-6A）: ui の ref の入れ物（旧 api.ui.Ref。Consumer なので UI.ref へそのまま渡す。別名 current・create・of・asOptional を消した） | UiTest
-ui.Signal | ui | M6f-6A | 済み（M6f-6A）: ui の読める値（sealed。書ける値と導いた値の 2 種類。旧 api.ui.State の読み口。依存は引数で渡し、導いた値は購読者がいる間だけ元を購読する） | SignalsTest
-ui.Signals | ui | M6f-6A | 済み（M6f-6A）: ui の signal・computed・effect・batch（旧 State.of・map・derive・combine・onChange を移した。lens と RecordState は消した。暗黙の可変の static と ThreadLocal を持たない） | SignalsTest
-ui.UI | ui | M6f-6A | 済み（M6f-6A）: ui の要素の関数・fragment・text・dynamic（条件と key の繰り返し）・id・className・toggleClass（M6f-6B）・htmlFor・attr・style・bind・key・ref・on*・render(vnode, container)。別名（h・cls・cx・sx・mainTag・when・show・hidden・watch・each・map・mount）と DOM の検索（$・$$・byId・classList）・命令の結び（bindText・bindValue・on(target, …)・targetValue）を消した | UiTest
-ui.VNode | ui | M6f-6A | 済み（M6f-6A）: ui の描く前の部分木（sealed で公開のメンバーを持たない。旧 VElement・VFragment・VText は内部の実装へ下げた） | SubscriptionLifetimeTest
-ui.WritableSignal | ui | M6f-6A | 済み（M6f-6A）: ui の書ける値（get・set・update。同じ値では知らせない） | SignalsTest
-ui.css.Color | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の値（色。旧 api.ui.style.Color） | TypedStyleTest
-ui.css.Css | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の入口（PropertySpec から生成する 1 つのクラス。旧 6 段の継承〈BoxProperties ほか 6 型〉を消した。値・nested・inline と全プロパティの関数。長さの関数は文法から割合と負を確かめる） | TypedCssCoverageTest
-ui.css.CssCheck | ui | M6f-6B | 済み（M6f-6B）: ui の開発時の診断（同名の別定義・同じ詳細度の競合・未定義と未使用のカスタムプロパティ・!important・生の値・捨てた宣言。呼んだときだけ調べ、作者の CSS を棄却しない） | CssCheckTest
-ui.css.CssClass | ui | M6f-6B | 済み（M6f-6B）: ui の CSS のクラス（旧 StyleClass。宣言は型付きでも文字列でも同じパーサーを通る。状態は普通のクラスと複合セレクタ〈旧 Modifier・Variant・when・hover〉、テーマはカスタムプロパティを宣言するクラス〈旧 Theme〉） | TypedStyleTest
-ui.css.CssValue | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の値の上位（css() は文字列で書くときと同じ直列化。内部の印を外して公開の契約にした） | TypedStyleTest
-ui.css.CustomProperty | ui | M6f-6B | 済み（M6f-6B）: ui のカスタムプロパティ（旧 Token。is(値) と is(Signal) の宣言、var() の値） | TypedStyleTest
-ui.css.Declaration | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の宣言 | TypedStyleTest
-ui.css.Keyword | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS のキーワード（PropertySpec から生成。共有するエンジンの列挙をプロパティの文法で絞った JustifyContent・AlignItems・BorderStyle・OutlineStyle ほか） | TypedCssCoverageTest
-ui.css.Length | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の値（長さ） | TypedStyleTest
-ui.css.NestedRule | ui | M6f-6B | 済み（M6f-6B）: ui の入れ子の規則（Css.nested。& がクラスのセレクタの複合セレクタ） | TypedStyleTest
-ui.css.Raw | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の生の値（CssCheck が知らせる） | CssCheckTest
-ui.css.Time | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の値（時間） | TypedStyleTest
-ui.css.Value | ui | M6f-6B | 済み（M6f-6B）: ui の型付き CSS の値の型の引数（値とカスタムプロパティを同じ引数に渡す） | TypedStyleTest
-inspect.Inspector | inspect | M6f-4C | 済み（M6f-4C）: inspect の診断の口 Inspector.of(view)（要素の規則と勝った宣言・箱・包含ブロック・断片・層、ビューごとの段の時間、組み直した量、資源。求めたときだけ動く） | InspectorTest
-inspect.ElementReport | inspect | M6f-4C | 済み（M6f-4C）: inspect の要素の診断（選択子・border box・四辺・包含ブロック・断片・掛かった組・勝った宣言・層） | InspectorTest
-inspect.BoxEdges | inspect | M6f-4C | 済み（M6f-4C）: inspect の箱の四辺の幅 | InspectorTest
-inspect.MatchedRule | inspect | M6f-4C | 済み（M6f-4C）: inspect の掛かった宣言の組（出どころ・選択子・オリジン・層・!important・宣言。カスケードの順） | InspectorTest
-inspect.Declaration | inspect | M6f-4C | 済み（M6f-4C）: inspect の勝った宣言（書いた値と組の添字） | InspectorTest
-inspect.LayerReport | inspect | M6f-4C | 済み（M6f-4C）: inspect の描く層（描く順の種類・z-index・変形・変形後の外接矩形・切り抜き） | InspectorTest
-inspect.StageTime | inspect | M6f-4C | 済み（M6f-4C）: inspect の段の時間（ビューごとの計測器） | InspectorTest
-inspect.FrameWork | inspect | M6f-4C | 済み（M6f-4C）: inspect の確定したフレームの数と組み直した量 | InspectorTest
-host.Subscription | host | M6f-10 | 済み（M6f-10）: host の購読 1 つ（ViewState#watch・#bind の戻り値。閉じると外れる） | ApiShapeContractTest
+host.BulixEngine | host | BX-360 | 済み（BX-360）: host の BulixEngine。builder() の作業スレッド・総予算・動画の復号の口をエンジンが持ち、createView() でビューを作る。html(html).build() はビューを閉じると専用のエンジンも閉じる。GPU のビューはエンジンが持つ 1 つの装置を分け合い、エンジンは子のビューを閉じた後に装置を壊す（BX-362C） | ViewOwnershipTest
+host.BulixEngine$Target | host | BX-360 | 済み（BX-360）: host のビューの描画先（SOFTWARE・GPU）。別名 GPU_OFFSCREEN は消し、GPU の API は View.Builder#gpu（platform の GpuApi）で選ぶ | GpuModulesTest
+platform.GpuApi | platform | BX-365A | 済み（BX-365A）: platform の GPU の API の種類（旧 api.GpuApi。View.Builder#gpu と装置の実装が使う。core の重複した GpuApiKind を消した） | HostGpuTest
+platform.gpu.HostGpu | platform | BX-398 | 済み（BX-398 で platform から platform.gpu へ。ホストの番 HostTurn を持ち、ホストの作った装置も渡せる）: platform のホストの装置（旧 api.HostGpu。ホストが渡した装置をエンジンは破棄しない。内部の写し HostDevice を消し、実装の面の求めへそのまま渡す） | HostGpuTest
+platform.gpu.HostTurn | platform | BX-398 | 済み（BX-398）: ホストが GPU を使わせる番（HostGpu の全ての形が持つ） | HostGpuTest
+platform.OwnedResources | platform | BX-382 | 済み（BX-382）: 持ち主が決まった資源を、作った順と逆に 1 度だけ閉じる入れ物（1 つの失敗で残りを止めない。途中で失敗した組み立ての後始末にも使う）。エンジンと、装置・窓の系を実装する側が共通に使う | OwnedResourcesTest
+platform.gpu.BlendOp | platform | BX-213M | 済み（BX-213M）: platform の GPU の、描く色を既にある色へ合わせる式 | RecordingGpuDeviceTest
+platform.gpu.BufferDesc | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファの記述（旧 core.kernel.gpu.rhi。描画の命令の層 RHI を装置の契約として出した） | RecordingGpuDeviceTest
+platform.gpu.BufferUsage | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファの用途 | RecordingGpuDeviceTest
+platform.gpu.CompareOp | platform | BX-213M | 済み（BX-213M）: platform の GPU の、奥行きの比べ方 | RecordingGpuDeviceTest
+platform.gpu.CullMode | platform | BX-365A | 済み（BX-365A）: platform の GPU の面の裏の捨て方 | PlatformContractTest
+platform.gpu.DirtyRanges | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファの書き換えた範囲 | DirtyRangesTest
+platform.gpu.FilterMode | platform | BX-365A | 済み（BX-365A）: platform の GPU のテクスチャの引き方 | GpuWorkLayersTest
+platform.gpu.ForwardingGpuSurface | platform | BX-365A | 済み（BX-365A）: platform の面の包み（窓の系が提示の前の窓の飾り・閉じるときの窓の後始末だけを足す。Wayland と GLFW の窓が使う） | PlatformContractTest
+platform.gpu.Glsl | platform | BX-365A | 済み（BX-365A）: platform の GLSL の前置き（API ごとの違いを吸収するマクロ。GL の実装がシェーダの本体に付ける） | ShaderSourcesTest
+platform.gpu.GpuBackendProvider | platform | BX-365A | 済み（BX-365A）: platform の GPU の装置の実装（ServiceLoader）。文脈 openContext と面 openSurface だけを作り、描画器はエンジンが面の上に組む（旧 core.paint.gpu.GpuBackendProvider の create・colorTexture・Request を消した） | GpuBackendsTest
+platform.gpu.GpuBindings | platform | BX-365A | 済み（BX-365A）: platform の GPU の束縛（バッファ・テクスチャ・定数） | RecordingGpuDeviceTest
+platform.gpu.GpuBuffer | platform | BX-365A | 済み（BX-365A）: platform の GPU のバッファ | RecordingGpuDeviceTest
+platform.gpu.GpuCaps | platform | BX-365A | 済み（BX-365A）: platform の GPU の能力 | GpuWorkLayersTest
+platform.gpu.GpuContext | platform | BX-365A | 済み（BX-365A）: platform のエンジンが持つ GPU の文脈（旧 core.paint.gpu.GpuDevice。API ごとに 1 つ開き、そのエンジンの面が分け合う） | GpuBackendsTest
+platform.gpu.GpuDevice | platform | BX-365A | 済み（BX-365A）: platform の GPU の装置（描画の命令を受ける口。旧 core.kernel.gpu.rhi.GpuDevice） | RecordingGpuDeviceTest
+platform.gpu.GpuFrame | platform | BX-365A | 済み（BX-365A）: platform の GPU の 1 フレームの命令 | RecordingGpuDeviceTest
+platform.gpu.GpuPass | platform | BX-365A | 済み（BX-365A）: platform の GPU の描画先 1 つへの命令の列 | RecordingGpuDeviceTest
+platform.gpu.GpuPipeline | platform | BX-365A | 済み（BX-365A）: platform の GPU のパイプライン | RecordingGpuDeviceTest
+platform.gpu.GpuSurface | platform | BX-365A | 済み（BX-365A）: platform の GPU の面（旧 core.paint.gpu.GpuSurfaceHost。装置の所有・コンテキストの切り替え・提示・共有のフェンス。GPU の時間は onGpuTime で渡し、エンジンの計測器を見ない） | GpuBackendsTest
+platform.gpu.GpuTexture | platform | BX-365A | 済み（BX-365A）: platform の GPU のテクスチャ | RecordingGpuDeviceTest
+platform.gpu.LoadOp | platform | BX-365A | 済み（BX-365A）: platform の GPU の描画先の始め方 | RecordingGpuDeviceTest
+platform.gpu.PipelineDesc | platform | BX-365A | 済み（BX-365A）: platform の GPU のパイプラインの記述（シェーダは名前でなく ShaderProgram を運ぶ） | RecordingGpuDeviceTest
+platform.gpu.RecordView | platform | BX-365A | 済み（BX-365A）: platform のシェーダのレコードの見え方 | ShaderBindingConsistencyTest
+platform.gpu.ShaderProgram | platform | BX-365A | 済み（BX-365A）: platform のシェーダ（GLSL の本体と SPIR-V。SPIR-V は自分のパッケージの資源から spirv(stage) で読む） | ShaderSourcesTest
+platform.gpu.TextureDesc | platform | BX-365A | 済み（BX-365A）: platform の GPU のテクスチャの記述 | RecordingGpuDeviceTest
+platform.gpu.TextureFormat | platform | BX-365A | 済み（BX-365A）: platform の GPU のテクスチャの形式 | PlatformContractTest
+platform.gpu.VertexAttr | platform | BX-365A | 済み（BX-365A）: platform の GPU の頂点の属性 | PlatformContractTest
+platform.gpu.VertexFormat | platform | BX-213I | 済み（BX-213I）: 頂点の属性の成分の形（float・1 バイト） | PlatformContractTest
+platform.gpu.VertexLayout | platform | BX-365A | 済み（BX-365A）: platform の GPU の頂点の並び | PlatformContractTest
+platform.gpu.ViewFormat | platform | BX-365A | 済み（BX-365A）: platform のシェーダのレコードの形式 | PlatformContractTest
+platform.media.NativeCall | platform | BX-365A | 済み（BX-365A）: platform の OS の関数を呼ぶ口（旧 core.media.os.NativeCall。デスクトップのモジュールが FFM で ServiceLoader に、MOD が JNA で出し、エンジンが OS のデコーダを組む） | OsVideoSourceTest
+platform.window.CursorShape | platform | BX-365A | 済み（BX-365A）: platform の窓のポインタの形（箱から形を決める処理は内部の Cursors へ分けた） | WindowChromeTest
+platform.window.DragData | platform | BX-361G | 済み（BX-361G）: platform の OS との間のドラッグデータ（遅延読み取りと許可効果） | HostDragAndDropTest
+platform.window.DragFile | platform | BX-361G | 済み（BX-361G）: platform の OS との間のドラッグファイル（名前・MIME・更新時刻・遅延バイト読み取り） | HostDragAndDropTest
+platform.window.DropEffect | platform | BX-361G | 済み（BX-361G）: platform のドロップ効果（none・copy・move・link） | HostDragAndDropTest
+platform.window.KeyCodes | platform | BX-365A | 済み（BX-365A）: platform の窓の系が渡すキーコードと修飾のビット（旧 common.Keys の値。DOM の名前との対応は内部に残す） | PlatformContractTest
+platform.window.PlatformWindow | platform | BX-365A | 済み（BX-365A）: platform の窓 1 つ（旧 common.PlatformWindow） | WindowedViewTest
+platform.window.PresentTarget | platform | BX-365A | 済み（BX-365A）: platform の窓の描画先（GPU の面 surface か、CPU の画素を受ける blit。描画器はエンジンが作り、窓の実装は持たない） | PlatformContractTest
+platform.window.WindowEvents | platform | BX-365A | 済み（BX-365A）: platform の窓の出来事の受け手（旧 common.WindowEvents） | WindowedViewTest
+platform.window.WindowSpec | platform | BX-365A | 済み（BX-365A）: platform の窓の求め（旧 common.WindowSpec。画像の読み方を外し、エンジンの型を運ばない） | WindowChromeTest
+platform.window.WindowState | platform | BX-365A | 済み（BX-365A）: platform の窓の状態 | WindowControlsTest
+platform.window.WindowSystem | platform | BX-365A | 済み（BX-365A）: platform の窓の系（ServiceLoader。旧 common.WindowSystem） | WindowedViewTest
+extension.ImageSource | extension | BX-363B | 済み（BX-363B）: extension の画像の出所（旧 api.ImageSource。拡張のスキームの解決 ctx.resources().register と、ビューの差し込み View.Builder#images が受ける。登録の無いスキームで外へ取りに行かない） | ExtensionResourcesTest
+host.KeyMods | host | BX-362B | 済み（BX-362B）: host の入力の修飾キーのビット（InputEvent.Key の modifiers。SUPER は DOM の metaKey にそろえて META） | ViewInputTest
+host.ErrorReport | host | BX-373 | 済み（BX-373）: host の利用者のコードの例外の報告（種類・名前・例外）。View.Builder#onError が受け取る | ErrorReportTest
+host.PointerState | host | BX-373 | 済み（BX-373）: host のポインターの入力の修飾キー・押しているボタン・種別・識別子・時刻。項目が増えるので builder | PointerStateInputTest
+host.PointerType | host | BX-373 | 済み（BX-373）: host のポインターの種別（DOM の pointerType） | PointerStateInputTest
+host.MouseButton | host | BX-362B | 済み（BX-362B）: host のポインターのボタン（DOM の MouseEvent#button の番号の順。GLFW の番号との変換はアダプターへ移し、glfwButton・fromGlfw を消した） | ViewInputTest
+host.PixelSink | host | BX-362A | 済み（BX-362A）: host の画素の出力（描画の側の frame・render が描き終えるたびに渡す） | BulixEngineTest
+host.ScriptHost | host | BX-361C | 済み（BX-361C）: host の文書の <script> を動かす口（View.Builder#scripts。解析を </script> で止めて Window と本文を渡す。言語の実装は持たず、JS の実行系はホストが差す。GraalJS の WPT の実行器は開発用の :core:wptJsSmoke） | ScriptHostContractTest
+host.ResourceBudget | host | BX-360 | 済み（BX-360）: host の資源予算（エンジンが 1 つ持つ総予算。ビューの取り分は上限をビューの数で割った値） | ResourceBudgetTest
+host.ResourceUsage | host | BX-360 | 済み（BX-360）: host の資源の使用量（Inspector の資源の使用量と同じ値） | ResourceBudgetTest
+platform.window.Clipboard | platform | BX-365A | 済み（BX-365A）: platform のクリップボード（旧 host.SurfaceClipboard と内部の TextEditing.Clipboard を 1 つにした。窓の系の PlatformWindow#clipboard と view.input().setClipboard が受ける） | SurfaceInputTest
+host.ViewFont | host | BX-360 | 済み（BX-360）: host のビューの書体の登録（旧 SurfaceFont。開いた書体の共有の表の鍵にファイルの版を含める） | SurfaceContextIsolationTest
+extension.SurfaceImage | extension | BX-363B | 済み（BX-363B）: extension の画像の値（旧 api.SurfaceImage。復号した画素。資源の解決口とビューの差し込みが返す） | SurfaceResourcesTest
+host.ViewLifecycleListener | host | BX-360 | 済み（BX-360）: host の View の寿命の通知（旧 SurfaceLifecycleListener。閉じた後は知らせない。文書の終了の pagehide は BX-361A の Window。BX-363B で変換の失敗 onLoadFailed。BX-366D で文書を結ぶ・外す onDocumentAttached・onDocumentDetached と View.Builder#lifecycleListener〈内部の橋 HostedViews を消した〉） | SurfaceLifecycleTest
+host.ViewState | host | BX-360 | 済み（BX-360）: host のビューに置くモデル（旧 SurfaceState。文書を替えても残り、新しい文書へ当て直す） | SurfaceLifecycleTest
+host.TextureHandle | host | BX-362A | 済み（BX-362A）: host の GPU の共有のハンドル（描いた結果のテクスチャ。安定した署名に装置の実装を出さない） | GpuModulesTest
+host.TextureKind | host | BX-362A | 済み（BX-362A）: host の GPU の共有のハンドルの種類 | GpuModulesTest
+web.AbortController | web | BX-361A | 済み（BX-361A）: web の AbortController（入れ子の AbortSignal.Controller を独立させた。生成は Window#newAbortController） | WindowEventsTest
+web.AbortSignal | web | BX-361A | 済み（BX-361A）: web の AbortSignal（interface AbortSignal : EventTarget） | EventContractTest
+web.AddEventListenerOptions | web | BX-361A | 済み（BX-361A）: web の AddEventListenerOptions（dictionary AddEventListenerOptions : EventListenerOptions） | EventContractTest
+web.CSSRule | web | BX-361A | 済み（BX-361A）: web の CSSRule（interface CSSRule） | ConstructedStyleSheetTest
+web.CSSRuleList | web | BX-361A | 済み（BX-361A）: web の CSSRuleList（interface CSSRuleList） | ConstructedStyleSheetTest
+web.CSSStyleDeclaration | web | BX-361A | 済み（BX-361A）: web の CSSStyleDeclaration（interface CSSStyleDeclaration） | ConstructedStyleSheetTest
+web.CSSStyleRule | web | BX-361A | 済み（BX-361A）: web の CSSStyleRule（interface CSSStyleRule : CSSRule） | ConstructedStyleSheetTest
+web.CSSStyleSheet | web | BX-361A | 済み（BX-361A）: web の CSSStyleSheet（構築したシート。insertRule・deleteRule・replaceSync・disabled）。旧 StyleRule と Document#adoptStyleRules を置き換えた | ConstructedStyleSheetTest
+web.CharacterData | web | BX-361A | 済み（BX-361A）: web の CharacterData（interface CharacterData : Node） | WebTypeHierarchyTest
+web.ChildNode | web | BX-361A | 済み（BX-361A）: web の ChildNode（interface mixin ChildNode） | WebTypeHierarchyTest
+web.ClipboardEvent | web | BX-376 | 済み（BX-376）: web の ClipboardEvent（interface ClipboardEvent : Event） | ClipboardContractTest
+web.ClipboardEventInit | web | BX-376 | 済み（BX-376）: web の ClipboardEventInit（dictionary ClipboardEventInit : EventInit） | ClipboardContractTest
+web.Comment | web | BX-361A | 済み（BX-361A）: web の Comment（interface Comment : CharacterData） | WebTypeHierarchyTest
+web.CompositionEvent | web | BX-361A | 済み（BX-361A）: web の CompositionEvent（interface CompositionEvent : UIEvent） | ImeCompositionTest
+web.CustomEvent | web | BX-361A | 済み（BX-361A）: web の CustomEvent（interface CustomEvent : Event） | WebTypeHierarchyTest
+web.CustomEventInit | web | BX-361A | 済み（BX-361A）: web の CustomEventInit（dictionary CustomEventInit : EventInit） | WindowEventsTest
+web.DOMException | web | BX-361A | 済み（BX-361A）: web の DOMException（interface DOMException） | ConstructedStyleSheetTest
+web.DOMParser | web | BX-365E | 済み（BX-365E）: web の DOMParser（parseFromString。text/html だけ）。Window#newDOMParser（ビューの拡張）と BulixEngine#newDOMParser（エンジンの既定の拡張。ビューの外の文書。MOD のサーバーのセッション）で作る。解析した文書は独自要素の展開の表を覚え、後の innerHTML も同じ表で展開する（innerHTML の解析を替える global の差し込み口 DomUtils.innerHtmlParser を消した） | DomParserContractTest
+web.DOMRect | web | BX-361A | 済み（BX-361A）: web の DOMRect（interface DOMRectReadOnly） | DomValueContractTest
+web.DOMTokenList | web | BX-361A | 済み（BX-361A）: web の DOMTokenList（interface DOMTokenList） | InputBacklogTest
+web.Document | web | BX-361A | 済み（BX-361A）: web の Document（Node の派生。NonElementParentNode・ParentNode）。ビューポート・matchMedia・getComputedStyle は Window へ、adoptStyleRules は adoptedStyleSheets へ、getLifetimeSignal は Window の pagehide と AbortController へ移した | ConstructedStyleSheetTest
+web.DocumentFragment | web | BX-361A | 済み（BX-361A）: web の DocumentFragment（interface DocumentFragment : Node） | WebTypeHierarchyTest
+web.Element | web | BX-361A | 済み（BX-361A）: web の Element（Node の派生。ParentNode・ChildNode・NonDocumentTypeChildNode）。フォーム・メディアの操作は HTML の要素の型へ移した。getContentRect・getVisibleClientRect は観測者の実装の内部へ（調べる口は inspect の Inspector。BX-362C） | ConstructedStyleSheetTest
+web.Event | web | BX-361A | 済み（BX-361A）: web の Event（interface Event） | EventContractTest
+web.EventInit | web | BX-361A | 済み（BX-361A）: web の EventInit（dictionary EventInit） | WindowEventsTest
+web.EventListener | web | BX-361A | 済み（BX-361A）: web の EventListener（callback interface EventListener） | EventContractTest
+web.EventListenerOptions | web | BX-361A | 済み（BX-361A）: web の EventListenerOptions（dictionary EventListenerOptions） | EventContractTest
+web.EventTarget | web | BX-361A | 済み（BX-361A）: web の EventTarget（interface EventTarget） | EventContractTest
+web.FocusEvent | web | BX-361A | 済み（BX-361A）: web の FocusEvent（interface FocusEvent : UIEvent） | FocusManagementTest
+web.FormData | web | BX-361A | 済み（BX-361A）: web の FormData（interface FormData） | DomValueContractTest
+web.FormDataEvent | web | BX-361A | 済み（BX-361A）: web の FormDataEvent（interface FormDataEvent : Event） | FormSubmissionAndResetTest
+web.FrameRequestCallback | web | BX-361A | 済み（BX-361A）: web の FrameRequestCallback（callback FrameRequestCallback） | ManualTimeTest
+web.HTMLAudioElement | web | BX-361A | 済み（BX-361A）: web の HTMLAudioElement（interface HTMLAudioElement : HTMLMediaElement） | WebTypeHierarchyTest
+web.HTMLButtonElement | web | BX-361A | 済み（BX-361A）: web の HTMLButtonElement（interface HTMLButtonElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLCollection | web | BX-361A | 済み（BX-361A）: web の HTMLCollection（interface HTMLCollection） | BenchScenariosTest
+web.HTMLElement | web | BX-361A | 済み（BX-361A）: web の HTMLElement。作り方（createElement・解析・複製・innerHTML）に依らず同じ種類は同じ型 | ElementGeometryAndDatasetTest
+web.HTMLFieldSetElement | web | BX-361A | 済み（BX-361A）: web の HTMLFieldSetElement（interface HTMLFieldSetElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLFormElement | web | BX-361A | 済み（BX-361A）: web の HTMLFormElement（interface HTMLFormElement : HTMLElement） | MovedMemberHomesTest
+web.HTMLInputElement | web | BX-361A | 済み（BX-361A）: web の HTMLInputElement（interface HTMLInputElement : HTMLElement） | MovedMemberHomesTest
+web.HTMLMediaElement | web | BX-361A | 済み（BX-361A）: web の HTMLMediaElement（interface HTMLMediaElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLObjectElement | web | BX-361A | 済み（BX-361A）: web の HTMLObjectElement（interface HTMLObjectElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLOutputElement | web | BX-361A | 済み（BX-361A）: web の HTMLOutputElement（interface HTMLOutputElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLStyleElement | web | BX-361D | 済み（BX-361D）: web の HTMLStyleElement（media・disabled・sheet。挿入・削除・中身の変更を次のフレームで当てる） | GlobalAttributeBehaviorTest
+web.HTMLLinkElement | web | BX-361D | 済み（BX-361D）: web の HTMLLinkElement（href・rel・media・disabled・sheet。rel=stylesheet の中身はビューの資源の解決で読む） | GlobalAttributeBehaviorTest
+web.HTMLImageElement | web | BX-397 | 済み（BX-397）: web の HTMLImageElement（src・srcset・sizes・alt・currentSrc・complete・naturalWidth・naturalHeight。load・error を受ける） | ImageLoadEventsTest
+web.MediaError | web | BX-397 | 済み（BX-397）: web の MediaError（code・message。動画と音を開けなかった理由） | MediaLoadsChromeParityTest
+web.HTMLTemplateElement | web | BX-365D | 済み（BX-365D）: web の HTMLTemplateElement（content。MOD の雛形が中身の DocumentFragment を読む） | TemplateContentTest
+web.HTMLDialogElement | web | BX-361D | 済み（BX-361D）: web の HTMLDialogElement（open・returnValue・show・showModal・close） | GlobalAttributeBehaviorTest
+web.HTMLCanvasElement | web | BX-366B | 済み（BX-366B）: web の HTMLCanvasElement（width・height・getContext("2d")。画素は要素が持ち、箱の組み立てが写す） | CanvasContractTest
+web.CanvasRenderingContext2D | web | BX-366B | 済み（BX-366B）: web の CanvasRenderingContext2D（状態・変換・合成・様式・影・矩形・パス・文字。内部の CanvasSurface と MOD の Canvas2DContext の継承を置き換えた） | CanvasContractTest
+web.CanvasGradient | web | BX-366B | 済み（BX-366B）: web の CanvasGradient（addColorStop。IndexSizeError・SyntaxError） | CanvasContractTest
+web.ScrollIntoViewOptions | web | BX-376 | 済み（BX-376）: web の ScrollIntoViewOptions（dictionary ScrollIntoViewOptions : ScrollOptions） | ScrollIntoViewChromeParityTest
+web.ScrollOptions | web | BX-376 | 済み（BX-376）: web の ScrollOptions（dictionary ScrollOptions） | ScrollBehaviorTest
+web.TextMetrics | web | BX-366B | 済み（BX-366B）: web の TextMetrics（measureText の答え。ビューの書体で測る） | CanvasContractTest
+web.AbstractRange | web | BX-361E | 済み（BX-361E）: web の AbstractRange（interface AbstractRange。Range と StaticRange の共通の型） | ContentEditableContractTest
+web.StaticRange | web | BX-361E | 済み（BX-361E）: web の StaticRange（interface StaticRange : AbstractRange。beforeinput の getTargetRanges） | ContentEditableContractTest
+web.Blob | web | BX-361F | 済み（BX-361F）: web の Blob（interface Blob。不変バイト列と slice・text・bytes） | DragAndDropContractTest
+web.BlobPropertyBag | web | BX-361F | 済み（BX-361F）: web の BlobPropertyBag（dictionary BlobPropertyBag） | DragAndDropContractTest
+web.DataTransfer | web | BX-361F | 済み（BX-361F）: web の DataTransfer（interface DataTransfer。ドラッグデータストアと効果） | DragAndDropContractTest
+web.DataTransferItem | web | BX-361F | 済み（BX-361F）: web の DataTransferItem（interface DataTransferItem） | DragAndDropContractTest
+web.DataTransferItemList | web | BX-361F | 済み（BX-361F）: web の DataTransferItemList（interface DataTransferItemList） | DragAndDropContractTest
+web.DragEvent | web | BX-361F | 済み（BX-361F）: web の DragEvent（interface DragEvent : MouseEvent） | DragAndDropContractTest
+web.DragEventInit | web | BX-361F | 済み（BX-361F）: web の DragEventInit（dictionary DragEventInit : EventInit） | DragAndDropContractTest
+web.File | web | BX-361F | 済み（BX-361F）: web の File（interface File : Blob） | DragAndDropContractTest
+web.FileList | web | BX-361F | 済み（BX-361F）: web の FileList（interface FileList） | DragAndDropContractTest
+web.FilePropertyBag | web | BX-361F | 済み（BX-361F）: web の FilePropertyBag（dictionary FilePropertyBag : BlobPropertyBag） | DragAndDropContractTest
+web.FunctionStringCallback | web | BX-361F | 済み（BX-361F）: web の FunctionStringCallback（callback FunctionStringCallback） | DragAndDropContractTest
+host.DragState | host | BX-361F | 済み（BX-361F）: host の DragState（view.input().drag() が返すドラッグ状態・形式・効果・カーソル） | DragAndDropContractTest
+web.StyleSheetList | web | BX-361D | 済み（BX-361D）: web の StyleSheetList（document.styleSheets の生きた一覧。length・item。文書ごとに同じ一覧） | GlobalAttributeBehaviorTest
+web.HTMLSelectElement | web | BX-361A | 済み（BX-361A）: web の HTMLSelectElement（interface HTMLSelectElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLTextAreaElement | web | BX-361A | 済み（BX-361A）: web の HTMLTextAreaElement（interface HTMLTextAreaElement : HTMLElement） | WebTypeHierarchyTest
+web.HTMLVideoElement | web | BX-361A | 済み（BX-361A）: web の HTMLVideoElement（interface HTMLVideoElement : HTMLMediaElement） | WebTypeHierarchyTest
+web.InputEvent | web | BX-361A | 済み（BX-361A）: web の InputEvent（interface InputEvent : UIEvent） | ImeCompositionTest
+web.IntersectionObserver | web | BX-361A | 済み（BX-361A）: web の IntersectionObserver（interface IntersectionObserver） | MovedMemberHomesTest
+web.IntersectionObserverCallback | web | BX-361A | 済み（BX-361A）: web の IntersectionObserverCallback（callback IntersectionObserverCallback） | MovedMemberHomesTest
+web.IntersectionObserverEntry | web | BX-361A | 済み（BX-361A）: web の IntersectionObserverEntry（interface IntersectionObserverEntry） | MovedMemberHomesTest
+web.IntersectionObserverInit | web | BX-361A | 済み（BX-361A）: web の IntersectionObserverInit（dictionary IntersectionObserverInit） | ObserverOptionsTest
+web.KeyboardEvent | web | BX-361A | 済み（BX-361A）: web の KeyboardEvent（interface KeyboardEvent : UIEvent） | InputBacklogTest
+web.MediaQueryList | web | BX-361A | 済み（BX-361A）: web の MediaQueryList（interface MediaQueryList） | DomValueContractTest
+web.MouseEvent | web | BX-361A | 済み（BX-361A）: web の MouseEvent（interface MouseEvent : UIEvent） | WebTypeHierarchyTest
+web.MutationCallback | web | BX-361A | 済み（BX-361A）: web の MutationCallback（callback MutationCallback） | MovedMemberHomesTest
+web.MutationObserver | web | BX-361A | 済み（BX-361A）: web の MutationObserver。生成は Window#newMutationObserver（プロセスに 1 つの Factory の static を消した） | MovedMemberHomesTest
+web.MutationObserverInit | web | BX-361A | 済み（BX-361A）: web の MutationObserverInit（dictionary MutationObserverInit） | MovedMemberHomesTest
+web.MutationRecord | web | BX-361A | 済み（BX-361A）: web の MutationRecord（interface MutationRecord） | MovedMemberHomesTest
+web.Node | web | BX-361A | 済み（BX-361A）: web の Node（EventTarget の派生）。updateTextContent は消し、ui の文字の束縛（Mounts）が CharacterData#setData を使う | MovedMemberHomesTest
+web.NodeList | web | BX-361A | 済み（BX-361A）: web の NodeList（interface NodeList） | DatasetTest
+web.NonDocumentTypeChildNode | web | BX-361A | 済み（BX-361A）: web の NonDocumentTypeChildNode（interface mixin NonDocumentTypeChildNode） | WebTypeHierarchyTest
+web.NonElementParentNode | web | BX-361A | 済み（BX-361A）: web の NonElementParentNode（interface mixin NonElementParentNode） | WebTypeHierarchyTest
+web.ParentNode | web | BX-361A | 済み（BX-361A）: web の ParentNode（interface mixin ParentNode） | WebTypeHierarchyTest
+web.PointerEvent | web | BX-361A | 済み（BX-361A）: web の PointerEvent（interface PointerEvent : MouseEvent） | WebTypeHierarchyTest
+web.Range | web | BX-361A | 済み（BX-361A）: web の Range（interface Range） | FragmentInsertTest
+web.ResizeObserver | web | BX-361A | 済み（BX-361A）: web の ResizeObserver（interface ResizeObserver） | MovedMemberHomesTest
+web.ResizeObserverCallback | web | BX-361A | 済み（BX-361A）: web の ResizeObserverCallback（callback ResizeObserverCallback） | MovedMemberHomesTest
+web.ResizeObserverEntry | web | BX-361A | 済み（BX-361A）: web の ResizeObserverEntry（interface ResizeObserverEntry） | MovedMemberHomesTest
+web.Selection | web | BX-361A | 済み（BX-361A）: web の Selection（interface Selection） | RangeSelectionTest
+web.SubmitEvent | web | BX-361A | 済み（BX-361A）: web の SubmitEvent（interface SubmitEvent : Event） | FormSubmissionAndResetTest
+web.Text | web | BX-361A | 済み（BX-361A）: web の Text（interface Text : CharacterData） | WebTypeHierarchyTest
+web.UIEvent | web | BX-361A | 済み（BX-361A）: web の UIEvent（interface UIEvent : Event） | WebTypeHierarchyTest
+web.ValidityState | web | BX-361A | 済み（BX-361A）: web の ValidityState（interface ValidityState） | FormValidationTest
+web.WheelEvent | web | BX-361A | 済み（BX-361A）: web の WheelEvent（interface WheelEvent : MouseEvent） | WebTypeHierarchyTest
+web.Window | web | BX-361A | 済み（BX-361A）: web の Window（Window extends EventTarget）。文書ごとに 1 つ。タイマー・rAF・ビューポート・スクロール・matchMedia・getComputedStyle と、IDL のコンストラクターの口 newEvent・newCustomEvent・newAbortController・newMutationObserver・newResizeObserver・newIntersectionObserver・newCSSStyleSheet を持つ。View の document()・dom()・タイマー・rAF・scrollToAnchor と WebDocument は消した | ConstructedStyleSheetTest
+host.View | host | BX-360 | 済み（BX-360）: host の View（旧 WebViewSurface。寸法・DPR・入力・描画先・時計・資源の解決を持ち、論理の実行列 1 本と post(window -> …)・文書の世代・スレッドの条件を持つ。拡張の実体は BX-363A の extensions()〈入れた拡張とホストの値〉、解析の前の変換は BX-363B の load(source, transform)） | ViewOwnershipTest
+extension.Extension | extension | BX-363A | 済み（BX-363A）: extension の拡張（旧 api.spi.ElementProvider の後継。View.Builder#extension・BulixEngine.Builder#extension で明示して入れ、1 つのビューにつき 1 回 install する。クラスパスにあるだけでは効かない。ElementProvider → ApiSpiBridge → HostElementProvider の自動の登録は消した） | ExtensionRegistrationTest
+extension.ExtensionContext | extension | BX-363A | 済み（BX-363A）: extension の登録の口（elements・behaviors・styles・services。install の後に使うと IllegalStateException。BX-363B で資源の解決口 resources） | ExtensionRegistrationTest
+extension.ElementDefinitions | extension | BX-363A | 済み（BX-363A）: extension の独自要素の定義の口（define。HTML の valid custom element name・予約名・エンジンの標準の要素を断る） | ExtensionRegistrationTest
+extension.ElementSpec | extension | BX-363A | 済み（BX-363A）: extension の独自要素の定義（expand・image・behavior・register。旧 api.spi.ReplacedKind の IMAGE_LIKE は image。採寸 intrinsicSize と描画 renderer は BX-363C で足した。expand・image と採寸・描画は組み合わせない） | ExtensionRegistrationTest
+extension.ElementTemplate | extension | BX-363A | 済み（BX-363A）: extension の独自要素の展開（旧 api.spi.TagTemplate。値を埋めるときは escape） | ExtensionRegistrationTest
+extension.ImageReference | extension | BX-363A | 済み（BX-363A）: extension の画像として描く独自要素の参照先（旧 api.spi.ElementPainter#resolveSrc。参照先はビューの画像の解決へ渡す） | ExtensionRegistrationTest
+extension.ElementBehavior | extension | BX-363A | 済み（BX-363A）: extension の要素の振る舞い（接続・見張る属性の変更・切断。論理の側のマイクロタスクの checkpoint に起きた順で届き、文書の終わりに切断する） | ElementBehaviorLifecycleTest
+extension.BehaviorFactory | extension | BX-363A | 済み（BX-363A）: extension の要素の振る舞いの作り方（要素ごとに最初の接続で 1 回） | ElementBehaviorLifecycleTest
+extension.AttributeBehaviors | extension | BX-363A | 済み（BX-363A）: extension の data-* 属性に結ぶ振る舞いの口（属性を付けると接続、外すと切断） | ElementBehaviorLifecycleTest
+extension.ExtensionStyles | extension | BX-363A | 済み（BX-363A）: extension の既定の CSS（利用者の層。旧 api.spi.ElementProvider#styleSheet。そのビューの文書にだけ効く） | ExtensionRegistrationTest
+extension.ExtensionServices | extension | BX-363A | 済み（BX-363A）: extension のホストの値（provide。同じ型の重なりは IllegalStateException） | ExtensionRegistrationTest
+host.ViewExtensions | host | BX-363A | 済み（BX-363A）: host のビューの拡張の読み口（view.extensions() の find・require・installed。他のビューの値は見えない） | ExtensionRegistrationTest
+extension.ExtensionResources | extension | BX-363B | 済み（BX-363B）: extension の独自のスキームの資源の解決口（register(scheme, ImageSource)。<img>・CSS の url()・画像の独自要素・Markdown の画像が同じ口を通り、登録したスキームは他へ回さない。標準のスキームは登録できず、重なりは両方の提供元を示す） | ExtensionResourcesTest
+extension.IntrinsicSize | extension | BX-363C | 済み（BX-363C）: extension の独自の置換要素の固有の大きさ（幅・高さ・比・包含ブロックの幅いっぱいか。of・fillingWidth） | ElementRendererTest
+extension.IntrinsicSizer | extension | BX-363C | 済み（BX-363C）: extension の採寸（属性から箱を作るときに 1 度。配置の途中では呼ばない。null は canvas と同じ 300 x 150） | ElementRendererTest
+extension.ElementRenderer | extension | BX-363C | 済み（BX-363C）: extension の描き手（描画の側で描くたびに呼ぶ。画素は内容の箱へ貼り、角の丸み・変形・不透明度・切り抜きはエンジンが合わせる。旧 CustomElementPainter の場面の描画） | ElementRendererTest
+extension.HostDrawSlot | extension | BX-363C | 済み（BX-363C）: extension の描く枠（内容の箱の CSS px・求める画素・版・属性の写し。版は属性の変化と invalidate().paint で進む。BX-365F で作者の id〈利用者の状態と結ぶ鍵〉） | ElementRendererTest
+extension.HostDrawing | extension | BX-363C | 済み（BX-363C）: extension の描いた中身（pixels〈SurfaceImage〉・texture〈GPU のハンドル。GPU の描画先だけ。BX-365F で同期〈fence〉と下から上の並び〈bottomUp〉〉） | ElementRendererTest
+extension.HostFont | extension | BX-365F | 済み（BX-365F）: extension の字形をホストが描く書体（ctx.resources().fonts で書体の名前から引く。単位・送り幅を答え、文字の並びを画素かテクスチャで描く。旧 MOD の McFontResolver と内部の HostTextures の文字） | HostFontContractTest
+extension.HostTextRun | extension | BX-365F | 済み（BX-365F）: extension の書体へ渡す文字の並び（文字・書体の名前・大きさ・ベースライン・色・太字ほかの飾り・CSS px と画素の大きさ。エンジンの内部の型は含まない） | HostFontContractTest
+extension.HostImage | extension | BX-366A | 済み（BX-366A）: extension の画像の出所の答え（SurfaceImage〈復号した画素〉か EncodedImage〈エンジンが復号するファイルの中身〉の sealed。ImageSource#load が返す） | HostImageSourceTest
+extension.EncodedImage | extension | BX-366A | 済み（BX-366A）: extension のエンジンが復号する画像のファイルの中身（PNG・JPEG・GIF・SVG ほか。SVG の名前の URL は描く大きさでラスタライズ。旧 MOD が global の文脈へ入れた SVG の取得元と資源の読み手〈HostServices の svgSource・svgResourceReader・svgHttpSource〉） | HostImageSourceTest
+host.OfficialExtensions | host | BX-363C | 済み（BX-363C）: host の公式の拡張の入口（scene3d()。<viewport-3d> の定義と Scene3D のサービス。標準の要素から外した） | SceneApiTest
+host.DocumentTransform | host | BX-363B | 済み（BX-363B）: host の解析の前の変換（view.load(source, transform) だけが掛ける。公式の Markdown は markdown()〈起動用の橋 EnginePlatform#markdownToHtml〉。通常の load・innerHTML は Markdown・<include>・独自の空要素・属性の別名を解かない。失敗したら今の文書を保つ） | DocumentTransformTest
+host.View#frame | host | BX-362A | 済み（BX-362A）: host の view.frame(nowMs, force)（論理の側の stepLogic と確定したフレームの render を続けて行う簡易の入口。分離した駆動と同じ経路） | FrameSnapshotTest
+host.View#pixels | host | BX-362A | 済み（BX-362A）: host の画素の出力（描画の側。最後に描いた画素） | SurfaceResourcesTest
+host.View#writePng | host | BX-362A | 済み（BX-362A）: host の画素の出力（描画の側） | BulixEngineTest
+host.View#texture | host | BX-362A | 済み（BX-362A）: host の GPU の共有のハンドル（描画の側。描いた結果をコピーなしで渡す） | GpuModulesTest
+host.FrameSnapshot | host | BX-362A | 済み（BX-362A）: host のフレームの不変の写し（番号・文書の世代・時刻・描き直した範囲と bounds・hitTest・localCoords・scrollContainersAt。シーンと変形の木だけを読み、どのスレッドからでも答える）。View#isPointerOverUi は消した（view.frames().drawn() の hitTest） | FrameSnapshotTest
+host.ViewOutput | host | BX-365B | 済み（BX-365B）: host の追加の出力（view.openOutput(dpr)。確定したフレームを別の細かさで描く。MOD が同じセッションを GUI と世界の板へ違う解像度で映す口。大きさはビューに従う） | ViewOutputTest
+host.ViewFrames | host | BX-362A | 済み（BX-362A）: host の view.frames()（committed は論理の側が確定した写し、drawn は描画の側が描き終えた写し） | FrameSnapshotTest
+host.ElementHandle | host | BX-362A | 済み（BX-362A）: host の要素のハンドル（ビュー・文書の世代・節。作者の id は鍵にしない。要素は弱く指す） | FrameSnapshotTest
+host.ViewElements | host | BX-362A | 済み（BX-362A）: host の view.elements()（論理の側の handle・resolve。他のビュー・前の文書・外した要素は空） | FrameSnapshotTest
+host.HitResult | host | BX-362A | 済み（BX-362A・BX-362B）: host の当たりの答え（要素のハンドルと局所の座標。文字・疑似要素は持ち主の要素。BX-362B で対話の種別 interaction〈NONE・ACTIVATE・EDIT・SCROLLBAR〉を足した） | ViewInputTest
+host.View#stepLogic | host | BX-362A | 済み（BX-362A）: host の分離した駆動の論理の側（時刻まで進めて不変のフレームを確定する。どのスレッドからでもよい） | FrameSnapshotTest
+host.View#render | host | BX-362A | 済み（BX-362A）: host の分離した駆動の描画の側（確定した写しを描く時刻の補間で描き、描き終えたら drawn を進める） | FrameSnapshotTest
+host.View#input | host | BX-362B | 済み（BX-362B）: host の view.input()（keyDown・keyUp・charTyped・mouseMove・mouseButton・mouseLeave・scroll・composition*・imeCursorRect・focusedId・setClipboard を消して置き換えた。キーは DOM の key・code の名前） | ViewInputTest
+host.View#requestFrame | host | BX-362B | 済み（BX-362B）: host のフレームの要求（引数の無い旧 invalidate） | ViewInputTest
+host.View#invalidate | host | BX-362B | 済み（BX-362B）: host の invalidate().paint(handle)・layout(handle)（layout は変更台帳 ChangeLedger の REPLACED へ。paint は組み直さずに描き直す） | ViewInputTest
+host.View#untilNextFrameMs | host | BX-362B | 済み（BX-362B）: host の次のフレームまでの時間（0 は今・タイマーの期限・Long.MAX_VALUE は眠ってよい。旧 needsFrame） | ViewInputTest
+host.ViewInput | host | BX-362B | 済み（BX-362B）: host の入力の口（dispatch が CompletionStage<InputResult> を返す。pointerCapture・focus・edit は論理の側が公開した値で、どのスレッドからでも読む） | ViewInputTest
+host.HostInput | host | BX-362B | 済み（BX-362B）: host の入力の値（DOM の web.InputEvent と名前がぶつからないよう HostInput。キーの key・code・修飾・繰り返し、文字、ポインター、ホイール、IME の開始・更新・確定） | ViewInputTest
+host.InputResult | host | BX-362B | 済み（BX-362B）: host の入力の結果（既定動作の取り消しとホストへの消費を分ける） | ViewInputTest
+host.FocusInfo | host | BX-362B | 済み（BX-362B）: host のフォーカスの答え（作者の id でなくハンドル。:focus-visible とテキスト欄か） | ViewInputTest
+host.TextInputHints | host | BX-361D | 済み（BX-361D）: host の IME・仮想キーボードへの助言（inputmode・enterkeyhint・autocapitalize・autocorrect・spellcheck。FocusInfo#hints） | GlobalAttributeBehaviorTest
+host.Tooltip | host | BX-361D | 済み（BX-361D）: host の title のツールチップ（文字と位置。ViewInput#tooltip。注入した時計で遅延） | GlobalAttributeBehaviorTest
+host.EditState | host | BX-362B | 済み（BX-362B）: host のテキスト欄の編集の状態（UTF-16 の選択の範囲と向き・変換中の文字列・キャレットの矩形） | ImeCompositionTest
+host.Invalidation | host | BX-362B | 済み（BX-362B）: host の外の入力の変化の知らせ | ViewInputTest
+extension.scene3d.Blending | extension | BX-213M | 済み（BX-213M）: 材質の色の重ね方（足し算・掛け算） | MaterialApiTest
+extension.scene3d.ColorSpace | extension | BX-213N | 済み（BX-213N）: 場面の色を計算するときの値（線形・表示の値） | MaterialApiTest
+extension.scene3d.DepthFunc | extension | BX-213M | 済み（BX-213M）: 材質の奥行きの比べ方 | MaterialApiTest
+extension.scene3d.FogShape | extension | BX-213M | 済み（BX-213M）: 霧の距離の測り方（球・円筒） | MaterialApiTest
+extension.scene3d.Scene3D | extension | BX-213A | 済み（BX-213A）: 公式の 3D 拡張のサービス（世界を作る createScene と、窓を引く・作る viewport(id)・createViewport・mount。拡張を入れたビューだけが持つ。旧 scene(id) は BX-213 の順 2〜3 で消した） | ViewportApiTest
+extension.scene3d.Scene | extension | BX-213A | 済み（BX-213A）: 1 つの 3D の世界（物・形・材質を作り、背景・霧・時刻を持つ。寿命は dispose まで。カメラ・仕上げ・当たりは Viewport3D へ移した） | SceneApiTest
+extension.scene3d.Viewport3D | extension | BX-213A | 済み（BX-213 の順 2〜3）: 世界を映す窓 <viewport-3d>（カメラ・ブルーム・トーンマップ・操作・当たり。同じ世界を何枚でも映す） | ViewportApiTest
+extension.scene3d.SceneStats | extension | BX-213A | 済み（BX-213 の順 4）: 世界の今の量（物・三角形・形の置き場・境界箱の木の作り直しと直し） | SceneSpaceTest
+extension.scene3d.ViewportStats | extension | BX-213A | 済み（BX-213 の順 4）: 窓が描く量（写る物・省いた物・描画命令・三角形） | SceneSpaceTest
+extension.scene3d.Box3 | extension | BX-213A | 済み（BX-213 の順 4）: 軸にそろった箱（純 Java の値） | SceneMathTest
+extension.scene3d.Ray | extension | BX-213A | 済み（BX-213 の順 4）: 始点と向きの半直線（純 Java の値） | SceneMathTest
+extension.scene3d.SceneNode | extension | BX-213A | 済み（BX-213A）: 物を子に持てるもの（場面と物。子の並びとイベントの受け手） | SceneApiTest
+extension.scene3d.Object3D | extension | BX-213A | 済み（BX-213A）: 場面の物（姿勢・親子・可視・名前。旧 Scene3DController の番号の口） | SceneApiTest
+extension.scene3d.Group | extension | BX-213A | 済み（BX-213A）: 形を持たない物 | SceneApiTest
+extension.scene3d.Mesh | extension | BX-213A | 済み（BX-213A）: 形と材質を持つ物 | SceneApiTest
+extension.scene3d.Panel3D | extension | BX-213J | 済み（BX-213J）: 場面の中に置く HTML の板（Scene#createPanel だけが作る。タグ <ui-panel-3d> は消した） | ScenePanelTest
+extension.scene3d.Camera | extension | BX-213A | 済み（BX-213A）: カメラの共通の口 | SceneApiTest
+extension.scene3d.PerspectiveCamera | extension | BX-213A | 済み（BX-213A）: 透視投影のカメラ | SceneApiTest
+extension.scene3d.OrthographicCamera | extension | BX-213A | 済み（BX-213A）: 正投影のカメラ | SceneApiTest
+extension.scene3d.Light | extension | BX-213A | 済み（BX-213A）: ライトの共通の口 | SceneApiTest
+extension.scene3d.AmbientLight | extension | BX-213A | 済み（BX-213A）: 環境光 | SceneApiTest
+extension.scene3d.DirectionalLight | extension | BX-213A | 済み（BX-213A）: 平行な光 | SceneApiTest
+extension.scene3d.PointLight | extension | BX-213A | 済み（BX-213A）: 点の光 | SceneApiTest
+extension.scene3d.SpotLight | extension | BX-213A | 済み（BX-213A）: 円錐の光 | SceneApiTest
+extension.scene3d.BufferGeometry | extension | BX-213A | 済み（BX-213A）: 三角形の形 | SceneApiTest
+extension.scene3d.BufferAttribute | extension | BX-213A | 済み（BX-213A）: 頂点ごとの値の並び（利用者が作る値） | SceneMathTest
+extension.scene3d.Material | extension | BX-213A | 済み（BX-213A）: 材質 | SceneApiTest
+extension.scene3d.Texture | extension | BX-213A | 済み（BX-213A）: 材質に貼る画像 | SceneApiTest
+extension.scene3d.TextureFilter | extension | BX-213I | 済み（BX-213I）: 画像の画素の間の色の決め方 | SceneApiTest
+extension.scene3d.TextureAtlas | extension | BX-213I | 済み（BX-213I）: 同じ大きさの絵を 1 枚の画像へ並べる道具（純 Java の値） | SceneApiTest
+extension.scene3d.ToneMapping | extension | BX-213I | 済み（BX-213I）: 明るさを画面の色へ収める方法 | SceneApiTest
+extension.scene3d.Raycaster | extension | BX-213A | 済み（BX-213A）: ワールドのレイで物を選ぶ道具 | SceneApiTest
+extension.scene3d.Intersection | extension | BX-213A | 済み（BX-213A）: レイが当たった所（旧 Hit3DResult） | SceneApiTest
+extension.scene3d.Object3DEvent | extension | BX-213A | 済み（BX-213A）: 3D の物のイベント | SceneEventsTest
+extension.scene3d.Object3DListener | extension | BX-213A | 済み（BX-213A）: 3D の物のイベントの受け手（利用者が実装） | SceneEventsTest
+extension.scene3d.Vector3 | extension | BX-213A | 済み（BX-213A）: 3 つの数の組（純 Java の値） | SceneMathTest
+extension.scene3d.Quaternion | extension | BX-213A | 済み（BX-213A）: 回転 | SceneMathTest
+extension.scene3d.Matrix4 | extension | BX-213A | 済み（BX-213A）: 4×4 の行列 | SceneMathTest
+extension.scene3d.Color | extension | BX-213A | 済み（BX-213A）: 色 | SceneMathTest
+extension.scene3d.AnimationAction | extension | BX-213K | 済み（BX-213K）: 動き 1 つの再生の状態 | SceneMotionApiTest
+extension.scene3d.AnimationClip | extension | BX-213K | 済み（BX-213K）: ひとまとまりの動き | SceneMotionApiTest
+extension.scene3d.AnimationLoop | extension | BX-213K | 済み（BX-213K）: 動きの繰り返し方 | SceneMotionApiTest
+extension.scene3d.AnimationMixer | extension | BX-213K | 済み（BX-213K）: 物の木を動かす再生機 | SceneMotionApiTest
+extension.scene3d.KeyframeInterpolation | extension | BX-213K | 済み（BX-213K）: キーの間の値の決め方 | SceneMotionApiTest
+extension.scene3d.KeyframeTrack | extension | BX-213K | 済み（BX-213K）: 1 つの性質を動かすキーの列 | SceneMotionApiTest
+extension.scene3d.Skeleton | extension | BX-213K | 済み（BX-213K）: 骨組み | SceneMotionApiTest
+extension.scene3d.SkinnedMesh | extension | BX-213K | 済み（BX-213K）: 骨で動く物 | SceneMotionApiTest
+platform.media.VideoDecoder | platform | BX-365A | 済み（BX-365A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
+platform.media.VideoStream | platform | BX-365A | 済み（BX-365A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
+platform.media.AudioOutput | platform | BX-366C | 済み（BX-366C）: platform の動画の音の出口（旧 core.media.AudioSink。View.Builder#audio で要素ごとに作る。単体は JavaSound、MOD は OpenAL） | VideoAudioContractTest
+platform.media.UnsupportedVideoException | platform | BX-366D | 済み（BX-366D）: platform の「この環境では解けない形式」（旧 core.media.UnsupportedVideoException。VideoDecoder#open が投げると要素に「再生できない」と描き、取得の失敗と分ける。ホストの復号の口も伝えられる） | OfficialDecodersContractTest
+host.NetworkPolicy | host | BX-366D | 済み（BX-366D）: host の通信の規則（旧 core.net.HttpPolicy。外部の許可・公開でないアドレスの遮断・許すホスト。取得のたびに読む。matchesDomain は旧 SafeHttpClient#matchesDomainRule） | HttpFetcherContractTest
+host.HttpFetcher | host | BX-366D | 済み（BX-366D）: host の取得の口（実体は内部の SafeHttpClient。確かめたアドレスへ直に繋ぎ、転送を 1 段ごとに確かめ、本文の上限で打ち切る。範囲取得・信頼するホストからの取得。MOD の画像・動画・yt-dlp の取得） | HttpFetcherContractTest
+host.OfficialDecoders | host | BX-366D | 済み（BX-366D）: host の公式の OS のデコーダの作り手（osVideo。NativeCall と HttpFetcher の上にエンジンが Java の分離器と OS のデコーダを組む。旧 core.media.os.OsVideoSource・VideoFeed・Clock を MOD から外した） | OfficialDecodersContractTest
+testing.InputScript | testing | BX-362B | 済み（BX-362B）: testing の入力の台本（host の view.input() の上に組み直す） | UiDiffTest
+testing.Sampling | testing | BX-362B | 済み（BX-362B）: testing の標本の取り方 | UiDiffTest
+testing.UiBaseline | testing | BX-362B | 済み（BX-362B）: testing の基準の記録 | UiBaselineTest
+testing.UiCase | testing | BX-362B | 済み（BX-362B）: testing の場面（BulixEngine.builder() と View で組む） | UiDiffTest
+testing.UiDiff | testing | BX-362B | 済み（BX-362B）: testing の差分（層は view.frames() の FrameSnapshot から） | UiDiffTest
+testing.UiReport | testing | BX-362B | 済み（BX-362B）: testing の報告 | UiReportTest
+testing.UiSweep | testing | BX-362B | 済み（BX-362B）: testing の掃引 | UiSweepTest
+ui.Batch | ui | BX-364A | 済み（BX-364A）: ui のまとめた変更（Signals.batch の中で set・update。効果は最も外の batch の終わりに 1 回ずつ。入れ子は同じ Batch を渡す。プロセスに 1 つの状態を持たない） | SignalsTest
+ui.Effect | ui | BX-364A | 済み（BX-364A）: ui の効果（Signals.effect。作るとすぐ 1 回、依存の変化ごとに 1 回。close で購読を外す。UI の中の効果は Mount が持つ） | SignalsTest
+ui.Mount | ui | BX-364A | 済み（BX-364A）: ui の描いた部分木と購読の持ち主（UI.render が返す AutoCloseable。同じ親への render・close はその場で、外からの削除は MutationObserver で checkpoint に、文書の終わりは前の Window の pagehide で外す。UI は host を参照しない） | SubscriptionLifetimeTest
+ui.Prop | ui | BX-364A | 済み（BX-364A）: ui の要素への指定（旧 api.ui.Prop。値に結ぶ指定は UI.bind が作り、購読は描いた Mount が持つ。範囲の外で掛けると IllegalStateException。Prop.bound と AbortSignal の範囲は消した） | UiTest
+ui.Ref | ui | BX-364A | 済み（BX-364A）: ui の ref の入れ物（旧 api.ui.Ref。Consumer なので UI.ref へそのまま渡す。別名 current・create・of・asOptional を消した） | UiTest
+ui.Signal | ui | BX-364A | 済み（BX-364A）: ui の読める値（sealed。書ける値と導いた値の 2 種類。旧 api.ui.State の読み口。依存は引数で渡し、導いた値は購読者がいる間だけ元を購読する） | SignalsTest
+ui.Signals | ui | BX-364A | 済み（BX-364A）: ui の signal・computed・effect・batch（旧 State.of・map・derive・combine・onChange を移した。lens と RecordState は消した。暗黙の可変の static と ThreadLocal を持たない） | SignalsTest
+ui.UI | ui | BX-364A | 済み（BX-364A）: ui の要素の関数・fragment・text・dynamic（条件と key の繰り返し）・id・className・toggleClass（BX-364B）・htmlFor・attr・style・bind・key・ref・on*・render(vnode, container)。別名（h・cls・cx・sx・mainTag・when・show・hidden・watch・each・map・mount）と DOM の検索（$・$$・byId・classList）・命令の結び（bindText・bindValue・on(target, …)・targetValue）を消した | UiTest
+ui.VNode | ui | BX-364A | 済み（BX-364A）: ui の描く前の部分木（sealed で公開のメンバーを持たない。旧 VElement・VFragment・VText は内部の実装へ下げた） | SubscriptionLifetimeTest
+ui.WritableSignal | ui | BX-364A | 済み（BX-364A）: ui の書ける値（get・set・update。同じ値では知らせない） | SignalsTest
+ui.css.Color | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の値（色。旧 api.ui.style.Color） | TypedStyleTest
+ui.css.Css | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の入口（PropertySpec から生成する 1 つのクラス。旧 6 段の継承〈BoxProperties ほか 6 型〉を消した。値・nested・inline と全プロパティの関数。長さの関数は文法から割合と負を確かめる） | TypedCssCoverageTest
+ui.css.CssCheck | ui | BX-364B | 済み（BX-364B）: ui の開発時の診断（同名の別定義・同じ詳細度の競合・未定義と未使用のカスタムプロパティ・!important・生の値・捨てた宣言。呼んだときだけ調べ、作者の CSS を棄却しない） | CssCheckTest
+ui.css.CssClass | ui | BX-364B | 済み（BX-364B）: ui の CSS のクラス（旧 StyleClass。宣言は型付きでも文字列でも同じパーサーを通る。状態は普通のクラスと複合セレクタ〈旧 Modifier・Variant・when・hover〉、テーマはカスタムプロパティを宣言するクラス〈旧 Theme〉） | TypedStyleTest
+ui.css.CssValue | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の値の上位（css() は文字列で書くときと同じ直列化。内部の印を外して公開の契約にした） | TypedStyleTest
+ui.css.CustomProperty | ui | BX-364B | 済み（BX-364B）: ui のカスタムプロパティ（旧 Token。is(値) と is(Signal) の宣言、var() の値） | TypedStyleTest
+ui.css.Declaration | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の宣言 | TypedStyleTest
+ui.css.Keyword | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS のキーワード（PropertySpec から生成。共有するエンジンの列挙をプロパティの文法で絞った JustifyContent・AlignItems・BorderStyle・OutlineStyle ほか） | TypedCssCoverageTest
+ui.css.Length | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の値（長さ） | TypedStyleTest
+ui.css.NestedRule | ui | BX-364B | 済み（BX-364B）: ui の入れ子の規則（Css.nested。& がクラスのセレクタの複合セレクタ） | TypedStyleTest
+ui.css.Raw | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の生の値（CssCheck が知らせる） | CssCheckTest
+ui.css.Time | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の値（時間） | TypedStyleTest
+ui.css.Value | ui | BX-364B | 済み（BX-364B）: ui の型付き CSS の値の型の引数（値とカスタムプロパティを同じ引数に渡す） | TypedStyleTest
+inspect.Inspector | inspect | BX-362C | 済み（BX-362C）: inspect の診断の口 Inspector.of(view)（要素の規則と勝った宣言・箱・包含ブロック・断片・層、ビューごとの段の時間、組み直した量、資源。求めたときだけ動く） | InspectorTest
+inspect.ElementReport | inspect | BX-362C | 済み（BX-362C）: inspect の要素の診断（選択子・border box・四辺・包含ブロック・断片・掛かった組・勝った宣言・層） | InspectorTest
+inspect.BoxEdges | inspect | BX-362C | 済み（BX-362C）: inspect の箱の四辺の幅 | InspectorTest
+inspect.MatchedRule | inspect | BX-362C | 済み（BX-362C）: inspect の掛かった宣言の組（出どころ・選択子・オリジン・層・!important・宣言。カスケードの順） | InspectorTest
+inspect.Declaration | inspect | BX-362C | 済み（BX-362C）: inspect の勝った宣言（書いた値と組の添字） | InspectorTest
+inspect.LayerReport | inspect | BX-362C | 済み（BX-362C）: inspect の描く層（描く順の種類・z-index・変形・変形後の外接矩形・切り抜き） | InspectorTest
+inspect.StageTime | inspect | BX-362C | 済み（BX-362C）: inspect の段の時間（ビューごとの計測器） | InspectorTest
+inspect.FrameWork | inspect | BX-362C | 済み（BX-362C）: inspect の確定したフレームの数と組み直した量 | InspectorTest
+host.Subscription | host | BX-374 | 済み（BX-374）: host の購読 1 つ（ViewState#watch・#bind の戻り値。閉じると外れる） | ApiShapeContractTest

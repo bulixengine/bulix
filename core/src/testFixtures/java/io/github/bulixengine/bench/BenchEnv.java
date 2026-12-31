@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.concurrent.TimeUnit;
 
-/** 試行の記録に書く環境の情報（計画書 M6g-0。OS・CPU の型番・論理 CPU 数・JVM と最大ヒープ・日付）。機器の名前や利用者名は書かない。 */
+/** 試行の記録に書く環境の情報（計画書 BX-331。OS・CPU の型番・論理 CPU 数・JVM と最大ヒープ・日付）。機器の名前や利用者名は書かない。 */
 public final class BenchEnv {
     private BenchEnv() { }
 

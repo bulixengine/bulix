@@ -3,7 +3,7 @@ package io.github.bulixengine.common.input;
 import io.github.bulixengine.common.view.EngineView;
 
 /**
- * キャレットの点滅（入力欄と {@code contenteditable} で共有。M6f-3E）。
+ * キャレットの点滅（入力欄と {@code contenteditable} で共有。BX-361E）。
  *
  * <p>時刻はビューに注入された {@link io.github.bulixengine.core.kernel.Clock}（{@code UiTimers#setTimeout}）だけを使う。
  * フォーカスが無く選択が折りたたまれていない・IME 変換中・文書を差し替えた間はタイマーを持たない。</p>

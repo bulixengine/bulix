@@ -48,7 +48,7 @@ class PixelOpsTest {
     }
 
     /**
-     * M9-11: 半端な位置・拡縮・左右で違う角の箱の塗りが、1 画素ずつ評価したのと同じ画素になる。縁の行は中心の左右で別の角の式になり、距離の末尾の
+     * BX-401: 半端な位置・拡縮・左右で違う角の箱の塗りが、1 画素ずつ評価したのと同じ画素になる。縁の行は中心の左右で別の角の式になり、距離の末尾の
      * 桁の違いが色の 1 段になるのは 500 通りに 1 つほどなので、数を通す（1 点で行の全体を埋めると落ちる）。
      */
     @Test
@@ -76,7 +76,7 @@ class PixelOpsTest {
     @Test
     void spanColorMatchesThePerPixelPath() {
         assertEquals(0, PixelOps.spanColor(0, 1f), "透明は塗らない");
-        int premul = Pixmap_premul(0x80ff8040); // 勾配の表は事前乗算の色を返す（M3g-4 ③）
+        int premul = Pixmap_premul(0x80ff8040); // 勾配の表は事前乗算の色を返す（BX-302 ③）
         assertEquals(premul, PixelOps.spanColor(premul, 1f));
         assertEquals(SoftShapes.scalePremul(premul, 0.5f), PixelOps.spanColor(premul, 0.5f));
     }

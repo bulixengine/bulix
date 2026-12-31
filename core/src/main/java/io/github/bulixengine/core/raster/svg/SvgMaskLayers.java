@@ -19,7 +19,7 @@ import io.github.bulixengine.core.raster.Pixmap;
 import io.github.bulixengine.core.raster.canvas.CanvasRenderingContext2D;
 
 /**
- * SVG の要素のマスクの層（CSS Masking 1 §7。M9-3B ②。{@link SvgEffects} の委譲）: {@code mask-image} の層を下から順に、{@code mask-composite} の
+ * SVG の要素のマスクの層（CSS Masking 1 §7。BX-323B ②。{@link SvgEffects} の委譲）: {@code mask-image} の層を下から順に、{@code mask-composite} の
  * 演算で 1 枚の覆い（不透明度を持つ白の画素）に重ねる。
  *
  * <p>層の中身は 4 通り。文書の中の {@code <mask>}（{@code url(#id)}。{@link SvgEffects#mask}。位置・大きさ・繰り返し・箱は掛からない）、文書の外の

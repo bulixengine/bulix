@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * M2a の縦割りスパイクのハーネス（テスト用）。実 DOM（{@code HtmlDocument}）＋ M1 の実 {@code Style} を、旧 {@code LayoutBox} の経路を
+ * BX-170 の縦割りスパイクのハーネス（テスト用）。実 DOM（{@code HtmlDocument}）＋ BX-160 の実 {@code Style} を、旧 {@code LayoutBox} の経路を
  * 通さずに {@link BoxTreeCompiler} → {@link FragmentLayout} へ直接つなぐ。1 フレーム = 台帳の凍結 → コンパイル → 整形。
  */
 final class SpikeView {
@@ -132,7 +132,7 @@ final class SpikeView {
 
     /**
      * {@code id} の要素の断片の物理の絶対位置 {x, y, w, h}（無ければ null）。断片は自分の書字方向の論理の軸で持つので、描画の出口と同じ
-     * 写し（{@link WritingModeConverter}）で物理へ写して積む（M8-2）。
+     * 写し（{@link WritingModeConverter}）で物理へ写して積む（BX-307）。
      */
     static float[] find(LayoutFragment root, String id) {
         float[][] hit = {null};
@@ -210,7 +210,7 @@ final class SpikeView {
 
     // ---- 文書 ----
 
-    /** 文字の規則を混ぜた段落の並び（M2b-1 のインライン・文字の変異用）。 */
+    /** 文字の規則を混ぜた段落の並び（BX-181 のインライン・文字の変異用）。 */
     static String inlineText(int count) {
         StringBuilder sb = new StringBuilder("<html><head><style>body{margin:8px;width:420px} p{margin:6px 0} .w{width:180px}</style></head><body>");
         String[] words = {"alpha", "beta", "東京", "へ", "gamma\tdelta", "eps", "行きましょう。", "zeta"};

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-2E の番人（Vulkan）: 保つ層の置き場が層割りを拒んだ後の再評価（{@link RetainRefusalCheck}）。GL は {@code GlRetainRefusalTest}、CPU の
+ * BX-313E の番人（Vulkan）: 保つ層の置き場が層割りを拒んだ後の再評価（{@link RetainRefusalCheck}）。GL は {@code GlRetainRefusalTest}、CPU の
  * 背景の不透明性は {@code TranslucentBackdropRefusalTest}。
  */
 class VkRetainRefusalTest {

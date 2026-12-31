@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 層（{@link Pixmap}）に {@code filter} と {@code mask} を掛ける CPU 版。フィルターは事前乗算の ARGB の整数のまま、層の画素にその場で順にかける
  * （色の行列と不透明度は画素ごと、ぼかしは {@link Blur}、影はぼかした形を {@link FilterScratch} の作業用の面に持って重ねる）。作業用の面は
- * 描画器が 1 つ持って使い回し、かけるたびに確保しない（M3g-4 ②。以前は浮動小数点の作業面を段ごとに作った）。
+ * 描画器が 1 つ持って使い回し、かけるたびに確保しない（BX-302 ②。以前は浮動小数点の作業面を段ごとに作った）。
  *
  * <p>画素は事前乗算の ARGB。色の行列は、アルファで割った（ストレートな）色に掛ける。層の画素は、フィルターをかける範囲の外が透明であること
  * （描いた範囲 {@code region} の外を読まない）。</p>
@@ -67,7 +67,7 @@ final class LayerFx {
 
     /**
      * 色の行列と不透明度を、面の矩形の画素にその場でかける。画素の色は画素だけで決まるので、前の画素と同じ色は前の結果を写す（単色の塗り・
-     * 文字の地は同じ色が続く。M9-2K P2）。不透明な画素はアルファで割る・掛けるのを省く（1 で割る・掛けるのと同じ値）。
+     * 文字の地は同じ色が続く。BX-313K の重さ「中」の不具合）。不透明な画素はアルファで割る・掛けるのを省く（1 で割る・掛けるのと同じ値）。
      */
     private static void color(Plane p, FilterStage st) {
         final float[] m = st.matrix();
@@ -186,7 +186,7 @@ final class LayerFx {
 
     /**
      * マスクの層 {@code layer}（描いた範囲 {@code region}。描いていなければ null）を、演算 {@code op} で下の層の結果 {@code below}（描いた範囲
-     * {@code belowDrawn}）へ重ね、{@code layer} の画素を透明に戻す（{@code mask-composite}。M9-3B ②）。source-out・source-in は {@code layer}
+     * {@code belowDrawn}）へ重ね、{@code layer} の画素を透明に戻す（{@code mask-composite}。BX-323B ②）。source-out・source-in は {@code layer}
      * の外の下の層を消すので、下の層の描いた範囲の全部を読む。{@code below} の変わりうる範囲（無ければ null）を返す。
      */
     static int[] composite(Pixmap layer, int[] region, Pixmap below, int[] belowDrawn, CompositeOp op) {
@@ -257,7 +257,7 @@ final class LayerFx {
                     px[i] = SoftShapes.scalePremul(c, (0.2126f * ((m >> 16) & 0xFF) + 0.7152f * ((m >> 8) & 0xFF) + 0.0722f * (m & 0xFF)) / 255f);
                 } else {
                     // アルファ a は被覆の係数 f（0〜256）を (255·f) >> 8 で入れた値なので、a + 1 で f に戻す（a / 255 を丸め直すと 1 ずれ、
-                    // background-clip: text の字が同じ色の字を直に描いたものと 1/255 違った。M9-3B ②）
+                    // background-clip: text の字が同じ色の字を直に描いたものと 1/255 違った。BX-323B ②）
                     int a = m >>> 24;
                     px[i] = a == 255 ? c : a == 0 ? 0 : SoftShapes.scale256(c, a + 1);
                 }
@@ -287,7 +287,7 @@ final class LayerFx {
 
     /**
      * 層 {@code pm}（領域 {@code region}）を祖先の切り抜き {@code clip}（デバイス画素）で切る。外は 0、縁は覆い率で薄める（フィルターで外へ
-     * 広がった画素を、祖先の {@code overflow} と角丸の中に収める。M9-1 ①）。
+     * 広がった画素を、祖先の {@code overflow} と角丸の中に収める。BX-322 ①）。
      */
     static void clipTo(Pixmap pm, int[] region, Clip clip) {
         int w = pm.width();
@@ -304,7 +304,7 @@ final class LayerFx {
 
     /**
      * 層 {@code pm}（領域 {@code region}）を {@code clip-path} の図形で切る。図形の外は 0、縁は覆い率で薄める。辺の多い多角形はラスタの覆い率で
-     * 切る（{@link ClipCoverage}。M9-3B ②）。
+     * 切る（{@link ClipCoverage}。BX-323B ②）。
      */
     static void clip(Pixmap pm, int[] region, ClipShape shape, Matrix2D pose) {
         ClipCoverage cov = ClipCoverage.of(shape, pose, region);
@@ -356,11 +356,11 @@ final class LayerFx {
     /**
      * {@code backdrop-filter}: 背景の絵 {@code source} のうち {@code shape}（箱の角丸）の中を {@code ops} で加工し、{@code parent} へ貼る
      * （{@code areas} は {@link #backdropArea}）。貼る強さは 形の覆い率 × {@code clip} の覆い率 × 祖先の切り抜き {@code ancestors}（null 可。
-     * M9-1 ①）の覆い率 × {@code opacity}。加工した絵と背景の絵を、
+     * BX-322 ①）の覆い率 × {@code opacity}。加工した絵と背景の絵を、
      * この強さで混ぜる（{@code 背景 * (1-k) + 加工 * k}）。背景は親の絵そのもの（{@code composed} が偽。親の読む範囲を {@code scratch} へ写す）か、
-     * 保つ層の描画器が段と層を重ねて {@code scratch} の読む範囲へ描いた下の絵（{@code composed}。M3g-9: 貼る範囲は先に親へ写して混ぜる元にする。
+     * 保つ層の描画器が段と層を重ねて {@code scratch} の読む範囲へ描いた下の絵（{@code composed}。BX-305: 貼る範囲は先に親へ写して混ぜる元にする。
      * 背景は不透明なので、親の段に下の絵を写しても重ねた絵は同じ）。{@code scratch} は読む範囲の外が 0 の作業用の画素（加工した範囲は使ったあと
-     * 0 に戻す）。{@code under} は親の絵を写すときに下へ敷く塗りの色（事前乗算。根のグループの背景は UA の塗りの色の上。0 なら敷かない。M9-1 ②。
+     * 0 に戻す）。{@code under} は親の絵を写すときに下へ敷く塗りの色（事前乗算。根のグループの背景は UA の塗りの色の上。0 なら敷かない。BX-322 ②。
      * 混ぜる元は親の絵のまま: 加工した絵が不透明なら、混ぜてから塗りの色を敷いても、敷いてから混ぜても同じ）。貼った範囲（デバイス画素）を返す。
      */
     static int[] backdrop(Pixmap parent, Pixmap scratch, boolean composed, int under, int[] areas, List<FilterOp> ops, double[] map, Matrix2D pose,
@@ -398,7 +398,7 @@ final class LayerFx {
         return area;
     }
 
-    /** {@code px} の {@code [from, to)} の画素の下へ、事前乗算の色 {@code c} を敷く（{@code px = px over c}。M9-1 ②）。 */
+    /** {@code px} の {@code [from, to)} の画素の下へ、事前乗算の色 {@code c} を敷く（{@code px = px over c}。BX-322 ②）。 */
     static void under(int[] px, int from, int to, int c) {
         for (int i = from; i < to; i++) {
             int p = px[i];

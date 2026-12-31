@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 節がまれにしか使わない欄（A16②: 節 1 つの大きさを抑えるため、使うときだけ {@link HtmlNode#rare()} が作る）: イベントリスナー・
- * 木の根の番号の空間・スクロール内容の鍵のキャッシュ・インライン style を解いた組（属性の字句と {@code ==} で比べる。M3f-2）。M5-3b で上位の {@code NodeState} の入れ子の型から
+ * 節がまれにしか使わない欄（BX-136②: 節 1 つの大きさを抑えるため、使うときだけ {@link HtmlNode#rare()} が作る）: イベントリスナー・
+ * 木の根の番号の空間・スクロール内容の鍵のキャッシュ・インライン style を解いた組（属性の字句と {@code ==} で比べる。BX-285）。BX-164B で上位の {@code NodeState} の入れ子の型から
  * 出した。
  */
 final class NodeRare {
@@ -16,24 +16,24 @@ final class NodeRare {
     List<EventListenerEntry> eventListeners;
     /** この節が木の根のときだけ持つ番号の空間（文書は最初の子が付いたとき、断片は鍵を問われたときに作る）。 */
     NodeIds rootIds;
-    /** {@code style} 属性を解いた宣言の組（解いた字句を持ち、属性の値と {@code ==} で比べる。M3f-2）。 */
+    /** {@code style} 属性を解いた宣言の組（解いた字句を持ち、属性の値と {@code ==} で比べる。BX-285）。 */
     Object inlineStyle;
-    /** 拡張の要素の振る舞い（{@link ElementReactions} が最初の接続で作る。M6f-5A）。 */
+    /** 拡張の要素の振る舞い（{@link ElementReactions} が最初の接続で作る。BX-363A）。 */
     Object behaviors;
-    /** 外の部品がこの要素に結んだ値（{@link HtmlNode#attachment}。3D の窓と板。P6）。 */
+    /** 外の部品がこの要素に結んだ値（{@link HtmlNode#attachment}。3D の窓と板。BX-213）。 */
     Object attachment;
-    /** 文字の欄の選択（{@link TextControls#selection}。M6f-10）。 */
+    /** 文字の欄の選択（{@link TextControls#selection}。BX-374）。 */
     TextControlSelection textSelection;
-    /** {@code <textarea>} の中に見せている未確定の文字（{@link TextControls#compose}。変換中でなければ null。M8-16 ⑳）。 */
+    /** {@code <textarea>} の中に見せている未確定の文字（{@link TextControls#compose}。変換中でなければ null。BX-345 ⑳）。 */
     TextControls.Preedit preedit;
-    /** {@code <video>}・{@code <audio>} の今の {@code src} の再生の操作と様子（{@link MediaElementOps#playback}。M6f-7H-2）。 */
+    /** {@code <video>}・{@code <audio>} の今の {@code src} の再生の操作と様子（{@link MediaElementOps#playback}。BX-367B）。 */
     io.github.bulixengine.core.media.MediaPlayback media;
-    /** その再生が開くのを待っている・知らせ終えた印（M6f-13。{@link MediaElementOps#shown}）。 */
+    /** その再生が開くのを待っている・知らせ終えた印（BX-397。{@link MediaElementOps#shown}）。 */
     MediaElementOps.Opening opening;
-    /** ホストの場面の要素の描き手（文書から借りる。{@link HtmlElement#hostDrawer}。M6a-10）。 */
+    /** ホストの場面の要素の描き手（文書から借りる。{@link HtmlElement#hostDrawer}。BX-382）。 */
     io.github.bulixengine.core.kernel.Lease<io.github.bulixengine.core.dom.element.HostDrawer> drawer;
 
-    /** この節を根とする木は雛形（{@code <template>} の中身とその複製・一覧の行の雛形）で、中の画像を読まない（M6f-13）。 */
+    /** この節を根とする木は雛形（{@code <template>} の中身とその複製・一覧の行の雛形）で、中の画像を読まない（BX-397）。 */
     boolean template;
 
     /** {@code n} が雛形の中にあるか。 */
@@ -42,14 +42,14 @@ final class NodeRare {
         return root.rare != null && root.rare.template;
     }
 
-    /** この節に付いた {@code MutationObserver} の登録（{@link MutationObserverManager}。無ければ null。M6a-11）。 */
+    /** この節に付いた {@code MutationObserver} の登録（{@link MutationObserverManager}。無ければ null。BX-386）。 */
     List<MutationObserverManager.Registration> mutationObservers;
-    /** この節の大きさと見え方の観測（{@link Observations}。無ければ null。M6a-11）。 */
+    /** この節の大きさと見え方の観測（{@link Observations}。無ければ null。BX-386）。 */
     List<Observations.Observation> observations;
 
-    /** 持ち主ごとの状態の値（{@link NodeSlot}。文書から外れたら捨てる。M6a-11）。 */
+    /** 持ち主ごとの状態の値（{@link NodeSlot}。文書から外れたら捨てる。BX-386）。 */
     volatile NodeSlot.Entry slots;
-    /** 今の番号の空間とは別の文書で、最後に持っていた番号（{@link NodeNumbering} が書く。M6a-11）。 */
+    /** 今の番号の空間とは別の文書で、最後に持っていた番号（{@link NodeNumbering} が書く。BX-386）。 */
     private Reservation reserved;
 
     /** この節の文書が {@code doc} になった: 付いている観測者を、その文書が知らせる相手に加える。 */

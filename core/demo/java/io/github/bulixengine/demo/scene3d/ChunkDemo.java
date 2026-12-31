@@ -13,7 +13,7 @@ import io.github.bulixengine.extension.scene3d.ToneMapping;
 import io.github.bulixengine.extension.scene3d.Viewport3D;
 
 /**
- * ブロックの地形 1 チャンク（P6b の口の見本）: 絵はアトラス 1 枚、面の陰は頂点の色、日光と松明は頂点の光。ブロックを叩くと壊れ、同じ配列を
+ * ブロックの地形 1 チャンク（BX-213I の口の見本）: 絵はアトラス 1 枚、面の陰は頂点の色、日光と松明は頂点の光。ブロックを叩くと壊れ、同じ配列を
  * 書き直して {@link BufferGeometry#update(int, int)} で取り込む。
  */
 final class ChunkDemo {

@@ -7,7 +7,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** B9: 動くものが無い観測は状態を残さず、その後に本当の変化が来ればトランジションが始まる。 */
+/** BX-091: 動くものが無い観測は状態を残さず、その後に本当の変化が来ればトランジションが始まる。 */
 class StyleAnimatorIdleObserveTest {
 
     private static ComputedStyle style(String color) {

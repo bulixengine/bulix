@@ -26,7 +26,7 @@ public interface HTMLElement extends Element {
 
     int getOffsetHeight();
 
-    // ---- グローバル属性の反映（HTML §3.2.6・§2.6.1。M6f-3D） ----
+    // ---- グローバル属性の反映（HTML §3.2.6・§2.6.1。BX-361D） ----
 
     /** 助言の文（{@code title} 属性を映す。ポインターを留めるとツールチップに出る）。 */
     String getTitle();
@@ -130,7 +130,7 @@ public interface HTMLElement extends Element {
 
     void setNonce(String nonce);
 
-    // ---- 編集可能性（HTML §6.6。M6f-3E） ----
+    // ---- 編集可能性（HTML §6.6。BX-361E） ----
 
     /** 編集モード（{@code contentEditable}: {@code "true"} / {@code "false"} / {@code "plaintext-only"} / {@code "inherit"}）。 */
     String getContentEditable();
@@ -141,7 +141,7 @@ public interface HTMLElement extends Element {
     /** 継承を含めて編集できる状態か（{@code isContentEditable}）。 */
     boolean isContentEditable();
 
-    // ---- ドラッグ可能性（HTML §6.11.4。M6f-3F） ----
+    // ---- ドラッグ可能性（HTML §6.11.4。BX-361F） ----
 
     /** ドラッグできるか（{@code draggable}。既定で {@code img} と {@code href} を持つ {@code a} は真）。 */
     boolean isDraggable();

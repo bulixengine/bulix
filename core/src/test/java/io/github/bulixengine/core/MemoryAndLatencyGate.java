@@ -28,10 +28,10 @@ import java.util.Map;
 import java.util.zip.ZipFile;
 
 /**
- * Engine v3 メモリ・レイテンシ回帰ゲート（計画書 §3.1 Phase M0）。
+ * Engine v3 メモリ・レイテンシ回帰ゲート（計画書 §3.1 段 BX-165）。
  *
  * <p>内部カウンタ（{@code memo*}）を一切参照せず、外から観測できる「保持ヒープ（MB）」と「交互 A/B 実行時間（ms）」のみを監視する。</p>
- * <p><b>latency は基準の仕事との比で判定する</b>（計画書 §1.6 決定 T。M3b-5a）: 場面の子 JVM は場面を測る前に同じ JVM で
+ * <p><b>latency は基準の仕事との比で判定する</b>（計画書 §1.6 決定 T。BX-173A）: 場面の子 JVM は場面を測る前に同じ JVM で
  * {@link ReferenceWork}（エンジンに依らない決まった計算）を測り、場面の 1 フレーム ÷ 基準の仕事 1 回の比を出す。基準の表の
  * {@code latency:*} の行は比と上限の比を持ち（絶対値の ms は記録の欄）、判定は比で毎回行う。セッションの差（±40%）は分子と
  * 分母に同じく掛かるので消える。</p>
@@ -39,9 +39,9 @@ import java.util.zip.ZipFile;
  *   <li>{@code ./gradlew :core:memoryAndLatencyGate}: 全再計算・差分シナリオのヒープ保持量・交互 A/B・latency の比を検査する。</li>
  *   <li>{@code ./gradlew :core:memoryAndLatencyGate -Pgate.update}: 現在の実測値で基準値ファイルを更新する。</li>
  *   <li>{@code ./gradlew :core:memoryAndLatencyGate -Pgate.base=HEAD~1}: 指定コミットと作業ツリーの交互 A/B 比較を行う。</li>
- *   <li>{@code -Pgate.stages}: latency の行ごとに 1 フレームの段の内訳（箱の木・レイアウト・シーン・描画）も出す（M3b-5a の測り直し）。
+ *   <li>{@code -Pgate.stages}: latency の行ごとに 1 フレームの段の内訳（箱の木・レイアウト・シーン・描画）も出す（BX-173A の測り直し）。
  *       {@code -Pgate.backend=gl} は描画器を GL（見えない窓）にする。{@code -Pgate.categories} は 1 フレームの仕事の種類（走査・描き直す
- *       範囲・ラスタ・GPU の記録・GPU の API・段）の標本の割合を出す（{@link PaintSampleCategories}。M3d-10）。どれも内訳を見るためのもので、
+ *       範囲・ラスタ・GPU の記録・GPU の API・段）の標本の割合を出す（{@link PaintSampleCategories}。BX-294）。どれも内訳を見るためのもので、
  *       判定には使わない。</li>
  * </ul>
  */
@@ -66,12 +66,12 @@ public final class MemoryAndLatencyGate {
             {"large-list-2000", "child"},
             {"varied-list-2000", "hover"},
             {"showcase", "text"},
-            // 段組の入れ子（M8-7 ⑦）: 上から組む断片化（⑧〜⑪）で保持する断片の量を見る
+            // 段組の入れ子（BX-309 ⑦）: 上から組む断片化（⑧〜⑪）で保持する断片の量を見る
             {"multicol-nested-400", "text"},
     };
 
     /**
-     * M3g-4 のゲート（計画書 §3.5d）: 動くページを CPU の描画器で層を保って描いた後の保持ヒープ（文書・ビュー・描画器。保つ層と段の画素を含む）。
+     * BX-301 のゲート（計画書 §3.5d）: 動くページを CPU の描画器で層を保って描いた後の保持ヒープ（文書・ビュー・描画器。保つ層と段の画素を含む）。
      * 900×600 ではなくゲートの画面（800×600）。{@code demo-showcase-nobackdrop} はデモの showcase から {@code backdrop-filter} を外した版（あると
      * 層を保たない）。
      */
@@ -83,8 +83,8 @@ public final class MemoryAndLatencyGate {
     private static final int PIXEL_FRAMES = 120;
 
     /**
-     * M5-4 のゲート（計画書 §3.7・§4.1）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（{@code V3HeapBreakdownMain} と同じ段の外し方）。
-     * 上限は手で置く（M5-4 ②③ を見送った後の実測の 1.1 倍。{@code -Pgate.update} は基準の表の上限を保つ）。
+     * BX-221 のゲート（計画書 §3.7・§4.1）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（{@code V3HeapBreakdownMain} と同じ段の外し方）。
+     * 上限は手で置く（BX-221 ②③ を見送った後の実測の 1.1 倍。{@code -Pgate.update} は基準の表の上限を保つ）。
      */
     static final String[][] HEAP_STAGE_RUNS = {
             {"varied-list-2000", "open"},
@@ -97,14 +97,14 @@ public final class MemoryAndLatencyGate {
             {"showcase", "text", "200", "300", "0.98"},
             {"large-list-2000", "child", "100", "200", "1.05"},
             {"varied-list-2000", "hover", "100", "200", "0.60"},
-            // 段組の中の 1 か所の編集（M8-7 ⑨）: 列に分ける仕事は中身の大きさに比例するが、段落の組み直し・シーンは編集した所だけ
-            // 200 フレームの暖機では翻訳の途中を測り、同じコードが 0.13〜0.32 倍に散った（Windows は 1,000 でも途中。M6a-15）。定常を測り、上限を締めた
+            // 段組の中の 1 か所の編集（BX-309 ⑨）: 列に分ける仕事は中身の大きさに比例するが、段落の組み直し・シーンは編集した所だけ
+            // 200 フレームの暖機では翻訳の途中を測り、同じコードが 0.13〜0.32 倍に散った（Windows は 1,000 でも途中。BX-390）。定常を測り、上限を締めた
             {"multicol-400", "text", "3000", "300", "0.15"},
             // 入れ子の段組の釣り合わせの器ごとの組み直し（NestedRows）は増分のフレームだけが通る。ゲートの JDK 21 では 200 フレームの暖機では
             // まだ翻訳されず、増分が全組みの 0.45 倍前後に見えた（定常は 0.13〜0.20 倍。JDK 25 は 200 でも定常）。暖機を延ばして定常を測り、
-            // 上限は実測 0.18〜0.19 倍に合わせて 0.40 から締めた（M9-1）
+            // 上限は実測 0.18〜0.19 倍に合わせて 0.40 から締めた（BX-322）
             {"multicol-nested-400", "text", "1000", "300", "0.30"},
-            // 文書の全体（ビューポート）のスクロール（M8-23）: 1 段 30px ずつ下へ。増分は見える帯だけを組み直す
+            // 文書の全体（ビューポート）のスクロール（BX-356）: 1 段 30px ずつ下へ。増分は見える帯だけを組み直す
             {"page-list-8000", "scroll", "40", "200", "1.00"},
     };
 
@@ -114,39 +114,39 @@ public final class MemoryAndLatencyGate {
             {"showcase", "resizeexact", "150", "300"},
             {"voidwave.html", "open", "40", "60"},
             {"varied-list-2000", "fontsize", "40", "80"},
-            // 継承する色の変更（M5-10）: body の color を毎フレーム替える。宣言が色に依らない子孫は継承する群だけを作り直す
+            // 継承する色の変更（BX-243）: body の color を毎フレーム替える。宣言が色に依らない子孫は継承する群だけを作り直す
             {"varied-list-2000", "inherited", "40", "80"},
             {"large-list-8000", "child", "40", "80"},
-            // 連続スクロール（M3b-4c-2b-2c。描くフレームは見えるチャンクだけを組み、スクロールしたら組み直す）: 内側のコンテナと文書全体。
+            // 連続スクロール（BX-227。描くフレームは見えるチャンクだけを組み、スクロールしたら組み直す）: 内側のコンテナと文書全体。
             // 1 段 30px ずつ下へ、32 行のチャンクの境目を何度もまたぐ。中央値と p99 を出す（旧版の子 JVM はこの場面を知らないので -Pgate.base の比較から外す）
             {"large-list-8000", "scroll", "40", "200"},
             {"page-list-8000", "scroll", "40", "200"},
             // 補間と切り抜きを持つカードの格子（2026-11-28。デモの CatalogApp の形）: 全てのカードが transition と overflow: hidden を持つ。
             // 宣言だけの補間でカリングが止まり、切り抜きのたびに保持層の範囲ができ、flex の 3,000 枚が 1 つのチャンクだった場面を固定する
-            // （計画書 §1.4 の 13・§3.4 の M3b-4.25・4.26。4.26 で large-list と同じフレーム数に戻した）
+            // （計画書 §1.4 の 13・§3.4 の BX-235・BX-236。BX-236 で large-list と同じフレーム数に戻した）
             {"card-grid-3000", "scroll", "40", "200"},
             {"page-card-grid-3000", "scroll", "40", "200"},
-            // デモの CatalogApp で測った形（M3b-4.27）: ポインタをカードの上に置いたままのスクロールと毎秒の書き換え（CardGridLive）
+            // デモの CatalogApp で測った形（BX-237）: ポインタをカードの上に置いたままのスクロールと毎秒の書き換え（CardGridLive）
             {"card-grid-3000", "scrolllive", "60", "300"},
-            // 変形と不透明度の補間だけが動くフレーム（M3d-5）: 見える 24 枚のカードの遷移を 20 フレームごとに替え、間のフレームは論理の側が渡した
+            // 変形と不透明度の補間だけが動くフレーム（BX-281）: 見える 24 枚のカードの遷移を 20 フレームごとに替え、間のフレームは論理の側が渡した
             // 錨の曲線を走査器がフレームの時刻で引くだけ（シーンは作り直さない）。描画まで含めた 1 フレーム
             {"card-grid-3000", "animate", "60", "300"},
-            // 断片の挿入（M5-7）: 偶数のフレームで 1,000 個の子を持つ DocumentFragment を 1 回で挿入し（台帳・記録・無効化は 1 組）、
+            // 断片の挿入（BX-239）: 偶数のフレームで 1,000 個の子を持つ DocumentFragment を 1 回で挿入し（台帳・記録・無効化は 1 組）、
             // 奇数のフレームで 1 つずつ外す。1 フレームは 2 つの平均
             {"large-list-8000", "fragment", "40", "80"},
-            // 兄弟の規則がある 1 万行の一覧の先頭近く（250 行目）の 1 個の挿入・削除（M5-11）: 台帳は親の 1 件で、箱の木が親の子を解き直す
+            // 兄弟の規則がある 1 万行の一覧の先頭近く（250 行目）の 1 個の挿入・削除（BX-265）: 台帳は親の 1 件で、箱の木が親の子を解き直す
             {"sibling-list-10000", "child", "40", "80"},
-            // 台帳のあふれ（M3f-4）: 8,000 行の一覧で、偶数のフレームに先頭の N 行へ class を足し、奇数のフレームで外す。1 行の書き換えは台帳に
+            // 台帳のあふれ（BX-289）: 8,000 行の一覧で、偶数のフレームに先頭の N 行へ class を足し、奇数のフレームで外す。1 行の書き換えは台帳に
             // 2 件（ATTR と STYLE）なので、2,000 行は 4,000 件で台帳に収まり（節ごとに解き直す）、2,100 行は 4,096 件を超えてあふれる（全ての節を
             // 解き直し、箱・断片・シーンは == で使い回す）。2 行の比が境目の費用
             {"class-list-8000", "class2000", "20", "40"},
             {"class-list-8000", "class2100", "20", "40"},
             {"class-list-32000", "class2000", "10", "20"},
             {"class-list-32000", "class2100", "10", "20"},
-            // 文字の準備（M6b）: 毎フレーム見える字を全て新しい大きさで塗る（純 Java の sfnt の読み・輪郭・縦の合わせ・塗り）
+            // 文字の準備（BX-215）: 毎フレーム見える字を全て新しい大きさで塗る（純 Java の sfnt の読み・輪郭・縦の合わせ・塗り）
             {"glyph-text", "glyphsize", "40", "60"},
-            // 段組（M8-7 ⑦）: 400 段落の 3 列の段組と、その中身を 2 列の段組に入れた入れ子。真ん中の段落の文字を毎フレーム替える（列の切れ目が動く）。
-            // 上から組む断片化（M8-7 ⑧）の判定に使う
+            // 段組（BX-309 ⑦）: 400 段落の 3 列の段組と、その中身を 2 列の段組に入れた入れ子。真ん中の段落の文字を毎フレーム替える（列の切れ目が動く）。
+            // 上から組む断片化（BX-309 ⑧）の判定に使う
             {"multicol-400", "text", "40", "80"},
             {"multicol-nested-400", "text", "40", "80"},
     };
@@ -210,7 +210,7 @@ public final class MemoryAndLatencyGate {
     }
 
     /**
-     * 文字の準備（M6b）の文書: Latin と日本語の段落を、sans-serif・serif・太字・斜体・大きさ違い（em）で並べる。
+     * 文字の準備（BX-215）の文書: Latin と日本語の段落を、sans-serif・serif・太字・斜体・大きさ違い（em）で並べる。
      * 場面 {@code glyphsize} が body の font-size を毎フレーム 1/16 px ずつ替えるので、見える字は全て新しい大きさで塗り直す。
      */
     static String glyphText() {
@@ -225,7 +225,7 @@ public final class MemoryAndLatencyGate {
     }
 
     /**
-     * 段組の文書（M8-7 ⑦）: {@code count} 個の段落（1〜5 行）を 3 列の段組に入れる。{@code nested} なら中身を 2 列の段組に入れた入れ子。
+     * 段組の文書（BX-309 ⑦）: {@code count} 個の段落（1〜5 行）を 3 列の段組に入れる。{@code nested} なら中身を 2 列の段組に入れた入れ子。
      * 段落は {@code id="p<番号>"}。
      */
     static String multicol(int count, boolean nested) {
@@ -257,7 +257,7 @@ public final class MemoryAndLatencyGate {
     }
 
     /**
-     * {@link #largeList} に兄弟・位置の規則（{@code + :first-child :last-child}）を足した文書（M5-11）。途中の 1 個の挿入・削除で
+     * {@link #largeList} に兄弟・位置の規則（{@code + :first-child :last-child}）を足した文書（BX-265）。途中の 1 個の挿入・削除で
      * 他の行の見た目は変わらない（{@code :nth-child(odd)} の縞は後ろの行が全部変わるので、ここでは測らない）。
      */
     static String siblingList(int count) {
@@ -265,7 +265,7 @@ public final class MemoryAndLatencyGate {
                 + " li:last-child { border-bottom: 0 } li { padding");
     }
 
-    /** {@link #largeList} に class で掛かる規則を足した文書（M3f-4 の台帳のあふれ。class の書き換えが台帳へ節ごとに届く）。 */
+    /** {@link #largeList} に class で掛かる規則を足した文書（BX-289 の台帳のあふれ。class の書き換えが台帳へ節ごとに届く）。 */
     static String classList(int count) {
         return largeList(count).replace("li { padding", "li.on { color: #a00; background: #fee } li { padding");
     }
@@ -439,7 +439,7 @@ public final class MemoryAndLatencyGate {
             case "hover" -> v.ui().edits().hover(t.hoverNodes[i & 1]);
             case "text" -> t.textTarget.setData((i & 1) == 0 ? "Row item A text " + (i & 7) : "Row item B text " + (i & 7));
             case "fontsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "font-size:16px" : "font-size:15px");
-            // M6b: 毎フレーム新しい大きさ（字の記憶の鍵は 1/16 px）。見える字を全て塗り直す 1 フレーム（文字の準備の上限）
+            // BX-215: 毎フレーム新しい大きさ（字の記憶の鍵は 1/16 px）。見える字を全て塗り直す 1 フレーム（文字の準備の上限）
             case "glyphsize" -> ((HtmlElement) t.bodyTarget).setAttribute("style",
                     String.format(Locale.ROOT, "margin:8px;font-family:sans-serif;font-size:%.4fpx", 12 + (i + 40) * 0.0625));
             case "inherited" -> ((HtmlElement) t.bodyTarget).setAttribute("style", (i & 1) == 0 ? "color:#112233" : "color:#223344");
@@ -500,7 +500,7 @@ public final class MemoryAndLatencyGate {
 
     /**
      * ヒープの基準を取る前に、エンジンの型と 1 度きりの表を読み込む。開いて閉じるビューは、このメソッドの中だけに置く（呼び手の局所変数に残すと、
-     * 閉じたビューの残りが基準に入り、測る文書の分から引かれる。M6a-10 まで約 0.14 MB 小さく出ていた）。
+     * 閉じたビューの残りが基準に入り、測る文書の分から引かれる。BX-382 まで約 0.14 MB 小さく出ていた）。
      */
     private static void warmUp() {
         try (StandaloneHost warm = new StandaloneHost(largeList(50), VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)) {
@@ -561,18 +561,18 @@ public final class MemoryAndLatencyGate {
         String html = loadHtml(doc);
         boolean forceFull = mode.equals("full");
         boolean stages = Boolean.getBoolean("gate.stages");
-        // 描画まで含めた 1 フレーム（M3b-4c-2b-2a。CPU の描画器で差分描画する。-Pgate.backend=gl は内訳を見るときだけ）
+        // 描画まで含めた 1 フレーム（BX-225。CPU の描画器で差分描画する。-Pgate.backend=gl は内訳を見るときだけ）
         RenderBackend raw = "gl".equals(System.getProperty("gate.backend"))
                 ? io.github.bulixengine.core.paint.gpu.GpuBackends.gl(VIEWPORT_W, VIEWPORT_H, 1f)
                 : new io.github.bulixengine.core.paint.software.SoftwareRenderBackend(VIEWPORT_W, VIEWPORT_H, 1f);
-        RenderBackend backend = raw; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（M6f-4C）
+        RenderBackend backend = raw; // 描画の段はビューの計測器が StandaloneHost#drawFrame で測る（BX-362C）
         StandaloneHost[] view = {new StandaloneHost(html, VIEWPORT_W, VIEWPORT_H, FontResolver.FALLBACK)};
         if (stages) view[0].ui().useProfiler(GateStages.PROFILER);
         long[] now = {1000};
         view[0].frame(now[0], backend, true);
         ScenarioTarget t = ScenarioTarget.find(view[0], doc);
         double[] ms = new double[frames];
-        // -Pgate.categories: 1 フレームの仕事の種類（走査・描き直す範囲・ラスタ・GPU の記録ほか）の標本の割合（M3d-10。判定には使わない）
+        // -Pgate.categories: 1 フレームの仕事の種類（走査・描き直す範囲・ラスタ・GPU の記録ほか）の標本の割合（BX-294。判定には使わない）
         PaintSampleCategories.Sampler sampler = Boolean.getBoolean("gate.categories") ? new PaintSampleCategories.Sampler(Thread.currentThread()) : null;
         for (int i = -warmup; i < frames; i++) {
             if (i == 0 && stages) GateStages.start();
@@ -751,7 +751,7 @@ public final class MemoryAndLatencyGate {
     }
 
     public static void main(String[] args) throws Exception {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         if (args.length > 0 && args[0].equals("child")) {
             if (args[1].equals("heap")) runChildHeap(args[2], args[3]);
             else if (args[1].equals("heappixels")) runChildHeapPixels(args[2]);
@@ -781,7 +781,7 @@ public final class MemoryAndLatencyGate {
         }
 
         Map<String, Double> pixelsMeasured = new LinkedHashMap<>();
-        for (String[] r : HEAP_PIXEL_RUNS) { // 保つ層の画素（M3g-4）。上限は手で置く（-Pgate.update は上限を保つ）
+        for (String[] r : HEAP_PIXEL_RUNS) { // 保つ層の画素（BX-301）。上限は手で置く（-Pgate.update は上限を保つ）
             String key = "heap-pixels:" + r[0] + ":" + r[1];
             if (!only.isEmpty() && !key.contains(only)) continue;
             double mb = spawnHeapPixels(cp, r[0]);

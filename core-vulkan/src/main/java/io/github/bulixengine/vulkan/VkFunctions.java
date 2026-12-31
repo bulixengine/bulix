@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 /**
- * Vulkan の描画器が使う関数 98 個の FFM の呼び出しの部品（計画書 §3.8 M6c ⑤）。関数の形は Khronos の
+ * Vulkan の描画器が使う関数 98 個の FFM の呼び出しの部品（計画書 §3.8 BX-259 ⑤）。関数の形は Khronos の
  * {@code vk.xml} のまま（32 ビットの整数・列挙・印は {@code int}、64 ビットの整数・ハンドル・ポインタは {@code long}）。
  * 1 つのインスタンスとデバイスの関数の番地を持つ。番地は {@link #LEVELS} の段（0 = ローダ、1 = インスタンス、2 = デバイス）ごとに
  * 引く。構造体と配列は呼ぶ側が番地にして渡す（{@link VkStructs}・{@link VkStack}）。

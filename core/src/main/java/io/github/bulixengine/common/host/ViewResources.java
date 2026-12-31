@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 /**
- * ビュー（{@link EngineSurface}）が開いた物の持ち主（M6a-10）: 拡張・{@code @font-face} の登録簿・ビューの文脈・書体・文書のホストと論理の実行列・画像と
+ * ビュー（{@link EngineSurface}）が開いた物の持ち主（BX-382）: 拡張・{@code @font-face} の登録簿・ビューの文脈・書体・文書のホストと論理の実行列・画像と
  * 動画と音の出口・描画器・追加の出力。開いた物は全て {@link OwnedResources} に渡すので、作る途中で失敗したときも、閉じるときも、同じ経路で
  * 逆の順に 1 度だけ閉じる。ビューはこれを 1 つの欄で持ち、閉じ終えると欄ごと手放す: 閉じたビューの取っ手から、ここにある物へは届かない。
  *
@@ -43,7 +43,7 @@ final class ViewResources implements ViewOutputs.Backends {
     /** このビューの {@code @font-face} の登録簿（文書を替える・閉じるときに中身を捨てる。開いた書体のファイルはプロセスで共有する資源）。 */
     final WebFonts webFonts;
     /**
-     * このビューの文脈（M6a-0）: 作ったときの global の差し込み口に、このビューの翻訳・資源・{@code @font-face} の登録簿とエンジンの作業スレッドの
+     * このビューの文脈（BX-337）: 作ったときの global の差し込み口に、このビューの翻訳・資源・{@code @font-face} の登録簿とエンジンの作業スレッドの
      * 池を足したもの。論理の側（{@link LogicLoop} が作ったときの文脈を持つ）・描画・入力・資源の非同期の取得（頼んだスレッドの文脈を持つ）がこの
      * 文脈を使い、global は書き換えない。閉じると差し込み口を既定へ戻す（文脈そのものは閉じたビューが持ち続ける）。
      */
@@ -55,7 +55,7 @@ final class ViewResources implements ViewOutputs.Backends {
     private final ViewSetup.BackendFactory factory;
     /** GPU 描画のときだけ。最初に作れた実装（追加の出力も同じものを使う）。 */
     private final GpuBackendProvider[] gpuProvider = new GpuBackendProvider[1];
-    /** 描画器の資源を数える予算（M9-2J。エンジンの予算）。 */
+    /** 描画器の資源を数える予算（BX-313J。エンジンの予算）。 */
     private final ResourcePool budget;
     /** ホストの GPU で描くなら、その渡し方。 */
     @Nullable private final HostGpu hostGpu;
@@ -72,11 +72,11 @@ final class ViewResources implements ViewOutputs.Backends {
         UserErrors errors = UserErrors.to(s.onError());
         all.own(errors::close);
         try {
-            // 拡張は最初の文書の解析より前に入れる（重なりや拡張の例外なら、ほかに何も作らずに投げる。M6f-5A）。ビューの語彙は空から始め、このビューに
+            // 拡張は最初の文書の解析より前に入れる（重なりや拡張の例外なら、ほかに何も作らずに投げる。BX-363A）。ビューの語彙は空から始め、このビューに
             // 入れた拡張だけを持つ（global の語彙〈MOD の画面の文脈〉を黙って受け継がない）
             ExtensionInstaller.Installed extensions = ExtensionInstaller.install(s.extensions(), HostVocabulary.EMPTY, errors);
             all.own(extensions.view()::close);
-            all.own(extensions.cleanup()); // 画像の出所と描き手を使い終えた後に片付ける（M6f-10）
+            all.own(extensions.cleanup()); // 画像の出所と描き手を使い終えた後に片付ける（BX-374）
             WebFonts webFonts = new WebFonts();
             all.own(webFonts::close); // 他のビューとプロセスの登録簿は変えない
             var base = EngineContext.global().host().withVocabulary(extensions.vocabulary());
@@ -101,8 +101,8 @@ final class ViewResources implements ViewOutputs.Backends {
         this.sink = s.sink();
         this.budget = engine.pool();
         this.hostGpu = s.hostGpu();
-        FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, webFonts), extensions.fonts(), errors); // 拡張の字形をホストが描く書体（M6f-7F）
-        // ビューの DPR はビューが持ち（M6a-6。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
+        FontResolver fonts = HostFonts.over(ViewSetup.fonts(s, webFonts), extensions.fonts(), errors); // 拡張の字形をホストが描く書体（BX-365F）
+        // ビューの DPR はビューが持ち（BX-351。@media (resolution)・srcset）、描画器の大きさもビューの値から決める
         this.host = new StandaloneHost(null, s.width(), s.height(), s.devicePixelRatio(), fonts,
                 s.workerThread() ? LogicLoop.worker("bulix-view-logic", errors) : new LogicLoop(LogicLoop.CALLER, errors));
         all.own(host::finishClose); // 論理の実行列も止める（ワーカーのスレッドは最初の仕事で始まる）

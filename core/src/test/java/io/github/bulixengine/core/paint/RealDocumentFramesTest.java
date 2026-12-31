@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * T2: 同梱の実文書 9 本を、操作の手順（開く → ホバー → ホバーを外す → スクロール → 文字の変更 → 幅の変更）で流して、
- * B10・B12・A16 の成果（差分の経路で描いた絵）を固定する。
+ * BX-133: 同梱の実文書 9 本を、操作の手順（開く → ホバー → ホバーを外す → スクロール → 文字の変更 → 幅の変更）で流して、
+ * BX-098・BX-100・BX-136 の成果（差分の経路で描いた絵）を固定する。
  * <ol>
  *   <li>{@link #framesMatchGolden}: 毎フレームの SOFTWARE の画素・表示リストの要約・ヒットテストを、記録した基準と比べる
  *       （{@code golden/realdocs.txt} は OS に依らない表示リストとヒットテスト、画素は OS ごとの {@code golden/realdocs-pixels-<os>.txt}。
@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  *   <li>{@link #incrementalMatchesFullRebuildEveryFrame}: 同じ手順を「差分の経路（既定）」と「近道をすべて切って毎フレーム全体を
  *       作り直す」で流し、毎フレームの画素・表示リストの値・ヒットテストが一致すること。差分の経路が実際に使われたことも確かめる。</li>
  *   <li>{@link #glMatchesSoftwareEveryFrame}: GPU のある機械では、同じ手順の GL の画素が SOFTWARE と一致すること（CI では中断）。
- *       Vulkan は {@code :core-vulkan} の {@code VkRealDocumentFramesTest}（Java 25。計画書 §3.8 M6c ⑤）。</li>
+ *       Vulkan は {@code :core-vulkan} の {@code VkRealDocumentFramesTest}（Java 25。計画書 §3.8 BX-259 ⑤）。</li>
  * </ol>
  * 手順と比べ方は {@link RealDocumentScript}（testFixtures）。
  */
@@ -39,7 +39,7 @@ class RealDocumentFramesTest {
     // ---- ① ゴールデン ------------------------------------------------------------------------------------
 
     /**
-     * 実文書は MOD の画面のもの（{@code mc-scene}・{@code mc-bar} ほか）なので、MOD と同じ語彙を明示して入れた文脈で流す（M6f-5A。前は
+     * 実文書は MOD の画面のもの（{@code mc-scene}・{@code mc-bar} ほか）なので、MOD と同じ語彙を明示して入れた文脈で流す（BX-363A。前は
      * 試験のクラスパスの SPI の宣言が全ての試験に黙って効いていた。ゴールデンはその語彙で取ったもの）。
      */
     private static Map<String, String[]> runAll() throws IOException {
@@ -105,16 +105,16 @@ class RealDocumentFramesTest {
         Map<String, String[]> now = runAll(f -> {
             for (TestItem it : f.items()) if (paintsNothing(it)) blank.add(f.name() + " " + it.id());
         });
-        assertEquals(List.of(), blank, "何も描かない四角の命令がある（背景の無い箱は命令を持たない。M9-9C）");
+        assertEquals(List.of(), blank, "何も描かない四角の命令がある（背景の無い箱は命令を持たない。BX-399C）");
         Map<String, String> items = new LinkedHashMap<>(), pixels = new LinkedHashMap<>();
         now.forEach((k, v) -> { items.put(k, v[0]); pixels.put(k, v[1]); });
         String pixelsFile = "golden/realdocs-pixels-" + osKey() + ".txt";
         if (Boolean.getBoolean("golden.update")) {
             write(Path.of("core/src/test/resources/golden/realdocs.txt"),
-                    "# RealDocumentFramesTest（T2）: 実文書 × 操作の手順の、表示リストの要約ハッシュ 項目数 ヒットテストのハッシュ。OS に依らない。\n"
+                    "# RealDocumentFramesTest（BX-133）: 実文書 × 操作の手順の、表示リストの要約ハッシュ 項目数 ヒットテストのハッシュ。OS に依らない。\n"
                             + "# 取り直しは -Dgolden.update=true（差分を目で確かめてからコミット）。\n", items);
             write(Path.of("core/src/test/resources/" + pixelsFile),
-                    "# RealDocumentFramesTest（T2）: SOFTWARE の画素のハッシュ（書体の描画が OS で違うので OS ごと）。\n"
+                    "# RealDocumentFramesTest（BX-133）: SOFTWARE の画素のハッシュ（書体の描画が OS で違うので OS ごと）。\n"
                             + FontEnvironment.HEADER + FontEnvironment.fingerprint() + "\n", pixels);
             return;
         }
@@ -154,7 +154,7 @@ class RealDocumentFramesTest {
      * クリップは合成の仕方が同じ理由で違いうるので比べない（画素で比べる）。
      *
      * <p>比べるのは画面（{@code W}×{@code H}）に掛かる項目だけ（節は構成も比べない）: スクロールコンテナの中の流れ・表・flex の塊は窓と先読みの帯
-     * だけを組み（M3d-1・M8-22）、差分の経路は帯の半分の内のスクロールで前に組んだ帯を保つが、全体の作り直しは今の位置で帯を組むので、画面の外で
+     * だけを組み（BX-271・BX-354）、差分の経路は帯の半分の内のスクロールで前に組んだ帯を保つが、全体の作り直しは今の位置で帯を組むので、画面の外で
      * 組んだ項目の集まりは設計上違う（帯は 400 CSS px 以上なので、違う項目は画面の外にある）。見えるものは画素と当たり判定で全面を比べる。</p>
      */
     private static List<String> visibleValues(List<TestItem> items, PaintOffsets offsets) {
@@ -246,7 +246,7 @@ class RealDocumentFramesTest {
         List<String> bad = new ArrayList<>();
         Map<String, Integer> worst = new LinkedHashMap<>();
         RealDocumentScript.gpuVsSoftware("GL", () -> io.github.bulixengine.core.paint.gpu.GpuBackends.gl(W, H), bad, worst);
-        System.out.println("T2 GL vs SOFTWARE max diff per doc: " + worst);
+        System.out.println("BX-133 GL vs SOFTWARE max diff per doc: " + worst);
         assertEquals(List.of(), bad);
     }
 }

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * 線の種類の文法（CSS Backgrounds 3 §3.2 の {@code <line-style>} と CSS UI 4 §4.2 の {@code outline-style}）。{@code auto} は outline だけが受け、
  * {@code hidden} は border と column-rule だけが受ける。以前は border の辺の style に文法が無く、エンジンの列挙（outline と共有）のまま
- * {@code border-top-style: auto} を受けていた（M6f-6B で型付き CSS の列挙をプロパティの文法で絞る試験が見つけた）。
+ * {@code border-top-style: auto} を受けていた（BX-364B で型付き CSS の列挙をプロパティの文法で絞る試験が見つけた）。
  */
 class LineStyleGrammarTest {
 

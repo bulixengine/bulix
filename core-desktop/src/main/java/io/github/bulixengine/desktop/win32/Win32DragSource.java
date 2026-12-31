@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Win32 OLE の {@code IDataObject}・{@code IEnumFORMATETC}・{@code IDropSource} と {@code DoDragDrop} 実装（FFM。M6f-3G）。
+ * Win32 OLE の {@code IDataObject}・{@code IEnumFORMATETC}・{@code IDropSource} と {@code DoDragDrop} 実装（FFM。BX-361G）。
  */
 final class Win32DragSource {
     private Win32DragSource() {}

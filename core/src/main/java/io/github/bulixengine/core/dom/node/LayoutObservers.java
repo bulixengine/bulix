@@ -8,7 +8,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 文書のレイアウトの観測者（{@code ResizeObserver}・{@code IntersectionObserver}）の列。文書がビューに入っている間だけ要り、寿命の終わりに観測ごと
- * 終える（{@link #end}。M6a-10。もうレイアウトされないので、知らせは二度と起きない）。観測者は弱く指す（生かすのは対象の節。{@link Observations}）。この文書に対象の
+ * 終える（{@link #end}。BX-382。もうレイアウトされないので、知らせは二度と起きない）。観測者は弱く指す（生かすのは対象の節。{@link Observations}）。この文書に対象の
  * 無くなった観測者は、次の知らせで抜く。
  */
 final class LayoutObservers {

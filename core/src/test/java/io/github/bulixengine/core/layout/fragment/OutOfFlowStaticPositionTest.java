@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 流れの外の箱の静的位置と、inset から決まる大きさ（M8-15。計画書 §1.1 の P1）。期待値は CSS 2.2 §10.3.7・§10.6.4 の仮の箱と Chrome の
+ * 流れの外の箱の静的位置と、inset から決まる大きさ（BX-344。計画書 §1.1 の 重さ「高」の不具合）。期待値は CSS 2.2 §10.3.7・§10.6.4 の仮の箱と Chrome の
  * 実測から独立に決めた（包含ブロックの padding の箱の左上が原点）。
  *
  * <p>以前は行の中の直接の流れの外の箱の静的位置が行の左端（float を避けた左端・text-align のずれ）を含まず 0 になり、流れの外の箱が
@@ -54,7 +54,7 @@ class OutOfFlowStaticPositionTest {
         assertEquals(y, p.y, 0.01, "y " + p);
     }
 
-    // ---- 行の中の静的位置（§1.1 の P1） ----
+    // ---- 行の中の静的位置（§1.1 の 重さ「高」の不具合） ----
 
     /** 中身の無い行の箱は空の行の揃えの位置（text-align: center なら真ん中）。 */
     @Test

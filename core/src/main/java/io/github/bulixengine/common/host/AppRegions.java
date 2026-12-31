@@ -9,8 +9,8 @@ import io.github.bulixengine.platform.window.WindowEvents;
 import java.util.function.Predicate;
 
 /**
- * フレームの点の窓の役（CSS の {@code app-region}。M6c ②）: 窓の枠を頁で描く窓（{@link StandaloneHost#regionAt}）と、公開の
- * {@link io.github.bulixengine.host.FrameSnapshot#regionAt}（M6f-7A）が同じ規則で答える。シーンだけを読む（DOM は読まない）。
+ * フレームの点の窓の役（CSS の {@code app-region}。BX-259 ②）: 窓の枠を頁で描く窓（{@link StandaloneHost#regionAt}）と、公開の
+ * {@link io.github.bulixengine.host.FrameSnapshot#regionAt}（BX-365A）が同じ規則で答える。シーンだけを読む（DOM は読まない）。
  */
 final class AppRegions {
     private AppRegions() {}

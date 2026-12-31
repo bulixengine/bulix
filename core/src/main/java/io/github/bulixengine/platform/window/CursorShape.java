@@ -3,7 +3,7 @@ package io.github.bulixengine.platform.window;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 窓のポインタの形（CSS の {@code cursor} のキーワード。計画書 §3.8 M6c ②、M6f-7A で装置の契約にした）。エンジンが確定したフレームで
+ * 窓のポインタの形（CSS の {@code cursor} のキーワード。計画書 §3.8 BX-259 ②、BX-365A で装置の契約にした）。エンジンが確定したフレームで
  * ポインタの下の箱から決め、窓の系が OS の形へ写す（{@link PlatformWindow#cursor}）。画像のカーソル（{@code url(...)}）は読まず、
  * 後ろの予備のキーワードを使う。
  */

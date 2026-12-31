@@ -10,7 +10,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 /**
- * 失敗を注入できる Win32 の口（M6a-14）: 数えてから実物の Win32 を呼ぶ。利用者のカーソルとクリップボードに触る呼び出しだけは、覚えるだけの偽物にする。
+ * 失敗を注入できる Win32 の口（BX-389）: 数えてから実物の Win32 を呼ぶ。利用者のカーソルとクリップボードに触る呼び出しだけは、覚えるだけの偽物にする。
  */
 final class FaultyWin32 extends Win32Handles {
     final Faults faults;

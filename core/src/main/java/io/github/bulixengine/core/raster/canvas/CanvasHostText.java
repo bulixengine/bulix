@@ -10,7 +10,7 @@ import io.github.bulixengine.core.text.model.BidiFormat;
 import io.github.bulixengine.core.text.model.FontStyle;
 
 /**
- * ホストが描く書体（{@link HostCanvasFace}）の {@code fillText}・{@code strokeText}（M6f-13）。書体が返した画素の不透明度を被覆率にして、輪郭の書体と同じ
+ * ホストが描く書体（{@link HostCanvasFace}）の {@code fillText}・{@code strokeText}（BX-397）。書体が返した画素の不透明度を被覆率にして、輪郭の書体と同じ
  * 合成（影・切り抜き・合成演算・{@code globalAlpha}）へ通す。塗りが単色なら色は書体が決めた画素の色（影つき・色つきの字形もそのまま）、グラデーションと
  * パターンなら字形の形だけを使って塗る。輪郭が無いので {@code strokeText} は縁取らず、線の塗りで同じ字形を描く。
  */

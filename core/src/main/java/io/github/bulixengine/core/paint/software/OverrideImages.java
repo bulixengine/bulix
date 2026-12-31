@@ -21,10 +21,10 @@ import java.util.function.Predicate;
  * 呼び出し側の画像の出所（{@code src} → 画素かファイルの中身）を先に引き、無ければ基底の {@link ImageProvider} へ回す。
  * 9-slice の切り出し（{@code ImageCrop}）は描画器が元の画像を引いてから行うので、元の画像の取得にもこの差し替えが効く。
  *
- * <p>ファイルの中身（{@link Encoded}。公開の {@code EncodedImage}。M6f-7G）は既定の読み方と同じ規則で読む: SVG の名前の {@code src} は SVG の
+ * <p>ファイルの中身（{@link Encoded}。公開の {@code EncodedImage}。BX-366）は既定の読み方と同じ規則で読む: SVG の名前の {@code src} は SVG の
  * 文書（寸法は文書から、描く大きさごとにラスタライズ）、ほかはラスタの画像（画素と EXIF の向き）。</p>
  *
- * <p>復号も画素の写しも、基底と同じ画像の表（{@link ImageFetcher}）が背景のスレッドで行い、画素はエンジンの置き場が 1 つだけ持つ（M9-7。以前は
+ * <p>復号も画素の写しも、基底と同じ画像の表（{@link ImageFetcher}）が背景のスレッドで行い、画素はエンジンの置き場が 1 つだけ持つ（BX-396。以前は
  * 引いたスレッドがビューごとに写しを作った）。差し替え側は描くたびに呼ばれ、同じ中身は同じ配列で返す（{@code ImageSource} の約束）。</p>
  */
 public final class OverrideImages implements ImageProvider {
@@ -54,7 +54,7 @@ public final class OverrideImages implements ImageProvider {
         this(base, override, src -> false);
     }
 
-    /** {@code pending} は、差し替え側が取り寄せている途中か（答えの無い {@code src} について聞く。M6f-13）。 */
+    /** {@code pending} は、差し替え側が取り寄せている途中か（答えの無い {@code src} について聞く。BX-397）。 */
     public OverrideImages(ImageProvider base, Function<String, ? extends Answer> override, Predicate<String> pending) {
         this.pending = java.util.Objects.requireNonNull(pending, "pending");
         this.base = java.util.Objects.requireNonNull(base, "base");
@@ -113,7 +113,7 @@ public final class OverrideImages implements ImageProvider {
         return svg;
     }
 
-    /** SVG を描く大きさでラスタライズする（既定の読み方の SVG と同じ。M9-3B ②）。 */
+    /** SVG を描く大きさでラスタライズする（既定の読み方の SVG と同じ。BX-323B ②）。 */
     private Image svgRaster(String src, Encoded e, int boxW, int boxH) {
         SvgImage svg = svgOf(src, e);
         if (svg == null) return null;
@@ -142,7 +142,7 @@ public final class OverrideImages implements ImageProvider {
 
     /**
      * 差し替え側の画像はその CSS px の大きさ（ファイルの中身はヘッダの寸法と向き。SVG は文書から読むので答えない）、それ以外は基底の答え
-     * （M3f-8）。
+     * （BX-290）。
      */
     @Override
     public int[] intrinsicSize(String src) {
@@ -156,7 +156,7 @@ public final class OverrideImages implements ImageProvider {
         return base.intrinsicSize(src);
     }
 
-    /** 画像としての SVG の文書: 差し替え側のファイルの中身が先（SVG の名前の {@code src} だけ）、無ければ基底（M6f-7G）。 */
+    /** 画像としての SVG の文書: 差し替え側のファイルの中身が先（SVG の名前の {@code src} だけ）、無ければ基底（BX-366）。 */
     @Override
     public SvgImage svg(String src) {
         if (SvgImage.looksLikeSvg(src) && answer(src) instanceof Encoded e) return svgOf(src, e);

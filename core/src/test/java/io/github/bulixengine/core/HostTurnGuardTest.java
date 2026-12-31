@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * ホストの番（{@code HostTurn}。M9-8）の番人。番を求めるのは {@code HostPlace} だけで、番の中で動くコードはホストのコード（描き手・書体・画像の出所）に
+ * ホストの番（{@code HostTurn}。BX-398）の番人。番を求めるのは {@code HostPlace} だけで、番の中で動くコードはホストのコード（描き手・書体・画像の出所）に
  * 届かない: 参照してよいのは装置の契約（{@code platform.gpu}）と自分たちだけ。走査・描画器・ビューを番の中へ持ち込むと、ここで落ちる。
  */
 class HostTurnGuardTest {

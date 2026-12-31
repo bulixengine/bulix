@@ -44,7 +44,7 @@ class KeysTest {
         assertEquals("Enter", Keys.domKey(KeyCodes.ENTER, code -> "x"), "特殊キーは名前の表に聞かない");
     }
 
-    /** 印字キーの名前は入力の部品（ビュー）ごとに持ち、ほかのビューへ漏れない（計画書 §3.8 M6c ①。旧 {@code Keys.nameProvider} の static）。 */
+    /** 印字キーの名前は入力の部品（ビュー）ごとに持ち、ほかのビューへ漏れない（計画書 §3.8 BX-259 ①。旧 {@code Keys.nameProvider} の static）。 */
     @Test
     void printableKeyNamesBelongToOneView() {
         StandaloneHost a = new StandaloneHost("<p>a</p>", 100, 40);

@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 1 つの場面の中身のうち、公開の側の物（M6a-10）: 物・形・材質の取っ手の表と、受け手と、{@code setAnimationLoop} の頼みと、場面を作った文書。世界の
+ * 1 つの場面の中身のうち、公開の側の物（BX-382）: 物・形・材質の取っ手の表と、受け手と、{@code setAnimationLoop} の頼みと、場面を作った文書。世界の
  * 中身として {@link Scene3DWorld#facade} に置くので、世界が終わると一緒に消える（取っ手は世界の券 {@link Lease} だけを持ち、使うたびに {@link #of} で引く）。
  */
 final class SceneParts implements NodeHost, Scene3DWorlds.PanelOwner {

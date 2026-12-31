@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * FFM 版の GL の呼び出しの部品（M6c ③）: {@code GlFunctions} は {@code scripts/GenGlBindings.java} が Khronos の {@code gl.xml} と
+ * FFM 版の GL の呼び出しの部品（BX-259 ③）: {@code GlFunctions} は {@code scripts/GenGlBindings.java} が Khronos の {@code gl.xml} と
  * 使う関数の一覧から作った生成物のままで、手で直していないこと（生成し直して比べる）。関数の番地を持たない部品は、呼ぶと
  * JVM を落とさずに名前つきで断る。ネイティブの GL は使わない（どの OS でも回る）。
  */

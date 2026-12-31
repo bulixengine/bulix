@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** P6a: 3D の数の型（純 Java）の不変条件。 */
+/** BX-213A: 3D の数の型（純 Java）の不変条件。 */
 class SceneMathTest {
     private final Random r = new Random(11);
 

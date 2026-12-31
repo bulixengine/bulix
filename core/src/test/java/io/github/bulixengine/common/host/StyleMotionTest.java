@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 補間（不透明度・変形・文字色・背景色の遷移とキーフレーム）は、スタイルの解決の段が見つけたスタイルの変化から論理の側が始め、property tree の
- * 動いている値（{@link MotionFrame}。節ごとの不変の曲線）として渡す（M3d-5・M3d-6。計画書 §3.5a）: 描画（走査器）・当たり判定・CSSOM の 3 つの
+ * 動いている値（{@link MotionFrame}。節ごとの不変の曲線）として渡す（BX-281・BX-282。計画書 §3.5a）: 描画（走査器）・当たり判定・CSSOM の 3 つの
  * 読み手が同じ曲線を引くので、補間の途中でも同じ箱を答える。始まりは、そのフレームに解き直した節の新旧のスタイルだけで決まり（名指しの節・
  * 継承し直した子孫・{@code :has()} で届く節）、見えているか・描いたかによらない。描画の側は補間の表を持たない。
  */
@@ -110,7 +110,7 @@ class StyleMotionTest {
         }
     }
 
-    // ---- 始まりはスタイルの解決の段で決まる（M3d-6） ----
+    // ---- 始まりはスタイルの解決の段で決まる（BX-282） ----
 
     private static final String CASES = "<html><body style='margin:0;background:#222;color:#000'><style>"
             + ".box{width:40px;height:20px}"

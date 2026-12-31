@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * グリッドの線の指定の算出値（CSS Grid 2 §8.3）: {@code grid-row-start} ほかのロングハンドは 1 本、{@code grid-row}・{@code grid-column}
- * は {@code /} で区切った 2 本まで、{@code grid-area} は 4 本まで（M8-9 ①）。
+ * は {@code /} で区切った 2 本まで、{@code grid-area} は 4 本まで（BX-310 ①）。
  *
  * <p>何が壊れていたか: 以前は文字列のまま持ち、グリッドを組むたびにレイアウトが {@code /} と空白で切り、{@code Integer.parseInt} を試して
  * 失敗した語を名前にしていた（決定 DB。§1.4 ①）。字句はスタイルを組むときに 1 回だけ読む。</p>

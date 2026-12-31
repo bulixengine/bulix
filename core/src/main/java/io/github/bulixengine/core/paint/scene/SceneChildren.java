@@ -20,7 +20,7 @@ public final class SceneChildren {
     public final float[] chunkX, chunkY;
     /** 各チャンクの包含矩形の minY と maxY がともに非減少で並んでいるか（二分探索カリングが可能）。 */
     public final boolean monotonicY;
-    /** 組んだ層の数（組んでいないチャンクの子は数えない。M3d-1）。 */
+    /** 組んだ層の数（組んでいないチャンクの子は数えない。BX-271）。 */
     public final int size;
     public final int propagatedLayers;
     public final boolean anchoredBelow;
@@ -28,21 +28,21 @@ public final class SceneChildren {
     public final boolean hasDynamicBounds;
     /** 子孫が補間（アニメーション・遷移）を宣言しているか（{@link SceneChunk#declaresMotion}）。 */
     public final boolean declaresMotion;
-    /** 子孫が {@code will-change} で層にする印を持つか（{@link SceneChunk#hintsLayer}。M3g-11。層割りが下りる並びの足切り）。 */
+    /** 子孫が {@code will-change} で層にする印を持つか（{@link SceneChunk#hintsLayer}。BX-297。層割りが下りる並びの足切り）。 */
     public final boolean hintsLayer;
     /** 動的境界を持つ（範囲カリングをバイパスすべき）チャンク添字の昇順配列。 */
     public final int[] unculledChunks;
     /**
-     * fieldset の描画される {@code <legend>} の子の箱（無ければ null。M3b-4c-1c）。どの子が描画される legend かは親が子を並べるときに決まる
+     * fieldset の描画される {@code <legend>} の子の箱（無ければ null。BX-204）。どの子が描画される legend かは親が子を並べるときに決まる
      * 親の値で、子の層の値に持たない（同じ legend の層が、前に別の legend が入って流れの中の legend に替わっても使い回せる）。
      */
     public final BoxNode legend;
     /** 子孫が {@code backdrop-filter} を持つか（{@link SceneChunk#backdropBelow}）。 */
     public final boolean backdropBelow;
-    /** 子の並びか子孫に組んでいないチャンクがあるか（{@link SceneChunk#unbuiltBelow}。M3d-1）。 */
+    /** 子の並びか子孫に組んでいないチャンクがあるか（{@link SceneChunk#unbuiltBelow}。BX-271）。 */
     public final boolean unbuiltBelow;
     /**
-     * 子を組んだときのスクロールの窓（{@link SceneWindow}。M3d-1）。{@link #unbuiltBelow} が真の並びだけが持つ（無ければ null）。層の使い回しは、
+     * 子を組んだときのスクロールの窓（{@link SceneWindow}。BX-271）。{@link #unbuiltBelow} が真の並びだけが持つ（無ければ null）。層の使い回しは、
      * 窓を親から受けた層なら受けた窓が同じときだけ（{@link SceneWindows#reusable}）。
      */
     public final SceneWindow window;
@@ -127,7 +127,7 @@ public final class SceneChildren {
     }
 
     /**
-     * 子の部分木が持つ節の番号の範囲の下端（{@link SceneChunk#nodeLo} の最小。M3b-4.27b。無ければ {@code nodeLo() > nodeHi()}）。チャンクの値から
+     * 子の部分木が持つ節の番号の範囲の下端（{@link SceneChunk#nodeLo} の最小。BX-237B。無ければ {@code nodeLo() > nodeHi()}）。チャンクの値から
      * 求め、子の並びごとの欄は持たない（層 1 つの子の並びが多いので保持ヒープを増やさない）。
      */
     public int nodeLo() {
@@ -143,7 +143,7 @@ public final class SceneChildren {
         return hi;
     }
 
-    /** 子の部分木が宣言した補間の長さの最大（{@link SceneChunk#motionMs} の最大。M3b-4.27b）。 */
+    /** 子の部分木が宣言した補間の長さの最大（{@link SceneChunk#motionMs} の最大。BX-237B）。 */
     public int motionMs() {
         int ms = 0;
         for (SceneChunk c : chunks) if (c.motionMs > ms) ms = c.motionMs;

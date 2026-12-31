@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * スクロールの中身の保つ層（M9-2F。計画書 §3.5 の M9-2F）: スクロールしたコンテナの中身を層割り（{@link Layerization}）の 1 層にする候補。
+ * スクロールの中身の保つ層（BX-313F。計画書 §3.5 の BX-313F）: スクロールしたコンテナの中身を層割り（{@link Layerization}）の 1 層にする候補。
  * 中身の層は中身の座標（スクロール量に依らない）の画素を窓の分だけ持ち、スクロールは層を重ねる位置を変えるだけ（固定されたクリップの中で中身が
  * 動く）。描画器は補間の層と同じ置き場・簿記（{@code RetainedLayers}・{@code LayerStore}）で持つ（以前は GPU の描画器だけが別の型で持った）。
  *
@@ -16,7 +16,7 @@ import java.util.List;
  * ないコンテナのうち、中身を 1 つの節にまとめて描く順で続けて描けるもの（{@link #eligible}）。量が 0 のコンテナは層にしない（静止した絵は
  * 層を介さずに描く）。アンカーが追従するスクロールは対象外（描き直す範囲が全面）。</p>
  *
- * <p><b>ビューポート</b>（文書の根の箱。M8-23 ④）: 中身（根の子のうちビューポートに置いた {@code position: fixed} の層を除く全部）を内側の箱と
+ * <p><b>ビューポート</b>（文書の根の箱。BX-356 ④）: 中身（根の子のうちビューポートに置いた {@code position: fixed} の層を除く全部）を内側の箱と
  * 同じ 1 層にする。鍵は予約の {@link #VIEWPORT_CONTENT_KEY}（根の補間の鍵は 0）。ビューポートに留まる fixed の層は中身の外（根の段）に描くので、
  * 描く順で中身の後に続けて描かれるときだけ層にする（{@link ViewportContent}）。保つ層は入れ子にしないので、層割りは他に保つ層が無いときだけビューポートの中身を
  * 採る（{@code Layerization}。他の層があれば以前と同じく見える帯の全面を描き直す）。</p>
@@ -41,7 +41,7 @@ public final class ScrollLayering {
         for (int i = 0, n = offsets.size(); i < n; i++) {
             HtmlNode node = offsets.node(i);
             if (node == null || (offsets.getScrollX(node) == 0f && offsets.getScrollY(node) == 0f)) continue;
-            SceneLayer l = scene.scrollerOf(offsets.number(i), node); // 写しの番号（M9-3D）。文書の根は節で引く（M8-23）
+            SceneLayer l = scene.scrollerOf(offsets.number(i), node); // 写しの番号（BX-323D）。文書の根は節で引く（BX-356）
             if (!eligible(l)) continue;
             if (out == null) out = new ArrayList<>(2);
             if (!out.contains(l)) out.add(l);
@@ -59,7 +59,7 @@ public final class ScrollLayering {
     public static boolean eligible(SceneLayer c) {
         if (c == null || !c.isScrollContainer() || c.anonymous() || c.w <= 0f || c.h <= 0f || c.follow() != null) return false;
         if (!c.clipsDescendants() || c.passesOof()) return false;
-        // ビューポートは留まる層と中身を分けて見る（M8-23 ④。html・body は伝えた後の使用値で他の箱と同じ）
+        // ビューポートは留まる層と中身を分けて見る（BX-356 ④。html・body は伝えた後の使用値で他の箱と同じ）
         if (c.def().role() == ElementRole.DOCUMENT) return ViewportContent.eligible(c);
         if (c.motionKey() == 0) return false;
         SceneChildren k = c.children;
@@ -139,7 +139,7 @@ public final class ScrollLayering {
 
     /**
      * 重ねの文脈を作らないブロックのコンテナ {@code path[n-1]}（道は根 {@code path[0]} から。{@code chunkX}・{@code chunkY} は各層を含む親の
-     * チャンクのずれ）の中身が流れの段（ブロック・float・インライン）に分かれて描かれるとき、中身を続けて描いても絵が同じか（M9-2K）: コンテナから
+     * チャンクのずれ）の中身が流れの段（ブロック・float・インライン）に分かれて描かれるとき、中身を続けて描いても絵が同じか（BX-313K）: コンテナから
      * 流れの段をまとめて描く箱（重ねの文脈・位置指定・float・原子的インライン）までの祖先がブロックで、中身の段の間に描かれる他の流れの箱が
      * コンテナの切り取りに塗らない（中身より前の箱の float とインライン、後の箱のブロックと float。{@link #paints}）。祖先のスクロールコンテナ
      * より外の箱は、中身がそのスクロールで動くので、そのコンテナの切り取りと比べる。位置はスクロール 0 の値（比べる両方に同じずれが掛かる）。

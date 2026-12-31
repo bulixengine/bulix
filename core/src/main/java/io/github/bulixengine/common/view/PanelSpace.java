@@ -8,7 +8,7 @@ import io.github.bulixengine.core.paint.scene.TransformTree;
 import io.github.bulixengine.core.scene3d.ViewportSnapshot;
 
 /**
- * 画面の座標と、3D の板（P6c）の中の文書の座標の行き来。シーンの位置の問い（{@link EngineView#locate}）は、板を文書の左上に
+ * 画面の座標と、3D の板（BX-213J）の中の文書の座標の行き来。シーンの位置の問い（{@link EngineView#locate}）は、板を文書の左上に
  * 置いた座標で答えるので、それと画面の点を比べる入力の部品（文字の編集・スクロールバー・一覧・フォーカスの移動）はここで写してから比べる。
  * 板の外の要素では何も変えない。1 枚の板を何枚かの窓が映していれば、今のイベントが通った窓、次に最後に押した窓で写す（{@code Scene3DSnapshots#viewportOf}）。
  * 状態は持たない。

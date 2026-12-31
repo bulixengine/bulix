@@ -6,7 +6,7 @@ import io.github.bulixengine.common.host.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B の 5: 層の画像（CSS Images 4 §2）。密度を決めれば URL か勾配の 1 つになり、背景・マスクが同じ値を読む。
+ * BX-323B の 5: 層の画像（CSS Images 4 §2）。密度を決めれば URL か勾配の 1 つになり、背景・マスクが同じ値を読む。
  *
  * <p>何が壊れていたか: 停止点が 1 つの勾配・{@code image(<color>)}・{@code image-set()} の中の勾配を描かず、{@code image-set()} の
  * 解像度の式と {@code type()} を読み飛ばし、書けない値（負の解像度・画像の無い候補）の宣言が前の宣言を消した。</p>

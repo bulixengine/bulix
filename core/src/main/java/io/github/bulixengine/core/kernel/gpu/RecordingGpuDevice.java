@@ -40,7 +40,7 @@ public final class RecordingGpuDevice implements GpuDevice {
     private int frames;
     private boolean inFrame;
     private boolean closed;
-    /** 作って閉じていないテクスチャの数（M9-2H。閉じ忘れと二重に閉じるのを試験で見る）。 */
+    /** 作って閉じていないテクスチャの数（BX-313H。閉じ忘れと二重に閉じるのを試験で見る）。 */
     private int liveTextures;
     private Object group = this;
 
@@ -70,7 +70,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         return liveTextures;
     }
 
-    /** GPU が無いので、フレームを終えれば使い終えている（M9-2H の会計は次のフレームで解ける）。 */
+    /** GPU が無いので、フレームを終えれば使い終えている（BX-313H の会計は次のフレームで解ける）。 */
     @Override
     public int framesInFlight() {
         return 1;
@@ -215,7 +215,7 @@ public final class RecordingGpuDevice implements GpuDevice {
         /** 物理寸法の幅（画素の行の長さ）と高さ。 */
         final int pw, ph, samples;
         private final int levels;
-        /** 使う範囲（M9-2H。{@link GpuTexture#use}。上端の原点の側。命令はこの大きさのテクスチャとして扱う）。 */
+        /** 使う範囲（BX-313H。{@link GpuTexture#use}。上端の原点の側。命令はこの大きさのテクスチャとして扱う）。 */
         int w, h;
         final boolean renderTarget, counted;
         final TextureFormat format;
@@ -281,7 +281,7 @@ public final class RecordingGpuDevice implements GpuDevice {
             this.h = h;
         }
 
-        /** 二重に閉じるのは誤り（M9-2H。作業用の層の置き場が同じテクスチャを 2 度返さないことを試験で見る）。 */
+        /** 二重に閉じるのは誤り（BX-313H。作業用の層の置き場が同じテクスチャを 2 度返さないことを試験で見る）。 */
         @Override
         public void close() {
             if (closed) throw new IllegalStateException("テクスチャを二重に閉じた");

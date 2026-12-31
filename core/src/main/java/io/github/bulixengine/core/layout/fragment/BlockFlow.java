@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * ブロックの流れ（Engine v3 M2a）。{@code (BoxNode, ConstraintSpace) → LayoutFragment} の純粋な変換。
+ * ブロックの流れ（Engine v3 BX-170）。{@code (BoxNode, ConstraintSpace) → LayoutFragment} の純粋な変換。
  *
  * <ul>
  *   <li>子がブロック水準だけなら、子のチャンクごとに {@code (BoxChunk ==, 子の制約) → FlowChunk} を使い回し、
@@ -27,7 +27,7 @@ import java.util.Map;
  *
  * <p>余白の相殺: 兄弟の間・親と最初/最後の子（親に上/下の枠線・パディングが無く、独立した整形コンテキストでないとき）・
  * 高さ 0 の素通しの箱を、正の最大と負の最小の組で扱う。チャンクは前後の余白を相殺前のまま外へ出すので、
- * チャンクの中身は前のチャンクに依らない。段組の容器（{@link Multicol}。M3c）は中身を列の幅で組んでから列に分ける。</p>
+ * チャンクの中身は前のチャンクに依らない。段組の容器（{@link Multicol}。BX-185）は中身を列の幅で組んでから列に分ける。</p>
  */
 final class BlockFlow implements FormattingEngine {
     static final BlockFlow INSTANCE = new BlockFlow();
@@ -41,7 +41,7 @@ final class BlockFlow implements FormattingEngine {
         BoxGeometry g = cb.g;
         boolean text = node.kind == BoxKind.TEXT;
         float ml = cb.marginLeft, cw = cb.cw();
-        // 段組の容器は中身を列の幅で組み、後で列に分ける（Multicol。M3c）
+        // 段組の容器は中身を列の幅で組み、後で列に分ける（Multicol。BX-185）
         Multicol.Columns mc = text || !Multicol.is(st) ? null : Multicol.columns(st, cw, s);
         float flowW = mc != null ? mc.width() : cw;
         int dir = st.facts.rtl ? ConstraintSpace.CONTAINER_RTL : 0;
@@ -53,7 +53,7 @@ final class BlockFlow implements FormattingEngine {
         // 段組の中のスパナーも独立した整形コンテキスト（CSS Multicol 1 §6.1。子の余白は外へ出ない。WPT multicol-span-all-margin-nested-firstchild-001）
         boolean root = space.formattingRoot() || docRoot || node.role == BoxRole.ROOT || BoxGeometry.establishesBfc(st)
                 || (space.inColumns() && Multicol.spanner(node));
-        // 子が段組の容器と同じ整形コンテキストにいるか（子孫の column-span: all がスパナーになる。ConstraintSpace#IN_COLUMNS。M8-7 ④）
+        // 子が段組の容器と同じ整形コンテキストにいるか（子孫の column-span: all がスパナーになる。ConstraintSpace#IN_COLUMNS。BX-309 ④）
         int cols = !text && (mc != null ||(space.inColumns() && !root && !st.facts.containsFixed)) ? ConstraintSpace.IN_COLUMNS : 0;
         // aspect-ratio: 高さが auto なら幅から決めた高さ（中身がそれより高ければ伸びる。自動の最小サイズ）。比で決めた高さは確定
         BoxSizing.Block bs = cb.bs;
@@ -74,7 +74,7 @@ final class BlockFlow implements FormattingEngine {
         float insetL = cb.insetLeft(), insetT = cb.insetTop();
         // 外側の ::marker は中身より先に組む（最初の行がマーカーの箱も収める）。置くのは項目を整形した後（OutsideMarker）
         LayoutFragment outside = text ? null : OutsideMarker.layout(node, cw, prior, s);
-        // 流れの外の子はインラインの内容の項目（行の中の静的位置。M8-15）: 流れの中のブロックと float が無ければ行だけの流れ
+        // 流れの外の子はインラインの内容の項目（行の中の静的位置。BX-344）: 流れの中のブロックと float が無ければ行だけの流れ
         if (legend == null && (text || (kids.hasInline() && !kids.hasInFlowBlock() && !kids.hasFloat() && !kids.hasBlockInInline()))) {
             InlineFlow.Result r = InlineFlow.layout(InlineFlow.Content.of(text ? List.of(node) : kids.toList(), st), st, text ? null : node.firstLine(), flowW, prior, prior != null && prior.box == node,
                     inherited.isEmpty() ? Floats.Around.NONE : new Floats.Around(inherited, 0, null, null, false), childPct, 0, true, outside, s);
@@ -101,9 +101,9 @@ final class BlockFlow implements FormattingEngine {
             }
         }
         ColumnOutput rules = null;
-        PlacedFragment[] split = null; // 列をまたぐ流れの外の子孫を器の並びで分けた断片（段組の容器が置く。M8-7 ⑥）
+        PlacedFragment[] split = null; // 列をまたぐ流れの外の子孫を器の並びで分けた断片（段組の容器が置く。BX-309 ⑥）
         if (mc != null) {
-            // 外側の段組の列から断片化の器を受けた段組の容器（入れ子の段組。M8-7 ①）は、列の並びを器の高さで区切る
+            // 外側の段組の列から断片化の器を受けた段組の容器（入れ子の段組。BX-309 ①）は、列の並びを器の高さで区切る
             Multicol.Result r = Multicol.fragment(node, mc, lines, flow, a.contentH, cb.ch(),
                     cw, childPct, dir, insetL, insetT, space.fragmentainer(), space.inColumns(), prior, s);
             rules = ColumnOutput.of(r.rules(), r.breaks(), flow, lines, r.shortage());
@@ -111,14 +111,14 @@ final class BlockFlow implements FormattingEngine {
             flow = r.flow();
             a.contentH = r.height();
             split = r.oof();
-            // 流れの外の子孫の静的位置を、それが入る列へ写す（M8-7 ②。WPT abspos-after-spanner-static-pos）
+            // 流れの外の子孫の静的位置を、それが入る列へ写す（BX-309 ②。WPT abspos-after-spanner-static-pos）
             if (r.windows() != null) cb.mapPending(p -> ColumnMarks.map(r.windows(), p, insetT));
         }
         float h = cb.height(a.contentH);
-        // 文書の根の箱はビューポート（初期包含ブロック）の大きさのスクロールコンテナ。中身はスクロールの範囲になる（M8-23）
+        // 文書の根の箱はビューポート（初期包含ブロック）の大きさのスクロールコンテナ。中身はスクロールの範囲になる（BX-356）
         if (docRoot && Float.isFinite(space.availableBlockSize)) h = space.availableBlockSize;
         // 使った高さが中身の auto の高さと違う（min-height・max-height・比で挟んだ）: 最後の子の下の余白は親の下の余白と隣り合わず、外へ渡さない
-        // （中身の高さにも入れない。Chrome・Firefox と同じ。WPT margin-collapse-min-height-*。M8-6 ②）
+        // （中身の高さにも入れない。Chrome・Firefox と同じ。WPT margin-collapse-min-height-*。BX-308 ②）
         if (collapseBottom && (a.started || !collapseTop) && h != LayoutUnit.snap(a.contentH + g.vdec() + spill)) collapseBottom = false;
 
         float tp = Math.max(0, g.mT), tn = Math.min(0, g.mT), bp = Math.max(0, g.mB), bn = Math.min(0, g.mB);
@@ -141,7 +141,7 @@ final class BlockFlow implements FormattingEngine {
     }
 
     /**
-     * 子の float を送る器の切れ目を、内容ボックスの座標で（無ければ null。M8-7 ⑨）: 断片化の器を受けた箱（段組の列をまたぐ、float を子に持つ
+     * 子の float を送る器の切れ目を、内容ボックスの座標で（無ければ null。BX-309 ⑨）: 断片化の器を受けた箱（段組の列をまたぐ、float を子に持つ
      * ブロック。{@link FloatPush}）は器の切れ目、高さの確定した {@code column-fill: auto} の段組の容器は列の切れ目（列の高さ {@code colH} ごと。
      * 子にスパナーがあれば列の並びが変わるので渡さない）。段組の容器が受けた器は列の並びを区切るもので、中の float には渡さない。
      */

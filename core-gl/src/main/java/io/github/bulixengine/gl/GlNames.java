@@ -2,7 +2,7 @@ package io.github.bulixengine.gl;
 
 import io.github.bulixengine.platform.OwnedResources;
 
-/** GL の名前を作り、その場で持ち主へ渡す（M6a-14）: 名前を受け取ってから持ち主に載せるまでの間に、ほかの GL の呼び出しを挟まない。 */
+/** GL の名前を作り、その場で持ち主へ渡す（BX-389）: 名前を受け取ってから持ち主に載せるまでの間に、ほかの GL の呼び出しを挟まない。 */
 final class GlNames {
     private GlNames() {}
 

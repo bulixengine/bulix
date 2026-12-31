@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * M3b-4.30e: 描画 ID は持ち主の節の鍵と部品の番号から組む（{@link PaintParts}）。
+ * BX-209E: 描画 ID は持ち主の節の鍵と部品の番号から組む（{@link PaintParts}）。
  * <ul>
  *   <li>部品の番号から綴りが 1 つに決まり、綴りの違う部品は番号も違う（族の領域が重ならない）</li>
  *   <li>文字列を作らずに比べる口（{@code idIs}・{@code isPart}）が、組んだ ID と同じ答えを返す</li>

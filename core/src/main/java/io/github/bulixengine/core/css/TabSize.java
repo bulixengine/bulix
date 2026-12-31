@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.List;
 
 /**
- * {@code tab-size} の算出値（CSS Text 3 §4.2: {@code <number [0,∞]> | <length [0,∞]>}。M8-8 ④）。数は空白の幅の倍数、長さは px。
+ * {@code tab-size} の算出値（CSS Text 3 §4.2: {@code <number [0,∞]> | <length [0,∞]>}。BX-330 ④）。数は空白の幅の倍数、長さは px。
  *
  * <p>何が壊れていたか: 以前は文字列のまま持ち、レイアウトがタブを置くたびに {@code Float.parseFloat} を試し、失敗したら
  * {@code LengthResolver.compile} で読み直していた（決定 DB。§1.5 ⑧）。字句はスタイルを組むときに 1 回だけ読む。</p>

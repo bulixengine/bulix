@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 計画書 §1.1 の Top Layer の P0（M9-2A・決定 DE）: Top Layer の所属と順序は対話状態（{@code showModal()}・{@code showPopover()} を呼んだ順）が
+ * 計画書 §1.1 の Top Layer の 重さ「重大」の不具合（BX-313A・決定 DE）: Top Layer の所属と順序は対話状態（{@code showModal()}・{@code showPopover()} を呼んだ順）が
  * 決め、描画・当たり判定・不活性・フォーカスが同じ順を読む。以前は {@code ua.css} の {@code z-index: 2147483647} と {@code position: fixed} から
  * 描画が所属を推定し、DOM の順で重ねていた（後から開いた A が DOM の前にあると B の下に描かれ、中央は青なのに当たるのは A だった）。
  * 通常の要素に最大の z-index を書いても Top Layer に入らない（祖先の不透明度を受ける）。

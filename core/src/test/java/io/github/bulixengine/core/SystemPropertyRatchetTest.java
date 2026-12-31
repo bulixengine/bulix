@@ -19,21 +19,21 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * システムプロパティ・環境変数の読み口のラチェット（ENGINE_REARCHITECTURE_PLAN T1 ④。S1 で読み口を 1 つにし、M3b-4.31 でエンジンの本体から無くした）。
+ * システムプロパティ・環境変数の読み口のラチェット（ENGINE_REARCHITECTURE_PLAN BX-132 ④。BX-129 で読み口を 1 つにし、BX-241 でエンジンの本体から無くした）。
  *
  * <p>main が読むキーを全部 {@code system-properties.txt}（キー | 種類 | 読むファイル | 説明）に載せる。表に無いキー・表にあるのに
  * 読まれないキー・読むファイルの食い違い・キーを文字列リテラルで書かない読み（{@code System.getProperty(name)} など）で失敗する。
- * 種類 {@code SHORTCUT} は近道スイッチ（{@code bulix.<面>.no<名前> / .off}、M0 で凍結・M1〜M3b で順次削除）と一致しなければならない。
+ * 種類 {@code SHORTCUT} は近道スイッチ（{@code bulix.<面>.no<名前> / .off}、BX-165 で凍結・BX-160・BX-161・BX-173 で順次削除）と一致しなければならない。
  * {@code :core} の本体は {@code bulix.*} を読まない（{@link #MAX_ENGINE_READER_FILES} = 0）: エンジンの設定は読む所の設定（描画器ごとの
  * 切り替え・{@code LayoutTaskPool#setWorkerThreads}・{@code StageProfiler#enable}）で、起動引数を読むのはホスト（MOD）と計測の入口だけ。</p>
  */
 class SystemPropertyRatchetTest {
 
-    /** {@code bulix.*} を読むファイルの数の上限（S1 ① で 22 → 1、M3b-4.31 で 1 → 0。設定の表 {@code EngineFlags} を消した）。 */
+    /** {@code bulix.*} を読むファイルの数の上限（BX-129 ① で 22 → 1、BX-241 で 1 → 0。設定の表 {@code EngineFlags} を消した）。 */
     static final int MAX_ENGINE_READER_FILES = 0;
 
     static final List<String> KINDS = List.of(
-            "SHORTCUT",    // 近道の切り分け（true で近道を切る）。M0 で新規追加禁止・凍結
+            "SHORTCUT",    // 近道の切り分け（true で近道を切る）。BX-165 で新規追加禁止・凍結
             "GPU",         // GPU の面の切り替え・調整（GPU が無い CI では効かない）
             "DIAGNOSTIC",  // 計測・検証（既定オフ。テストや計測でだけ立てる）
             "TUNING",      // 数値の調整（スレッド数・キャッシュの大きさ・閾値）
@@ -42,9 +42,9 @@ class SystemPropertyRatchetTest {
 
     private static final String TABLE = "system-properties.txt";
     private static final String HEADER = """
-            # SystemPropertyRatchetTest の表（ENGINE_REARCHITECTURE_PLAN T1 ④）: キー | 種類 | 読むファイル（, 区切り） | 説明
+            # SystemPropertyRatchetTest の表（ENGINE_REARCHITECTURE_PLAN BX-132 ④）: キー | 種類 | 読むファイル（, 区切り） | 説明
             # 環境変数は env:NAME。種類は SHORTCUT / GPU / DIAGNOSTIC / TUNING / COMPAT / PLATFORM。
-            # エンジンの本体は bulix.* を読まない（M3b-4.31）。設定は読む所の設定にし、起動引数はホストと計測の入口が読む。""";
+            # エンジンの本体は bulix.* を読まない（BX-241）。設定は読む所の設定にし、起動引数はホストと計測の入口が読む。""";
 
     private static final String READERS = "System\\.getProperty|Boolean\\.getBoolean|Integer\\.getInteger|Long\\.getLong|System\\.getenv";
     private static final Pattern LITERAL_READ = Pattern.compile("\\b(" + READERS + ")\\(\\s*\"([^\"]+)\"");
@@ -146,7 +146,7 @@ class SystemPropertyRatchetTest {
     void engineSettingsAreReadInNoMoreFilesThanBefore() throws IOException {
         Set<String> files = engineReaderFiles(scan(RatchetSupport.mainRoot()));
         assertTrue(files.size() <= MAX_ENGINE_READER_FILES, "bulix.* を読むファイルが増えた: " + files.size() + " > " + MAX_ENGINE_READER_FILES
-                + "（エンジンの本体は起動引数を読まない。設定は読む所の設定にし、ホストと計測の入口が読む。M3b-4.31）\n  " + String.join("\n  ", files));
+                + "（エンジンの本体は起動引数を読まない。設定は読む所の設定にし、ホストと計測の入口が読む。BX-241）\n  " + String.join("\n  ", files));
         assertTrue(files.size() >= MAX_ENGINE_READER_FILES, "減ったので MAX_ENGINE_READER_FILES を " + files.size() + " へ下げる");
     }
 

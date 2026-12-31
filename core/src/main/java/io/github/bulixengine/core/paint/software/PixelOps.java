@@ -13,7 +13,7 @@ import java.util.Arrays;
  * 画素を書く命令（形の塗り・字形）の本体と、行ごとの画素塗りの部品。{@link SoftwareRenderBackend} は記録だけを行い、画素の書き込みはここ
  * （グラデーションは {@link GradientOp}、画像は {@link ImageOp}）。
  *
- * <p>形の塗りは、値が変わらない所を 1 度だけ計算する（M9-11）: 上下の縁の行の直線の部分は半分ごとに 1 点（{@link Ring#flat}）、左右の縁だけの行は
+ * <p>形の塗りは、値が変わらない所を 1 度だけ計算する（BX-401）: 上下の縁の行の直線の部分は半分ごとに 1 点（{@link Ring#flat}）、左右の縁だけの行は
  * 帯に 1 行（{@link Ring#band}）。どちらも、画素ごとに計算したのとビットで一致する。</p>
  */
 final class PixelOps {
@@ -31,7 +31,7 @@ final class PixelOps {
     /**
      * 描く範囲（局所の矩形を姿勢で写した凸の四角形 {@code q}。頂点 4 つの x, y）に、画素の正方形 {@code [x, x+1] × [y, y+1]} が触れる
      * 画素の区間を {@code [ax0, ax1)} の中で求め、{@code out[0], out[1]} に書く。無ければ false。軸平行の姿勢では外接矩形
-     * （{@link SceneRasterizer#paintRange} の床・天井）と同じ区間になる。斜めの姿勢では、外接矩形の隅（四角形に触れない画素）を除く（M3e-2）。
+     * （{@link SceneRasterizer#paintRange} の床・天井）と同じ区間になる。斜めの姿勢では、外接矩形の隅（四角形に触れない画素）を除く（BX-270）。
      */
     static boolean touchSpan(double[] q, int y, int ax0, int ax1, int[] out) {
         double top = y - TOUCH_EPS, bottom = y + 1 + TOUCH_EPS, lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
@@ -80,7 +80,7 @@ final class PixelOps {
         private final float[] rects = new float[4 * Ring.MAX_RECTS];
         private final int[] rectColor = new int[Ring.MAX_RECTS];
         /**
-         * 斜めの姿勢で描く範囲（局所の範囲を写した四角形 {@link #bound}）を持つか（M3e-2）。外接矩形のうち、画素の正方形が四角形に
+         * 斜めの姿勢で描く範囲（局所の範囲を写した四角形 {@link #bound}）を持つか（BX-270）。外接矩形のうち、画素の正方形が四角形に
          * 触れない画素はシェーダーを呼ばずに飛ばす。軸平行の姿勢が外接矩形で切るのと同じ規則を姿勢によらず使う（近道の切り替えによらない
          * 命令の意味。前は斜めの姿勢だけ外接矩形の隅まで評価し、局所の範囲の外へにじむシェーダー〔拡大した画像の双一次補間〕が描いていた）。
          */

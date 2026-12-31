@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.scene;
 import io.github.bulixengine.core.layout.fragment.LayoutSession;
 
 /**
- * 組んでいないチャンク（{@link SceneChunk#isUnbuilt}。M3d-1）を読み手が層に組む文脈。1 つのシーンを組んだ {@link SceneEmitter} の値
+ * 組んでいないチャンク（{@link SceneChunk#isUnbuilt}。BX-271）を読み手が層に組む文脈。1 つのシーンを組んだ {@link SceneEmitter} の値
  * （書体の会話・命令の口・ビューポート）を写した不変の値で、組むたびに新しい組み立て器を作るので、シーンを組む側の
  * 作業領域を共有しない。組んだ層は記憶しない。
  */

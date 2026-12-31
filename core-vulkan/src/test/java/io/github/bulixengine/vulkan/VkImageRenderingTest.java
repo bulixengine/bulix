@@ -11,7 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** M6f-13: {@code image-rendering} の画素の取り方は、Vulkan でも CPU と同じ（CPU と Chrome の照合は {@code ImageRenderingChromeParityTest}）。 */
+/** BX-397: {@code image-rendering} の画素の取り方は、Vulkan でも CPU と同じ（CPU と Chrome の照合は {@code ImageRenderingChromeParityTest}）。 */
 class VkImageRenderingTest {
     private static final int W = ImageRenderingSamples.CELL * ImageRenderingSamples.COLUMNS;
 

@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-2J: 資源の予算（{@link ResourcePool}）と勘定（{@link ResourceAccount}）の配り方・返す求め・閉じた後。描画器を使わず値だけで見る
+ * BX-313J: 資源の予算（{@link ResourcePool}）と勘定（{@link ResourceAccount}）の配り方・返す求め・閉じた後。描画器を使わず値だけで見る
  * （描画器をつないだ形は {@code ResourceBudgetTest}、長時間は {@code ResourceSoak}）。
  */
 class ResourcePoolTest {
@@ -88,7 +88,7 @@ class ResourcePoolTest {
 
     /**
      * 低メモリの知らせは、ビューの描画器の全てに 1 度だけ {@code TRIM} を渡す（自分の勘定に返せる物が無くても、ビューの間で分け合うテクスチャを
-     * 閉じる。M9-7）。分け合う資源の勘定は、持っているときだけ。
+     * 閉じる。BX-396）。分け合う資源の勘定は、持っているときだけ。
      */
     @Test
     void trimIsDeliveredOncePerAccount() {

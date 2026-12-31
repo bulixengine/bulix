@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * {@link VNode} を描いて親に置いた節（子孫は含まない）。外す・並べ直すときは、最初から最後までの兄弟でなくこの節だけを動かすので、利用者が間に
- * 足した節に触れない（M6f-10）。{@link UI#dynamic} の場所は中身が替わるので、聞くたびに今の節を答える。
+ * 足した節に触れない（BX-374）。{@link UI#dynamic} の場所は中身が替わるので、聞くたびに今の節を答える。
  */
 @FunctionalInterface
 interface Placed {

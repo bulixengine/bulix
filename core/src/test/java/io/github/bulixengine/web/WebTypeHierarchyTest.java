@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Web IDL の型の階層（DOM §4・HTML §3.2.2）: 節の型は {@code EventTarget → Node → Element → HTMLElement → HTMLInputElement} と継ぎ、
  * mixin（{@code ParentNode}・{@code ChildNode}・{@code NonDocumentTypeChildNode}・{@code NonElementParentNode}）は Java の
- * インターフェースで表す。同じ種類の要素は、作り方（createElement・HTML の解析・複製・検索）に依らず同じ公開の型を実装する（M6f-3A）。
+ * インターフェースで表す。同じ種類の要素は、作り方（createElement・HTML の解析・複製・検索）に依らず同じ公開の型を実装する（BX-361A）。
  */
 class WebTypeHierarchyTest {
 

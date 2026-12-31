@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 解いたセレクタの記憶の置き場（M8-8 ③）: {@code querySelector}・{@code matches} が解いたセレクタは文書ごとの {@link SelectorQueryCache} が
+ * 解いたセレクタの記憶の置き場（BX-330 ③）: {@code querySelector}・{@code matches} が解いたセレクタは文書ごとの {@link SelectorQueryCache} が
  * 覚え、プロセスに 1 つの static の表（旧 {@code SelectorEngine#SELECTOR_CACHE}）は持たない。記憶は上限で止まり、記憶の有無で答えは変わらない。
  */
 class SelectorQueryCacheTest {

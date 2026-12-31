@@ -10,7 +10,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * カンマで並べる動きのショートハンド {@code transition}（CSS Transitions 1 §2.5）と {@code animation}（CSS Animations 1 §3.11）の展開と直列化
- * （M9-3B の 2）。語がどの成分かは各ロングハンドの文法で決め、時間は 1 つ目が長さ・2 つ目が遅れ、名前はほかのどの成分にも合わない語。
+ * （BX-323B の 2）。語がどの成分かは各ロングハンドの文法で決め、時間は 1 つ目が長さ・2 つ目が遅れ、名前はほかのどの成分にも合わない語。
  *
  * @param order 成分のロングハンドの直列化の順
  * @param name  名前のロングハンド（{@code transition-property}・{@code animation-name}）

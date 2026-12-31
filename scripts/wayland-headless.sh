@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Weston をヘッドレスで立て、その中でコマンドを回す（計画書 §3.8 M6j。Wayland のホストの試験は画面の無い CI でもこのコンポジタに繋ぐ）。
+# Weston をヘッドレスで立て、その中でコマンドを回す（計画書 §3.8 BX-258。Wayland のホストの試験は画面の無い CI でもこのコンポジタに繋ぐ）。
 #
 # 使い方: scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*'
 #
 # Weston は PATH にあればそれを使い（GitHub の CI は apt で入れる）、無ければ sudo なしで Ubuntu の .deb を ~/.cache/efl-weston へ
 # 取って展開する（apt-get download。WSL の開発機）。殻は desktop-shell（パネルなし）で、xdg_toplevel の最大化に画面の大きさで答える。
-# GPU も無いが、GL（EGL）と Vulkan の窓は Mesa の llvmpipe と lavapipe が wl_shm で絵を渡す（libegl-mesa0・mesa-vulkan-drivers が要る。M6j ③）。
+# GPU も無いが、GL（EGL）と Vulkan の窓は Mesa の llvmpipe と lavapipe が wl_shm で絵を渡す（libegl-mesa0・mesa-vulkan-drivers が要る。BX-258 ③）。
 # 入力の機器は無い（席 wl_seat が無い）ので、入力の試験は出来事を組み立てて渡す。コマンドには WAYLAND_DISPLAY と XDG_RUNTIME_DIR を
 # 渡し、Weston の私的なライブラリの道（LD_LIBRARY_PATH）は渡さない。
 set -u

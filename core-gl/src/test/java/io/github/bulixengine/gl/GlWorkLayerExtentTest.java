@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.gpu.WorkLayerExtentCheck;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** M9-2H を OpenGL で（手順は {@link WorkLayerExtentCheck}。使う範囲は下の縁に置く。Vulkan は {@code VkWorkLayerExtentTest}）。 */
+/** BX-313H を OpenGL で（手順は {@link WorkLayerExtentCheck}。使う範囲は下の縁に置く。Vulkan は {@code VkWorkLayerExtentTest}）。 */
 class GlWorkLayerExtentTest {
     private static final WorkLayerExtentCheck.Maker GL = new WorkLayerExtentCheck.Maker() {
         @Override

@@ -10,7 +10,7 @@ import java.nio.ByteBuffer;
 import java.util.Objects;
 
 /**
- * GIF を動画の流れとして時計で進める（M6f-7H-7）。取得をホストに任せた面（{@code View.Builder#videos}。MOD）では、遠くの GIF
+ * GIF を動画の流れとして時計で進める（BX-368）。取得をホストに任せた面（{@code View.Builder#videos}。MOD）では、遠くの GIF
  * （{@code <img src="https://….gif">}）がエンジンの取得を通らず復号の口へ動画として渡るので、公式の OS のデコーダは先頭が GIF なら
  * OS のデコーダを呼ばずにこれで流す（純 Java。どの OS でも同じ）。音は無い。映像は不透明の約束なので、透けた画素は黒になる。
  */

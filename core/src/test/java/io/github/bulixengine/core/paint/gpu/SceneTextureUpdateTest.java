@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6f: 画像の一部の更新（{@link Texture#update}）が GPU へ送る量・求めるフレーム・取っ手の決まり。描いた絵は {@link SceneMaterialCheck#updates}。 */
+/** BX-213M: 画像の一部の更新（{@link Texture#update}）が GPU へ送る量・求めるフレーム・取っ手の決まり。描いた絵は {@link SceneMaterialCheck#updates}。 */
 class SceneTextureUpdateTest {
     private static final String PAGE = "<body style='margin:0'><viewport-3d id='a' style='display:block;width:64px;height:64px'></viewport-3d></body>";
 

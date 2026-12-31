@@ -64,7 +64,7 @@ public final class PersistentVramBuffer {
     private int highWater;
     /** 面ごとの未反映の範囲（1 面・フォールバックでは長さ 1）。書き込みは {@link #pendLo} へ溜め、読む前に畳む（{@link #fold}）。 */
     private final int[] segLo, segHi;
-    /** 前に畳んでからの書き込みの範囲（M9-2K。書き込みごとに全ての面の範囲を広げない。字形 1 つで 10 回書く）。 */
+    /** 前に畳んでからの書き込みの範囲（BX-313K。書き込みごとに全ての面の範囲を広げない。字形 1 つで 10 回書く）。 */
     private int pendLo = Integer.MAX_VALUE, pendHi = -1;
     private long uploadedBytes;
     private long ringCopiedBytes;

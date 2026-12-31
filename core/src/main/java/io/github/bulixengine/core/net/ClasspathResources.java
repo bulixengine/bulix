@@ -6,7 +6,7 @@ import java.util.function.Function;
 
 /**
  * ビューがクラスパスの資源（{@code classpath:}・先頭が {@code /} の URL・{@code ns:path} の {@code /assets/<ns>/<path>}）を探す範囲
- * （M6f-7H-6。事前レビュー B4）。
+ * （BX-367F。事前レビュー B4）。
  *
  * <p>名前のあるモジュールの {@code Class#getResourceAsStream} は自分のモジュールの中しか探さないので、エンジンを名前のあるモジュール
  * （モジュールパス・NeoForge の jarJar）に載せると、利用者の JAR の資源が見えなくなっていた。探す順は次の 2 つで、どちらの載せ方でも同じ:</p>

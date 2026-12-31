@@ -4,12 +4,12 @@ import io.github.bulixengine.core.box.BoxChunk;
 import io.github.bulixengine.core.css.Style;
 
 /**
- * ブロックの流れの塊に入るときの状態のうち、塊の結果を決めるもの（{@link FlowChunk#input}。塊の鍵の、箱と制約の外の分。M8-24）。前の塊までの流れは
+ * ブロックの流れの塊に入るときの状態のうち、塊の結果を決めるもの（{@link FlowChunk#input}。塊の鍵の、箱と制約の外の分。BX-369）。前の塊までの流れは
  * ここを通してだけ効くので、前の行を編集しても、出る状態（{@link FlowExit}）が同じなら後ろの塊は同じ参照のまま使える。
  *
  * <ul>
  *   <li>{@code state}: 6 つの入力を詰めた印（{@link #STARTED} から {@link #BEHIND} まで。{@link #read} が読んだ印だけを残す）。1 つの整数で比べるが、入力の数が
- *       減ったわけではない（番人の表 {@code key-inputs.txt} も 1 つずつ数える。M9-9E）。</li>
+ *       減ったわけではない（番人の表 {@code key-inputs.txt} も 1 つずつ数える。BX-399E）。</li>
  *   <li>{@code pos}・{@code neg}: 続く余白。</li>
  *   <li>{@code reach}・{@code floats}: 塊が float を見た最も上の位置（塊の原点から。見なければ +∞）と、そこから下に残る前の float。上で終わった
  *       float は結果に効かないので鍵に入れない。</li>
@@ -21,7 +21,7 @@ import io.github.bulixengine.core.css.Style;
  *   <li>{@code span}: 塊にまとめた子の範囲（箱の塊 1 つの全部なら null）。</li>
  * </ul>
  *
- * <p>将来の鍵（M8-20 の ruby の注記）: 塊の最初の行の上に出る注記は、前の兄弟の下の余りに入れてから行を押し下げる。その余りは前の塊が決めるので、塊に入る
+ * <p>将来の鍵（BX-343 の ruby の注記）: 塊の最初の行の上に出る注記は、前の兄弟の下の余りに入れてから行を押し下げる。その余りは前の塊が決めるので、塊に入る
  * 状態と出る状態（{@link FlowExit}）に足す（LayoutNG の {@code BlockStartAnnotationSpace} と同じ入力。箱の境では {@link ConstraintSpace} にも要る）。</p>
  */
 record FlowEntry(int state, float pos, float neg, float reach, Floats.Space floats, Style container, Style firstLine, Passed passed, LayoutFragment marker,

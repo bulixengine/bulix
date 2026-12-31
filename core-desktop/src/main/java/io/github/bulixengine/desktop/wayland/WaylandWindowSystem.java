@@ -18,13 +18,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Wayland の窓の系（FFM。計画書 §3.8 M6j。{@code META-INF/services} に登録。64 ビットの Linux で Wayland のコンポジタがあるときだけ
+ * Wayland の窓の系（FFM。計画書 §3.8 BX-258。{@code META-INF/services} に登録。64 ビットの Linux で Wayland のコンポジタがあるときだけ
  * 使える）: 最初の窓を開くときにコンポジタへ繋ぎ（{@code WAYLAND_DISPLAY}）、グローバル（{@link WaylandGlobals}）と席の入力
  * （{@link WaylandSeat}）を持ち、出来事を配る。待つのは接続のファイル記述子の {@code poll} で、押しっぱなしの繰り返しの時刻が来れば
  * 早めに起きる。
  *
  * <p>描画先は CPU（{@code wl_shm}）・GL（EGL。{@link EglPlatform}）・Vulkan（{@code VK_KHR_wayland_surface}）。分数の倍率・IME・
- * クリップボードの共有は後の段（M6j ④）。それまで Linux の既定は GLFW の窓のままで（{@link #priority()} が低い）、{@code --window wayland}
+ * クリップボードの共有は後の段（BX-258 ④）。それまで Linux の既定は GLFW の窓のままで（{@link #priority()} が低い）、{@code --window wayland}
  * で選ぶ。</p>
  *
  * <p>窓を開いたスレッドだけが触る（出来事はそのスレッドの {@link #pollEvents()}・{@link #waitEvents} の中で届く）。</p>
@@ -83,7 +83,7 @@ public final class WaylandWindowSystem implements WindowSystem {
         return runtime != null && !runtime.isEmpty() && Files.exists(Path.of(runtime, name));
     }
 
-    /** GLFW の窓（0）より下: 自前の枠と GPU の描画先ができるまで、Linux の既定は GLFW のまま（M6j の最後の段で上げる）。 */
+    /** GLFW の窓（0）より下: 自前の枠と GPU の描画先ができるまで、Linux の既定は GLFW のまま（BX-258 の最後の段で上げる）。 */
     @Override
     public int priority() {
         return -10;

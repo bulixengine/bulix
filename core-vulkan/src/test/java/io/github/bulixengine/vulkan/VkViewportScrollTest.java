@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-23 の番人を Vulkan で: 文書全体（ビューポート）のスクロールの場面（{@link ViewportScrollScenes}）で、範囲の鋏で描いた画素が毎フレーム全面で
+ * BX-356 の番人を Vulkan で: 文書全体（ビューポート）のスクロールの場面（{@link ViewportScrollScenes}）で、範囲の鋏で描いた画素が毎フレーム全面で
  * 描いた画素と一致し、スクロールした位置の絵が CPU・GL・Vulkan の 3 者で同じ。CPU は {@code :core} の {@code ViewportScrollTest}、GL は
  * {@code GlViewportScrollTest}。
  */
@@ -38,7 +38,7 @@ class VkViewportScrollTest {
         int rounding = requireVk();
         for (float dpr : new float[]{1f, 1.5f}) {
             PartialRepaintCheck.script(ViewportScrollScenes.html(), W, H, dpr, ViewportScrollScenes.steps(), VkTestBackends::backend, rounding);
-            // 中身をビューポートの中身の層にできる文書（M8-23 ④）: スクロールしても全面にしない
+            // 中身をビューポートの中身の層にできる文書（BX-356 ④）: スクロールしても全面にしない
             java.util.List<String> full = PartialRepaintCheck.script(ViewportScrollScenes.retainedHtml(), W, H, dpr, ViewportScrollScenes.steps(),
                     VkTestBackends::backend, rounding);
             assertEquals(java.util.List.of(), full, "dpr " + dpr + ": 中身の層を保つ文書のスクロールは全面にしない");

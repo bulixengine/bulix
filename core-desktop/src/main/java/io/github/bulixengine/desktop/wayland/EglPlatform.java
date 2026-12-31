@@ -14,7 +14,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * GL のコンテキストと窓の口 {@link GlPlatform} の Wayland 版（EGL。計画書 §3.8 M6j ③）: 窓の面に {@code wl_egl_window} を付け、接続の
+ * GL のコンテキストと窓の口 {@link GlPlatform} の Wayland 版（EGL。計画書 §3.8 BX-258 ③）: 窓の面に {@code wl_egl_window} を付け、接続の
  * EGL の画面（{@link Egl}）の上に OpenGL 3.2 core（前方互換）のコンテキストと窓の面を作る。GL の関数は {@link GlFunctions}（生成物）を
  * {@code eglGetProcAddress} で引いて {@link FfmGlApi} で呼ぶ。LWJGL を使わない。
  *

@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * フレームの値の描かない節（M3b-4c-2b-1。{@link ExcludedNodes}）: ホストは列を絞らずに節を除く（MOD の HUD の {@code data-mount-entity}）。
+ * フレームの値の描かない節（BX-224。{@link ExcludedNodes}）: ホストは列を絞らずに節を除く（MOD の HUD の {@code data-mount-entity}）。
  *
  * <ul>
  *   <li>除いた節が自分で塗る部品は描かず、節の子孫と兄弟は描く。除いた節の子は親の原点の上に描く。</li>

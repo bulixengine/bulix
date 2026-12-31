@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.Test;
 
-/** HTTP の接続の呼び出しを 1 つずつ失敗させる（M6a-14）: 繋ぐ・送る・読む・移る・圧縮を解く間のどこで失敗しても、接続を 1 度だけ閉じる。 */
+/** HTTP の接続の呼び出しを 1 つずつ失敗させる（BX-389）: 繋ぐ・送る・読む・移る・圧縮を解く間のどこで失敗しても、接続を 1 度だけ閉じる。 */
 class HttpFailureInjectionTest {
     /** 決まった応答を返す接続（ネットワークへは出ない）。 */
     private static final class Connection extends Socket {

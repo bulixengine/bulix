@@ -8,7 +8,7 @@ import java.nio.file.Path;
 /**
  * 試験・計測・比較の道具が入力に使う実文書（showcase・voidwave・machine_ui ほか）の置き場。
  *
- * <p>MOD の同梱の文書を写したもので、:core の試験は MOD のファイルを読まない（計画書 M6a-2・決定 DL）。MOD の側で文書を直しても
+ * <p>MOD の同梱の文書を写したもので、:core の試験は MOD のファイルを読まない（計画書 BX-339・決定 DL）。MOD の側で文書を直しても
  * :core のゴールデンと計測は動かない。直すなら両方を直す。MOD の試験はクラスパスの {@link #CLASSPATH_DIR} から読む。</p>
  */
 public final class TestDocuments {

@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * {@link DOMParser} の実装（HTML §8.5.1）。ビューに属さない文書を作り、文書の解析と同じ順で独自要素を展開して節の番号を確定する
  * （{@code DocumentLoader#finishDocument} の木の部分。シートは作らない）。展開の規則 {@code tagMacros} は文書に控え、後の
- * {@code innerHTML}・{@code outerHTML} も同じ規則で展開する（M6f-7E。MOD のサーバーが公開の DOM で文書を持つための口）。
+ * {@code innerHTML}・{@code outerHTML} も同じ規則で展開する（BX-365E。MOD のサーバーが公開の DOM で文書を持つための口）。
  */
 public final class InertDocumentParser implements DOMParser {
 

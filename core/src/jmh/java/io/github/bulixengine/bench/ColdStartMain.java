@@ -13,7 +13,7 @@ public class ColdStartMain {
     }
 
     public static void main(String[] args) {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         String doc = args.length > 0 ? args[0] : "showcase";
         // -Dcold.sample=1: メインスレッドのスタックを 1 ms ごとに採って、開く処理の中身（クラスロード・初期化を含む）を集計する
         final java.util.Map<String, Integer> incl = new java.util.TreeMap<>();
@@ -75,7 +75,7 @@ public class ColdStartMain {
         }
         System.out.printf("COLD fonts=" + fonts + " doc=%s html=%.1f open=%.1f first=%.1f f2=%.1f f3=%.1f f10=%.1f total(open+first)=%.1f ms%n",
                 doc, (t1 - t0) / 1e6, (t2 - t1) / 1e6, f[0], f[1], f[2], f[9], (t2 - t1) / 1e6 + f[0]);
-        // B1①: プロセス起動（OS がプロセスを作った時刻）→ 初回フレーム完了。Chrome の「プロセス起動 → 初回描画」（cold.js）と同じ範囲
+        // BX-090①: プロセス起動（OS がプロセスを作った時刻）→ 初回フレーム完了。Chrome の「プロセス起動 → 初回描画」（cold.js）と同じ範囲
         long started = ProcessHandle.current().info().startInstant().map(java.time.Instant::toEpochMilli).orElse(-1L);
         if (started > 0) System.out.printf("COLDPROC doc=%s processToFirstFrame=%d ms (JVM 起動 + クラスロード + 開く + 初回フレーム)%n", doc, System.currentTimeMillis() - started);
         if (sampler != null) {

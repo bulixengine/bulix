@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 論理プロパティ（CSS Logical 1）を第一級のプロパティとして扱う（M7-3a・計画書 §1.3 決定 CS）。
+ * 論理プロパティ（CSS Logical 1）を第一級のプロパティとして扱う（BX-318A・計画書 §1.3 決定 CS）。
  *
  * <p>論理プロパティは宣言の表（{@code PropertySpecs}）に登録した本物のプロパティで、解析・{@code @supports}・{@code element.style} は物理の
  * プロパティと同じ文法で判定する。算出値は持たない: カスケードは論理の宣言を宣言の順のまま作業表（{@link StyleTable}）に重ね（物理の宣言との

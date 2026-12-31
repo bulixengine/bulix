@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-2 の flex の完全版（計画書 §3.4.1）: 新経路の {@link FlexLines} / {@link FlexFlow} が CSS Flexbox の規則どおりに置くこと。
+ * BX-182 の flex の完全版（計画書 §3.4.1）: 新経路の {@link FlexLines} / {@link FlexFlow} が CSS Flexbox の規則どおりに置くこと。
  * 期待値は仕様から手で求めた数（旧経路とは比べない。旧経路との比較は {@link LegacyParityTest#flexExtendedMatchesLegacy}）。
  * 文字を含まない固定の大きさの箱だけで組むので、書体に依らない。
  */

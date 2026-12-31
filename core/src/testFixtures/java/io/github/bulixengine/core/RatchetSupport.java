@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * 構造のラチェット（ENGINE_REARCHITECTURE_PLAN T1）が共有する部品: ソース木の場所、「鍵 | 値 | …」の表の読み書き、更新モード、
- * 行と識別子の走査。:core の番人と MOD の番人（{@code ModHealthRatchetTest}）が共に使う（M6a-2 で testFixtures へ移した）。
+ * 構造のラチェット（ENGINE_REARCHITECTURE_PLAN BX-132）が共有する部品: ソース木の場所、「鍵 | 値 | …」の表の読み書き、更新モード、
+ * 行と識別子の走査。:core の番人と MOD の番人（{@code ModHealthRatchetTest}）が共に使う（BX-339 で testFixtures へ移した）。
  *
  * <p>表は {@code core/src/test/resources} の文字列ファイル。{@code #} で始まる行は注釈で、書き直しても残る。
  * {@code ./gradlew :core:test --tests "*RatchetTest" -Dratchet.update=true} で、各表を現在の実測値へ書き直す
@@ -36,7 +36,7 @@ public final class RatchetSupport {
     }
 
     /**
-     * ビルドが宣言の表から生成する本体のソース（M7-1。{@code :core:generateCssSources}）。リポジトリには置かないが、本体の一部として
+     * ビルドが宣言の表から生成する本体のソース（BX-316。{@code :core:generateCssSources}）。リポジトリには置かないが、本体の一部として
      * 本体のソースと同じ番人に掛ける（テストは {@code compileJava} の後に走るので、生成済み）。
      */
     public static final String GENERATED_CSS_ROOT = "core/build/generated/sources/css/java/main";
@@ -51,7 +51,7 @@ public final class RatchetSupport {
     }
 
     /**
-     * モジュールのビルドの設定の全文: 配布用の枝にも入る {@code build.gradle} と、開発だけの {@code dev.gradle}（M6a で分けた）。
+     * モジュールのビルドの設定の全文: 配布用の枝にも入る {@code build.gradle} と、開発だけの {@code dev.gradle}（BX-251 で分けた）。
      * ビルドの設定を文字で読む番人は、どちらへ書いても見えるようにこれを読む。
      */
     public static String buildScript(Path root, String module) throws IOException {
@@ -74,7 +74,7 @@ public final class RatchetSupport {
     }
 
     /**
-     * 生成物（先頭の注釈に「生成物」と「手で直さない」を書いたファイル。{@code scripts/Gen*.java} が作る）か。M7-0（決定 CY）: 生成物は
+     * 生成物（先頭の注釈に「生成物」と「手で直さない」を書いたファイル。{@code scripts/Gen*.java} が作る）か。BX-314（決定 CY）: 生成物は
      * 600 行の上限から外す（1,000 行超は数える）。
      */
     public static boolean isGenerated(Path file) throws IOException {

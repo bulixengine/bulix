@@ -39,7 +39,7 @@ class KernelBaselineTest {
 
     /**
      * FFM（{@code java.lang.foreign}）と起動引数 {@code --enable-native-access} を求めるのはデスクトップのモジュールと Vulkan のモジュール
-     * だけ（決定 BD・CF。M6c ⑤ で Vulkan のローダを FFM で呼ぶ。{@code :core}・{@code :core-gl}・{@code :core-lwjgl} は求めない。MOD は MOD の {@code ModHealthRatchetTest} が見る）。
+     * だけ（決定 BD・CF。BX-259 ⑤ で Vulkan のローダを FFM で呼ぶ。{@code :core}・{@code :core-gl}・{@code :core-lwjgl} は求めない。MOD は MOD の {@code ModHealthRatchetTest} が見る）。
      */
     @Test
     void onlyTheDesktopAndVulkanModulesAskForNativeAccess() throws IOException {

@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 行の箱の飾り（M8-16 ㉓）を書き換えた後の絵は、書き換えた後の文書から最初に作った絵と同じ: 効果を持つインラインの箱の中の原子・
+ * 行の箱の飾り（BX-345 ㉓）を書き換えた後の絵は、書き換えた後の文書から最初に作った絵と同じ: 効果を持つインラインの箱の中の原子・
  * {@code ::first-line}・引用符・マーカー。置き場所と色は {@code InlineChromeParityTest} の表が Chrome と比べる。
  */
 class LineDecorationChangesTest {
@@ -122,7 +122,7 @@ class LineDecorationChangesTest {
         return b.toString();
     }
 
-    /** 書いている途中の文字も欄の幅で折り返し、欄の値は変わらない（M8-16 ⑳）。 */
+    /** 書いている途中の文字も欄の幅で折り返し、欄の値は変わらない（BX-345 ⑳）。 */
     @Test
     void theCompositionWrapsLikeTheValueItWillBecome() {
         String area = "<textarea id=a style=\"display:block;box-sizing:border-box;margin:0;width:80px;height:80px;padding:0;border:0;resize:none;outline:0;font:10px/20px Ahem\">%s</textarea>";

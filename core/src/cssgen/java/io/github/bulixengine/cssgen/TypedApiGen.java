@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 型付き CSS の公開 API（{@code ui.css} の {@code Keyword} と {@code Css}）を生成する（M7-1 で宣言の表から読む形にし、M6f-6B で
+ * 型付き CSS の公開 API（{@code ui.css} の {@code Keyword} と {@code Css}）を生成する（BX-316 で宣言の表から読む形にし、BX-364B で
  * 6 段の継承の群を 1 つの {@code Css} にした）。関数の形は宣言の明示（{@link PropertySpec#apiFn}）があればそれ、無ければ値の型から決め、
  * 決まらないものは {@code Raw}（逃げ道）を受ける。長さの関数は宣言の文法（{@link PropertySpec#syntax}）から割合と負の値を受けるかを決めて
  * 確かめる。ベンダー接頭辞のプロパティは公開しない。

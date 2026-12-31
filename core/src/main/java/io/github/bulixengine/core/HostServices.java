@@ -7,13 +7,13 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
- * ホストがエンジンへ差し込む口（ENGINE_REARCHITECTURE_PLAN S1 ②）: 翻訳・箱の木の描画関数・リソースの本文（画像の固有サイズと SVG の取得元は M6f-7G でビューの画像の読み方へ移した）。
+ * ホストがエンジンへ差し込む口（ENGINE_REARCHITECTURE_PLAN BX-129 ②）: 翻訳・箱の木の描画関数・リソースの本文（画像の固有サイズと SVG の取得元は BX-366 でビューの画像の読み方へ移した）。
  * 不変の値で、{@link EngineContext#updateHost} が丸ごと差し替える（読む側は 1 回読んだ値を使い続けてよく、途中で一部だけ変わった状態を見ない）。
  *
  * @param i18nResolver           {@code {{i18n:key}}} などの翻訳。null（既定）なら訳さず、書かれたまま残る
  * @param i18nFormatter          引数つきの翻訳（{@code {{i18n:key, arg…}}}）。null（既定）なら訳さない
  * @param resourceTextResolver   リソース（{@code <link>} / {@code @import} / テンプレート）の本文を引く関数。null なら既定の解決
- *                               （{@code ns:path} をクラスパスの {@code /assets/<ns>/<path>} から）。ホストが全体を差し替えるときに使う（M6f-7E で
+ *                               （{@code ns:path} をクラスパスの {@code /assets/<ns>/<path>} から）。ホストが全体を差し替えるときに使う（BX-365E で
  *                               Minecraft のデータパック・資源パックの代わりの読み口を MOD へ移した）
  * @param fontResolver           SVG 内の文字の書体解決。null ならシステムフォント
  * @param pixelSizeFallback      {@code border-image} 用の画素数の既定。null なら無し
@@ -21,13 +21,13 @@ import java.util.function.Function;
  * @param parseLimits            HTML 解析の既定の上限。null なら {@code ParseLimits.DEFAULT}
  * @param glyphFontResolver      {@code ch} / {@code ex} の測定に使う書体の解決。null なら代替の 0.5em
  * @param vocabulary             ホストと拡張が持ち込む語彙（独自要素の定義・展開の規則・構文・空要素・利用者の層の CSS・要素の振る舞い。
- *                               {@code HostVocabulary}。M6f-5A で要素の定義・構文・タグマクロの 3 つの欄をまとめた）。null なら空
+ *                               {@code HostVocabulary}。BX-363A で要素の定義・構文・タグマクロの 3 つの欄をまとめた）。null なら空
  * @param imageDecoder           圧縮画像（PNG / JPEG / GIF など）の復号器。null なら標準（JDK の ImageIO 版）
- * @param webFonts               {@code @font-face} の登録簿（ビューが持つ。M6a-0）。null ならプロセスで共有する登録簿
- * @param fontFaceRules          CSS の解析が見つけた {@code @font-face} の規則の受け手（M6a-0。以前は {@code CssParser.fontFaceCallback}）。
+ * @param webFonts               {@code @font-face} の登録簿（ビューが持つ。BX-337）。null ならプロセスで共有する登録簿
+ * @param fontFaceRules          CSS の解析が見つけた {@code @font-face} の規則の受け手（BX-337。以前は {@code CssParser.fontFaceCallback}）。
  *                               null なら登録しない
- * @param workers                エンジンが持つ作業スレッドの池（M6f-2）。null ならプロセスの既定の池
- * @param classpath              クラスパスの資源（{@code ns:path}・{@code classpath:}・先頭 {@code /}）を探す範囲（M6f-7H-6）。null ならエンジン自身の資源だけ
+ * @param workers                エンジンが持つ作業スレッドの池（BX-360）。null ならプロセスの既定の池
+ * @param classpath              クラスパスの資源（{@code ns:path}・{@code classpath:}・先頭 {@code /}）を探す範囲（BX-367F）。null ならエンジン自身の資源だけ
  */
 public record HostServices(
         Function<String, String> i18nResolver,
@@ -52,8 +52,8 @@ public record HostServices(
                 io.github.bulixengine.core.raster.ImageDecoder.Source {
 
     /**
-     * 内部の文脈（global・試験が作る文脈）の既定の語彙: 3D の窓 {@code <viewport-3d>} と板だけ（M6f-5C。公開のビューは空から始め、公式の 3D 拡張
-     * {@code host.OfficialExtensions#scene3d} を入れたときだけ持つ。内部の文脈は MOD の画面と内部の試験のもので、M6f-7 で消す）。
+     * 内部の文脈（global・試験が作る文脈）の既定の語彙: 3D の窓 {@code <viewport-3d>} と板だけ（BX-363C。公開のビューは空から始め、公式の 3D 拡張
+     * {@code host.OfficialExtensions#scene3d} を入れたときだけ持つ。内部の文脈は MOD の画面と内部の試験のもので、BX-365 で消す）。
      */
     public static final io.github.bulixengine.core.dom.node.HostVocabulary INTERNAL_VOCABULARY = io.github.bulixengine.core.dom.node.HostVocabulary.EMPTY
             .withElement(io.github.bulixengine.core.dom.element.Scene3DElement.NAME, io.github.bulixengine.core.dom.element.Scene3DElement.DEFINITION)
@@ -61,7 +61,7 @@ public record HostServices(
 
     /**
      * 何も差し込んでいない既定。画像の画素数の解決（{@code pixelSizeFallback}）は標準の画像の読み方（{@link io.github.bulixengine.core.paint.software.ImageSizes#STANDARD}）
-     * を値として持つ（M6g ①。以前はビューを作るたびに文脈へ書き戻し、同じ JVM の別のホストの解決を消していた）。
+     * を値として持つ（BX-263 ①。以前はビューを作るたびに文脈へ書き戻し、同じ JVM の別のホストの解決を消していた）。
      */
     public static final HostServices DEFAULTS = new HostServices(null, null, null, null,
             io.github.bulixengine.core.paint.software.ImageSizes.STANDARD, null, null, null,
@@ -108,13 +108,13 @@ public record HostServices(
     /** ホストの置換要素の表（タグ → 差し込み）を丸ごと差し替える（null・空なら無し。登録のときに要素の定義へ写す）。 */
     public HostServices withReplacedElements(Map<String, io.github.bulixengine.core.dom.element.CustomElementPainter> v) {
         var defs = io.github.bulixengine.core.dom.node.ElementRegistry.hostDefinitions(v);
-        // 内部の文脈の既定（3D の窓と板）は残す（M6f-5C。消すのは置換要素の表だけ）
+        // 内部の文脈の既定（3D の窓と板）は残す（BX-363C。消すのは置換要素の表だけ）
         var all = new java.util.HashMap<>(INTERNAL_VOCABULARY.elements());
         if (defs != null) all.putAll(defs);
         return withVocabulary(vocabulary.withElements(Map.copyOf(all)));
     }
 
-    /** ホストと拡張の語彙を丸ごと替える（M6f-5A）。 */
+    /** ホストと拡張の語彙を丸ごと替える（BX-363A）。 */
     public HostServices withVocabulary(io.github.bulixengine.core.dom.node.HostVocabulary v) {
         return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, v, imageDecoder, webFonts, fontFaceRules, workers, classpath);
     }
@@ -159,7 +159,7 @@ public record HostServices(
         return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, v, workers, classpath);
     }
 
-    /** エンジンの作業スレッドの池を差し込む（M6f-2。ビューの文脈はエンジンの池を持つ）。 */
+    /** エンジンの作業スレッドの池を差し込む（BX-360。ビューの文脈はエンジンの池を持つ）。 */
     public HostServices withWorkers(io.github.bulixengine.core.layout.LayoutWorkers v) {
         return new HostServices(i18nResolver, i18nFormatter, resourceTextResolver, fontResolver, pixelSizeFallback, fontReader, parseLimits, glyphFontResolver, vocabulary, imageDecoder, webFonts, fontFaceRules, v, classpath);
     }

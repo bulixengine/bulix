@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 
 /**
  * パッケージの依存グラフと循環（SCC）。:core の {@code PackageCycleRatchetTest} と MOD の番人（{@code ModHealthRatchetTest}）が
- * それぞれ自分の木に掛ける（M6a-2: :core の試験は MOD の木を走査しない）。
+ * それぞれ自分の木に掛ける（BX-339: :core の試験は MOD の木を走査しない）。
  */
 public final class PackageGraph {
     private static final String BASE = "io.github.bulixengine.";

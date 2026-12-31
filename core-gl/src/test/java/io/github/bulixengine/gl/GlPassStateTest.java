@@ -27,7 +27,7 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /**
- * P6f: 描く命令ごとに GL へ出す呼び出しは、前の命令から変わった分だけ（{@link GlPassState}）。何が遅かったか: 命令ごとに状態を全て設定し直し、400 命令の
+ * BX-213M: 描く命令ごとに GL へ出す呼び出しは、前の命令から変わった分だけ（{@link GlPassState}）。何が遅かったか: 命令ごとに状態を全て設定し直し、400 命令の
  * 場面の描画が 2.4 ms かかった。試験は GL の偽物（{@link FaultyGl}）で、呼び出しの数と、命令を出した時の状態を見る。
  */
 class GlPassStateTest {
@@ -99,7 +99,7 @@ class GlPassStateTest {
         gl.assertNothingLeft("閉じた後");
     }
 
-    /** パスの中で 2 つのシェーダーを行き来しても、定数を送り直さず、バッファも増やさない（M9-13C）。 */
+    /** パスの中で 2 つのシェーダーを行き来しても、定数を送り直さず、バッファも増やさない（BX-405C）。 */
     @Test
     void goingBackToAShaderKeepsItsConstants() {
         GpuPipeline lit = pipeline(BlendOp.NONE, CompareOp.LESS, true, true, CullMode.BACK);

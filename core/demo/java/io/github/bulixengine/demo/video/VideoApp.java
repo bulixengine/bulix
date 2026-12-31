@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 動画の再生の操作を確かめる頁（計画書 §3.8 M6i ⑤・⑥）。{@code <video>} を Java の分離器と OS のデコーダ（{@code :core-desktop}）で
+ * 動画の再生の操作を確かめる頁（計画書 §3.8 BX-216 ⑤・⑥）。{@code <video>} を Java の分離器と OS のデコーダ（{@code :core-desktop}）で
  * 再生し、ボタンとキーから {@code Element} の再生の API（{@code play}・{@code pause}・{@code setCurrentTime}・{@code setPlaybackRate}）を呼ぶ:
  * 再生 / 一時停止・停止（一時停止して先頭へ）・先頭・±5 秒・±10 秒・終わりの 3 秒前・0.25〜4 倍。進み具合の帯のクリックでその位置へ移る。
  * 位置・長さ・状態・速さを 100 ms ごとに出し、操作を右の欄に記録する。

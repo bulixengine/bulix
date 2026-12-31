@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-5 ②: 制約のブロックの寸法の 2 つの入力（% の高さの基準 {@link ConstraintSpace#percentHeightBase} と、直交フローの根・文書の根の使える
+ * BX-326 ②: 制約のブロックの寸法の 2 つの入力（% の高さの基準 {@link ConstraintSpace#percentHeightBase} と、直交フローの根・文書の根の使える
  * ブロックの寸法 {@link ConstraintSpace#availableBlockSize}）を、読む子にだけ載せて意味を混ぜない番人。以前は 1 つの欄が両方を兼ね、
  * グリッドは行を決める前の容器の高さの見積もりを直交する項目にだけ「% の基準」として渡していた（{@code BoxGeometry#usesPercentHeight(BoxNode)}
  * が直交フローの根を含む述語だった）。

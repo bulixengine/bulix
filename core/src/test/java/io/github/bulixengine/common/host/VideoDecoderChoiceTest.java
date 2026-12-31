@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** クラスパスの動画の口が幾つもあるときの選び方（M6f-10）。 */
+/** クラスパスの動画の口が幾つもあるときの選び方（BX-374）。 */
 class VideoDecoderChoiceTest {
 
     private static VideoDecoder decoder(String name, boolean supported, List<String> log) {

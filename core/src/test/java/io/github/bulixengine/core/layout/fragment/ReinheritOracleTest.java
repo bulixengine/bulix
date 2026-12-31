@@ -18,11 +18,11 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * M5-10: 親の継承する値だけが変わった要素は、継承しない群を前回のまま使い、継承する群だけを作り直す（{@code Style#reinherit}）。
+ * BX-243: 親の継承する値だけが変わった要素は、継承しない群を前回のまま使い、継承する群だけを作り直す（{@code Style#reinherit}）。
  * 判定は独立の面（同じ DOM を前回の木も記憶も無しで作った箱の木。{@code FrameOracle} と同じ考え方）との比較で、要素ごとの算出スタイルが
  * 値で等しく、断片木も同じであること。
  *
- * <p>M5-12: 宣言は決め打ちの一覧でなく、{@link PropertyRegistry} の全プロパティ（ショートハンドを含む）と論理プロパティ × 値の見本
+ * <p>BX-266: 宣言は決め打ちの一覧でなく、{@link PropertyRegistry} の全プロパティ（ショートハンドを含む）と論理プロパティ × 値の見本
  * （全域キーワード・キーワードの全部・初期値・型ごとの相対の単位・{@code currentcolor}・{@code var()}）から作り、決まった種で混ぜて
  * 全部を文書へ配る。1 つの要素は宣言を 1 つだけ持つ（見本の約半分は全部を解く印の付く全域キーワードなので、並べるとほかの宣言の印を
  * 隠す）。祖先は毎文書で、書体・色・子孫が宣言したのと同じプロパティ・ほかの値の基準になる継承値（{@code direction} ほか）を 1 手ずつ
@@ -220,7 +220,7 @@ class ReinheritOracleTest {
 
     /**
      * 終わって値を保つアニメーション（{@code forwards}）の {@code em} の値は、駆動側がもう解き直さない節でも、祖先の書体の大きさに従う
-     * （補間・アニメーションの宣言は印を持たない。重ねた値を算出し直した表の値の印が守る。M5-12）。
+     * （補間・アニメーションの宣言は印を持たない。重ねた値を算出し直した表の値の印が守る。BX-266）。
      */
     @Test
     void aFinishedForwardsAnimationFollowsTheAncestorsFontSize() {
@@ -261,7 +261,7 @@ class ReinheritOracleTest {
 
     /**
      * 祖先の {@code direction} が変わると、論理プロパティの写し先が移った {@code margin-left}・{@code padding-left} は初期値へ遷移する。
-     * 要素を次に解き直しても（ここでは最初から作る面が同じ駆動側で解く）、宣言の無いプロパティの遷移を捨てない（M8-6。以前は捨てて
+     * 要素を次に解き直しても（ここでは最初から作る面が同じ駆動側で解く）、宣言の無いプロパティの遷移を捨てない（BX-308。以前は捨てて
      * 終点へ飛び、増分と最初から作る面が違った）。
      */
     @Test
@@ -348,7 +348,7 @@ class ReinheritOracleTest {
             "writing-mode: horizontal-tb", "direction: rtl", "direction: ltr", "text-orientation: upright", "text-orientation: sideways"};
 
     /**
-     * M8-3（決定 DC）: 1 つの要素が宣言を<b>重ねて</b>持つ形。規則（詳細度の違う 2 つの選択子・{@code !important}・{@code @layer}）と
+     * BX-324（決定 DC）: 1 つの要素が宣言を<b>重ねて</b>持つ形。規則（詳細度の違う 2 つの選択子・{@code !important}・{@code @layer}）と
      * {@code style} 属性が同じプロパティを取り合い、論理プロパティと物理プロパティが同じ辺を取り合う。祖先は書字方向（{@code writing-mode}・
      * {@code direction}・{@code text-orientation}。論理の辺の写し先が変わる）と書体・色を同じ手で変える。上の 1 宣言の形は印を単独で
      * 確かめるが、カスケードの勝ち負けと論理の写しが継承し直しで崩れる形は見ない。書字方向を変える手は子孫を全部解き直すので、

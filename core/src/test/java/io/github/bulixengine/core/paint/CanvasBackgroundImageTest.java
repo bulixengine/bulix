@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * CSS Backgrounds 3 §2.11.1・§2.11.2: 根の要素の背景（無ければ body から伝えた背景）はキャンバスの全面に描き、画像の大きさと位置は根の要素の
- * 箱で決める（M9-3B ②）。以前は色だけをキャンバスへ伝え、画像は持ち主の箱（body なら body）の中に、その箱を基準に描いていた
+ * 箱で決める（BX-323B ②）。以前は色だけをキャンバスへ伝え、画像は持ち主の箱（body なら body）の中に、その箱を基準に描いていた
  * （WPT {@code background-root-*}・{@code transform-background-005} の参照）。
  */
 class CanvasBackgroundImageTest {

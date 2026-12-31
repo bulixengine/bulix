@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Function;
 
 /**
- * 生きている文書が、持ち主のビューに頼む事（M6a-10）: DOM の変更と {@code :target} の変化の知らせ・インラインの属性のアクション・レイアウト結果の問い・
+ * 生きている文書が、持ち主のビューに頼む事（BX-382）: DOM の変更と {@code :target} の変化の知らせ・インラインの属性のアクション・レイアウト結果の問い・
  * 資源の読み口。どれも空の既定を持つ。
  *
  * <p>文書からビューへの道はこれ（{@link HtmlDocument#owner(DocumentOwner)}）と対話状態（{@link HtmlDocument#setInteractionState}）の 2 つだけで、

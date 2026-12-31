@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * 作業スレッドと画素の資源の予算はエンジンのものを分け合う。座標はすべて CSS px（文書の左上が原点）、キーは DOM の {@code key}・{@code code} の名前。内部の DOM・
  * レイアウト型はこの API に現れない。
  *
- * <p><b>実行順（計画書 §2.5 の M6f-2）</b>: ビューは論理の実行列を 1 本持ち、DOM・タイマー・イベントのハンドラはその上で 1 つずつ
+ * <p><b>実行順（計画書 §2.5 の BX-360）</b>: ビューは論理の実行列を 1 本持ち、DOM・タイマー・イベントのハンドラはその上で 1 つずつ
  * 順に動く。既定（{@link Builder#workerThread} を呼ばない）は呼び手が直列に駆動し、呼んだスレッドがそのまま論理の側になる。ワーカー方式では
  * 論理の側はビューが持つスレッドで動き、DOM は {@link #post} の中から触る。</p>
  * <ul>
@@ -33,10 +33,10 @@ import org.jetbrains.annotations.Nullable;
  *       {@link #writePng}・{@link #texture}・{@link #resize}。</li>
  * </ul>
  * <p>呼び手方式では、仕事を入れたスレッドがその仕事を動かす。描画の側だけの口と、値を読むだけの口（{@link #untilNextFrameMs}・{@link #input} の読み口）は、
- * ほかのスレッドが {@link #post} で入れた仕事を引き受けない（M6f-16）。例外は 2 つ: 論理の側の 1 フレームも動かす {@link #frame} と、待っていた画像が
+ * ほかのスレッドが {@link #post} で入れた仕事を引き受けない（BX-408）。例外は 2 つ: 論理の側の 1 フレームも動かす {@link #frame} と、待っていた画像が
  * 届いて組み直す描画（{@link #pixels}・{@link #writePng}・{@link Builder#manualTime} のビューの描画）。</p>
  *
- * <p><b>フレーム（M6f-4）</b>: {@link #frame} は論理の側の 1 フレーム（{@link #stepLogic}）と、確定したフレームを描くこと（{@link #render}）を
+ * <p><b>フレーム（BX-362）</b>: {@link #frame} は論理の側の 1 フレーム（{@link #stepLogic}）と、確定したフレームを描くこと（{@link #render}）を
  * 続けて行う簡易の入口。論理と描画を別々に駆動するホストは、論理の側で {@link #stepLogic} を呼んで不変のフレームを確定し、描画の側で
  * {@code frames().committed()} の最新を {@link #render} で描く（新しい確定を待たず、補間は描く時刻で引く）。どちらも同じ経路で組み・描く。
  * 確定したフレームと描いたフレームの写しは {@link #frames}、要素とハンドルの行き来は {@link #elements}。</p>
@@ -102,7 +102,7 @@ public interface View extends AutoCloseable {
 
     /**
      * 大きさと DPR を変える（描画の側だけ。次の {@link #frame} で再レイアウトし、DPR が変われば {@code @media (resolution)}・
-     * {@code srcset} を解き直して、その倍率の画素で描く）。窓が別の DPI の画面へ移ったとき・ホストの UI の倍率が変わったときに使う（M6f-7A）。
+     * {@code srcset} を解き直して、その倍率の画素で描く）。窓が別の DPI の画面へ移ったとき・ホストの UI の倍率が変わったときに使う（BX-365A）。
      */
     @ApiStatus.AvailableSince("2.0")
     void resize(int width, int height, float devicePixelRatio);
@@ -168,11 +168,11 @@ public interface View extends AutoCloseable {
     @ApiStatus.AvailableSince("2.0")
     boolean render(FrameSnapshot frame, double drawTimeMs, java.util.Collection<? extends ElementHandle> hidden);
 
-    /** 確定したフレームと描いたフレームの写しの読み口（どのスレッドからでもよい。M6f-4）。 */
+    /** 確定したフレームと描いたフレームの写しの読み口（どのスレッドからでもよい。BX-362）。 */
     ViewFrames frames();
 
     /**
-     * 確定したフレームを、ビューとは別の細かさ {@code devicePixelRatio} で描く追加の出力を開く（M6f-7B）。大きさはビューに従い、ビューを閉じれば
+     * 確定したフレームを、ビューとは別の細かさ {@code devicePixelRatio} で描く追加の出力を開く（BX-365B）。大きさはビューに従い、ビューを閉じれば
      * 閉じる。描画の側から呼ぶ。
      *
      * @throws IllegalArgumentException {@code devicePixelRatio} が 0 以下
@@ -181,16 +181,16 @@ public interface View extends AutoCloseable {
     @ApiStatus.AvailableSince("2.0")
     ViewOutput openOutput(float devicePixelRatio);
 
-    /** 要素とハンドルの行き来（論理の側だけ。M6f-4）。 */
+    /** 要素とハンドルの行き来（論理の側だけ。BX-362）。 */
     ViewElements elements();
 
-    /** 入れた拡張と、拡張が置いたホストの値（どのスレッドからでもよい。M6f-5）。 */
+    /** 入れた拡張と、拡張が置いたホストの値（どのスレッドからでもよい。BX-363）。 */
     ViewExtensions extensions();
 
     // ---- 入力 ----
 
     /**
-     * 入力の口（どのスレッドからでもよい。M6f-4）: {@code input().dispatch(HostInput.keyDown("a", "KeyA", 0))} のように入れ、結果
+     * 入力の口（どのスレッドからでもよい。BX-362）: {@code input().dispatch(HostInput.keyDown("a", "KeyA", 0))} のように入れ、結果
      * {@link InputResult} を受ける。フォーカス・編集の状態・押下を握っている要素もここから読む。
      */
     ViewInput input();
@@ -252,7 +252,7 @@ public interface View extends AutoCloseable {
     double untilNextFrameMs();
 
     /**
-     * この面の画素の資源の使用量（計画書 M9-2J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ。
+     * この面の画素の資源の使用量（計画書 BX-313J。描画先・保つ層・作業用の層・アトラスなど。予算を共有していてもこの面の分だけ。
      * ビューの間で分け合う画像と、ホストの場所で描くビューの作業用の層は、エンジンの {@link ResourceBudget#usage} にだけ入る）。
      * 予算はエンジンの {@link BulixEngine#budget}。
      */
@@ -428,7 +428,7 @@ public interface View extends AutoCloseable {
         /**
          * OS の書体を使うか。既定 true。false なら文字の配置（送り幅）は持ち込んだ書体と内蔵の標準フォント（幅の表だけ）で決まるが、
          * 描画は、持ち込んだ書体に輪郭のある書体が無いと OS の書体で字を描く。OS をまたいで同じ画素にするには {@link #font} で書体を渡す
-         * （同じ書体ファイルなら Windows と Linux で画素が一致する。計画書 P8f-8b）。
+         * （同じ書体ファイルなら Windows と Linux で画素が一致する。計画書 BX-384C）。
          */
         public Builder systemFonts(boolean use) {
             this.systemFonts = use;
@@ -454,7 +454,7 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * {@code <video>} をエンジンの復号の口（{@link BulixEngine.Builder#videoDecoder}）で再生するか（M6f-7G-3）。既定 false
+         * {@code <video>} をエンジンの復号の口（{@link BulixEngine.Builder#videoDecoder}）で再生するか（BX-366C）。既定 false
          * （{@link #webImages} が true なら再生する）。{@code http(s)://} の画像は引かないので、画像の取得をホストが {@link #images} で受け持つ
          * 面に使う。このとき遠くの GIF（{@code <img src="https://….gif">}）もエンジンは取得せず、復号の口へ動画として渡す。
          */
@@ -464,7 +464,7 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * 動画の音の出口の作り手（M6f-7G-3。{@link io.github.bulixengine.platform.media.AudioOutput}）。音を持つ {@code <video>} ごとに 1 度、
+         * 動画の音の出口の作り手（BX-366C。{@link io.github.bulixengine.platform.media.AudioOutput}）。音を持つ {@code <video>} ごとに 1 度、
          * その要素のハンドルを渡して、ビューの描画の側のスレッドで呼ぶ（要素の場所で音の出る所を変える・要素ごとに音量を持つなど。null を返せば
          * その動画は鳴らさない）。要素の属性を読むなら、論理の側で {@link ViewElements#resolve} する。渡さなければ音を読み捨てる（既定）。
          */
@@ -498,7 +498,7 @@ public interface View extends AutoCloseable {
          * {@code null} を返した名前は既定の解決（組み込みテーマ・クラスパスなど）へ回る。
          *
          * <p>名前は頁から見た名前。{@code <link href>} は書いたまま届き、CSS の中の相対の名前（{@code @import}・{@code url()}・{@code @font-face} の
-         * {@code src}）は、ブラウザーと同じに、その CSS の名前から数えて届く（{@code css/a.css} の {@code @import 'b.css'} は {@code css/b.css}。M7-10）。
+         * {@code src}）は、ブラウザーと同じに、その CSS の名前から数えて届く（{@code css/a.css} の {@code @import 'b.css'} は {@code css/b.css}。BX-409）。
          * {@code /} と {@code #} で始まる名前と、{@code https:}・{@code data:}・名前空間つきの名前（{@code ns:path}）は、書いたまま届く。</p>
          */
         public Builder resources(java.util.function.Function<String, String> resolver) {
@@ -508,7 +508,7 @@ public interface View extends AutoCloseable {
 
         /**
          * クラスパスの資源（{@code classpath:}・先頭が {@code /} の画像の URL、{@code ns:path} の
-         * {@code /assets/<ns>/<path>} の CSS とテンプレート）を、エンジン自身の資源の後に {@code opener} で開く（このビューだけ。M6f-7H-6）。
+         * {@code /assets/<ns>/<path>} の CSS とテンプレート）を、エンジン自身の資源の後に {@code opener} で開く（このビューだけ。BX-367F）。
          * {@code opener} は先頭が {@code /} の絶対の名前を受けて、開いた流れか（無ければ）{@code null} を返す。エンジンが読み終えたら閉じる。
          * 画像は背景のスレッドで読むので、{@code opener} は複数のスレッドから同時に呼ばれうる。
          *
@@ -556,7 +556,7 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * 文書の {@code <script>} を {@code host} で動かす（M6f-3C。{@link ScriptHost} に動かす時点と範囲）。最初の文書の解析の前に登録し、
+         * 文書の {@code <script>} を {@code host} で動かす（BX-361C。{@link ScriptHost} に動かす時点と範囲）。最初の文書の解析の前に登録し、
          * 後の {@link View#load} の文書にも使う。登録しなければ {@code <script>} は動かない（既定）。
          */
         public Builder scripts(ScriptHost host) {
@@ -565,7 +565,7 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * このビューに拡張を入れる（M6f-5。{@link io.github.bulixengine.extension.Extension}）。足した順に、エンジンの既定の拡張
+         * このビューに拡張を入れる（BX-363。{@link io.github.bulixengine.extension.Extension}）。足した順に、エンジンの既定の拡張
          * （{@link BulixEngine.Builder#extension}）の後で {@code install} する。重なる登録は {@link #build} が {@link IllegalStateException} にする。
          */
         public Builder extension(io.github.bulixengine.extension.Extension extension) {
@@ -574,7 +574,7 @@ public interface View extends AutoCloseable {
         }
 
         /**
-         * 寿命の知らせ {@code listener} を最初の文書より前に登録する（M6f-7G-4）。{@link View#addLifecycleListener} と同じ知らせに加えて、最初の文書の
+         * 寿命の知らせ {@code listener} を最初の文書より前に登録する（BX-366D）。{@link View#addLifecycleListener} と同じ知らせに加えて、最初の文書の
          * {@link ViewLifecycleListener#onDocumentAttached}（最初の {@code <script>} より前）も届く。足した順に知らせる。
          */
         @ApiStatus.AvailableSince("2.0")

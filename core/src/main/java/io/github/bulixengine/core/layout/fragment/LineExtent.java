@@ -6,7 +6,7 @@ import io.github.bulixengine.core.layout.fragment.InlineSpans.Open;
 /**
  * 組んでいる行の高さと、項目の縦の揃え（{@link InlineLineBuilder} の作業域。CSS 2.2 §10.8.1）。行の高さはベースラインより上の最大 ＋ 下の
  * 最大で、{@code vertical-align} の持ち上げはインラインの祖先の分を足し合わせ、top / bottom の部分木は行を閉じるときに寄せる
- * （{@link AlignedSubtrees}）。M8-16 ⑱ で行を組む側から分けた。
+ * （{@link AlignedSubtrees}）。BX-345 ⑱ で行を組む側から分けた。
  */
 final class LineExtent {
     private final Style container;
@@ -33,7 +33,7 @@ final class LineExtent {
         asc = strutAsc;
         desc = strutDesc;
         if (firstLine == null) return;
-        // 最初の行の根の箱の支柱は ::first-line の書体と line-height（CSS Pseudo 4 §2.2.1。M8-16 ⑭。以前は要素のままで、空の行が低かった）
+        // 最初の行の根の箱の支柱は ::first-line の書体と line-height（CSS Pseudo 4 §2.2.1。BX-345 ⑭。以前は要素のままで、空の行が低かった）
         asc = Baselines.alignBaseline(firstLine, s, s.writingMode());
         desc = InlineFlow.lineHeight(firstLine, s.face(firstLine)) - asc;
     }
@@ -58,8 +58,8 @@ final class LineExtent {
     /**
      * 箱 {@code in}（無ければ容器）の中の項目の揃えと持ち上げ量。文字（{@code self} が null）は箱のもの、原子と開く箱（{@code self}。高さ {@code h}・
      * ベースラインより上 {@code above} の箱。インライン要素は自分の line-height の箱）はそれに自分の {@code vertical-align} を足す。top / bottom なら
-     * 自分が揃えの部分木の根で、持ち上げはそこから（CSS 2.2 §10.8.1。M8-6 ②）。箱の持ち上げは箱を開くときに 1 回だけ決め、中身に依らない
-     * （M8-16 ㉓。以前は中の項目ごとにその項目の高さで決め直し、text-top・text-bottom・middle の要素の背景・書体の違う中身が別々の高さに出た）。
+     * 自分が揃えの部分木の根で、持ち上げはそこから（CSS 2.2 §10.8.1。BX-308 ②）。箱の持ち上げは箱を開くときに 1 回だけ決め、中身に依らない
+     * （BX-345 ㉓。以前は中の項目ごとにその項目の高さで決め直し、text-top・text-bottom・middle の要素の背景・書体の違う中身が別々の高さに出た）。
      */
     void align(Style self, float h, float above, Open in) {
         align = in == null ? VerticalAlign.BASELINE : in.align;
@@ -110,7 +110,7 @@ final class LineExtent {
     }
 
     /**
-     * 今の行に分のある箱 {@code ob} は、中身が無くても自分の line-height の箱（字と同じ組み方）で行を広げる（CSS 2 §10.8。M8-16 ⑭。開始端ごと
+     * 今の行に分のある箱 {@code ob} は、中身が無くても自分の line-height の箱（字と同じ組み方）で行を広げる（CSS 2 §10.8。BX-345 ⑭。開始端ごと
      * 次の行へ移る箱は今の行を広げない。⑱）。今の項目の揃えは変えない。
      */
     void strut(Open ob) {

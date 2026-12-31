@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 変形を含む {@code getBoundingClientRect()}（CSSOM View §6.1: 変形した後の境界の箱）と、変形を含まない {@code offset*}・レイアウトの幅の違い、
- * {@code dataset}（HTML §3.2.6.6: {@code data-*} 属性を写す生きた表）の動作（M6f-3A）。
+ * {@code dataset}（HTML §3.2.6.6: {@code data-*} 属性を写す生きた表）の動作（BX-361A）。
  */
 class ElementGeometryAndDatasetTest {
 

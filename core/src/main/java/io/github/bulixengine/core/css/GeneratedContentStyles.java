@@ -9,7 +9,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import java.util.Map;
 
 /**
- * 生成内容（{@code ::before} / {@code ::after}・CSS のカウンタ）のスタイル側の入口（Engine v3 M2b-1）。css の外の層（{@code core/box}）が
+ * 生成内容（{@code ::before} / {@code ::after}・CSS のカウンタ）のスタイル側の入口（Engine v3 BX-181）。css の外の層（{@code core/box}）が
  * {@link StyleResolver.PseudoType}・{@link StyleSheet.StyleRule} の入れ子型に触れずに使うためのトップレベルの関数。
  */
 public final class GeneratedContentStyles {
@@ -17,7 +17,7 @@ public final class GeneratedContentStyles {
 
     /**
      * 疑似要素のスタイルを解く入力（規則・状態の参照先・環境変数・{@code rem} と {@code rlh} の基準・ビューポート）。{@code glyphFonts} は
-     * {@code ch}・{@code ex} を測るビューの書体（要素と同じ。M8-16 ⑲。以前は疑似要素だけ渡らず、{@code ch} がいつも 0.5em だった）。
+     * {@code ch}・{@code ex} を測るビューの書体（要素と同じ。BX-345 ⑲。以前は疑似要素だけ渡らず、{@code ch} がいつも 0.5em だった）。
      */
     public record Inputs(StyleSheet sheet, StateLookup lookup, Map<String, String> env, float rootFontSize, float rootLineHeight,
                          int viewportW, int viewportH, FontResolver glyphFonts) { }
@@ -25,14 +25,14 @@ public final class GeneratedContentStyles {
     /**
      * {@code ::before}（{@code after} なら {@code ::after}）の算出スタイル（{@link StyleResolver#resolvePseudoStyle} そのまま）。
      * 箱を作らない（{@code content} が none / normal・{@code display: none}・規則が無い）なら null。{@code animated} は宣言に重ねる遷移・
-     * キーフレームの今の値（疑似要素の補間。無ければ空。M9-4 ②）。
+     * キーフレームの今の値（疑似要素の補間。無ければ空。BX-329 ②）。
      */
     public static ComputedStyle resolve(HtmlNode owner, boolean after, ComputedStyle ownerStyle, Inputs in, Map<String, String> animated) {
         return StyleResolver.resolvePseudoStyle(owner, after ? PseudoType.AFTER : PseudoType.BEFORE, ownerStyle, in, animated);
     }
 
     /**
-     * {@link #resolve} の {@code @starting-style} の規則を加えた版（初めて箱を作る疑似要素の遷移の始まり。M9-4 ④）。当たる規則が無ければ null。
+     * {@link #resolve} の {@code @starting-style} の規則を加えた版（初めて箱を作る疑似要素の遷移の始まり。BX-329 ④）。当たる規則が無ければ null。
      */
     public static ComputedStyle resolveStarting(HtmlNode owner, boolean after, ComputedStyle ownerStyle, Inputs in) {
         return StyleResolver.resolveStartingPseudoStyle(owner, after ? PseudoType.AFTER : PseudoType.BEFORE, ownerStyle, in);
@@ -72,7 +72,7 @@ public final class GeneratedContentStyles {
     /**
      * {@code <textarea>} の値の文字のスタイル（{@code field} は欄の、{@code prev} は前回の値か null）。値の空白と改行は {@code white-space} が
      * 畳む値でも保つ（折り返すかだけが効く。Chrome・Firefox と同じ。算出値は宣言のまま。WPT css-text/white-space の
-     * textarea-always-preserves-spaces-001。M8-16 ⑳）。
+     * textarea-always-preserves-spaces-001。BX-345 ⑳）。
      */
     public static Style valueText(Style field, Style prev) {
         var collapse = field.inherited.whiteSpaceCollapse;
@@ -88,7 +88,7 @@ public final class GeneratedContentStyles {
     private static final String MARKER_IMAGE_GAP = "7px";
 
     /**
-     * {@code list-style-image} のマーカーの中の画像のスタイル（M8-16 ㉓）: マーカー {@code marker} から継ぐ匿名の箱で、行の終わりの側に余白を持つ。
+     * {@code list-style-image} のマーカーの中の画像のスタイル（BX-345 ㉓）: マーカー {@code marker} から継ぐ匿名の箱で、行の終わりの側に余白を持つ。
      * {@code gradient} はグラデーションの値（置換要素でないので、一辺 {@code size} の箱の背景にする。{@code url()} の画像なら null）。
      */
     public static Style markerImage(Style marker, ImageLayers gradient, float size) {

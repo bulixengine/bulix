@@ -13,7 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M7-1（計画書 §1.3 決定 CQ）: CSS プロパティの知識の生成器（{@code core/src/cssgen}）。プロパティを 1 つ足すときに手で直すのが宣言の表
+ * BX-316（計画書 §1.3 決定 CQ）: CSS プロパティの知識の生成器（{@code core/src/cssgen}）。プロパティを 1 つ足すときに手で直すのが宣言の表
  * だけで済むこと（登録表・名前と添字の定数・型付きスタイル群・名前で引く表・差分・公開の型付き API がすべて宣言から出ること）と、
  * 生成したソースのコンパイルでは分からない宣言の食い違いを生成で止めることを確かめる。
  */
@@ -40,7 +40,7 @@ class CssSourceGenTest {
         return s.animatable();
     }
 
-    /** 長さの関数の許容値は宣言の文法から決まる（割合が無い・{@code [0,∞]} なら確かめる。M6f-6B）。 */
+    /** 長さの関数の許容値は宣言の文法から決まる（割合が無い・{@code [0,∞]} なら確かめる。BX-364B）。 */
     @Test
     void lengthFunctionsCheckTheRangeOfTheDeclaredGrammar() {
         List<PropertySpec> specs = PropertySpecs.all();
@@ -76,7 +76,7 @@ class CssSourceGenTest {
         assertTrue(props.contains("b[CssPropertyIndex.X_PROBE_GAP] = 32;"), "群のビット（RareStyle）");
         assertTrue(out.get("Css").contains("public static Declaration xProbeGap(Value<Length> v) { return d(\"x-probe-gap\", v); }"),
                 "公開の型付き API（文法の無いものは長さを確かめない）");
-        assertFalse(out.containsKey("OtherProperties"), "型付き CSS は継承の群に分けない（M6f-6B）");
+        assertFalse(out.containsKey("OtherProperties"), "型付き CSS は継承の群に分けない（BX-364B）");
         for (String other : List.of("InheritedStyle", "BoxGeomStyle", "VisualStyle", "FlexGridStyle", "TableStyle", "InheritedPaintStyle")) {
             assertFalse(out.get(other).contains("xProbeGap"), other + " に入らない");
         }
@@ -92,7 +92,7 @@ class CssSourceGenTest {
     }
 
     /**
-     * M7-6 ①: 宣言が 500 件（今の 301 件に 200 件を足す。群・型を散らす）に増えても、どの生成物も 1 ファイル 1,000 行に届かない。
+     * BX-328 ①: 宣言が 500 件（今の 301 件に 200 件を足す。群・型を散らす）に増えても、どの生成物も 1 ファイル 1,000 行に届かない。
      * 登録表は 100 件ずつの部品に分かれる（以前は 1 つのクラスで、301 件で 956 行だった）。
      */
     @Test
@@ -131,7 +131,7 @@ class CssSourceGenTest {
     }
 
     /**
-     * M7-6 ②: 色のプロパティを足すのは宣言の表だけ（生成器に名前の特例を書かない）。{@code currentcolor} の初期値・色の語・宣言の印・
+     * BX-328 ②: 色のプロパティを足すのは宣言の表だけ（生成器に名前の特例を書かない）。{@code currentcolor} の初期値・色の語・宣言の印・
      * 色空間の差分・CSSOM の形が宣言から出る。
      */
     @Test

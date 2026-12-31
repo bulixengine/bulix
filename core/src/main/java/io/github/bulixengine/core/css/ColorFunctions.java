@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** CSS の色の関数（{@code rgb()}・{@code hsl()}・{@code hwb()}・{@code lab()}・{@code lch()}・{@code oklab()}・{@code oklch()}・{@code color()}・
- * {@code color-mix()}・{@code light-dark()}・相対色）を色の値に解く。{@link ColorParser} から分けた（M5-9）。 */
+ * {@code color-mix()}・{@code light-dark()}・相対色）を色の値に解く。{@link ColorParser} から分けた（BX-242）。 */
 final class ColorFunctions {
 
     private ColorFunctions() {}

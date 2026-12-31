@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開の {@link View} を窓に出す（{@code View.Builder#openWindow(Consumer)}。M6f-7W）: 初期化は最初の表示と入力の前に論理の側で 1 度だけ動き、
+ * 公開の {@link View} を窓に出す（{@code View.Builder#openWindow(Consumer)}。BX-365I）: 初期化は最初の表示と入力の前に論理の側で 1 度だけ動き、
  * 窓の入力・大きさの変更・文書の差し替えは同じビューに届き、窓を閉じる・初期化が投げると作ったものを全て閉じる。窓の系は試験の窓
  * （{@link FakeWindowSystem}。時計は {@link Clock.Manual}）で、ビューの組み立てと拒否は公開の口と同じ道を通る。
  */
@@ -114,7 +114,7 @@ class ViewWindowTest {
     }
 
     /**
-     * 窓に出したビューの寿命の購読にも、窓が描いた回ごとに {@link ViewLifecycleListener#onFrame} が届く（M6f-7H-6。外部利用例の実窓で、
+     * 窓に出したビューの寿命の購読にも、窓が描いた回ごとに {@link ViewLifecycleListener#onFrame} が届く（BX-367F。外部利用例の実窓で、
      * 窓のビューには {@code View#frame} が無いので 1 度も届かなかった）。描いた回（{@code drew}）の数は窓が出した回の数と同じで、窓の
      * スレッドで知らせ、閉じた後は知らせない。
      */
@@ -192,7 +192,7 @@ class ViewWindowTest {
                         return true;
                     }
                     boolean painted = w.pixel(110, 10) == 0xFF0000;
-                    if (!painted) ViewInternals.awaitLocalImages(v); // 画像は背景で写し、届いたら次の歩で描き直す（M9-7）。歩の数で写しの速さを測らない
+                    if (!painted) ViewInternals.awaitLocalImages(v); // 画像は背景で写し、届いたら次の歩で描き直す（BX-396）。歩の数で写しの速さを測らない
                     assertTrue(waiting || painted, "ビューの画像の読み方で描く: " + Integer.toHexString(w.pixel(110, 10)));
                     return waiting && !(painted && clicks.get() >= 2);
                 });
@@ -368,7 +368,7 @@ class ViewWindowTest {
     }
 
     /**
-     * 初期化が投げた {@link java.util.concurrent.CancellationException} も呼び手へ返す（M6f-7H-1。前はビューを閉じて取り消した仕事と
+     * 初期化が投げた {@link java.util.concurrent.CancellationException} も呼び手へ返す（BX-367A。前はビューを閉じて取り消した仕事と
      * 区別できず、openWindow が正常に戻った）。初期化の前に窓を閉じた取り消しは、これまでどおり例外にしない。
      */
     @Test

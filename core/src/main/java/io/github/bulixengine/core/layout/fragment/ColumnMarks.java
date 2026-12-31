@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import java.util.Arrays;
 
 /**
- * 段組の容器が列を置くたびに残す印を記録する部品（{@link ColumnFlow}。M8-7）: 列の間の線（{@code column-rule}）と、組んだ中身の座標から列の座標への
+ * 段組の容器が列を置くたびに残す印を記録する部品（{@link ColumnFlow}。BX-309）: 列の間の線（{@code column-rule}）と、組んだ中身の座標から列の座標への
  * 窓（流れの外の子孫の静的位置を列へ写す。{@link #map}）。
  */
 final class ColumnMarks {
@@ -66,9 +66,9 @@ final class ColumnMarks {
 
     /**
      * 組んだ中身の座標の点の流れの外の箱の静的位置 {@code p}（border-box 基準。内容ボックスの上端 {@code insetT}）を、それが入る列へ写す（{@code w} は
-     * {@link Multicol.Result#windows}。M8-7 ②）。区切りの位置にちょうど置いた、次の流れの中の子の前の箱（{@link OutOfFlow.Pending#next}）は、
+     * {@link Multicol.Result#windows}。BX-309 ②）。区切りの位置にちょうど置いた、次の流れの中の子の前の箱（{@link OutOfFlow.Pending#next}）は、
      * その子が次の列で始まるなら区切りの前の列に入る（LayoutNG と同じく、前の兄弟の {@code break-after}・次の兄弟が収まらない区切りは、次の流れの中の
-     * 子の前で取る。WPT css-break multi-line-row-flex-fragmentation-021・single-line-row-flex-fragmentation-014。M8-7 ⑨）。
+     * 子の前で取る。WPT css-break multi-line-row-flex-fragmentation-021・single-line-row-flex-fragmentation-014。BX-309 ⑨）。
      */
     static OutOfFlow.Pending map(float[] w, OutOfFlow.Pending p, float insetT) {
         if (w == null || w.length == 0) return p;

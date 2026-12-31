@@ -4,7 +4,7 @@ import io.github.bulixengine.core.layout.model.ScrollOffsets;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * スクロールの木（{@link PropertyTrees} の 1 本。M3d-3。計画書 §2.4・§3.5a）。
+ * スクロールの木（{@link PropertyTrees} の 1 本。BX-279。計画書 §2.4・§3.5a）。
  *
  * <p><b>節と形</b>: 節は根（ビューポート）とスクロールコンテナの層（{@link SceneLayer#isScrollContainer}）。木の形はシーンの層の親子がそのまま表し、
  * 節の番号の表は持たない（層は前のシーンのものを {@code ==} で使い回すので、形を写した表は作らない）。{@code position: sticky}
@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p><b>値</b>: フレームのスクロール量の写し（{@link ScrollOffsets}）とビューポートの大きさ（根の節のポート）。不変の値で、スクロールしたフレームは
  * シーンを作り直さずにこの値だけを替える。減速して動いている最中の箱があれば、その曲線（{@link ScrollMotion}）も持ち、描画の側は自分の時刻の量の木を
- * {@link #at} で引く（M9-6 ①）。</p>
+ * {@link #at} で引く（BX-371 ①）。</p>
  *
  * <p><b>層を置く式はここだけ</b>（{@link #place}）: 走査器・当たり判定・CSSOM の問い・描き直す範囲は、親から受けた「子の枠」（原点と最も近いポート。
  * {@link #childOriginX}・{@link #childPortX} ほか）と子の層から、この式で位置を求める。以前は同じ式を 5 か所が別々に持ち、子の一覧の問いだけが
@@ -72,7 +72,7 @@ public final class ScrollTree {
     /**
      * 層 {@code layer}（位置 {@code lx}）の子の並びの原点の x: 原点の層なら自分の位置から今のスクロール量を引いた所、そうでなければ（行の中の層は
      * 座標の原点でない）自分の座標の原点 {@code inherited}。子の座標の原点は、これに子を含むチャンクの位置を足した所（塊ごとに組んだ行の中の層も、
-     * 塊の位置だけを替えて使い回せる。M8-24）。
+     * 塊の位置だけを替えて使い回せる。BX-369）。
      */
     public float childOriginX(SceneLayer layer, float lx, float inherited) {
         return childOrigin(layer, lx, inherited, scrollX(layer));
@@ -111,9 +111,9 @@ public final class ScrollTree {
      * 子 {@code child}（親 {@code parent} の位置 {@code (px, py)} の子のチャンクの 1 つ、チャンクの位置 {@code (chunkX, chunkY)}）の今のフレームの
      * 絶対位置を {@code out3 = {x, y, stickyDy}} へ書く。{@code (originX, originY)} は親から受けた原点（{@link #childOriginX}）、
      * {@code port*} は最も近いポート（{@link #childPortX} ほか）。アンカーの追従のずれと sticky の貼り付きのずれ（包含ブロックは親の内容の箱）を足す。
-     * 位置の基準を持つ通した流れの外の層（{@link OofBase}。M9-2C）は、{@code bases}（親から受けた祖先の基準の層の子の原点）の置いた層の原点から置く
+     * 位置の基準を持つ通した流れの外の層（{@link OofBase}。BX-313C）は、{@code bases}（親から受けた祖先の基準の層の子の原点）の置いた層の原点から置く
      * （間の層のスクロールと sticky は掛からない）。包含ブロックがビューポート（文書の根の箱。位置は常に原点）の {@code position: fixed} の層は、
-     * ビューポートのスクロールに従わない（ビューポートに直に置いた層は親の位置から、基準を持つ層は原点から置く。M8-23）。
+     * ビューポートのスクロールに従わない（ビューポートに直に置いた層は親の位置から、基準を持つ層は原点から置く。BX-356）。
      */
     public void place(SceneLayer parent, float px, float py, float originX, float originY,
                       float portX, float portY, float portW, float portH,

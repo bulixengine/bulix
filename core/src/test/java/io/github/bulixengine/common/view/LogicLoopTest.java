@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M3f-6: 論理のスレッド {@link LogicLoop}（計画書 §3.5c ①②・決定 CE）。入れた仕事は入れた順に 1 つずつ動き、仕事の中から入れた仕事は
+ * BX-273: 論理のスレッド {@link LogicLoop}（計画書 §3.5c ①②・決定 CE）。入れた仕事は入れた順に 1 つずつ動き、仕事の中から入れた仕事は
  * 今の仕事の後に動く。呼び手のスレッドで回す実行器では入れた呼び手が片付けてから戻り、答えも論理の側のもの。ワーカーでは呼び手は待たず、
  * 答えは確定したフレームの側から返る。待つのは仕事の終わりの知らせだけで、実時間を眠って待たない。
  */

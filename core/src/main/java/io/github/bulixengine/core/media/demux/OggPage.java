@@ -4,7 +4,7 @@ import java.io.EOFException;
 import java.io.IOException;
 
 /**
- * Ogg の 1 ページ（{@code OggS}・27 バイトの見出し・区切りの表・本体）を読む使い回しの入れ物（計画書 §3.8 M6i ②）。CRC を確かめ、
+ * Ogg の 1 ページ（{@code OggS}・27 バイトの見出し・区切りの表・本体）を読む使い回しの入れ物（計画書 §3.8 BX-216 ②）。CRC を確かめ、
  * 合わないページは読めなかったことにする（壊れた所から同期し直す。ffmpeg は既定で確かめないので、壊れていないファイルの出力は同じ）。
  */
 final class OggPage {

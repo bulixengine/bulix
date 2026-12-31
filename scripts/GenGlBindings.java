@@ -13,7 +13,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /**
- * 計画書 §3.8 M6c ③: Khronos の {@code gl.xml} から、GL の描画器が使う OpenGL の関数だけの FFM の呼び出しの部品
+ * 計画書 §3.8 BX-259 ③: Khronos の {@code gl.xml} から、GL の描画器が使う OpenGL の関数だけの FFM の呼び出しの部品
  * （{@code :core-desktop} の {@code desktop.gl.GlFunctions}）を生成する。
  *
  * <p>実行: {@code java scripts/GenGlBindings.java scripts/khronos/gl.xml scripts/khronos/gl-functions.txt
@@ -152,7 +152,7 @@ public final class GenGlBindings {
             sb.append("import ").append(i).append(";\n");
         }
         sb.append("\n/**\n");
-        sb.append(" * GL の描画器が使う OpenGL の関数 ").append(commands.size()).append(" 個の FFM の呼び出しの部品（計画書 §3.8 M6c ③）。関数の形は Khronos の\n");
+        sb.append(" * GL の描画器が使う OpenGL の関数 ").append(commands.size()).append(" 個の FFM の呼び出しの部品（計画書 §3.8 BX-259 ③）。関数の形は Khronos の\n");
         sb.append(" * {@code gl.xml} のまま（整数は {@code int}、{@code GLboolean} は {@code byte}、64 ビットの整数・{@code GLsync}・ポインタは {@code long}）。\n");
         sb.append(" * 1 つの GL のコンテキストの関数の番地を持ち、そのコンテキストが現在のスレッドからだけ呼ぶ。配列・文字列・バッファを渡す形は\n");
         sb.append(" * {@link FfmGlApi} が持つ。\n");

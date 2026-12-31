@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * 表の構造を補う匿名の箱（Engine v3 M2b-4。CSS 2.2 §17.2.1 の「欠けた子」と「欠けた親」。旧 {@code BoxTreeBuilder.fixupTable} の移植）。
+ * 表の構造を補う匿名の箱（Engine v3 BX-183。CSS 2.2 §17.2.1 の「欠けた子」と「欠けた親」。旧 {@code BoxTreeBuilder.fixupTable} の移植）。
  * {@link BoxNode#flow}（レイアウトが並べる子）だけを組み直し、{@link BoxNode#children} は DOM の子と 1 対 1 のまま（増分の照合を崩さない）。
  *
  * <ul>
@@ -57,7 +57,7 @@ public final class TableBoxes {
 
     /**
      * 表の部品の親（表・行グループ・行）の子が、どれも匿名の箱で包まずに置ける子（正しい部品と {@code display: none}）か畳まれる空白だけなら、
-     * 空白を捨てた並びを塊ごとに作る（M8-22）。空白を含まない塊は元の塊、含む塊は前回の並びの同じ中身の塊をそのまま使うので、1 つの行を変えても
+     * 空白を捨てた並びを塊ごとに作る（BX-354）。空白を含まない塊は元の塊、含む塊は前回の並びの同じ中身の塊をそのまま使うので、1 つの行を変えても
      * 他の塊は同じ参照のまま（レイアウト・シーンが塊ごとに使い回す）で、確保は変わった塊の分だけ。包む子があれば null（全体を組み直す）。
      */
     private static BoxChildren keepProper(BoxKind kind, BoxChildren raw, BoxChildren prevFlow) {

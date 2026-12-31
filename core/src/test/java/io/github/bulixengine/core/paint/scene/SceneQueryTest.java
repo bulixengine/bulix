@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@link SceneQuery}・{@link io.github.bulixengine.common.view.BoxLayoutQuery}・{@link UiFocus}・{@link ElementInspector} の単体テスト（M3b-3）。
+ * {@link SceneQuery}・{@link io.github.bulixengine.common.view.BoxLayoutQuery}・{@link UiFocus}・{@link ElementInspector} の単体テスト（BX-197）。
  */
 class SceneQueryTest {
     private static final int W = 400, H = 300;

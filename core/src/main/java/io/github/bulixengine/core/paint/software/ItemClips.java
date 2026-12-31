@@ -15,13 +15,13 @@ import java.util.IdentityHashMap;
 import java.util.List;
 
 /**
- * 項目のクリップ（祖先の箱の切り取りの鎖をデバイス画素の部品にしたもの）を組む部品（M3b-4.28 で {@link SceneRasterizer} から切り出した）。
+ * 項目のクリップ（祖先の箱の切り取りの鎖をデバイス画素の部品にしたもの）を組む部品（BX-207 で {@link SceneRasterizer} から切り出した）。
  * 持ち主（クリップを掛ける祖先の箱）の姿勢は、描いている項目・組んでいる中身の文脈（{@link #context}）から引く。
  *
  * <p>記憶は、同じフレームの中で同じクリップの元・同じ部品を持つ項目どうしの分け合いだけ（フレームの頭で空にする。持ち主の姿勢〔{@link Resolved}
- * の同一実体〕が同じ間だけ使う）。項目ごとの覚えは M3b-4.29 で消した（項目は描くたびに組む読み口で、M3b-4.24b から当たっていなかった）。
+ * の同一実体〕が同じ間だけ使う）。項目ごとの覚えは BX-208 で消した（項目は描くたびに組む読み口で、BX-206B から当たっていなかった）。
  *
- * <p><b>命令が自分で狭めたクリップ</b>（{@link PaintItem#ownClip}。M3b-4.30f）: 走査の読み口は祖先のクリップと別に、命令の基準の座標のまま渡すので、
+ * <p><b>命令が自分で狭めたクリップ</b>（{@link PaintItem#ownClip}。BX-209F）: 走査の読み口は祖先のクリップと別に、命令の基準の座標のまま渡すので、
  * ここで連鎖の 1 つずつを {@code (矩形 + 基準) − 原点} に直して祖先の連鎖の後ろに積む（以前は組み立てが積み直したクリップの値を描くたびに作った）。
  * 分け合いの鍵は自分のクリップの同一実体（命令の値なのでフレームをまたいで同じ）で、祖先のクリップの同一実体と基準・原点が同じときだけ使う。</p>
  */
@@ -33,12 +33,12 @@ final class ItemClips {
     /** 描いている項目・組んでいる中身の文脈（クリップの持ち主はその文脈の祖先から引く。その間だけ）。 */
     private LayerContext context;
     /**
-     * 保つ層（M3g）の画素へ描いている間: 持ち主が層の外（{@link LayerContext#OUTSIDE}）の部品と持ち主の無い部品を外す（祖先の切り抜きは層を
+     * 保つ層（BX-293）の画素へ描いている間: 持ち主が層の外（{@link LayerContext#OUTSIDE}）の部品と持ち主の無い部品を外す（祖先の切り抜きは層を
      * 重ねるときに掛ける）。持ち主の姿勢が層の局所なので、同じフレームの分け合いは使わない。
      */
     private boolean local;
     /**
-     * 開いている一番内側の、重ねるときに祖先の切り抜きを掛ける効果の層（フィルター・背景のフィルター。M9-1 ①）の錨の連鎖（無ければ null）。項目の
+     * 開いている一番内側の、重ねるときに祖先の切り抜きを掛ける効果の層（フィルター・背景のフィルター。BX-322 ①）の錨の連鎖（無ければ null）。項目の
      * 連鎖の頭がこれと同じ実体なら、その部品は層の中では掛けない（層が重ねるときに 1 度だけ掛ける。2 度掛けると縁の覆い率が 2 乗になる）。
      */
     private List<ClipChainPart> skip;
@@ -47,13 +47,13 @@ final class ItemClips {
     private Clip noClip;
     private boolean sawUnresolvedOwner;
     /**
-     * 同じフレームの中で、同じクリップの元（{@link ClipRect} の同一実体）を持つ項目どうしで組んだクリップを分け合う（B12）。
+     * 同じフレームの中で、同じクリップの元（{@link ClipRect} の同一実体）を持つ項目どうしで組んだクリップを分け合う（BX-100）。
      * 以前は持ち主の下の項目の数だけ同じクリップを組み直していた。照合は持ち主の姿勢の同一性。
      */
     private final IdentityHashMap<Object, SharedClip> frameClips = new IdentityHashMap<>();
     /** 同上で、命令が自分で狭めたクリップを持つ項目どうし（鍵は自分のクリップの同一実体。祖先のクリップ・基準・原点も照らす）。 */
     private final IdentityHashMap<ClipRect, OwnClip> ownClips = new IdentityHashMap<>();
-    /** 同じフレームの中で、連鎖の部品（同一実体）と持ち主の姿勢が同じなら、組んだ部品（逆行列・デバイスの範囲）を使い回す（B12）。 */
+    /** 同じフレームの中で、連鎖の部品（同一実体）と持ち主の姿勢が同じなら、組んだ部品（逆行列・デバイスの範囲）を使い回す（BX-100）。 */
     private final IdentityHashMap<ClipChainPart, PartMemo> frameParts = new IdentityHashMap<>();
     /** 診断: 同じフレームの別の項目が組んだクリップを使い回した回数（この描画器の累計）。 */
     private long sharedClips;
@@ -93,7 +93,7 @@ final class ItemClips {
 
     void context(LayerContext ctx) { this.context = ctx; }
 
-    /** 描く先（保つ層の段・層の画素。M3g-3）。クリップの外接と、クリップを持たない項目のクリップはこの大きさ。 */
+    /** 描く先（保つ層の段・層の画素。BX-300）。クリップの外接と、クリップを持たない項目のクリップはこの大きさ。 */
     void target(CpuRaster raster) { this.raster = raster; }
 
     /** 開いている効果の層が重ねるときに掛ける祖先の連鎖（{@link #skip} の欄。null なら無し）。 */
@@ -115,7 +115,7 @@ final class ItemClips {
 
     /**
      * 項目 {@code el} のクリップ。同じフレームの中で同じクリップの元を持つ項目どうしは、持ち主の姿勢が同じ実体なら分け合う。クリップを持たない
-     * 項目は描画先の大きさだけで決まる 1 つを共有する。項目ごとには覚えない（項目は描くたびに組む使い回しの読み口で、実体で引けない。M3b-4.29）。
+     * 項目は描画先の大きさだけで決まる 1 つを共有する。項目ごとには覚えない（項目は描くたびに組む使い回しの読み口で、実体で引けない。BX-208）。
      */
     Clip build(PaintItem el, AnimatedValues anim) {
         ClipRect cr0 = el.clipRect();
@@ -209,7 +209,7 @@ final class ItemClips {
     /**
      * グループの錨の祖先の切り抜き {@code cr}（{@link io.github.bulixengine.core.paint.SceneWalker.Group#clip}。null 可）のクリップ。持ち主の
      * 姿勢は層を開く項目の文脈 {@code at}（錨の子孫）から引く。外側の効果の層が掛ける頭の部品（{@link #skip}）は除く。部品が無ければ、または
-     * 連鎖を持たない（層の中の項目の連鎖と照らせない）なら null（M9-1 ①）。
+     * 連鎖を持たない（層の中の項目の連鎖と照らせない）なら null（BX-322 ①）。
      */
     Clip group(ClipRect cr, LayerContext at) {
         if (cr == null || at == null || cr.chain().isEmpty()) return null;
@@ -233,7 +233,7 @@ final class ItemClips {
 
     /**
      * 平行移動だけが違う空間（逆行列の線形の部分と倍率が同じ）で、別の部品の領域をすっかり含む直角のクリップは、重ねても何も変わらないので除く
-     * （M8-23: 以前は同じ逆行列のときだけ比べ、ビューポートの大きさの body が切る文書で部品が GPU の上限を超えた）。
+     * （BX-356: 以前は同じ逆行列のときだけ比べ、ビューポートの大きさの body が切る文書で部品が GPU の上限を超えた）。
      * 入れ子の箱が同じ範囲で切るとき（親が直角・子が丸角など）に、GPU が受け取れる部品数（{@link io.github.bulixengine.core.paint.port.GpuSink#MAX_CLIPS}）を超えて、
      * 図形が CPU 層へ落ちるのを防ぐ。CPU の被覆率も部品の積なので、同じ縁を二重に掛けていた分（c²）が c になる以外は変わらない。
      */

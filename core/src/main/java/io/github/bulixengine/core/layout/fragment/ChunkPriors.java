@@ -8,7 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * 塊ごとに組む容器（flex の {@link FlexChunks}・grid の {@link GridChunks}）の 1 回の整形の作業域のうち、前回の容器の断片を引く部分（M8-22）。
+ * 塊ごとに組む容器（flex の {@link FlexChunks}・grid の {@link GridChunks}）の 1 回の整形の作業域のうち、前回の容器の断片を引く部分（BX-354）。
  * 前回の断片の塊（区画・帯。{@link FlowChunk}）の鍵は、触れた箱の塊ごとの要約（flex の {@link FlexRun}・grid の {@link GridRun}）を持つ。
  *
  * <p>前回の要約と今の箱の塊の対応（{@link #align}）は、両方の並びを前から突き合わせて取る（塊は箱の子の構造の共有で前回と同じ順に並ぶ）。

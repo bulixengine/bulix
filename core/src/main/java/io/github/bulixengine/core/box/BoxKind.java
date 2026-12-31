@@ -6,9 +6,9 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 
 /**
- * 箱の種類（Engine v3 M2a）。整形エンジンの振り分けに要る粒度だけを持つ。
+ * 箱の種類（Engine v3 BX-170）。整形エンジンの振り分けに要る粒度だけを持つ。
  *
- * <p>表（M2b-4）: 表の内部の箱（行グループ・行・セル・キャプション・列）は表・行グループ・行の子としてだけ現れる。それ以外の親の下に
+ * <p>表（BX-183）: 表の内部の箱（行グループ・行・セル・キャプション・列）は表・行グループ・行の子としてだけ現れる。それ以外の親の下に
  * 現れた表の内部の箱は、入力側が匿名の表・行・セルで包む（{@link TableBoxes}。CSS 2.2 §17.2.1）。</p>
  */
 public enum BoxKind {
@@ -26,11 +26,11 @@ public enum BoxKind {
     INLINE_BLOCK,
     /** インライン水準の原子で、中は flex（{@code inline-flex}）。 */
     INLINE_FLEX,
-    /** グリッドコンテナ（{@code grid}。M2b-3）。 */
+    /** グリッドコンテナ（{@code grid}。BX-178）。 */
     GRID,
     /** インライン水準の原子で、中はグリッド（{@code inline-grid}）。 */
     INLINE_GRID,
-    /** 表（{@code table}。M2b-4）。ブロック水準で、独立した整形コンテキスト。 */
+    /** 表（{@code table}。BX-183）。ブロック水準で、独立した整形コンテキスト。 */
     TABLE,
     /** インライン水準の原子で、中は表（{@code inline-table}）。 */
     INLINE_TABLE,
@@ -45,7 +45,7 @@ public enum BoxKind {
     /** 列・列グループ（{@code table-column} / {@code table-column-group}）。描かれず、列の幅と {@code visibility: collapse} だけに効く。 */
     TABLE_COLUMN,
     /**
-     * 箱を作らず、子（と疑似要素）を親の子として並べる（{@code display: contents}。M2b-1）。子のスタイルの継承元ではある。
+     * 箱を作らず、子（と疑似要素）を親の子として並べる（{@code display: contents}。BX-181）。子のスタイルの継承元ではある。
      * レイアウトは {@link BoxChildren#toList()} で中身へ展開して読む。
      */
     CONTENTS;
@@ -55,7 +55,7 @@ public enum BoxKind {
 
     /**
      * 節と算出スタイルから種類を決める。{@code item} は箱の親（{@code display: contents} の祖先を飛ばした親）が flex・grid のコンテナか
-     * （項目の外側の表示型はブロックになる。M7-4c）。
+     * （項目の外側の表示型はブロックになる。BX-312C）。
      */
     public static BoxKind of(HtmlNode node, Style style, boolean item) {
         if (node.nodeType == NodeType.TEXT) return TEXT;
@@ -69,10 +69,10 @@ public enum BoxKind {
     }
 
     /**
-     * 算出値の {@code display} の箱の種類（M7-2b。以前は字句の 1 語だけを見て、{@code block flex} などの複数語の値を
+     * 算出値の {@code display} の箱の種類（BX-317B。以前は字句の 1 語だけを見て、{@code block flex} などの複数語の値を
      * ブロックにしていた）。ruby・math・grid-lanes・{@code -webkit-box} の内側は持たないのでブロック（インライン水準ならインライン）、
-     * {@code inline list-item} はマーカーで始まるインライン（M8-16 ㉓。以前はブロックのリスト項目として扱った）、{@code inline flow-root list-item} は
-     * 行の中の原子のリスト項目（M8-16 ㉑）。
+     * {@code inline list-item} はマーカーで始まるインライン（BX-345 ㉓。以前はブロックのリスト項目として扱った）、{@code inline flow-root list-item} は
+     * 行の中の原子のリスト項目（BX-345 ㉑）。
      */
     static BoxKind of(CssDisplay d) {
         boolean inline = d.outer() == io.github.bulixengine.core.css.model.DisplayOutside.INLINE;

@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
- * ビューの書体の解決に、拡張が渡した字形をホストが描く書体（{@code ExtensionResources#fonts}・{@link HostFont}。M6f-7F）を重ねる。
+ * ビューの書体の解決に、拡張が渡した字形をホストが描く書体（{@code ExtensionResources#fonts}・{@link HostFont}。BX-365F）を重ねる。
  * {@code font-family} の並びを前から見て、総称でない名前ごとに、ビューの {@code @font-face} にあれば輪郭の書体、無ければ拡張の口に聞き、
  * 答えが無くシステム・ビューの書体にあれば輪郭の書体を使う（以前の MOD の {@code McFontResolver} と {@code FontFaceRules#prefersHostFont}
  * の決め方）。拡張の書体は測定（{@link BitmapFontFace}）と描画（{@link HostTextFace}）の両方を 1 つの面で持つ。
@@ -68,7 +68,7 @@ final class HostFonts implements FontResolver {
         return resolve(fontFamily, null);
     }
 
-    /** 要素の言語 {@code language} つきの解決（M6f-3H）。ホストの書体は言語に依らず、輪郭の書体は言語ごとの候補と {@code locl} で引く。 */
+    /** 要素の言語 {@code language} つきの解決（BX-361H）。ホストの書体は言語に依らず、輪郭の書体は言語ごとの候補と {@code locl} で引く。 */
     @Override
     public FontFace resolve(String fontFamily, String language) {
         int v = base.webFonts().version();

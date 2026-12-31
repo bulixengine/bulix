@@ -28,7 +28,7 @@ import java.util.zip.CRC32;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code contenteditable} のキャレット位置・点滅・選択・IME 未確定表示の画素ゴールデン（M6f-3E）。
+ * {@code contenteditable} のキャレット位置・点滅・選択・IME 未確定表示の画素ゴールデン（BX-361E）。
  *
  * <p>{@code GoldenFrameTest} と同じく、OS 非依存の項目要約ハッシュ（{@code golden/contenteditable-caret.txt}）と
  * OS ごとの画素ハッシュ（{@code golden/contenteditable-caret-pixels-<os>.txt}。{@link FontEnvironment} の指紋付き）を照合する。

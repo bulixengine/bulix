@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css.model;
 
 /**
- * {@code position-anchor} の算出の値（M8-5 ④。以前は宣言の文字列のまま持ち、アンカーを探すたびに {@code auto} を照らしていた）。
+ * {@code position-anchor} の算出の値（BX-326 ④。以前は宣言の文字列のまま持ち、アンカーを探すたびに {@code auto} を照らしていた）。
  *
  * @param text 宣言の書き方（算出値の直列化）
  * @param name 既定のアンカーの名前（{@code --} で始まる。{@code auto} なら null）

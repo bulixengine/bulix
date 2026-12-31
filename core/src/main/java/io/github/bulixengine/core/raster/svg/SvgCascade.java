@@ -12,9 +12,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 文書のスタイルシートの規則と {@code style} 属性が SVG の要素へ与える宣言（{@link SvgStyle#declarable}。M8-8 ② で {@link SvgRenderer} から
+ * 文書のスタイルシートの規則と {@code style} 属性が SVG の要素へ与える宣言（{@link SvgStyle#declarable}。BX-330 ② で {@link SvgRenderer} から
  * 分けた）。セレクタは生きた木の祖先まで照らすので、描く前（写すとき。{@link SvgSnapshot}）に 1 度だけ求め、描き手は求めた表だけを読む。
- * {@code var()} を含む値は字句のまま載せ、描き手が要素の変数で解く（{@link SvgStyle}。M9-9B。以前は捨てた）。
+ * {@code var()} を含む値は字句のまま載せ、描き手が要素の変数で解く（{@link SvgStyle}。BX-399B。以前は捨てた）。
  */
 final class SvgCascade {
     private static final int MAX_DEPTH = 32 * 4;

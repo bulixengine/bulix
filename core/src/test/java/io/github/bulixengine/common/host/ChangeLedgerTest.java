@@ -21,8 +21,8 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * K5b L0・L1（変更台帳。設計書 §3.6）: ①台帳の単体〔追記・凍結・世代・祖先を辿る {@code touches}・あふれ・節を絞れない変更〕
- * ②<b>台帳が文字・描画だけの属性の唯一の入口</b>（M2c-3 で読み手 {@code ChangeReads} を消し、ビューは凍結した台帳を直接読む）:
+ * BX-157A L0・L1（変更台帳。設計書 §3.6）: ①台帳の単体〔追記・凍結・世代・祖先を辿る {@code touches}・あふれ・節を絞れない変更〕
+ * ②<b>台帳が文字・描画だけの属性の唯一の入口</b>（BX-188 で読み手 {@code ChangeReads} を消し、ビューは凍結した台帳を直接読む）:
  * 乱数の操作列のどの手でも、結果は最初から作った結果と一致する。台帳の追記が取りこぼされる変異は、結果が古いままになって殺される。
  */
 public class ChangeLedgerTest {
@@ -163,7 +163,7 @@ public class ChangeLedgerTest {
     }
 
     /**
-     * 文字の変化の入口は台帳だけ（M2c ④。新経路は汚れ印を読まない）: 台帳に載れば最初から作った結果と同じになり、追記が取りこぼされると
+     * 文字の変化の入口は台帳だけ（BX-176 ④。新経路は汚れ印を読まない）: 台帳に載れば最初から作った結果と同じになり、追記が取りこぼされると
      * 反映されない（別の経路が拾って偶然に正しくなることが無い）。
      */
     @Test
@@ -202,7 +202,7 @@ public class ChangeLedgerTest {
             assertTrue(l.pendingCount() > 0, "ホバーで台帳に載る（対話状態の入口）");
             v.frame(1016, be, true);
             v.resize(300, 240);
-            assertEquals(0, l.pendingCount(), "リサイズは台帳に積まない（解き方の差し替えが視口に依る要素だけを解き直す。M8-14）");
+            assertEquals(0, l.pendingCount(), "リサイズは台帳に積まない（解き方の差し替えが視口に依る要素だけを解き直す。BX-349）");
             assertTrue(v.needsFrame(), "リサイズの予約でフレームが要る");
         }
     }

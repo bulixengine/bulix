@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 数・割合・角度・整数を書ける所には、数式も書ける（CSS Values 4 §10.1。M9-9B・不具合 50。{@code NumericValues}）。{@code ~} で挟んだ値をそのまま書いた
+ * 数・割合・角度・整数を書ける所には、数式も書ける（CSS Values 4 §10.1。BX-399B・不具合 50。{@code NumericValues}）。{@code ~} で挟んだ値をそのまま書いた
  * 頁と {@code calc()} で包んだ頁は同じ絵になり、宣言の無い頁とは違う絵になる（見本が空回りしていない）。
  */
 class MathInValuesTest {

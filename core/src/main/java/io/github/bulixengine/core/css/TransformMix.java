@@ -2,7 +2,7 @@ package io.github.bulixengine.core.css;
 
 
 /**
- * 変形の値の補間（CSS Transforms 1 §9〜§11。M9-4 ⑤）。関数の列を箱の大きさと要素の文脈で px・ラジアンの数に解いた「解いた列」
+ * 変形の値の補間（CSS Transforms 1 §9〜§11。BX-329 ⑤）。関数の列を箱の大きさと要素の文脈で px・ラジアンの数に解いた「解いた列」
  * （{@code double[]}。関数 1 つが {@link #STRIDE} 欄）で補間し、{@link #affine} で行列にする。
  *
  * <p>規則（CSS Transforms 1 §9）: 短い方の列を長い方の関数の恒等の値で伸ばし、先頭から同じ原始の関数（{@code translateX} と

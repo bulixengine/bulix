@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 /**
- * M9-3A: 合成と費用の見積もりが読む視覚値（{@code transform}・個別の変形・{@code filter}・{@code backdrop-filter}・{@code clip-path}・
+ * BX-323A: 合成と費用の見積もりが読む視覚値（{@code transform}・個別の変形・{@code filter}・{@code backdrop-filter}・{@code clip-path}・
  * {@code mask-image}・{@code background-image} の種類）は、スタイルを組むときに 1 回だけ型付きの値に読み、寸法に依る長さは式と基準のまま
  * 持って箱の寸法で解く。等価な書き方（大文字・小文字・単位・{@code url()} の引用符・複数の層）は同じ入力になる。以前は算出値を文字列のまま
  * 持ち、層を組むたびに読み直し、層の費用は {@code "linear-gradient("} などを大文字・小文字を区別して数えた（{@code LINEAR-GRADIENT(} は単色）。
@@ -131,7 +131,7 @@ class TypedVisualValuesTest {
                 ClipShape.of(ClipPath.parse("inset(90% 10% 0 round 10% 10% 0 0)"), ctx).data(), 1e-4f, "半径の % は基準の箱に対して");
     }
 
-    /** {@code rect()}・{@code xywh()} と箱だけの値（CSS Shapes 1 §3.1・Masking 1 §5.1。M9-3B の 5。以前は切らなかった）。 */
+    /** {@code rect()}・{@code xywh()} と箱だけの値（CSS Shapes 1 §3.1・Masking 1 §5.1。BX-323B の 5。以前は切らなかった）。 */
     @Test
     void rectanglesAndBoxesResolveToInsets() {
         ClipShape corners = new ClipShape(ClipShape.Kind.INSET, new float[]{0, 0, 200, 100, 30, 5, 0, 0, 30, 5, 0, 0}, false);

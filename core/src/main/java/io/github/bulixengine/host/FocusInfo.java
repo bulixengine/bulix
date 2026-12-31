@@ -9,7 +9,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param element      フォーカスのある要素
  * @param focusVisible キーボードで移したなど、{@code :focus-visible} が当たっているか
  * @param textEntry    キャレットを置いて文字を入れる欄か（ホストは IME を有効にし、{@link ViewInput#edit} で状態を読む）
- * @param hints        IME・仮想キーボードへの助言（{@code inputmode} ほか。M6f-3D）
+ * @param hints        IME・仮想キーボードへの助言（{@code inputmode} ほか。BX-361D）
  */
 @ApiStatus.AvailableSince("2.0")
 public record FocusInfo(ElementHandle element, boolean focusVisible, boolean textEntry, TextInputHints hints) {

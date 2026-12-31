@@ -19,7 +19,7 @@ import java.util.function.UnaryOperator;
  *
  * 初期値・継承の有無・値の型・アニメーション可否・無効化種別（paint / layout）・ショートハンドの展開・算出で長さとして
  * 解かないか・解析のときの受理を、プロパティごとに 1 回だけ宣言する。宣言の出所は {@code core/src/cssgen} の
- * {@code PropertySpecs}（M7-1。計画書 §1.3 決定 CQ）で、ビルド（{@code :core:generateCssSources}）がそこから登録表の中身
+ * {@code PropertySpecs}（BX-316。計画書 §1.3 決定 CQ）で、ビルド（{@code :core:generateCssSources}）がそこから登録表の中身
  * （{@code PropertyTable}）・名前と添字の定数・型付きスタイル群・公開の型付き API を生成する。プロパティを足すのは宣言の表だけ。
  *
  * <p>ここに無いプロパティも算出スタイルには残る（読み手がいれば効く）。扱いは
@@ -51,7 +51,7 @@ public final class PropertyRegistry {
      * @param opaque    算出で長さとして解かない（文字列・名前・URL を持つ）か
      * @param validator 解析のときに値を受け取るか（null なら型とキーワードの一般の規則だけ）
      * @param normalizer 受け取った字句を表に入れる前に整える関数（null なら字句のまま）
-     * @param grammar   値の文法（CSS の値定義の記法。M7-2a）。null は文法を宣言していない
+     * @param grammar   値の文法（CSS の値定義の記法。BX-317A）。null は文法を宣言していない
      */
     public record Property(String name, String initial, boolean inherited, ValueType type,
                            boolean animatable, Invalidation invalidation,
@@ -78,12 +78,12 @@ public final class PropertyRegistry {
     private static final Map<String, Property> PROPERTIES = new LinkedHashMap<>();
 
     static {
-        // 中身は宣言の表（core/src/cssgen の PropertySpecs）からビルドが生成する PropertyTable（M7-1。決定 CQ）
+        // 中身は宣言の表（core/src/cssgen の PropertySpecs）からビルドが生成する PropertyTable（BX-316。決定 CQ）
         for (Property p : PropertyTable.properties()) {
             if (PROPERTIES.put(p.name(), p) != null) throw new IllegalStateException("プロパティの二重登録: " + p.name());
         }
         // 文法は最初の照合で読む（ValueGrammar#lazy）。全ての文法が読めて参照が分かることは、起動のたびではなく
-        // ValueGrammarTest#everyDeclaredGrammarParsesAndResolvesItsReferences が確かめる（M7-5。以前は初期化で 301 件を読んで確かめた）
+        // ValueGrammarTest#everyDeclaredGrammarParsesAndResolvesItsReferences が確かめる（BX-327。以前は初期化で 301 件を読んで確かめた）
     }
 
     /** 文法 {@code g}（{@code owner} の）が参照する名前がどれも分かるか。分からなければ例外（表の検査。{@code ValueGrammarTest}）。 */
@@ -104,7 +104,7 @@ public final class PropertyRegistry {
 
     /**
      * 宣言 {@code name: value} を受け取るか（解析のときの棄却と同じ判定。CSSOM の {@code setProperty}・{@code style} 属性の
-     * 宣言の組が使う。M7-2a）。{@code --*} は何でも受け取る。知らない名前は受け取らない。{@code name} は小文字で渡す。
+     * 宣言の組が使う。BX-317A）。{@code --*} は何でも受け取る。知らない名前は受け取らない。{@code name} は小文字で渡す。
      */
     public static boolean acceptsDeclaration(String name, String value) {
         if (name == null || value == null) return false;
@@ -119,7 +119,7 @@ public final class PropertyRegistry {
     /**
      * 描画の側（{@code MotionCurve}）が補間するチャネル（{@code AnimationSpec.CH_*} のビット。ショートハンドはロングハンドの和）。論理の側
      * （{@link StyleAnimator}）が補間するプロパティ・未登録の名前は 0。遷移の対象（{@code transition-property}）・{@code @keyframes} の読み分け・
-     * 二重に動かさない線引きがこの 1 つの表（宣言の表の {@code .channel}）を引く（M7-3b。以前は 3 箇所に別々の名前の一覧があった）。
+     * 二重に動かさない線引きがこの 1 つの表（宣言の表の {@code .channel}）を引く（BX-318B。以前は 3 箇所に別々の名前の一覧があった）。
      */
     public static int motionChannel(String name) {
         return name == null ? 0 : motionChannel(name, 0, name.length());
@@ -137,7 +137,7 @@ public final class PropertyRegistry {
 
     /**
      * 宣言の組 {@code decls}（{@code @keyframes} の 1 段など）のロングハンド {@code longhand} の値。直に書いていなければ、それを直に含む
-     * ショートハンドを展開した値（{@code background: red} の {@code background-color}）。どちらも無ければ null（M7-3b）。
+     * ショートハンドを展開した値（{@code background: red} の {@code background-color}）。どちらも無ければ null（BX-318B）。
      */
     public static String longhandValue(Map<String, String> decls, String longhand) {
         String direct = decls.get(longhand);
@@ -223,7 +223,7 @@ public final class PropertyRegistry {
 
     /**
      * {@code all} が書き換えるプロパティか（CSS Cascade 5 §3.2: {@code direction}・{@code unicode-bidi} とカスタムプロパティは除く。
-     * M7-3b。以前は {@code unicode-bidi} を登録しておらず、{@code direction} だけを 3 箇所で個別に除いていた）。
+     * BX-318B。以前は {@code unicode-bidi} を登録しておらず、{@code direction} だけを 3 箇所で個別に除いていた）。
      */
     static boolean resetByAll(int id) {
         return id != CssPropertyIndex.DIRECTION && id != CssPropertyIndex.UNICODE_BIDI;

@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 描く口の記述。{@code shader} は頂点・フラグメントの対で、装置は名前で一覧を引かず渡されたプログラムをそのまま組む（M6f-7A）。
+ * 描く口の記述。{@code shader} は頂点・フラグメントの対で、装置は名前で一覧を引かず渡されたプログラムをそのまま組む（BX-365A）。
  *
  * @param blend        色の合わせ方
  * @param depthCompare 奥行きの比べ方（{@code null} なら奥行きを読まず、書きもしない）

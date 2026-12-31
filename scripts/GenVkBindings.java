@@ -18,7 +18,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /**
- * 計画書 §3.8 M6c ⑤: Khronos の {@code vk.xml} から、Vulkan の描画器（{@code :core-vulkan}）が使う関数・構造体の配置・定数だけの
+ * 計画書 §3.8 BX-259 ⑤: Khronos の {@code vk.xml} から、Vulkan の描画器（{@code :core-vulkan}）が使う関数・構造体の配置・定数だけの
  * FFM の呼び出しの部品を生成する。出力は 3 つ: 関数 {@code VkFunctions}・構造体の大きさと欄の位置 {@code VkStructs}・定数 {@code VkConst}。
  *
  * <p>実行: {@code java scripts/GenVkBindings.java scripts/khronos/vk.xml scripts/khronos/vk-bindings.txt
@@ -472,7 +472,7 @@ public final class GenVkBindings {
             sb.append("import ").append(i).append(";\n");
         }
         sb.append("\n/**\n");
-        sb.append(" * Vulkan の描画器が使う関数 ").append(commands.size()).append(" 個の FFM の呼び出しの部品（計画書 §3.8 M6c ⑤）。関数の形は Khronos の\n");
+        sb.append(" * Vulkan の描画器が使う関数 ").append(commands.size()).append(" 個の FFM の呼び出しの部品（計画書 §3.8 BX-259 ⑤）。関数の形は Khronos の\n");
         sb.append(" * {@code vk.xml} のまま（32 ビットの整数・列挙・印は {@code int}、64 ビットの整数・ハンドル・ポインタは {@code long}）。\n");
         sb.append(" * 1 つのインスタンスとデバイスの関数の番地を持つ。番地は {@link #LEVELS} の段（0 = ローダ、1 = インスタンス、2 = デバイス）ごとに\n");
         sb.append(" * 引く。構造体と配列は呼ぶ側が番地にして渡す（{@link VkStructs}・{@link VkStack}）。\n");

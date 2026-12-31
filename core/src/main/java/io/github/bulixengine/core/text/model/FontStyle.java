@@ -8,7 +8,7 @@ import io.github.bulixengine.core.kernel.style.CssUnits;
  * {@code weight} は {@code font-weight} の数値（100〜900）。書体の照合（CSS Fonts 4 §5.2）が
  * Semibold（600）などの中間の太さを選ぶのに使う。{@code bold} は太字を合成する書体（ビットマップ）向けの
  * 「600 以上か」で、weight から決まる。{@code kerning} は {@code font-kerning} が none でないこと。{@code stretch} は
- * {@code font-stretch} の百分率（100 が通常幅。照合が幅の違う面を選ぶのに使う。M8-6 ③）。
+ * {@code font-stretch} の百分率（100 が通常幅。照合が幅の違う面を選ぶのに使う。BX-308 ③）。
  */
 public record FontStyle(float fontSizePx, boolean bold, boolean italic, float letterSpacingPx, int weight, boolean kerning, float stretch,
                         String features) {

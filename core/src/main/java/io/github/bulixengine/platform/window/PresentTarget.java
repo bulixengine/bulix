@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 窓へ出す描画先（計画書 §3.8 M6c ①、M6f-7A で装置の契約にした）。窓の系はどう出すかだけを持ち、描画器はエンジンが作る:
+ * 窓へ出す描画先（計画書 §3.8 BX-259 ①、BX-365A で装置の契約にした）。窓の系はどう出すかだけを持ち、描画器はエンジンが作る:
  * GPU で窓の面へ直に描くもの（{@link #surface()} の面の上にエンジンが描画器を載せ、面の {@link GpuSurface#present} で出す）と、CPU で
  * 描いた画素を窓へ写すもの（{@link #software}。エンジンが描いた事前乗算 ARGB を {@link #blit} で受ける）がある。
  * 窓の実装が作って持ち、窓と一緒に閉じる。窓を開いたスレッドだけが触る。

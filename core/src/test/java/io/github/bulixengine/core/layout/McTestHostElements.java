@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 
 /**
  * テスト用に Minecraft ホスト（MOD の {@code McHostElements}）と同じ語彙を再現する。core 単体のテストが {@code mc-*} を使うときに、
- * 文脈へ明示して入れる（M6f-5A。以前は test の ServiceLoader の登録で全てのテストの global に効いていた）。global は書き換えない。
+ * 文脈へ明示して入れる（BX-363A。以前は test の ServiceLoader の登録で全てのテストの global に効いていた）。global は書き換えない。
  */
 public final class McTestHostElements {
     private McTestHostElements() {}

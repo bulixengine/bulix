@@ -1,22 +1,22 @@
 package io.github.bulixengine.core.layout.fragment;
 
 /**
- * 親が子の整形に渡す制約（Engine v3 M2a）。寸法は論理の軸（M8-2）: {@link #writingMode} の書字方向で、幅はインラインの寸法
+ * 親が子の整形に渡す制約（Engine v3 BX-170）。寸法は論理の軸（BX-307）: {@link #writingMode} の書字方向で、幅はインラインの寸法
  * （横書きの幅・縦書きの高さ）、高さはブロックの寸法。箱はこの書字方向の軸でスタイルを読み（{@link BoxGeometry}・{@link LogicalBox}）、
  * 断片もこの軸で出す（物理へは描画の出口の {@link WritingModeConverter} が写す）。呼び出しのたびに作り得る値オブジェクトなので、キャッシュは
- * <b>{@code ==} の高速路つきの値等価</b>（{@link #equals}）で照合する（計画書 §3.3 A-4 の案 A。M2a の実測で採用）。
+ * <b>{@code ==} の高速路つきの値等価</b>（{@link #equals}）で照合する（計画書 §3.3 A-4 の案 A。BX-170 の実測で採用）。
  *
  * <p>子の結果に効かない欄は入れない（キーの粗粒化）。例えば % の高さの基準は、子自身が % の高さを持つときだけ載せる
  * （載せないと、親が 2 パスで測られるたびに全ての子が別の制約になり、入れ子で再測定が倍々に増える）。どの欄をどの子に載せるかは
  * {@link LayoutSession#childSpace} の 1 か所で決める。</p>
  *
- * <p>ブロックの寸法の入力は 2 つの欄に分ける（M8-5 ②。決定 DA。LayoutNG の {@code PercentageResolutionSize} と {@code AvailableSize} と
+ * <p>ブロックの寸法の入力は 2 つの欄に分ける（BX-326 ②。決定 DA。LayoutNG の {@code PercentageResolutionSize} と {@code AvailableSize} と
  * 同じ分け方）: {@link #percentHeightBase} は % の高さ・相対位置の % の基準、{@link #availableBlockSize} は直交フローの根の行の長さと
  * 文書の根の初期包含ブロックの使える寸法。多くの親では同じ値（包含ブロックの確定したブロックの寸法）だが、グリッドが行を決める前は
  * % の基準が不定（auto 扱い）で、使える寸法はグリッドの容器の高さの見積もり（CSS Grid 2 §12.1）と、意味が分かれる。以前は 1 つの欄が
  * 両方を兼ね、グリッドが直交する項目だけに見積もりを % の基準として渡していた（その項目の % の高さが行の大きさを決める間に解けていた）。</p>
  *
- * <p>将来の鍵（機能計画 P5c-0・M8-18）: {@code content-visibility: auto} の箱のレイアウトも省くなら、「今は中身を組まない」の印と、代わりに置く最後に測った
+ * <p>将来の鍵（機能の候補「画面の外のレイアウトを省く」・BX-346）: {@code content-visibility: auto} の箱のレイアウトも省くなら、「今は中身を組まない」の印と、代わりに置く最後に測った
  * 大きさ（{@code contain-intrinsic-size: auto} の記憶）が要る。どちらもスクロールと前の整形で決まり、箱からは引けない。大きさは内在サイズにも効くので
  * {@link MinMaxContext} にも足す。</p>
  */
@@ -28,20 +28,20 @@ public final class ConstraintSpace {
     /** 包含ブロックの {@code direction} が rtl（ブロックの箱の左右の余白が決まりすぎたとき、右の余白を残して右に寄せる。CSS 2.1 §10.3.3）。 */
     public static final int CONTAINER_RTL = 4;
     /**
-     * 親が整形の後で手を加えた断片の印（M8-5 ②。表が行の高さへ伸ばし中身を {@code vertical-align} でずらしたセル。{@code TableFlow#stretched}）。
+     * 親が整形の後で手を加えた断片の印（BX-326 ②。表が行の高さへ伸ばし中身を {@code vertical-align} でずらしたセル。{@code TableFlow#stretched}）。
      * 整形の結果ではないので、どの整形の制約とも一致させない（子へ渡す制約には付かない）。以前は {@link #fixedHeight} に伸ばした高さを
      * 載せて鍵を分けていたが、セルは高さを決められて整形されたわけではなく、1 つの欄に 2 つの意味を持たせていた（決定 DA）。
      */
     static final int ADJUSTED = 8;
     /**
-     * 段組の容器と同じ整形コンテキストの中の箱の印（M8-7 ④）: この制約で組む箱が {@code column-span: all} ならスパナー（{@link Multicol#spanner}）。
+     * 段組の容器と同じ整形コンテキストの中の箱の印（BX-309 ④）: この制約で組む箱が {@code column-span: all} ならスパナー（{@link Multicol#spanner}）。
      * 段組の容器が中身の子へ付け、独立した整形コンテキストを作らず {@code fixed} の包含ブロックでもないブロックの流れが子へ渡す（CSS Multicol 1
      * §6.1。Blink の {@code IsInColumnBfc} と同じ入力）。スパナーは独立した整形コンテキストの根で、列の幅で組むときは上下の余白を流れへ出さない
      * （余白は段組の容器が列の並びの外に置く。{@link Multicol#lift}）。
      */
     static final int IN_COLUMNS = 16;
     /**
-     * 表のセルの印（M8-9 ④。CSS Tables 3 の行の整形）: 断片の高さは中身の高さ（縁を含む）のまま返し、指定の高さと行の高さは表が足す
+     * 表のセルの印（BX-310 ④。CSS Tables 3 の行の整形）: 断片の高さは中身の高さ（縁を含む）のまま返し、指定の高さと行の高さは表が足す
      * （{@code TableFlow#rowHeights}・{@code #stretched}。縦揃えは中身の高さで決まる）。{@link #fixedHeight} は行の高さが決まった後で整形し直す
      * セルの高さで、中身の % の高さの基準になる（NaN なら指定の高さ）。以前はセルの断片が指定の高さを含み、指定の高さのセルの中身が縦に揃わず、
      * 行や表の高さで伸びたセルの中身の % が伸びる前の高さで解けていた。
@@ -67,12 +67,12 @@ public final class ConstraintSpace {
     public final float availableBlockSize;
     public final int flags;
     /**
-     * 制約の書字方向（{@code WritingModes} の定数。M8-2）: 箱を組む論理の軸。親の内容の書字方向で、書字方向の根の中身を組むときだけ根の
+     * 制約の書字方向（{@code WritingModes} の定数。BX-307）: 箱を組む論理の軸。親の内容の書字方向で、書字方向の根の中身を組むときだけ根の
      * 書字方向（{@link OrthogonalFlow}）。{@link #flags} の {@link #CONTAINER_RTL} と合わせて書字方向と向き（writing direction mode）。
      */
     public final int writingMode;
     /**
-     * 箱自身の余白・パディングの % の基準（M8-2。NaN なら {@link #availableWidth}）。書字方向の根の中身を組む制約だけが持つ: % の余白・
+     * 箱自身の余白・パディングの % の基準（BX-307。NaN なら {@link #availableWidth}）。書字方向の根の中身を組む制約だけが持つ: % の余白・
      * パディングは包含ブロックの親の書字方向のインラインの寸法が基準で（CSS Writing Modes 4 §7.1・CSS Box 4 §3）、根の使える
      * インラインの寸法（親のブロックの寸法）とは別の値になる。読むのは {@link #edgeBase()}。
      */
@@ -84,7 +84,7 @@ public final class ConstraintSpace {
     final Floats.Space exclusions;
     /**
      * 特定の整形だけが子へ渡す付加の入力（無ければ null）。値等価で鍵に入る。以前は 3 択の排他の 1 スロットだったが、互いに合成できる
-     * 3 つの欄の束にした（M8-7。決定 CV。表のセルの中の断片化・サブグリッドの中の断片化を同時に表せる）。
+     * 3 つの欄の束にした（BX-309。決定 CV。表のセルの中の断片化・サブグリッドの中の断片化を同時に表せる）。
      */
     final Extras extras;
 
@@ -92,10 +92,10 @@ public final class ConstraintSpace {
      * 付加の入力の束（値等価。全て無ければ束ごと null）。
      * <ul>
      *   <li>{@code borders}: 枠線を重ねる表（{@code border-collapse: collapse}）のセルの使う枠線の幅（表が隣のセル・表の枠線と
-     *       重ねて決めた半分ずつ。M2b-4）。</li>
+     *       重ねて決めた半分ずつ。BX-183）。</li>
      *   <li>{@code subgrid}: 親グリッドがサブグリッドの項目へ渡す、共有する軸の線の名前と寸法（G2）。</li>
      *   <li>{@code fragmentainer}: 外側の段組の列で分けて組む段組の容器（入れ子の段組）へ渡す、断片化の器の残りと高さ（{@link Fragmentainer}。
-     *       M8-7 ①）。</li>
+     *       BX-309 ①）。</li>
      *   <li>{@code breakToken}: 断片化で切り出した断片の印（{@link BreakToken}。子へ渡す入力ではなく、切り出した断片を箱の全体の断片と
      *       照合させない）。</li>
      * </ul>
@@ -171,12 +171,12 @@ public final class ConstraintSpace {
         return withExtras(Extras.of(usedBorders(), t, fragmentainer(), breakToken()));
     }
 
-    /** 断片化で切り出した断片の印を付けた制約（M3c・M8-7）。他の付加の入力は引き継ぐ。 */
+    /** 断片化で切り出した断片の印を付けた制約（BX-185・BX-309）。他の付加の入力は引き継ぐ。 */
     ConstraintSpace withBreakToken(BreakToken k) {
         return withExtras(Extras.of(usedBorders(), subgrid(), fragmentainer(), k));
     }
 
-    /** 断片化の器を渡す制約（入れ子の段組。M8-7 ①）。他の付加の入力は引き継ぐ。 */
+    /** 断片化の器を渡す制約（入れ子の段組。BX-309 ①）。他の付加の入力は引き継ぐ。 */
     ConstraintSpace withFragmentainer(Fragmentainer f) {
         return withExtras(Extras.of(usedBorders(), subgrid(), f, breakToken()));
     }
@@ -189,7 +189,7 @@ public final class ConstraintSpace {
     /** 親グリッドから受け取ったサブグリッドの共有の軸（無ければ null）。 */
     GridSubgrid.Tracks subgrid() { return extras == null ? null : extras.subgrid; }
 
-    /** 外側の段組の列で分けて組むときの断片化の器（無ければ null。M8-7 ①）。 */
+    /** 外側の段組の列で分けて組むときの断片化の器（無ければ null。BX-309 ①）。 */
     Fragmentainer fragmentainer() { return extras == null ? null : extras.fragmentainer; }
 
     /** 断片化で切り出した断片の印（全体の断片なら null）。 */

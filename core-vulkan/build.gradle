@@ -1,4 +1,4 @@
-// Vulkan 1.1 の GPU バックエンド（:core の GpuBackendProvider 実装）。計画書 §3.8 M6c ⑤（決定 CF）: Vulkan のローダ（vulkan-1・
+// Vulkan 1.1 の GPU バックエンド（:core の GpuBackendProvider 実装）。計画書 §3.8 BX-259 ⑤（決定 CF）: Vulkan のローダ（vulkan-1・
 // libvulkan.so.1）を FFM（java.lang.foreign）で呼ぶ Java 25 のモジュール。呼び出しの部品（VkFunctions・VkStructs・VkConst）は
 // scripts/GenVkBindings.java が Khronos の vk.xml から作る生成物（手で直さない）。LWJGL・JNA・同梱のネイティブを持たない。
 // MOD（Java 21）は Vulkan を使わない（LWJGL 版の Vulkan は残さない。運用ルール 7）。
@@ -37,8 +37,8 @@ tasks.named('jar', Jar) {
     manifest { attributes('Enable-Native-Access': 'ALL-UNNAMED') }
 }
 
-// 公開設定（A10）は archivesName の後で読む
+// 公開設定（BX-104）は archivesName の後で読む
 apply from: rootProject.file('gradle/publish-core-module.gradle')
 
-// 試験・計測・デモの設定。配布用の枝 main には無い（M6a）
+// 試験・計測・デモの設定。配布用の枝 main には無い（BX-251）
 if (file('dev.gradle').exists()) apply from: file('dev.gradle')

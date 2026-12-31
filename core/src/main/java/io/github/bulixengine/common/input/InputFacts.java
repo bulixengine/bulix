@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 論理の側が入力を片付けるたびに公開する、入力の状態の答え（M3f-6・M6f-4B）: フォーカス・押下を握っている要素・テキスト欄の編集の状態・
+ * 論理の側が入力を片付けるたびに公開する、入力の状態の答え（BX-273・BX-362B）: フォーカス・押下を握っている要素・テキスト欄の編集の状態・
  * キャレット。論理のスレッドの外から聞かれた口（公開の {@code ViewInput#focus}・{@code edit}・{@code pointerCapture}、窓の IME の候補窓）が
  * 読む。節は不透明な参照として持つだけで、外からは読まない（ハンドルにして返す）。
  *
@@ -63,7 +63,7 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
         return text == null ? null : new io.github.bulixengine.host.Tooltip(text, t.x(), t.y());
     }
 
-    /** フォーカスのある要素の IME への助言（論理の側で属性から読む。M6f-3D）。 */
+    /** フォーカスのある要素の IME への助言（論理の側で属性から読む。BX-361D）。 */
     private static TextInputHints hints(HtmlNode f) {
         if (!(f instanceof HTMLElement e)) return TextInputHints.DEFAULT;
         return new TextInputHints(e.getInputMode(), e.getEnterKeyHint(), e.getAutocapitalize(), e.isAutocorrect(), e.isSpellcheck());

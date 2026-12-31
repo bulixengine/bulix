@@ -7,10 +7,10 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M8-7 ⑥: インラインの中のブロック（block-in-inline）の描画の原点。インラインの箱は自分の位置の原点を持たないので、その中のブロック・float・
+ * BX-309 ⑥: インラインの中のブロック（block-in-inline）の描画の原点。インラインの箱は自分の位置の原点を持たないので、その中のブロック・float・
  * 負の {@code z-index} の箱・段組の列の断片は、インラインの外の最も近い箱を原点に描く（前は原点の無い親を引いて文書の左上から描いた。WPT
  * spanner-in-child-after-parallel-flow-003/004・multicol-span-float-003/004）。負の {@code z-index} の段は重ねの文脈の中の全ての流れの箱より先に
- * 描くので、間のブロックの箱も原点にしない（M9-2C ②。前はブロックの錨を親にして、本文の中の負の z-index の箱を文書の左上から描いた。WPT
+ * 描くので、間のブロックの箱も原点にしない（BX-313C ②。前はブロックの錨を親にして、本文の中の負の z-index の箱を文書の左上から描いた。WPT
  * space-evenly-001 ほか 85 件）。
  */
 class BlockInInlinePaintTest {

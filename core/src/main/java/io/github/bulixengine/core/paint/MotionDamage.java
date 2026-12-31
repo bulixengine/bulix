@@ -11,16 +11,16 @@ import io.github.bulixengine.core.raster.Matrix2D;
 import java.util.function.Predicate;
 
 /**
- * 動いている項目の今の範囲（M3e-7。計画書 §1.14 決定 BQ）: 走査器（{@link SceneWalker}）が描く前に、曲線を持つ節から根までの層だけを描く範囲の
+ * 動いている項目の今の範囲（BX-275。計画書 §1.14 決定 BQ）: 走査器（{@link SceneWalker}）が描く前に、曲線を持つ節から根までの層だけを描く範囲の
  * 外としてたどり（{@link WalkMotion} がカリングから外す範囲。変形の木の不変の値。描く範囲は空）、動く項目の今の姿勢の範囲を
  * 描き直す範囲に足す受け手。前の位置の範囲は前の走査の記録（{@link OutsideSceneRecord}）が足すので、変形・不透明度の補間でも全面にしない。
  *
  * <p><b>動く項目</b>（{@link #cause}）: 自分の補間か、祖先の錨の補間が今の時刻に動いている項目。描く走査の記録も同じ規則で選ぶので、前の範囲と
  * 今の範囲は同じ項目の集まりになる。動かした補間が前に描いたフレームの後に終わったら、そのフレームの時刻に動いていた節もたどり、
- * 止まった後の今の姿勢の範囲を足す（論理の側が終わった曲線を捨てた後は、前に描いたフレームの値から引く。M9-2K。以前は全面にした）。
- * 画素を外へ広げる効果（フィルター）の層の中で動く項目の範囲は、フィルターの届く幅だけ広げる（M3g-8）。{@code backdrop-filter} の読む範囲に掛かれば、走査器が読む範囲ごと足す（{@link BackdropRecord}。M3g-9）。</p>
+ * 止まった後の今の姿勢の範囲を足す（論理の側が終わった曲線を捨てた後は、前に描いたフレームの値から引く。BX-313K。以前は全面にした）。
+ * 画素を外へ広げる効果（フィルター）の層の中で動く項目の範囲は、フィルターの届く幅だけ広げる（BX-303）。{@code backdrop-filter} の読む範囲に掛かれば、走査器が読む範囲ごと足す（{@link BackdropRecord}。BX-305）。</p>
  *
- * <p><b>保つ層</b>（M3g-2）: 保つ層の錨の補間は子孫を動かす理由にしない（層の画素を重ね直すだけ。描画側が重ねる範囲を決める）。保つ層の中で
+ * <p><b>保つ層</b>（BX-299）: 保つ層の錨の補間は子孫を動かす理由にしない（層の画素を重ね直すだけ。描画側が重ねる範囲を決める）。保つ層の中で
  * 動く項目の範囲は、層の画素の座標で層の範囲（{@link LayerDamage}）へ足す。</p>
  *
  * <p>記憶は持たない（時刻と受け手は 1 回の走査の間だけ使う。動いているかの答えは錨に書き、錨は走査ごとに作り直す）。スレッドセーフではない。</p>
@@ -50,7 +50,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
     /**
      * 項目（自分の補間が止まる時刻 {@code ownUntil}・親の錨 {@code parent}）を動かしている補間が止まる時刻: 自分の補間が今動いていればそれ、
      * そうでなければ今動いている一番近い祖先の錨の補間（祖先の補間は色も子孫へ引き継ぐので種類を問わない）。動いていなければ {@link #NO_CAUSE}。
-     * 描く前の走査の間は、前に描いたフレームの時刻 {@code since} に動いていた補間も数える（{@link #begin}。M9-2K）。
+     * 描く前の走査の間は、前に描いたフレームの時刻 {@code since} に動いていた補間も数える（{@link #begin}。BX-313K）。
      */
     double cause(double ownUntil, WalkAnchor parent) {
         if (moves(ownUntil)) return ownUntil;
@@ -93,7 +93,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
     /**
      * 描く前の走査を始める（根の段は {@code damage}、保つ層の中は {@code layers} へ足す。{@code exclude} は描かない節の部品）。{@code since} は
      * 前に描いたフレームの時刻（無ければ {@link #NO_CAUSE}）、{@code settled} はその時刻に動いていて今は止まった曲線（{@link MotionFrame#endedBetween}）:
-     * その時刻に動いていた項目も動く項目として今の姿勢（止まった後の姿勢）の範囲を足す（M9-2K。以前は終わった後の位置を求めずに全面にした）。
+     * その時刻に動いていた項目も動く項目として今の姿勢（止まった後の姿勢）の範囲を足す（BX-313K。以前は終わった後の位置を求めずに全面にした）。
      */
     void begin(SceneDamage.Rects damage, LayerDamage layers, Predicate<PaintItem> exclude, double since, MotionFrame settled) {
         this.damage = damage;
@@ -114,7 +114,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
 
     /**
      * 錨の姿勢と状態は項目が聞いたときに作る。グループの効果の内側の保つ層の錨（{@link io.github.bulixengine.core.paint.scene.Layerization#nested}）
-     * だけは、層の今の画面の範囲を根の段へ足す（M3g-8: 層の画素を写すグループの層を、層の動いた・描き直した所で描き直す。前の範囲は前の走査の
+     * だけは、層の今の画面の範囲を根の段へ足す（BX-303: 層の画素を写すグループの層を、層の動いた・描き直した所で描き直す。前の範囲は前の走査の
      * 記録が足す）。
      */
     @Override
@@ -126,7 +126,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
         damage.add(b[0], b[1], b[2], b[3]);
     }
 
-    /** 動く箱の {@code backdrop-filter} が背景を貼る形の範囲を足す（中に描く項目が無くても貼る。M9-9C）。 */
+    /** 動く箱の {@code backdrop-filter} が背景を貼る形の範囲を足す（中に描く項目が無くても貼る。BX-399C）。 */
     private void backdrop(WalkAnchor a) {
         LayerSpec spec = SceneWalker.backdropOf(a);
         if (spec == null || exclude != null && exclude.test(a.item)) return;
@@ -151,7 +151,7 @@ final class MotionDamage implements SceneTraversal.Visitor {
         if (cause(own != null ? own.until() : NO_CAUSE, parent) == NO_CAUSE) return;
         Resolved r = poses.item(el, parent, av);
         if (r.opacity() <= 0.005f) return; // 今は描かない（前に描いた範囲は前の走査の記録が足す）
-        // フィルターのあるグループの中なら、ぼかし・影が届く所まで広げる（M3g-8。以前は根を全面にした）
+        // フィルターのあるグループの中なら、ぼかし・影が届く所まで広げる（BX-303。以前は根を全面にした）
         float[] b = OutsideSceneRecord.bounds(el, r.pose(), s < 0 ? poses.frame() : Matrix2D.IDENTITY, r.groups(), scratch);
         to.add(b[0], b[1], b[2], b[3]);
     }

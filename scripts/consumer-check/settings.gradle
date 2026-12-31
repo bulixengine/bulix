@@ -1,4 +1,4 @@
-// 外部利用例と配布候補の検査（M6f-7H-6）。エンジンのビルドに含めない単独のビルド: エンジンは Maven の置き場所（既定はリポジトリ直下の
+// 外部利用例と配布候補の検査（BX-367F）。エンジンのビルドに含めない単独のビルド: エンジンは Maven の置き場所（既定はリポジトリ直下の
 // build/repo/、-Pbulix.repo で差し替え）から版で引き、:core などの project 依存・includeBuild を持たない。
 pluginManagement {
     repositories {

@@ -15,7 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 生成した箱（疑似要素・マーカーとその中身）が置かれた流れの書字方向（M9-9B）: 内在サイズの記憶の鍵は、箱が流れの書字方向を持つことに頼る
+ * 生成した箱（疑似要素・マーカーとその中身）が置かれた流れの書字方向（BX-399B）: 内在サイズの記憶の鍵は、箱が流れの書字方向を持つことに頼る
  * （{@link MinMaxContext#forBox}）。持ち主が自分の {@code writing-mode} を宣言して値が変わらなくても、置かれた流れが変われば測り直す。
  */
 class GeneratedBoxFlowTest {

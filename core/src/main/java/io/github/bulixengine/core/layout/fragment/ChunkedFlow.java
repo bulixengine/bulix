@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.layout.fragment;
 
 /**
- * 子の断片の並び（Engine v3 M2a）。{@link FlowChunk} の列と、各塊の原点（内容ボックス基準）。不変。
+ * 子の断片の並び（Engine v3 BX-170）。{@link FlowChunk} の列と、各塊の原点（内容ボックス基準）。不変。
  * 子の位置を確定する費用は {@code O(塊の数 + 作り直した塊の中身)}（8,000 子でも 250 塊）。
  */
 public final class ChunkedFlow {

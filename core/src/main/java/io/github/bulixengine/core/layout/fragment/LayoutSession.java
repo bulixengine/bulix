@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 1 ビューのレイアウトの実行文脈（Engine v3 M2a）。書体の解決器と {@link LayoutCache} を持つ。ビューポートの大きさは持たない（M9-9B: ここから
+ * 1 ビューのレイアウトの実行文脈（Engine v3 BX-170）。書体の解決器と {@link LayoutCache} を持つ。ビューポートの大きさは持たない（BX-399B: ここから
  * 読むと記憶の鍵に残らない。根の制約 {@link FragmentLayout} か、箱の入力 {@link BoxNode#lineBasis} から読む）。
  * 状態はすべてこの実例に閉じ、プロセス共有の表・エポック・{@code ThreadLocal} は持たない。
  */
@@ -17,10 +17,10 @@ public final class LayoutSession {
     private final FontResolver fonts;
     private final LayoutCache cache = new LayoutCache();
     private final Map<String, FontFace> faces = new HashMap<>();
-    /** 要素の言語が指定されている（非 null）ときの書体表（2 段引きで鍵の文字列を作らない。ビューの寿命に閉じる。M6f-3H）。 */
+    /** 要素の言語が指定されている（非 null）ときの書体表（2 段引きで鍵の文字列を作らない。ビューの寿命に閉じる。BX-361H）。 */
     private final Map<String, Map<String, FontFace>> langFaces = new HashMap<>();
     /**
-     * 今組んでいる流れの書字方向（{@code WritingModes} の定数。M8-2）。箱のスタイルの読み方（{@link BoxGeometry}・{@link LogicalBox}）と、
+     * 今組んでいる流れの書字方向（{@code WritingModes} の定数。BX-307）。箱のスタイルの読み方（{@link BoxGeometry}・{@link LogicalBox}）と、
      * 子へ渡す制約（{@link #space}）の書字方向。書字方向の根の中身を組む間だけ根の書字方向になる（{@link OrthogonalFlow#within}）。
      * レイアウトの 1 回の呼び出しの中だけの値で、フレームを跨がない（{@link FragmentLayout} が横書きで始める）。
      */
@@ -42,7 +42,7 @@ public final class LayoutSession {
         return fragment.start(box, space, width, height);
     }
 
-    /** {@code font-family} と言語（{@link io.github.bulixengine.core.css.InheritedStyle#language}）の書体（組ごとに 1 度だけ引く。M6f-3H）。 */
+    /** {@code font-family} と言語（{@link io.github.bulixengine.core.css.InheritedStyle#language}）の書体（組ごとに 1 度だけ引く。BX-361H）。 */
     public FontFace face(Style st) {
         String family = st.inherited.fontFamily;
         String lang = st.inherited.language;
@@ -65,7 +65,7 @@ public final class LayoutSession {
     }
 
     /**
-     * 制約を作る。照合は {@code ==} の高速路つきの値等価（案 A）。M2a の実測で、ビュー内インターン（案 B）はヒット率・確保量が
+     * 制約を作る。照合は {@code ==} の高速路つきの値等価（案 A）。BX-170 の実測で、ビュー内インターン（案 B）はヒット率・確保量が
      * 同じで時間が同等〜やや遅かった（表の探索の分）ので採らない（計画書 §3.3 B の判定基準 3）。
      */
     ConstraintSpace space(float availableWidth, float fixedWidth, float fixedHeight, float percentHeightBase, int flags) {
@@ -78,7 +78,7 @@ public final class LayoutSession {
     }
 
     /**
-     * 子 {@code child} へ渡す制約（M8-5 ②）。包含ブロックの確定したブロックの寸法 {@code cbBlock}（NaN なら不定）を、子が読む欄にだけ載せる
+     * 子 {@code child} へ渡す制約（BX-326 ②）。包含ブロックの確定したブロックの寸法 {@code cbBlock}（NaN なら不定）を、子が読む欄にだけ載せる
      * （鍵の粗粒化。読まない子は親の高さが変わっても記憶に当たる）: % の高さの基準は % の高さ・相対位置の % を持つ子だけ
      * （{@link BoxGeometry#usesPercentHeight}）、使えるブロックの寸法は直交フローの根だけ（{@link OrthogonalFlow#readsAvailableBlockSize}）。
      * 2 つの欄に別の値を渡す親（行を決める前のグリッド）は {@link #space(float, float, float, float, float, int)} を直に呼ぶ。

@@ -10,7 +10,7 @@ import java.util.Locale;
 /**
  * 描画パイプラインの段ごとの所要時間（と、望めば割り当て量）を集める、切り替え式の計測器。
  *
- * <p><b>持ち主</b>: 1 つのビュー（{@code EngineView}）が 1 つ持つ（M6f-4C。前はプロセスに 1 つの static で、ビューを並べると混ざった）。
+ * <p><b>持ち主</b>: 1 つのビュー（{@code EngineView}）が 1 つ持つ（BX-362C。前はプロセスに 1 つの static で、ビューを並べると混ざった）。
  * 公開の口は {@code Inspector.of(view).profile(true)}・{@code stages()}。ホストが複数のビューを 1 つの表で見たいときは、同じ実体を
  * それぞれのビューに渡す（MOD の {@code InGameProfiler}）。
  *

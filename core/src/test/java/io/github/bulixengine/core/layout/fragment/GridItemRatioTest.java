@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-9 ③: 比を持つ項目と置換要素の大きさ（CSS Grid 2 §11.1・CSS Sizing 4 §5.2.2・CSS 2.2 §10.4）。比は {@code viewBox} の SVG と
+ * BX-310 ③: 比を持つ項目と置換要素の大きさ（CSS Grid 2 §11.1・CSS Sizing 4 §5.2.2・CSS 2.2 §10.4）。比は {@code viewBox} の SVG と
  * {@code aspect-ratio} で与え、画像の読み込みに依らない。比を持たない SVG の 1 件を除き、直す前のコードでは落ちる（その 1 件は、高さの
  * 最小・最大を幅へ移す処理が比の無い置換要素に掛からないことの番人。途中の版で WPT svg-root-as-flex-item-007 を落とした）。
  */

@@ -13,7 +13,7 @@ public final class SvgSize {
 
     /**
      * {@code width} / {@code height} 属性（px）。無い・百分率・負なら NaN。0 は寸法 0（要素を描かない。SVG 1.1 §7.7。以前は 0 も「無い」として
-     * 300×150 で埋め、{@code <svg height="0">} に {@code <defs>} を置いた文書で 150px の空きが出た。M9-3B ②）。
+     * 300×150 で埋め、{@code <svg height="0">} に {@code <defs>} を置いた文書で 150px の空きが出た。BX-323B ②）。
      */
     public record Size(double width, double height) {}
 

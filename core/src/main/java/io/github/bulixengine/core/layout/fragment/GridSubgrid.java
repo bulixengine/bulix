@@ -25,7 +25,7 @@ import java.util.List;
  *       余白・枠線・padding の分だけ外へはみ出す。項目の領域は内容ボックスで切る。トラックの数は親でまたがる数で、外へ出る項目は最後の
  *       トラックへ寄せる（暗黙のトラックを作らない）。</li>
  *   <li>書字方向の違うサブグリッドは、親の軸を自分の書字方向で同じ物理の向きの軸として共有する（{@link #map}。直交なら親の列は自分の行、
- *       向きが逆なら線とトラックを逆の順に。M8-2b）。layout / paint containment の箱はサブグリッドにならない。</li>
+ *       向きが逆なら線とトラックを逆の順に。BX-307B）。layout / paint containment の箱はサブグリッドにならない。</li>
  * </ul>
  *
  * <p>グリッドの項目でない（親がグリッドでない）サブグリッドは none と同じ（{@link GridTracks#expand}）。</p>
@@ -70,7 +70,7 @@ final class GridSubgrid {
 
     /**
      * 書字方向 {@code wm} のグリッドの項目 {@code b} が、親の軸 {@code columns} を共有するサブグリッドか。書字方向の違うサブグリッドは
-     * 親の軸を自分の書字方向で同じ物理の向きの軸として共有する（CSS Grid 2 §9.1: 直交なら親の列は自分の行。M8-2b。{@link #map}）。
+     * 親の軸を自分の書字方向で同じ物理の向きの軸として共有する（CSS Grid 2 §9.1: 直交なら親の列は自分の行。BX-307B。{@link #map}）。
      */
     static boolean subgridded(BoxNode b, boolean columns, int wm) {
         if (b.kind != BoxKind.GRID && b.kind != BoxKind.INLINE_GRID) return false;

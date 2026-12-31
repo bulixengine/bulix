@@ -3,7 +3,7 @@ package io.github.bulixengine.desktop.wayland;
 import java.util.function.LongSupplier;
 
 /**
- * 窓をコンポジタに動かさせる求め（計画書 §3.8 M6j ②）: 題の棒と頁の {@code app-region: drag} の押下は {@code xdg_toplevel.move}
+ * 窓をコンポジタに動かさせる求め（計画書 §3.8 BX-258 ②）: 題の棒と頁の {@code app-region: drag} の押下は {@code xdg_toplevel.move}
  * （続けて近くを押せば最大化と元に戻す）、縁の押下は {@code resize}、右の押下は {@code show_window_menu}。席が無いコンポジタ（ヘッドレス）
  * では求めを送らず、行ったことだけを返す。座標は窓の面の論理 px。窓 1 つに 1 つで、窓の系のスレッドだけが触る。
  */

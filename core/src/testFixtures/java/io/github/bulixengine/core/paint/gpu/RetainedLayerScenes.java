@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.gpu;
 
 /**
- * GPU の描画器の保つ層（M3g-10）の場面: 保つ値打ちのある重い中身（影と勾配の付いた字の行の多い箱）が、変形・不透明度・ぼかし（層自身の
+ * GPU の描画器の保つ層（BX-296）の場面: 保つ値打ちのある重い中身（影と勾配の付いた字の行の多い箱）が、変形・不透明度・ぼかし（層自身の
  * フィルター）・混合（{@code mix-blend-mode}）で動き、グループの効果（ぼかし・不透明度）の内側でも動く。GL の {@code GpuRetainedLayersTest} と
  * Vulkan の {@code VkRetainedLayersTest} が同じ場面を使う。
  */
@@ -11,12 +11,12 @@ public final class RetainedLayerScenes {
     static final String ROWS = "<p>retained layer row of text</p>".repeat(8);
     static final String HEAVY = "p{margin:2px 0;border-radius:6px;background:linear-gradient(90deg,#fde,#def);box-shadow:0 1px 3px #0004;color:#123}";
 
-    /** 動く箱の中身（字の行。GPU の描画器が保つ値打ちのある項目の多い中身。M9-2G）。 */
+    /** 動く箱の中身（字の行。GPU の描画器が保つ値打ちのある項目の多い中身。BX-313G）。 */
     static final String FEW_ROWS = "<p>kept row of text</p>".repeat(16);
 
     /**
      * 変形・不透明度・ぼかし・混合の層（CPU の {@code RetainedLayersTest} の舞台と同じ形）。動く箱は字の行を持つ（GPU の描画器は画素の塗りの
-     * 安い箱を保たず項目の多い箱を保つので〈M9-2G〉、CPU と GPU が同じ層を保つ中身にする）。
+     * 安い箱を保たず項目の多い箱を保つので〈BX-313G〉、CPU と GPU が同じ層を保つ中身にする）。
      */
     public static final String STAGE = "<style>body{margin:0;background:#102;font:16px sans-serif}"
             + "p{margin:1px 0;font:9px sans-serif;color:#fff;border-radius:3px;background:linear-gradient(90deg,#536,#365);box-shadow:0 1px 2px #0006}"
@@ -44,7 +44,7 @@ public final class RetainedLayerScenes {
             + ".bar{position:absolute;left:0;top:250px;width:400px;height:30px;background:#36c}</style>"
             + "<div id=a>" + ROWS + "</div><div id=b>" + ROWS + "</div><div class=bar></div>";
 
-    /** グループの効果（ぼかし・不透明度）の内側で動く重い層（グループの層へ写す。M3g-8 の形）。 */
+    /** グループの効果（ぼかし・不透明度）の内側で動く重い層（グループの層へ写す。BX-296 の形）。 */
     public static final String NESTED = "<style>body{margin:0;background:#102;font:11px sans-serif}" + HEAVY
             + "@keyframes hop{from{transform:translate(0,0)}to{transform:translate(90px,30px)}}"
             + "#g{position:absolute;left:10px;top:10px;width:380px;height:130px;filter:blur(3px)}"
@@ -65,7 +65,7 @@ public final class RetainedLayerScenes {
     public static final String SKEWED = SPIN_BLEND.replace("rotate(200deg) scale(1.2)", "skewX(30deg)");
 
     /**
-     * 補間の間だけ保つ層ができる頁（M9-2K）: 重い箱の変形のトランジションと、グループの効果（不透明度）の内側の重い箱の変形のトランジション。
+     * 補間の間だけ保つ層ができる頁（BX-313K）: 重い箱の変形のトランジションと、グループの効果（不透明度）の内側の重い箱の変形のトランジション。
      * 補間が始まると保つ層が 0 から入り、止まると 0 へ抜ける（{@link #enterLeaveSteps}）。{@code #q} の補間はフレームの間隔より短く、層が入った
      * 次のフレームに抜ける（抜けるフレームの走査の記録は層の中の座標で、層を重ねた範囲を足さないと前の位置の絵が残る）。
      */

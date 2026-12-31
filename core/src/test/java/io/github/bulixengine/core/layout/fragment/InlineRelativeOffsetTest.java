@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M9-1 ⓪: インライン水準の箱（インライン要素・{@code inline-block}）の {@code position: relative} のずれ（CSS 2.2 §9.4.3）。流れは変えず、
+ * BX-322 ⓪: インライン水準の箱（インライン要素・{@code inline-block}）の {@code position: relative} のずれ（CSS 2.2 §9.4.3）。流れは変えず、
  * 箱と中身（文字の片・原子・入れ子の箱）を描く位置だけずらす。入れ子の相対位置は足し合わせ、% は包含ブロック（行の持ち主の内容ボックス）の幅・
  * 高さが基準。以前はブロックの子（ChunkBuilder）・flex・グリッド・表だけがずらし、行の中の箱はずれなかった（WPT
  * {@code contain-layout-baseline-004} の参照が描き損ねた）。
@@ -87,7 +87,7 @@ class InlineRelativeOffsetTest {
     }
 
     /**
-     * 相対位置のインラインの中のブロックと float も同じだけずれ、流れは変えない（CSS 2.1 §9.2.1.1。M8-16 ⑮。以前はインラインの文字だけが
+     * 相対位置のインラインの中のブロックと float も同じだけずれ、流れは変えない（CSS 2.1 §9.2.1.1。BX-345 ⑮。以前はインラインの文字だけが
      * ずれた。WPT CSS2/linebox の inline-box-002）。
      */
     @Test

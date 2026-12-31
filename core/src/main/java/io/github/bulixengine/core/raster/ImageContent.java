@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.raster;
 
 /**
- * 書き換えない画素の中身の名前（{@link Pixmap#content}。M9-7）と、その持ち主への口。名前の等しい面は画素も等しいので、GPU のテクスチャをビューの間で
+ * 書き換えない画素の中身の名前（{@link Pixmap#content}。BX-396）と、その持ち主への口。名前の等しい面は画素も等しいので、GPU のテクスチャをビューの間で
  * 分け合う鍵になる。GPU の側は、いつ手放してよいかをここで聞く（描く側だけの使った時の表を別に作らない）。どのスレッドからでもよい。
  */
 public interface ImageContent {

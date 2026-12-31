@@ -3,7 +3,7 @@ package io.github.bulixengine.core.scene3d;
 import java.util.Arrays;
 
 /**
- * 1 つの 3D ワールドの、文書の部分木を貼った板（P6c）の表。板は照らさない半透明の四角形のメッシュで、貼る画像は
+ * 1 つの 3D ワールドの、文書の部分木を貼った板（BX-213J）の表。板は照らさない半透明の四角形のメッシュで、貼る画像は
  * {@link Texture3D#ofPanel}（描画器が文書の絵を引く）。大きさは文書のレイアウトが決めるので、組んだ後に {@link #fit} で写す。板の値
  * （{@link PanelPart}）はノードと画像が同じ実体を持つ。
  *

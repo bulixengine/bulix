@@ -47,7 +47,7 @@ class ImageSourcesTest {
     }
 
     /**
-     * M8-8 ④: {@code sizes} の長さは CSS の数式と単位の表、条件は文書の {@code @media} と同じ評価器で読む。以前の写し（空白で切って足し引き
+     * BX-330 ④: {@code sizes} の長さは CSS の数式と単位の表、条件は文書の {@code @media} と同じ評価器で読む。以前の写し（空白で切って足し引き
      * するだけの {@code calc()}・px/vw/vh/em/rem だけの単位・幅と高さだけの条件）では、どれも次の候補か {@code 100vw} になった。
      */
     @Test
@@ -147,7 +147,7 @@ class ImageSourcesTest {
     }
 
     /**
-     * M9-3B ②: {@code object-position} の長さは算出の段で px になり、{@code calc()} は 1 つの値。以前は項目の属性の文字列を置くたびに
+     * BX-323B ②: {@code object-position} の長さは算出の段で px になり、{@code calc()} は 1 つの値。以前は項目の属性の文字列を置くたびに
      * 空白で区切って読み直し、{@code em} は 16px 固定、{@code calc()}・{@code vw} は読めずに中央へ戻った。
      */
     @Test

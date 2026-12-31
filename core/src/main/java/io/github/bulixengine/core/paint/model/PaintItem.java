@@ -3,14 +3,14 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.core.css.model.AnimationSpec;
 
 /**
- * 描画側が読む描く項目（M3b-4.29。計画書 §3.4）: 走査器が描画器・補間の状態・ホストの中身へ渡す項目の値の読み口。
+ * 描画側が読む描く項目（BX-208。計画書 §3.4）: 走査器が描画器・補間の状態・ホストの中身へ渡す項目の値の読み口。
  *
  * <p>シーンの項目・重ね描きは層の詰めた命令（{@code DrawOps}）を語から直接読む使い回しの読み口（{@code OpItem}）で、メタ・付帯情報の
- * オブジェクト・描画 ID の文字列・項目のオブジェクトをフレームごとに作らない（付帯情報のオブジェクト {@code RenderHints} は M3b-4.30d で消した）。値の項目（旧 {@code DisplayItem}）は M3b-4.30c で消し、
+ * オブジェクト・描画 ID の文字列・項目のオブジェクトをフレームごとに作らない（付帯情報のオブジェクト {@code RenderHints} は BX-209D で消した）。値の項目（旧 {@code DisplayItem}）は BX-209C で消し、
  * テストは道具の値（{@code TestItem}）で読む。</p>
  *
- * <p><b>寿命</b>: 走査器が渡す項目は呼び出しの間だけ有効（次の項目で中身が替わる）。持ち続けない（M3b-4.30f で写しのオブジェクトを作る口
- * {@code stable()} を、M9-1 で走査器が項目を待たせる置き場を消した）。
+ * <p><b>寿命</b>: 走査器が渡す項目は呼び出しの間だけ有効（次の項目で中身が替わる）。持ち続けない（BX-209F で写しのオブジェクトを作る口
+ * {@code stable()} を、BX-322 で走査器が項目を待たせる置き場を消した）。
  * 項目の実体の同一性で覚えない（同じ実体が別の項目を指す）。ID を比べるなら {@link #idIs}・{@link #isPart} で（文字列を作らない）。</p>
  *
  * <p>メタの欄は生成器の入力 {@link RenderMeta} と同じ意味と既定値、付帯情報の欄は生成器の付帯情報（{@code DrawOpsBuilder.Hints}）と同じ意味と既定値（メタが無ければ {@link #hasMeta()} が偽で、書体の高さ・ベースライン・
@@ -36,7 +36,7 @@ public interface PaintItem {
 
     int bgColor();
 
-    /** 置換の中身の指定（動画・キャンバス・3D の世界・ホストの場面。無ければ null。M9-3B ②）。 */
+    /** 置換の中身の指定（動画・キャンバス・3D の世界・ホストの場面。無ければ null。BX-323B ②）。 */
     ItemContent content();
 
     int radius();
@@ -55,7 +55,7 @@ public interface PaintItem {
 
     /**
      * 箱の遷移のうち最も遅く終わる組の長さ（ms。遷移が無ければ 0）。部品が遷移を受けるか（曲線を引くか）と描き続ける長さを決める。遷移の時間・緩急・
-     * 対象のプロパティは曲線がスタイルの組（{@code TransitionStarts}）から持つ（M9-4 ③。項目は運ばない）。
+     * 対象のプロパティは曲線がスタイルの組（{@code TransitionStarts}）から持つ（BX-329 ③。項目は運ばない）。
      */
     int transitionDuration();
 
@@ -64,7 +64,7 @@ public interface PaintItem {
     ImageFitMode fitMode();
 
     /**
-     * 項目の鍵（節の番号と部品の番号、か ID を綴った文字列から作った鍵）。項目の同一性で、部品の番号から綴りが 1 つに決まる（M3b-4.30e。
+     * 項目の鍵（節の番号と部品の番号、か ID を綴った文字列から作った鍵）。項目の同一性で、部品の番号から綴りが 1 つに決まる（BX-209E。
      * {@link PaintParts}。領域を超えて折り返した通し番号の部品だけは同じ鍵が 2 つ出る）。
      */
     long key();
@@ -73,7 +73,7 @@ public interface PaintItem {
 
     /**
      * 描画 ID。シーンの項目は持ち主の節の鍵と鍵の部品の番号から、接尾辞のある ID を呼ぶたびに組み立てる（命令は ID の綴りを持たない。
-     * M3b-4.30e。比べるだけなら {@link #idIs}）。
+     * BX-209E。比べるだけなら {@link #idIs}）。
      */
     String id();
 
@@ -101,7 +101,7 @@ public interface PaintItem {
 
     /**
      * 祖先のクリップ（項目の原点の座標。無ければ null）。シーンの項目では命令が自分のクリップを持っても積み直さず、それは {@link #ownClip} で別に渡す
-     * （M3b-4.30f。以前は組み立てが項目ごとに積み直したクリップを作った）。
+     * （BX-209F。以前は組み立てが項目ごとに積み直したクリップを作った）。
      */
     ClipRect clipRect();
 
@@ -125,13 +125,13 @@ public interface PaintItem {
 
     /**
      * 影の形・グラデーションの座標に足すずれ（基準 − 原点）。{@link #shadowShape}・{@link #shaderGradient} は命令の基準の座標のまま返し、描画側が
-     * 読むときに足す（M3b-4.30f。以前は読み口が足した形・グラデーションを作った）。
+     * 読むときに足す（BX-209F。以前は読み口が足した形・グラデーションを作った）。
      */
     default float shapeShiftX() { return opBaseX() - opOriginX(); }
 
     /**
      * 丸める前の命令の左端から {@link #x()} までのずれ（-0.5〜0.5 px）。文字は画素に丸めた原点でなく測った位置から字を横に置く（片に分けた文字の
-     * 並びが 1 つの並びと同じ字の位置になる。Chrome と同じく横だけ。縦は字を画素の行に置く。M8-6 ③）。値の項目は 0。
+     * 並びが 1 つの並びと同じ字の位置になる。Chrome と同じく横だけ。縦は字を画素の行に置く。BX-308 ③）。値の項目は 0。
      */
     default float subpixelX() { return 0f; }
 
@@ -172,19 +172,19 @@ public interface PaintItem {
     /** 文字の型付きの指定（太さ・斜体・字間・飾り・影・縁取り。全て既定値なら null。読む側は {@link TextProps#DEFAULT} として扱う）。 */
     TextProps textProps();
 
-    /** 項目の箱に相対の部品の図形（背景の後・文字の前に描く。無ければ null。M9-3C ②）。 */
+    /** 項目の箱に相対の部品の図形（背景の後・文字の前に描く。無ければ null。BX-323C ②）。 */
     ItemFigure figure();
 
     /**
-     * 画像を敷き詰める格子（背景・マスクの層と枠画像の辺。最初のタイルに画像を貼り、描画器が画素の位置を最初のタイルへ畳む。無ければ null。M9-3B ②）。
+     * 画像を敷き詰める格子（背景・マスクの層と枠画像の辺。最初のタイルに画像を貼り、描画器が画素の位置を最初のタイルへ畳む。無ければ null。BX-323B ②）。
      * 命令の基準の座標で、描くときに {@link #shapeShiftX} を足す（{@link #shaderGradient} と同じ）。
      */
     Tiling imageTiling();
 
-    /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値の中央なら null。M9-3B ②）。 */
+    /** 画像・キャンバス・動画の中身の置き場所（{@code object-position}。初期値の中央なら null。BX-323B ②）。 */
     ObjectPosition objectPosition();
 
-    /** 画像・キャンバス・動画の画素を、混ぜずに最も近い画素で描くか（{@code image-rendering: pixelated}・{@code crisp-edges}。M6f-13）。 */
+    /** 画像・キャンバス・動画の画素を、混ぜずに最も近い画素で描くか（{@code image-rendering: pixelated}・{@code crisp-edges}。BX-397）。 */
     boolean pixelated();
 
     /** 錨の箱を層に描いて合成する指定（無ければ null）。 */

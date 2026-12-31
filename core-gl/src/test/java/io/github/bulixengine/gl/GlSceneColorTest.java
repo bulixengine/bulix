@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** P6g: 色を計算するときの値と光の表を OpenGL で描く（{@link SceneColorCheck}）。 */
+/** BX-213N: 色を計算するときの値と光の表を OpenGL で描く（{@link SceneColorCheck}）。 */
 class GlSceneColorTest {
     private static void with(Consumer<Target> check) {
         GpuRenderBackend b;

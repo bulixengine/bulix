@@ -8,7 +8,7 @@ import io.github.bulixengine.core.css.Easings;
 import org.junit.jupiter.api.Test;
 
 /**
- * 緩急の出力の範囲（M3g-5。保つ層の動く範囲の見積もりに使う）: 導関数の根で求めた範囲が、{@link EasingFunction#apply} を細かく引いた値を
+ * 緩急の出力の範囲（BX-301。保つ層の動く範囲の見積もりに使う）: 導関数の根で求めた範囲が、{@link EasingFunction#apply} を細かく引いた値を
  * 全部覆い、余裕（1%）を除けば引いた極値に近い。行き過ぎない緩急は確保せずに同じ {@code {0, 1}} を返す。
  */
 class EasingOutputRangeTest {

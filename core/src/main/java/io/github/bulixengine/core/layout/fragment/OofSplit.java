@@ -5,7 +5,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.Arrays;
 
 /**
- * 段組の列をまたぐ流れの外の箱（{@code position: absolute}。M8-7 ⑥・⑧。CSS Fragmentation 3 §4・CSS Position 3 §3.5）。段組の容器の中の包含ブロックが
+ * 段組の列をまたぐ流れの外の箱（{@code position: absolute}。BX-309 ⑥・⑧。CSS Fragmentation 3 §4・CSS Position 3 §3.5）。段組の容器の中の包含ブロックが
  * 列の幅で組んだ中身に置いた箱が、上端の入る列の下端を超えれば、包含ブロックの断片から外してここへ預け（{@link #defer}）、全ての列を置いた後で、
  * その箱を器（列）の並びで上から組み（{@link Fragmenter}）、段組の容器が置く断片としてそれぞれの列の位置へ置く（{@link #place}）。
  *

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.dom.node;
 /**
  * 文字の欄（{@code <input>} の文字の種類・{@code <textarea>}）の選択: キャレット（{@link #caret}）と反対端（{@link #anchor}）と、向きが決まって
  * いるか。等しければ選択なし。要素が 1 つだけ持ち（{@link TextControls#selection}）、打鍵・ポインタの編集とページの
- * {@code setSelectionRange} が同じものを読み書きする（M6f-10。前は編集の部品の表にあり、ページから読めなかった）。位置は UTF-16 の単位。
+ * {@code setSelectionRange} が同じものを読み書きする（BX-374。前は編集の部品の表にあり、ページから読めなかった）。位置は UTF-16 の単位。
  */
 public final class TextControlSelection {
     private int anchor;

@@ -21,10 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-4 ②（計画書 §1.4 ①・決定 DB）: ショートハンドの文法と展開器が食い違わない。展開器は語がどのロングハンドの値かをロングハンドの文法で
+ * BX-325 ②（計画書 §1.4 ①・決定 DB）: ショートハンドの文法と展開器が食い違わない。展開器は語がどのロングハンドの値かをロングハンドの文法で
  * 決め（{@link ShorthandWords}）、展開した直下の値をロングハンドの文法で確かめる（{@link Shorthands#partsAccepted}）。
  *
- * <p>再現（M8-3 の点検で 15 件超）: {@code flex-flow: balance}・{@code flex: fit-content(10px)}・{@code font: math serif} を捨て、
+ * <p>再現（BX-324 の点検で 15 件超）: {@code flex-flow: balance}・{@code flex: fit-content(10px)}・{@code font: math serif} を捨て、
  * {@code font: calc(16px / 2) serif} を {@code /} で切り、{@code background: image-set(…)} を色と読み、{@code list-style} の勾配を型と読み、
  * {@code mask} の合成と読み方の語を読めず、{@code columns: 0} を段の数にし、{@code border: round(5px, 1px) solid red} を捨てていた。</p>
  */

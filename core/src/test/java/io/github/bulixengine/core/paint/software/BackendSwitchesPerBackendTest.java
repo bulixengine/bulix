@@ -7,7 +7,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3b-4.31: CPU の描画器の比較の基準用の切り替え（画面外の項目の省略・同じフレームのクリップの共有・行ごとの近道の塗り・帯）は
+ * BX-241: CPU の描画器の比較の基準用の切り替え（画面外の項目の省略・同じフレームのクリップの共有・行ごとの近道の塗り・帯）は
  * 描画器を作るときに決める設定（{@link SceneRasterizer.Switches}）で、プロセス共有の表（以前の {@code Shortcut}）は無い。
  * 既定の描画器と全部を切った描画器を同じ JVM で交互に描いても、互いの切り替えは混ざらず、どのフレームも画素は同じ。
  */
@@ -25,7 +25,7 @@ class BackendSwitchesPerBackendTest {
                 + ".still{width:200px;height:60px;overflow:hidden;border-radius:10px;background:#321;color:#fff}.still div{height:14px;margin:2px;background:#a96}</style>"
                 + "<div class=win><div>a</div><div>b</div><div>c</div><div>d</div></div>" // 動く窓は保つ層（層の中はクリップを分け合わない）
                 + "<div class=still><div>e</div><div>f</div><div>g</div></div>"
-                // 行は変形の下に置く（走査は変形の下の層を範囲で飛ばせないので、画面外の行を描画器が省く。M9-1 ④ からは変形の無い画面外の層を
+                // 行は変形の下に置く（走査は変形の下の層を範囲で飛ばせないので、画面外の行を描画器が省く。BX-322 ④ からは変形の無い画面外の層を
                 // 走査が先に飛ばす）
                 + "<div style='transform:translateX(1px)'>" + rows + "</div>";
     }

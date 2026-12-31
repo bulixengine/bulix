@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 公開 API の署名のラチェット（ENGINE_REARCHITECTURE_PLAN T4）。公開のパッケージ（{@link PublicFaces#PACKAGES}。今は {@code api.*}）の公開・protected の型と、そのコンストラクタ・メソッド・欄の
+ * 公開 API の署名のラチェット（ENGINE_REARCHITECTURE_PLAN BX-135）。公開のパッケージ（{@link PublicFaces#PACKAGES}。今は {@code api.*}）の公開・protected の型と、そのコンストラクタ・メソッド・欄の
  * 署名（総称型・throws・修飾子を含む）を {@code api-signatures.txt} と比べ、1 行でも違えば失敗する。
  *
  * <p>{@code ApiBoundaryTest}（内部型が漏れていないか）とは別に、意図しない破壊的変更（引数の型・戻り値・修飾子の変化、型や
@@ -38,17 +38,17 @@ class ApiSignatureTest {
     /** 表では、読みやすさのために型の名前からこの接頭辞を除く（{@code api.dom.Element} のように書く）。 */
     static final String PREFIX = "io.github.bulixengine.";
     static final Path TABLE = Path.of("core/src/test/resources/api-signatures.txt");
-    static final String HEADER = "# 公開 API の署名（ENGINE_REARCHITECTURE_PLAN T4。ApiSignatureTest が生成・検査する）。手で書き換えない。\n"
+    static final String HEADER = "# 公開 API の署名（ENGINE_REARCHITECTURE_PLAN BX-135。ApiSignatureTest が生成・検査する）。手で書き換えない。\n"
             + "# 更新: ./gradlew :core:test --tests '*ApiSignatureTest' -Papi.update（差分を目で見てからコミット）。\n"
             + "# 形式: 型の行（総称の宣言・上位の型・sealed の許可リスト）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。\n"
             + "# record は要素（型と名前）を、列挙は定数を宣言の順に 1 行で書く。公開の定数（基本型・文字列）は値を添える。\n"
-            + "# 型の行の [実装: 利用者|装置] は外が実装する口（抽象メソッドの追加・戻り値の変更は実装者を壊す）、[実装: エンジン] は @ApiStatus.NonExtendable、[試験中] は @ApiStatus.Experimental（M6f-7H-3）。";
+            + "# 型の行の [実装: 利用者|装置] は外が実装する口（抽象メソッドの追加・戻り値の変更は実装者を壊す）、[実装: エンジン] は @ApiStatus.NonExtendable、[試験中] は @ApiStatus.Experimental（BX-367C）。";
 
-    /** 宣言の表からビルドが生成する本体のソース（M7-1。公開の型付き CSS の {@code ui.css.Css}・{@code Keyword}。M6f-6B）。 */
+    /** 宣言の表からビルドが生成する本体のソース（BX-316。公開の型付き CSS の {@code ui.css.Css}・{@code Keyword}。BX-364B）。 */
     static final Path GENERATED_ROOT = Path.of("core/build/generated/sources/css/java/main");
 
     /**
-     * 公開のパッケージ（{@link PublicFaces#PACKAGES}。移行の前の {@code api} と M6f-1 で決めた面）のソース（手書きと生成物）から、
+     * 公開のパッケージ（{@link PublicFaces#PACKAGES}。移行の前の {@code api} と BX-359 で決めた面）のソース（手書きと生成物）から、
      * 最上位の型の完全名を集める。どちらの根にも公開のパッケージの木が必ずある（無ければ作業ディレクトリか生成の誤り）。
      */
     static List<String> topLevelTypeNames() throws IOException {
@@ -232,7 +232,7 @@ class ApiSignatureTest {
         assertFalse(c.stream().anyMatch(l -> l.contains("IsNotApi")), "package-private と private は API ではない: " + c);
     }
 
-    // ---- record の要素の順・sealed の許可リスト・列挙の順・定数の値（M6f-7H-3） ----
+    // ---- record の要素の順・sealed の許可リスト・列挙の順・定数の値（BX-367C） ----
 
     /** {@code HostTextRun} の同じ型の要素（{@code bold}・{@code italic}）を入れ替えた形。 */
     public record RunA(String text, boolean bold, boolean italic) {}

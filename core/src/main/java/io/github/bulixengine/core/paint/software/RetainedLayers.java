@@ -21,7 +21,7 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * 保つ層の簿記（M3g-3〜M3g-9 の CPU の描画器から、M3g-10 で描画器に依らない形にした。計画書 §1.20 決定 CI〜CP・§2.3 の L4b）: 層割り
+ * 保つ層の簿記（BX-300〜BX-306 の CPU の描画器から、BX-296 で描画器に依らない形にした。計画書 §1.20 決定 CI〜CP・§2.3 の L4b）: 層割り
  * （{@link Layerization}）の層ごとの画素（層の局所の座標）と、層の間の描画順の区間（段。画面と同じ座標）の画素を置き場（{@link LayerStore}。CPU は
  * 疎なタイルの {@link CpuLayerStore}、GPU はテクスチャ）に持たせ、毎フレームは振り分けた範囲（{@link LayerDamage}・根の段の範囲）だけを描き直して、
  * 走査の後に段と層を描く順に重ねさせる。保つ層の変形・不透明度が変わっただけのフレームは、層の前と今の範囲を重ね直すだけで、層と段の中身を描かない。
@@ -30,7 +30,7 @@ import java.util.Objects;
  * 倍率だけが違えばその層だけを描き直す（局所の姿勢が違う）。層ごとの画素は、層の画素の大きさと局所の姿勢が同じ間だけ使う。層の中身が変わったかは
  * 走査器が振り分けた範囲で決め、別の照合を持たない。重ねる範囲は、根の段の範囲と、姿勢・不透明度・クリップ・中身の変わった層の前と今の範囲。前の
  * フレームの層の並び・動く範囲・姿勢・範囲は比べる相手として持つ（並びか動く範囲の掛かるタイルが変われば全部を描き直す。動く範囲はタイルの格子へ
- * 外へ広げて持つ。M3g-7）。</p>
+ * 外へ広げて持つ。BX-306）。</p>
  *
  * <p><b>描く先</b>: 段の項目は画面と同じ座標の描画器の画面の画素（GPU では CPU が塗る項目の画素）へ、層の項目は層の大きさの描く先 {@link Surface#draw}
  * へ描く。置き場は描く先の切り替えを {@link LayerStore#openSegment}・{@link LayerStore#openLayer} で知る。見た目は Chrome の合成と同じ: 層の画素を
@@ -54,7 +54,7 @@ final class RetainedLayers {
         int[] bounds, prevBounds, spare = new int[4], spare2 = new int[4];
         /** 重ねる範囲が走査器の動く範囲を越えた（越えた層は形が変わるまで画面の全部を動く範囲にする）。 */
         boolean escaped;
-        /** グループの効果の内側の層（段を区切らず、祖先のグループの層へ描く順の所で写す。{@link #paste}。M3g-8）。 */
+        /** グループの効果の内側の層（段を区切らず、祖先のグループの層へ描く順の所で写す。{@link #paste}。BX-303）。 */
         boolean nested;
         /** このフレームに描き直す範囲（層の画素の鋏。null なら全部。{@link #redrawOf}）。{@link #tiles} なら汚れたタイルから引く。 */
         int[] redraw;
@@ -75,7 +75,7 @@ final class RetainedLayers {
     private final ScissorSet scissors = new ScissorSet();
     private final ScissorSet region = new ScissorSet();
     final LayerScratch scratch = new LayerScratch();
-    /** 置き場が層割りを拒んだ理由と再び試す入力（M9-2E。CPU と GPU で共有）。 */
+    /** 置き場が層割りを拒んだ理由と再び試す入力（BX-313E。CPU と GPU で共有）。 */
     final RetainRefusal refusal = new RetainRefusal();
     Surface[] layers = new Surface[0];
     private Layerization.Shape shape;
@@ -97,7 +97,7 @@ final class RetainedLayers {
      * 中身のまま使う（{@code rewalkAll} なら段の全面）。
      */
     private boolean reordered, keepLayers, rewalkAll;
-    /** 次の走査の根の段へ足す範囲（層の出入り・並びの変化で、前と今の動く範囲。M9-2F）。 */
+    /** 次の走査の根の段へ足す範囲（層の出入り・並びの変化で、前と今の動く範囲。BX-313F）。 */
     private final StageRanges extra = new StageRanges();
     private LayerDamage damage;
     private final double[] scratch4 = new double[4];
@@ -108,15 +108,15 @@ final class RetainedLayers {
     boolean windows = true;
     /** 保つ値打ちのある層だけを保つか（既定は真）。 */
     boolean byCost = true;
-    /** 保つ値打ちを決める重み（null なら置き場の重み。別の描画器〈層を写す GPU〉と同じ層を保って画素を比べる基準。M9-2G）。 */
+    /** 保つ値打ちを決める重み（null なら置き場の重み。別の描画器〈層を写す GPU〉と同じ層を保って画素を比べる基準。BX-313G）。 */
     LayerCost.Weights weights;
     /** 重ねる範囲が動く範囲を越えた数（診断と試験。0 であるべき）。 */
     long escapes;
-    /** 窓が動いて置き場の画素をずらした数（M9-2F。診断と試験）。 */
+    /** 窓が動いて置き場の画素をずらした数（BX-313F。診断と試験）。 */
     long shifts;
     /** 直前の {@link #shift} でずらした画素の数（層の画素）。 */
     private int shiftX, shiftY;
-    /** 保つ層の全部を描き直した数（M9-2F。診断と試験）。 */
+    /** 保つ層の全部を描き直した数（BX-313F。診断と試験）。 */
     long fullRedraws;
     private final ScrollLayerization scrollLayers = new ScrollLayerization();
     /** 前のフレームの層の動く範囲（CSS px。{@link #movingBounds}）。 */
@@ -146,7 +146,7 @@ final class RetainedLayers {
     /** CPU の置き場（CPU の描画器の切り替えと試験）。 */
     CpuLayerStore cpu() { return (CpuLayerStore) store; }
 
-    /** シーン {@code scene} と動的な値 {@code p} の時刻 {@code now} の層割り（スクロールの中身の層を足したもの。M9-2F。{@link ScrollLayerization}）。 */
+    /** シーン {@code scene} と動的な値 {@code p} の時刻 {@code now} の層割り（スクロールの中身の層を足したもの。BX-313F。{@link ScrollLayerization}）。 */
     Layerization wanted(DisplayScene scene, PropertyTrees p, double now) {
         return enabled ? scrollLayers.at(scene, p, now) : p.transform.layers().at(now);
     }
@@ -167,9 +167,9 @@ final class RetainedLayers {
     private Layerization afford(Layerization wanted, SceneDamage.Rects damage, boolean evaluate) {
         if (wanted.isEmpty() || !enabled || !store.accepts(wanted)) return Layerization.NONE;
         if (refusal.holds(wanted, damage, store, r.dpr, evaluate)) return Layerization.NONE;
-        if (store.pastes()) wanted = wanted.pasted(); // 段を持たない置き場: 全ての層を描く順の所で写す（M3g-10）
+        if (store.pastes()) wanted = wanted.pasted(); // 段を持たない置き場: 全ての層を描く順の所で写す（BX-296）
         if (byCost && weights != null) wanted = wanted.keeping(wanted.pasted().promoted(weights)); // 比較の基準: 層を写す GPU と同じ層
-        else if (byCost) wanted = wanted.promoted(store.costWeights()); // 保つ値打ちのある重い層だけ（M3g-5 ④。重みは描画器ごと。M9-2G）
+        else if (byCost) wanted = wanted.promoted(store.costWeights()); // 保つ値打ちのある重い層だけ（BX-301 ④。重みは描画器ごと。BX-313G）
         if (wanted.isEmpty()) return Layerization.NONE;
         return wanted.first(store.affordable(wanted));
     }
@@ -183,7 +183,7 @@ final class RetainedLayers {
     /**
      * 走査器が範囲を決めた（{@code rects} は根の段の範囲。null なら全面）。層割りが空なら保たない（前に保っていたら画素を捨て、前の動く範囲と
      * 層の範囲を根の段の範囲へ足す）で偽を返す。そうでなければ根の段の範囲を置き場へ知らせ、描く先を最初の段にして真を返す。保つ層が 0 から
-     * 入るフレームも、前の画面の絵がある限り全面にしない（層は全部を描き、根の段は走査の後に今の動く範囲を足して同じフレームで描き直す。M9-2K）。
+     * 入るフレームも、前の画面の絵がある限り全面にしない（層は全部を描き、根の段は走査の後に今の動く範囲を足して同じフレームで描き直す。BX-313K）。
      */
     boolean begin(SceneDamage.Rects rects, LayerDamage ld) {
         Layerization lz = ld.layers();
@@ -217,7 +217,7 @@ final class RetainedLayers {
                 scissors.add(x0, y0, x1, y1);
             }
             extra.addTo(rootDamage, scissors);
-            if (r.cpuOnly()) rootDamage.sealBlocks(); // 散った範囲は重ならない塊に分けて描く（M9-2K）
+            if (r.cpuOnly()) rootDamage.sealBlocks(); // 散った範囲は重ならない塊に分けて描く（BX-313K）
             else rootDamage.seal();
         }
         extra.clear();
@@ -243,7 +243,7 @@ final class RetainedLayers {
     }
 
     /**
-     * 保つ層が 0 へ抜けた（M9-2K。以前は根を全面にした）: 画面は段と層を重ねた絵で、層を重ねた範囲（前の動く範囲と層の範囲）の外は段に分けずに
+     * 保つ層が 0 へ抜けた（BX-313K。以前は根を全面にした）: 画面は段と層を重ねた絵で、層を重ねた範囲（前の動く範囲と層の範囲）の外は段に分けずに
      * 描いた絵と画素まで同じ（{@link RetainedSegments}）なので、その範囲だけを層を保たずに描く範囲 {@code rects} へ足し、画素を捨てる。
      */
     private void leave(SceneDamage.Rects rects) {
@@ -286,7 +286,7 @@ final class RetainedLayers {
             }
             return out;
         }
-        if (rootDamage.blockCount() > 1) return SceneRasterizer.blockRects(rootDamage, dpr); // 塊に分けた根の段（M9-2K）
+        if (rootDamage.blockCount() > 1) return SceneRasterizer.blockRects(rootDamage, dpr); // 塊に分けた根の段（BX-313K）
         boolean none = rootDamage.isEmpty();
         repaint[0] = none ? -1e9f : rootDamage.x0() / dpr;
         repaint[1] = none ? -1e9f : rootDamage.y0() / dpr;
@@ -334,7 +334,7 @@ final class RetainedLayers {
         // 層自身のフィルターは画素にかけてから持つ（かける前の画素を持たない）ので、中身が少しでも変われば全部を描き直す
         LayerSpec spec = anchor.layer();
         boolean filters = spec != null && !spec.filters().isEmpty(), draws = true;
-        // 窓がずれたら画素をずらす（中身の違いがあっても。範囲は前のフレームの層の座標のものもあるので、ずらした先も描き直す。M9-2K）
+        // 窓がずれたら画素をずらす（中身の違いがあっても。範囲は前のフレームの層の座標のものもあるので、ずらした先も描き直す。BX-313K）
         int[] exposed = made || layersFull || keepLayers || filters || d.full() ? null : shift(i, l, local, lw, lh);
         boolean rebuild = exposed == null && (made || l.draw == null || l.w != lw || l.h != lh || !local.equals(l.local));
         if (rebuild) {
@@ -371,7 +371,7 @@ final class RetainedLayers {
                     scissors.add(x0 + shiftX, y0 + shiftY, x1 + shiftX, y1 + shiftY);
                 }
             }
-            for (int o = 0; exposed != null && o + 3 < exposed.length; o += 4) { // 窓が動いて外から入った範囲（M9-2F）
+            for (int o = 0; exposed != null && o + 3 < exposed.length; o += 4) { // 窓が動いて外から入った範囲（BX-313F）
                 l.damage.add(exposed[o], exposed[o + 1], exposed[o + 2], exposed[o + 3]);
                 scissors.add(exposed[o], exposed[o + 1], exposed[o + 2], exposed[o + 3]);
             }
@@ -433,7 +433,7 @@ final class RetainedLayers {
     }
 
     /**
-     * 層の窓が整数の画素だけ動いた（倍率・回転・大きさは同じ。M9-2F）なら置き場の画素をずらし、窓の外から入った範囲（層の画素の矩形
+     * 層の窓が整数の画素だけ動いた（倍率・回転・大きさは同じ。BX-313F）なら置き場の画素をずらし、窓の外から入った範囲（層の画素の矩形
      * {@code {x0, y0, x1, y1}} を 4 語ずつ）を返す。動いていない・ずらせない（置き場が受け取れないずれ・重ならない）なら null（層の全部を描き直す
      * かは呼び手が決める）。範囲の外の画素は前の窓の同じ中身の画素で、局所の姿勢の小数の部分も同じなので、一から描いた画素と同じ。
      */
@@ -466,7 +466,7 @@ final class RetainedLayers {
     }
 
     /**
-     * グループの効果の内側の層 {@code i} の中身を描き終えた（M3g-8。Chrome の render surface）: 今の描く先（根の段の一番内側のグループの層）へ層の
+     * グループの効果の内側の層 {@code i} の中身を描き終えた（BX-296。Chrome の render surface）: 今の描く先（根の段の一番内側のグループの層）へ層の
      * 画素を写させる。写すのは根の段の描き直す範囲（フィルターのグループの中はフィルターの届く幅だけ広げた範囲）の中だけ（範囲の外の画面は前の
      * フレームの絵のまま。全面のフレームは層の範囲の全部）。祖先の効果は、グループを閉じるときに写した画素の束にかかる。
      */
@@ -481,7 +481,7 @@ final class RetainedLayers {
             DamageRegion d = r.damage;
             if (d.isEmpty()) return;
             int e = r.filterReach();
-            if (e == 0 && d.blockCount() > 1) { // 範囲を塊に分けた: 塊ごとに写す（塊の間の画面は前のフレームの絵。M9-2K）
+            if (e == 0 && d.blockCount() > 1) { // 範囲を塊に分けた: 塊ごとに写す（塊の間の画面は前のフレームの絵。BX-313K）
                 for (int k = 0; k < d.blockCount(); k++) {
                     int bx0 = Math.max(x0, d.blockX0(k)), by0 = Math.max(y0, d.blockY0(k)), bx1 = Math.min(x1, d.blockX1(k)), by1 = Math.min(y1, d.blockY1(k));
                     if (bx1 > bx0 && by1 > by0) store.paste(i, bx0, by0, bx1, by1);
@@ -510,7 +510,7 @@ final class RetainedLayers {
         if (!active) return true;
         r.queue.flush();
         int packed = store.pack();
-        if (packed == LayerStore.GIVE_UP) { // 層を保たずに描き直す（理由と入力を覚え、変わるまで同じ層割りを保たない。M9-2E）
+        if (packed == LayerStore.GIVE_UP) { // 層を保たずに描き直す（理由と入力を覚え、変わるまで同じ層割りを保たない。BX-313E）
             refusal.record(store);
             end(false);
             drop();
@@ -607,7 +607,7 @@ final class RetainedLayers {
     }
 
     /**
-     * 前のフレームの、段を区切る保つ層の動く範囲（CSS px の矩形を 4 語ずつ。無ければ null。M3g-9）: 走査器は、背景のフィルターの読む範囲が
+     * 前のフレームの、段を区切る保つ層の動く範囲（CSS px の矩形を 4 語ずつ。無ければ null。BX-305）: 走査器は、背景のフィルターの読む範囲が
      * これに掛かれば、その要素を描き直す範囲に入れる（下の層が動けば背景が変わる）。
      */
     float[] movingBounds() {
@@ -679,7 +679,7 @@ final class RetainedLayers {
     }
 
     /**
-     * 画素を全て捨てる（層を保たなくなった・描き終えなかった・予算が返すよう求めた〈M9-2J〉）。層を重ねた範囲を忘れるので、次に保つフレームは
+     * 画素を全て捨てる（層を保たなくなった・描き終えなかった・予算が返すよう求めた〈BX-313J〉）。層を重ねた範囲を忘れるので、次に保つフレームは
      * 全面（層が 0 へ抜けたフレームは範囲を描き直してから印を下ろす。{@link #leave}）。
      */
     void drop() {

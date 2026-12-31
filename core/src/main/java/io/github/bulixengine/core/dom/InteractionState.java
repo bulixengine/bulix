@@ -17,7 +17,7 @@ import io.github.bulixengine.core.css.StyleSheet;
  *
  * <p>ノードオブジェクト自身（{@link HtmlNode}）が唯一のキー。文字列 ID は、ネットワークと描画の境界で
  * ノードへ解決してから渡す（解決は {@link HtmlNode#getNodeById} の索引が担う）。
- * 状態の値は節に置き（{@link NodeSlot}。文書から外れた節は状態を失う。M6a-11）、節ごとの状態は {@link StateFlags}、再スタイルの無効化（台帳へ書く）は
+ * 状態の値は節に置き（{@link NodeSlot}。文書から外れた節は状態を失う。BX-386）、節ごとの状態は {@link StateFlags}、再スタイルの無効化（台帳へ書く）は
  * {@link StyleInvalidation}、節の鎖（hover・active・focus-within）と Top Layer・不活性は {@link InteractionChains} が持つ。擬似状態は {@link StateFlags#state} の 1 本の整数
  * （{@link ElementState} のビット）が唯一の記憶で、番号の表の列へ写し書きはしない
  * （写しは誰にも読まれず、書くだけの二重コストだった）。</p>
@@ -35,7 +35,7 @@ public class InteractionState implements StyledDocumentState {
      */
     StyleSheet sheet;
 
-    /** 文書の {@code querySelector} ほかが解いたセレクタの記憶（M8-8 ③。最初に問われたときに作る。計画書 §2.3 の L1）。 */
+    /** 文書の {@code querySelector} ほかが解いたセレクタの記憶（BX-330 ③。最初に問われたときに作る。計画書 §2.3 の L1）。 */
     private SelectorQueryCache selectorQueries;
 
     /** 文書の {@code querySelector}・{@code matches} が解いたセレクタ（無効なら null）。記憶は文書ごと（{@link SelectorQueryCache}）。 */
@@ -62,10 +62,10 @@ public class InteractionState implements StyledDocumentState {
     /** フォーカス中の節。無ければ null。 */
     public HtmlNode focusedNode() { return chains.focusedNode; }
 
-    public final ChangeLedger ledger = new ChangeLedger(); // 変更台帳（K5b L0。各段が読む唯一の変更の入口へ置き換えていく。設計書 §3.6）
+    public final ChangeLedger ledger = new ChangeLedger(); // 変更台帳（BX-157A L0。各段が読む唯一の変更の入口へ置き換えていく。設計書 §3.6）
     @Override public ChangeLedger changeLedger() { return ledger; }
 
-    /** {@code <canvas>} の文字の書体の出所（ビューの書体。M6f-7G-2）。結ばれていなければシステムの書体。 */
+    /** {@code <canvas>} の文字の書体の出所（ビューの書体。BX-366B）。結ばれていなければシステムの書体。 */
     private volatile java.util.function.Supplier<io.github.bulixengine.core.text.model.FontResolver> canvasFonts;
 
     /** ビューが自分の書体の出所を結ぶ（{@code <canvas>} の文字はレイアウトと同じ書体を引く）。 */
@@ -205,7 +205,7 @@ public class InteractionState implements StyledDocumentState {
     /** 文書から外れた部分木を受け取る先（ビューが、途中の操作やスクロール量のために持つ節を外す）。 */
     private java.util.function.Consumer<HtmlNode> removal = n -> { };
 
-    /** {@link #removed} の続きを結ぶ（M6a-11）。 */
+    /** {@link #removed} の続きを結ぶ（BX-386）。 */
     public void bindRemoval(java.util.function.Consumer<HtmlNode> viewCleanup) { removal = java.util.Objects.requireNonNull(viewCleanup, "viewCleanup"); }
 
     /** モーダル {@code <dialog>} が 1 つ以上開いているか。 */
@@ -221,7 +221,7 @@ public class InteractionState implements StyledDocumentState {
     public void clearInertPointerStates() { chains.clearInertPointerStates(); }
 
     // ==========================================
-    // 再スタイルの無効化（中身は StyleInvalidation。節に印は付けず、変更台帳へ書く。M3f-1）
+    // 再スタイルの無効化（中身は StyleInvalidation。節に印は付けず、変更台帳へ書く。BX-284）
     // ==========================================
 
     /** 理由を絞らずに要素の再スタイルを台帳へ書く。 */
@@ -235,10 +235,10 @@ public class InteractionState implements StyledDocumentState {
         invalidation.invalidateAttribute(node, name, oldValue, newValue);
     }
 
-    /** 子の増減を台帳へ書く（親の 1 件だけ。兄弟・位置の規則が及ぶ範囲は箱の木が解き直す。M5-11）。 */
+    /** 子の増減を台帳へ書く（親の 1 件だけ。兄弟・位置の規則が及ぶ範囲は箱の木が解き直す。BX-265）。 */
     public void invalidateChildList(HtmlNode parent) { invalidation.invalidateChildList(parent); }
 
-    /** 子 {@code child} の出入り（null なら並べ替え）で状態の替わる、離れた部品と form を台帳へ書く（M6a-13）。 */
+    /** 子 {@code child} の出入り（null なら並べ替え）で状態の替わる、離れた部品と form を台帳へ書く（BX-388）。 */
     @Override
     public void invalidateMoved(HtmlNode parent, HtmlNode child) { invalidation.invalidateMoved(parent, child); }
 
@@ -290,14 +290,14 @@ public class InteractionState implements StyledDocumentState {
      * @return まだ動いているものがあるか（あれば次のフレームも呼ぶ）
      */
     public boolean advanceAnimations(double now) {
-        animationTimeMs = now; // このフレームに始める補間もこの時刻（補間が 1 本も無くても決める。M9-4 ⑦）
+        animationTimeMs = now; // このフレームに始める補間もこの時刻（補間が 1 本も無くても決める。BX-329 ⑦）
         if (animator == null) return false;
         for (HtmlNode node : animator.advance(now)) invalidation.record(node, false);
         return animator.isRunning(now);
     }
 
     /**
-     * このフレームの補間の変更を不変の表にして公開する（M9-4 ③ の 1・⑦。論理のスレッドが組み立てを終えたとき・フレームを確定するときに呼ぶ）。
+     * このフレームの補間の変更を不変の表にして公開する（BX-329 ③ の 1・⑦。論理のスレッドが組み立てを終えたとき・フレームを確定するときに呼ぶ）。
      * 公開した表は {@link #motionTable} がどのスレッドへも返す。
      */
     public void publishMotion() {

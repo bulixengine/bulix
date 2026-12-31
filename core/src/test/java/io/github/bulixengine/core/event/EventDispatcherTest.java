@@ -43,7 +43,7 @@ public class EventDispatcherTest {
 
     @Test
     public void testEventBubblingFiresContainerOnClick() {
-        // コンテナの onclick が子のクリックで発火すること（F5 の完了条件）
+        // コンテナの onclick が子のクリックで発火すること（BX-005 の完了条件）
         List<String> actions = new ArrayList<>();
         HtmlNode root = owned("<div id=\"container\" onclick=\"container_clicked\"><button id=\"btn\">Click Me</button></div>", (node, event, action) -> actions.add(node.getId() + ":" + action));
         HtmlNode container = root.children().get(0);

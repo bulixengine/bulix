@@ -11,7 +11,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * flex の行の区画 1 つ（M8-22）: 箱の塊から始まる行（折り返さない容器は塊の全ての項目。1 つの行の一部）の項目を測り、置いて
+ * flex の行の区画 1 つ（BX-354）: 箱の塊から始まる行（折り返さない容器は塊の全ての項目。1 つの行の一部）の項目を測り、置いて
  * {@link FlowChunk} にする。区画の断片は {@code (source = 塊 ==, input = Input)} で使い回す。
  *
  * <p>位置: 縦に積む向き（column の主軸、折り返す row の交差軸）は区画の中の位置で持ち、区画の位置は流れの {@link ChunkedFlow#chunkY} で
@@ -27,10 +27,10 @@ final class FlexSegment implements FlexStats {
      * 揃えの既定。鍵は要約を {@code ==} で比べるので文脈も同じ）に無いもの。容器の大きさを持たないので、2 パスで測る容器の前回の値が別のパスの
      * 断片でも同じ値になり、作り直さない。
      *
-     * <p>{@code central} は項目を揃えるベースラインが行の中央か（縦書きの {@code text-orientation}。容器のスタイルが決め、項目は別の値を持てる。M9-9E。
+     * <p>{@code central} は項目を揃えるベースラインが行の中央か（縦書きの {@code text-orientation}。容器のスタイルが決め、項目は別の値を持てる。BX-399E。
      * 以前は無く、{@code text-orientation} だけが変わると、前のベースラインで置いた区画が残った）。</p>
      *
-     * <p>将来の鍵（M8-19）: 容器のベースラインの選び方（{@code align-items: last baseline} ほか）を足すなら、ここか揃えの既定に入れる。</p>
+     * <p>将来の鍵（BX-347）: 容器のベースラインの選び方（{@code align-items: last baseline} ほか）を足すなら、ここか揃えの既定に入れる。</p>
      */
     record Frame(boolean reverse, boolean wrapReverse, boolean rtl, boolean central, float mainGap, float crossGap, Alignment justify,
                  OverflowPosition justifyOverflow) {

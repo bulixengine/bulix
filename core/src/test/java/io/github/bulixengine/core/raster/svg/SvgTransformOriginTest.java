@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * SVG の要素の {@code transform-origin}・{@code transform-box}・割合の移動・個別の変形プロパティ（M9-3B ②。{@link SvgTransforms#of}）を画素で確かめる。
+ * SVG の要素の {@code transform-origin}・{@code transform-box}・割合の移動・個別の変形プロパティ（BX-323B ②。{@link SvgTransforms#of}）を画素で確かめる。
  * 期待値は CSS Transforms 1 §5・§6.2 と CSS Transforms 2 §5・§9 の意味による（WPT の {@code transform-origin/svg-origin-*}・
  * {@code transform-box/*}・{@code individual-transform/translate-fill-box}・{@code clip-path-svg-child-transform-origin} と同じ形）。以前は原点を常に
  * 利用者空間の 0 0 に置き、割合と個別のプロパティを読まなかった。
@@ -169,7 +169,7 @@ class SvgTransformOriginTest {
     }
 
     /**
-     * 単位の付いた長さは倍精度のまま使う（M9-9A。{@code svg-origin-length-pt-001}）: {@code 80pt} の矩形を、同じ長さを数で書いた移動と 90° の回転で
+     * 単位の付いた長さは倍精度のまま使う（BX-399A。{@code svg-origin-length-pt-001}）: {@code 80pt} の矩形を、同じ長さを数で書いた移動と 90° の回転で
      * 元の所へ戻すと、回さない矩形と同じ画素になる。換算を {@code float} で丸めると、辺が 5e-6 px ずれて 1 列の画素が変わる。
      */
     @Test

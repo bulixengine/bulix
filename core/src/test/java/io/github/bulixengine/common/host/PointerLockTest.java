@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6c: ポインタの捕捉（W3C Pointer Lock）— 相対の移動とボタンが捕捉した要素へ届き、HTML の UI の操作と切り替わること。 */
+/** BX-213J: ポインタの捕捉（W3C Pointer Lock）— 相対の移動とボタンが捕捉した要素へ届き、HTML の UI の操作と切り替わること。 */
 class PointerLockTest {
     private static final String HTML = "<html><head><style>body{margin:0}#game{width:200px;height:60px}#b{width:100px;height:40px;background:#000}"
             + "#b:hover{background:#fff}</style></head><body><div id='game'></div><button id='b'>b</button><input id='t'></body></html>";
@@ -148,7 +148,7 @@ class PointerLockTest {
         }
     }
 
-    /** 捕捉した要素が外れたら、すぐ次のフレームの前に戻しても・親ごと移しても・別のビューへ移しても、捕捉は終わる（M6a-11）。 */
+    /** 捕捉した要素が外れたら、すぐ次のフレームの前に戻しても・親ごと移しても・別のビューへ移しても、捕捉は終わる（BX-386）。 */
     @Test
     void theCaptureEndsWhenTheElementLeavesEvenIfItComesBack() {
         for (String way : List.of("remove", "back", "with its parent", "to another view")) {

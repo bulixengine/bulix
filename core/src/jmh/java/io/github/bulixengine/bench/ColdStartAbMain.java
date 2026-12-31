@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * コールド起動の交互 A/B（Track P1b）。{@link ColdStartMain} を新しい JVM で何度も起動し、構成ごとの中央値を出す。
+ * コールド起動の交互 A/B（Track BX-377B）。{@link ColdStartMain} を新しい JVM で何度も起動し、構成ごとの中央値を出す。
  *
  * <ul>
  *   <li>{@code jdk21}: JDK 21（エンジンの対象）そのまま</li>
@@ -46,7 +46,7 @@ public final class ColdStartAbMain {
         String doc = System.getProperty("ab.doc", Workloads.SHOWCASE);
         String fonts = System.getProperty("ab.fonts", "system");
 
-        // 書体の目録を作っておく（初回の全走査を計測に混ぜない。P1a）
+        // 書体の目録を作っておく（初回の全走査を計測に混ぜない。BX-377A）
         run(new Config("prime", java21, List.of()), cp, doc, fonts);
 
         if (Boolean.getBoolean("ab.retrain") || !Files.isRegularFile(aot)) {

@@ -20,7 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-2H: GPU の作業用の層の置き場（{@link GpuLayerPool}）。寸法ごとの再利用・予算・回収と、閉じ忘れ・二重に閉じるのが無いことを、RHI の記録の
+ * BX-313H: GPU の作業用の層の置き場（{@link GpuLayerPool}）。寸法ごとの再利用・予算・回収と、閉じ忘れ・二重に閉じるのが無いことを、RHI の記録の
  * デバイス（GL 不要）で見る。画素は {@code GlWorkLayerExtentTest}・{@code VkWorkLayerExtentTest}。
  *
  * <p>{@link GpuLayerPool#stats} の並び: 0 生きている層の数・1 そのバイト・2 使用中・3 完了待ちの数・4 そのバイト・5 作った数・6 閉じた数・
@@ -31,7 +31,7 @@ class GpuWorkLayersTest {
 
     /** §4.5 の負荷: 高さ 110px の {@code filter:blur(3px)} を {@code will-change:transform} の層に置き、幅を変える。 */
     /**
-     * 保つ層の中身（小さな箱 60 個）。GPU の描画器は画素の塗りの安い層を保たず項目の多い層を保つので（M9-2G）、保つ層の作業用の層を見る試験は
+     * 保つ層の中身（小さな箱 60 個）。GPU の描画器は画素の塗りの安い層を保たず項目の多い層を保つので（BX-313G）、保つ層の作業用の層を見る試験は
      * 中身に項目を持たせる。
      */
     private static final String ITEMS = "<i style='display:inline-block;width:6px;height:6px;margin:1px;background:#fff'></i>".repeat(60);
@@ -124,7 +124,7 @@ class GpuWorkLayersTest {
                 }
             }
         }
-        System.out.println("[M9-2H 刻みの実測]\n" + report);
+        System.out.println("[BX-313H 刻みの実測]\n" + report);
     }
 
     /**

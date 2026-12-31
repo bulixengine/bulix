@@ -7,7 +7,7 @@ import io.github.bulixengine.platform.window.WindowSystem;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * GLFW の窓の系（LWJGL。計画書 §3.8 M6c ①・M6d。{@code META-INF/services} に登録）: GLFW の窓を開き、OpenGL 3.2 で描く。
+ * GLFW の窓の系（LWJGL。計画書 §3.8 BX-259 ①・BX-260。{@code META-INF/services} に登録）: GLFW の窓を開き、OpenGL 3.2 で描く。
  * Linux・macOS の単体アプリの既定（Windows は Win32 の窓が先に選ばれる。{@code --window glfw} で選べる）。GLFW の初期化と後始末は
  * {@link Glfw#use} が使い手の数で数える。GLFW の決まりで、メインのスレッドから触る（macOS）。
  */
@@ -39,7 +39,7 @@ public final class GlfwWindowSystem implements WindowSystem {
 
     @Override
     public boolean available() {
-        // LWJGL が読めない層（専用サーバー・LWJGL を解決していないモジュールパス）では使えない（M6f-7H-5）。
+        // LWJGL が読めない層（専用サーバー・LWJGL を解決していないモジュールパス）では使えない（BX-367E）。
         // 読めても開けない環境（ディスプレイが無い）は open が投げる
         return LwjglGlBackendProvider.lwjglReadable();
     }
@@ -80,7 +80,7 @@ public final class GlfwWindowSystem implements WindowSystem {
         if (open > 0) GLFW.glfwWaitEventsTimeout(Math.max(0, timeoutMs) / 1000.0);
     }
 
-    /** 待っている {@code glfwWaitEventsTimeout} を空の出来事で起こす（M6a-1。GLFW はどのスレッドから呼んでもよいと定める）。 */
+    /** 待っている {@code glfwWaitEventsTimeout} を空の出来事で起こす（BX-338。GLFW はどのスレッドから呼んでもよいと定める）。 */
     @Override
     public void wakeUp() {
         if (open > 0) GLFW.glfwPostEmptyEvent();

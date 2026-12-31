@@ -2,7 +2,7 @@ package io.github.bulixengine.core.text.model;
 
 /**
  * 双方向の書式文字（LRM・RLM・ALM・LRE/RLE/PDF/LRO/RLO・LRI/RLI/FSI/PDI）。描かず幅も持たず、並べ替え（{@code BidiText}）の
- * 入力にだけ使う（CSS Text 3 §4.1.1、M8-6）。書体の幅の計算と描画も同じ判定で飛ばす。
+ * 入力にだけ使う（CSS Text 3 §4.1.1、BX-308）。書体の幅の計算と描画も同じ判定で飛ばす。
  */
 public final class BidiFormat {
     private BidiFormat() { }

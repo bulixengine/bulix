@@ -2,7 +2,7 @@ package io.github.bulixengine.core.media.demux;
 
 import java.io.IOException;
 
-/** MP4（ISO BMFF）の 1 つの箱の見出しを読む使い回しの入れ物（計画書 §3.8 M6i ②）。 */
+/** MP4（ISO BMFF）の 1 つの箱の見出しを読む使い回しの入れ物（計画書 §3.8 BX-216 ②）。 */
 final class Mp4Box {
     static final int FTYP = fourcc("ftyp"), MOOV = fourcc("moov"), MOOF = fourcc("moof"), SIDX = fourcc("sidx"), MDAT = fourcc("mdat"),
             MVHD = fourcc("mvhd"), MVEX = fourcc("mvex"), TREX = fourcc("trex"), TRAK = fourcc("trak"), TKHD = fourcc("tkhd"),

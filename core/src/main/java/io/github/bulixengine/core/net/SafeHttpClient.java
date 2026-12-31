@@ -49,7 +49,7 @@ import java.util.zip.InflaterInputStream;
  * <p>TLS では元のホスト名を SNI と証明書のホスト名検証に使うため、IP へ直接接続しても
  * 証明書検証は省略されない。リダイレクトは自動追従せず、各ホップを同じ経路で検証・解決する。</p>
  *
- * <p>公開の口 {@link HttpFetcher#create} の実体（M6f-7G-4。エンジンの画像・書体・動画の取得も同じ実装を使う）。</p>
+ * <p>公開の口 {@link HttpFetcher#create} の実体（BX-366D。エンジンの画像・書体・動画の取得も同じ実装を使う）。</p>
  */
 public final class SafeHttpClient implements HttpFetcher {
 

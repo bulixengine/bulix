@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * グリッドの項目の行のベースラインの揃え（CSS Grid 2 §8.3・§11.5 の 1。CSS Box Alignment 3 §9。M8-9 ③）。
+ * グリッドの項目の行のベースラインの揃え（CSS Grid 2 §8.3・§11.5 の 1。CSS Box Alignment 3 §9。BX-310 ③）。
  *
  * <p>{@code align-self: baseline}（{@code first baseline}）の項目は始まりの行が同じもの、{@code last baseline} は終わりの行が同じものが
  * 1 つのベースラインを共有する組になる。組の中で余白の箱の始点（last は終点）からのベースラインの最大へ揃えるために足す量（shim）を
@@ -102,7 +102,7 @@ final class GridBaselines {
         return Float.isNaN(b) ? Float.NaN : LayoutUnit.snap(insetT + b);
     }
 
-    /** {@link #container} の丸める前の値（項目の座標の原点から。M8-22: 帯の上端からの値を流れの位置と足してから丸める）。 */
+    /** {@link #container} の丸める前の値（項目の座標の原点から。BX-354: 帯の上端からの値を流れの位置と足してから丸める）。 */
     static float raw(List<GridItem> items, boolean first, boolean central, LayoutSession s) {
         int row = first ? Integer.MAX_VALUE : Integer.MIN_VALUE;
         for (GridItem it : items) row = first ? Math.min(row, it.rowStart) : Math.max(row, it.rowStart + it.rowSpan);

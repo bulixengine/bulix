@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 塊の鍵（計画書 §2.3 の L3）の欄が、1 つ残らず使い回しの判定に効くこと（M9-9D）。鍵を比べる所は {@code equals} だけではない（鍵を作らずに今の値と
+ * 塊の鍵（計画書 §2.3 の L3）の欄が、1 つ残らず使い回しの判定に効くこと（BX-399D）。鍵を比べる所は {@code equals} だけではない（鍵を作らずに今の値と
  * 比べる所・前回の物を使い続ける所がある）ので、型の比べ方でなく組み直した結果で見る: 前回の断片の鍵の欄を 1 つだけ別の値に替え、同じ箱・同じ制約で
  * 組み直して、その塊が使い回されなければよい。
  *

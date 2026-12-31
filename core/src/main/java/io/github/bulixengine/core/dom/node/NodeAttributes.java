@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 /**
  * 属性の書き込みの入口（{@link #set} / {@link #remove}）と、その上に作る便利な操作（class の語の一覧・インライン style の宣言・
- * dataset は {@link DatasetMap}）。{@link HtmlNode} から分けた（M5-1）。便利な操作の書き込みも {@link #set} / {@link #remove} を通す
+ * dataset は {@link DatasetMap}）。{@link HtmlNode} から分けた（BX-198）。便利な操作の書き込みも {@link #set} / {@link #remove} を通す
  * （MutationObserver と文書への通知が 1 か所に集まる）。
  */
 final class NodeAttributes {

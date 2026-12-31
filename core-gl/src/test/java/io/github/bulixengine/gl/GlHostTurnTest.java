@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * ホストの番の契約を、GL の偽物（{@link FaultyGl}）で確かめる（M9-8。筋書きは {@link HostTurnContract}）。ホストの GL の状態は、番の外ではいつも
+ * ホストの番の契約を、GL の偽物（{@link FaultyGl}）で確かめる（BX-398。筋書きは {@link HostTurnContract}）。ホストの GL の状態は、番の外ではいつも
  * ホストが置いた値のままで（走査の途中で呼ばれたホストからも見える）、描く命令を出す時点ではエンジンの要る値になっている。
  */
 class GlHostTurnTest {

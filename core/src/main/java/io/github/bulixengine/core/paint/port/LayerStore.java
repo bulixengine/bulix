@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.scene.Layerization;
 import io.github.bulixengine.core.raster.Matrix2D;
 
 /**
- * 保つ層の画素の置き場（M3g-10。計画書 §1.20 決定 CI〜CP・§3.5d）: 層割りのうち保つ層の選び方・形が変わったときの置き場の移し替え・根の段と層ごとの
+ * 保つ層の画素の置き場（BX-296。計画書 §1.20 決定 CI〜CP・§3.5d）: 層割りのうち保つ層の選び方・形が変わったときの置き場の移し替え・根の段と層ごとの
  * 描き直す範囲・描く順の並びと動く範囲・前と今の重ね方・重ね直す範囲は、描画器に依らず 1 つの簿記（{@code paint.software.RetainedLayers}）が決める。
  * 描画器ごとに違うのは、段と層の画素をどこに持ち、どこへ描き、どう重ねるかだけで、この口がそれを受け持つ（CPU は疎なタイル、GPU はテクスチャ）。
  *
@@ -20,20 +20,20 @@ public interface LayerStore {
     int[] NOTHING = new int[0];
 
     /**
-     * {@link #pack} の答え（M9-2E で CPU と GPU の意味を揃えた）: 重ねてよい・同じ層割りのまま同じフレームを全面で描き直す（今のフレームだけの事情。
+     * {@link #pack} の答え（BX-313E で CPU と GPU の意味を揃えた）: 重ねてよい・同じ層割りのまま同じフレームを全面で描き直す（今のフレームだけの事情。
      * 次のフレームはまた保つ）・このフレームを層を保たずに描き直す（理由は {@link #refusal}。簿記が理由と再び試す入力を覚え、入力が変わるまで
      * 同じ層割りを保たない）。
      */
     int PACKED = 0, REDRAW = 1, GIVE_UP = 2;
 
     /**
-     * {@link #GIVE_UP} の理由（M9-2E）: 背景のフィルターが不透明でない背景を読んだ・写す形（変形・切り抜き）を描画器が受け取れない・層の中身が描く順で
+     * {@link #GIVE_UP} の理由（BX-313E）: 背景のフィルターが不透明でない背景を読んだ・写す形（変形・切り抜き）を描画器が受け取れない・層の中身が描く順で
      * 割れた・資源（作業用の層の予算）が足りない。
      */
     int BACKDROP = 1, PLACEMENT = 2, ORDER = 3, RESOURCE = 4;
 
     /**
-     * 層割り {@code wanted} を保てる描画器か（値で決める。前のフレームの拒否を覚えない: 拒否は簿記が理由と入力で覚える。M9-2E）。保てなければ
+     * 層割り {@code wanted} を保てる描画器か（値で決める。前のフレームの拒否を覚えない: 拒否は簿記が理由と入力で覚える。BX-313E）。保てなければ
      * 層割りを空にする。
      */
     boolean accepts(Layerization wanted);
@@ -48,12 +48,12 @@ public interface LayerStore {
     boolean drawsCpuPixels();
 
     /**
-     * 全ての層を描く順の所で今の描く先へ写すか（M3g-10。{@link Layerization#pasted}）。真なら段を区切らず、層の動いた範囲は根の段の描き直す範囲に
+     * 全ての層を描く順の所で今の描く先へ写すか（BX-296。{@link Layerization#pasted}）。真なら段を区切らず、層の動いた範囲は根の段の描き直す範囲に
      * なる（描く先が前のフレームの絵を持つ）。偽なら祖先にグループの効果のある層だけを写し、ほかは段の間に重ねる。
      */
     boolean pastes();
 
-    /** 保つ値打ちを決める費用の重み（描画器ごとに測った値。{@link Layerization#promoted}。M9-2G）。 */
+    /** 保つ値打ちを決める費用の重み（描画器ごとに測った値。{@link Layerization#promoted}。BX-313G）。 */
     LayerCost.Weights costWeights();
 
     /** 層割りの形が変わった: 新しい位置 {@code j} へ前の位置 {@code from[j]}（-1 は無い）の置き場を移し、移さない置き場は捨てる。 */
@@ -66,7 +66,7 @@ public interface LayerStore {
     boolean prepare(int i, int w, int h);
 
     /**
-     * 保つ層 {@code i} の画素を {@code (dx, dy)} 層の画素だけずらす（M9-2F。層の窓が動いた: 新しい画素 {@code p} は前の {@code p - (dx, dy)}。
+     * 保つ層 {@code i} の画素を {@code (dx, dy)} 層の画素だけずらす（BX-313F。層の窓が動いた: 新しい画素 {@code p} は前の {@code p - (dx, dy)}。
      * 窓の外から入った画素は透明で、簿記が描き直す範囲にする）。ずらせなければ（CPU のタイルの格子に乗らない）偽を返して何もしない
      * （簿記は層の全部を描き直す）。{@link #prepare} の後・{@link #redraw} の前に呼ぶ。
      */
@@ -107,7 +107,7 @@ public interface LayerStore {
     int refusal(int[] area);
 
     /**
-     * 理由 {@code reason} の、範囲に依らない今の入力の値（M9-2E）: {@link #BACKDROP} は塗りの色と根の分離、{@link #RESOURCE} は作業用の層の
+     * 理由 {@code reason} の、範囲に依らない今の入力の値（BX-313E）: {@link #BACKDROP} は塗りの色と根の分離、{@link #RESOURCE} は作業用の層の
      * 予算の空き。簿記は、値が変われば（資源は増えれば）同じ層割りをまた試す。ほかの理由は 0。
      */
     long inputs(int reason);

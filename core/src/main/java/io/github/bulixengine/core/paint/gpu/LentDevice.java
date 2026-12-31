@@ -16,7 +16,7 @@ import java.nio.ByteBuffer;
 import java.util.function.Supplier;
 
 /**
- * ホストの場所を借りる面（{@link LentSurface}）の装置（M9-8）: ホストの文脈・装置の上の装置 {@link #real} を包む。作る仕事はその場の番で行い、描く命令は
+ * ホストの場所を借りる面（{@link LentSurface}）の装置（BX-398）: ホストの文脈・装置の上の装置 {@link #real} を包む。作る仕事はその場の番で行い、描く命令は
  * {@link LentFrame} に溜めてフレームの終わりに 1 度で流し、閉じる仕事は番へ渡して待たない。API にも、ホストが渡した装置かどうかにも依らない。
  */
 final class LentDevice implements GpuDevice {
@@ -58,7 +58,7 @@ final class LentDevice implements GpuDevice {
         if (!frame.recordClose(close)) surface.release(close);
     }
 
-    /** 溜めた命令が使わないテクスチャ {@code t} を、その装置のビューが描いている途中でも、ほかのビューから閉じる（M9-12）。 */
+    /** 溜めた命令が使わないテクスチャ {@code t} を、その装置のビューが描いている途中でも、ほかのビューから閉じる（BX-403）。 */
     static void closeNow(GpuTexture t) {
         Texture mine = (Texture) t;
         if (mine.closed) return;

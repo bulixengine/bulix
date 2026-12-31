@@ -13,7 +13,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * M2a 判定基準 5（出力等価性）: 増分（{@link io.github.bulixengine.core.box.BoxTreeCompiler} の参照共有 ＋ 断片木のキャッシュ）の結果が、
+ * BX-170 判定基準 5（出力等価性）: 増分（{@link io.github.bulixengine.core.box.BoxTreeCompiler} の参照共有 ＋ 断片木のキャッシュ）の結果が、
  * 同じ DOM をゼロから作った結果（FrameOracle 相当の独立の面）と、全ての断片の座標・寸法・行の折り返しで 100% 一致すること。
  * 種を固定したランダムな DOM の変異（挿入・削除・文字・非継承／継承のスタイル・クラス）を各フレームで照合する。
  */
@@ -31,60 +31,60 @@ class IncrementalOracleTest {
     @Test
     void nestedFlexDepth4() { run("flex4"); }
 
-    /** M2b-1: 文字の規則（white-space・タブ・両端揃え・direction・text-transform・letter-spacing・内在サイズの語・keep-all）の変異。 */
+    /** BX-181: 文字の規則（white-space・タブ・両端揃え・direction・text-transform・letter-spacing・内在サイズの語・keep-all）の変異。 */
     @Test
     void inlineText() { run("text"); }
 
-    /** M2b-1: リストのマーカー（項目の挿入・削除・start・reversed・value・型・位置）と details の開閉の変異。 */
+    /** BX-181: リストのマーカー（項目の挿入・削除・start・reversed・value・型・位置）と details の開閉の変異。 */
     @Test
     void listMarkers() { run("lists"); }
 
-    /** M2b-1: 疑似要素（::before / ::after の付け外し・attr() の値・表示型の切り替え）の変異。 */
+    /** BX-181: 疑似要素（::before / ::after の付け外し・attr() の値・表示型の切り替え）の変異。 */
     @Test
     void pseudoElements() { run("pseudo"); }
 
     /**
-     * M6f ⑩: {@code :has()}（子孫・子・{@code +} の連なり・{@code ~}・入れ子）を使う文書で、持ち主を台帳の節から届く範囲だけ解き直しても、
+     * BX-262 ⑩: {@code :has()}（子孫・子・{@code +} の連なり・{@code ~}・入れ子）を使う文書で、持ち主を台帳の節から届く範囲だけ解き直しても、
      * 文字・スタイル・挿入・削除の変異の後の全ての断片がゼロから作った結果と一致する。
      */
     @Test
     void hasSelectors() { run("has"); }
 
-    /** M6f ⑩: {@code text-transform: capitalize} の語の続きを、文字・子の並びの変化が届く文字の節だけ作り直しても一致する。 */
+    /** BX-262 ⑩: {@code text-transform: capitalize} の語の続きを、文字・子の並びの変化が届く文字の節だけ作り直しても一致する。 */
     @Test
     void capitalizeWords() { run("capitalize"); }
 
     /**
-     * M2b-2: flex の拡張（折り返しと {@code align-content}・column の折り返し・{@code *-reverse}・{@code wrap-reverse}・ベースライン揃え・
+     * BX-182: flex の拡張（折り返しと {@code align-content}・column の折り返し・{@code *-reverse}・{@code wrap-reverse}・ベースライン揃え・
      * 主軸と交差軸の auto 余白・{@code order}・{@code visibility: collapse}・abspos の静的位置の揃え）の変異。
      */
     @Test
     void flexFeatures() { run("flexx"); }
 
-    /** M2b-3: グリッド（トラックの定義・配置・揃え・auto-fit・abspos の領域）の変異。 */
+    /** BX-178: グリッド（トラックの定義・配置・揃え・auto-fit・abspos の領域）の変異。 */
     @Test
     void gridFeatures() { run("grid"); }
 
-    /** M2b-1: 置換要素と部品（大きさの属性・選択肢の文字・表示型・比）の変異。属性だけの変化も箱の作り直しとして届くこと。 */
+    /** BX-181: 置換要素と部品（大きさの属性・選択肢の文字・表示型・比）の変異。属性だけの変化も箱の作り直しとして届くこと。 */
     @Test
     void replacedElements() { run("replaced"); }
 
     /**
-     * M2b-4: 表（行の挿入・削除、{@code colspan} / {@code rowspan} の属性だけの変化、枠線の重ね・間隔・固定レイアウト・縦揃え・
+     * BX-183: 表（行の挿入・削除、{@code colspan} / {@code rowspan} の属性だけの変化、枠線の重ね・間隔・固定レイアウト・縦揃え・
      * {@code visibility: collapse}・キャプションの位置・表示型の切り替えで匿名の表の箱が増減する変異）。
      */
     @Test
     void tables() { run("tables"); }
 
     /**
-     * M2b-5: 縦書き（{@code writing-mode} の付け替えで直交フローの根と包む箱ができる・消える、縦書きの中の横書きへ戻す根、根の直下の
+     * BX-179: 縦書き（{@code writing-mode} の付け替えで直交フローの根と包む箱ができる・消える、縦書きの中の横書きへ戻す根、根の直下の
      * 位置指定の子の付け外しで軸を入れ替えない部分木が変わる、縦書きの flex・grid、大きさ・余白）の変異。
      */
     @Test
     void writingModes() { run("writing"); }
 
     /**
-     * M2b-5: コンテナ問い合わせ（容器の付け外し・名前・容器の幅を変えて問い合わせの結果が反転する・cqw の単位）の変異。容器の寸法は
+     * BX-179: コンテナ問い合わせ（容器の付け外し・名前・容器の幅を変えて問い合わせの結果が反転する・cqw の単位）の変異。容器の寸法は
      * 整形の後で測るので、増分の 2 段（容器の部分木の解き直し）が全再計算と一致すること。
      */
     @Test

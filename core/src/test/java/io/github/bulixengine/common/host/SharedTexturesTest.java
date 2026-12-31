@@ -21,7 +21,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 /**
- * 画像の GPU のテクスチャ（M9-7。計画書 §2.3 の {@link GpuImages}）: 同じ装置の組の上のビューは 1 枚を分け合い、何枚あっても、使っている間は
+ * 画像の GPU のテクスチャ（BX-396。計画書 §2.3 の {@link GpuImages}）: 同じ装置の組の上のビューは 1 枚を分け合い、何枚あっても、使っている間は
  * 送り直さない。
  *
  * <p>何が壊れていたか: 描画器ごとに 64 枚までしか覚えず、65 枚目から毎フレーム全てを捨てて送り直した（400 枚で 1 フレーム 19.5 ms〔GL〕・
@@ -126,7 +126,7 @@ class SharedTexturesTest {
         }
     }
 
-    /** 画素を送らずに開いたビューも、画像が不透明かを知る: 透ける画像の下の図形を描き、不透明な画像の下は描かない（M9-13F）。 */
+    /** 画素を送らずに開いたビューも、画像が不透明かを知る: 透ける画像の下の図形を描き、不透明な画像の下は描かない（BX-405F）。 */
     @Test
     void aViewThatOpensASharedImageKnowsWhetherItIsOpaque() {
         for (int alpha : new int[]{0xFF, 0x80}) {
@@ -170,7 +170,7 @@ class SharedTexturesTest {
         }
     }
 
-    /** 違う画像は 8 枚ずつまとめて描く（M9-6 ③。以前は 1 枚ごとに描く命令を出し、GL では貼る画像の切り替えに 1 回 14 µs かかった）。 */
+    /** 違う画像は 8 枚ずつまとめて描く（BX-371 ③。以前は 1 枚ごとに描く命令を出し、GL では貼る画像の切り替えに 1 回 14 µs かかった）。 */
     @Test
     void differentImagesAreDrawnTogether() {
         for (int[] c : new int[][]{{40, 40, 5}, {120, 8, 1}, {120, 1, 1}, {9, 9, 2}}) { // 置く数・違う画像の数・描く命令

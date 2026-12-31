@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * 頁の CSS を 1 枚ずつ読む規則を、実機の Chrome で測った表（{@code stylesheet-chrome/chrome.txt}。{@code scripts/stylesheets.mjs} が書く）と照合する
- * （M7-10・不具合 74）。組と問いは {@code cases.txt}（書き方はその頭）。算出値・CSSOM の答えと、ホストへ聞いた名前を比べる。
+ * （BX-409・不具合 74）。組と問いは {@code cases.txt}（書き方はその頭）。算出値・CSSOM の答えと、ホストへ聞いた名前を比べる。
  */
 class StylesheetsChromeParityTest {
     private static final Path DIR = Path.of("core/src/test/resources/stylesheet-chrome");

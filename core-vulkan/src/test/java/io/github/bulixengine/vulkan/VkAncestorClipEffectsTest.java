@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ① を Vulkan で（層のテクスチャの行の向きが GL と逆）: 祖先の切り抜きの中のぼかしと {@code backdrop-filter} の出力が、CPU と同じく
+ * BX-322 ① を Vulkan で（層のテクスチャの行の向きが GL と逆）: 祖先の切り抜きの中のぼかしと {@code backdrop-filter} の出力が、CPU と同じく
  * 切り抜きの中にだけ重なる（GL は {@code LwjglGlRenderBackendTest}、CPU の画素は {@code AncestorClipEffectsTest}）。
  */
 class VkAncestorClipEffectsTest {
@@ -20,7 +20,7 @@ class VkAncestorClipEffectsTest {
 
     private static void requireVk() {
         try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            // 作れれば良い（CPU で動く lavapipe でも描く。M6a-8）
+            // 作れれば良い（CPU で動く lavapipe でも描く。BX-372）
         } catch (Throwable t) {
             Assumptions.abort("Vulkan を使えない: " + t);
         }
@@ -42,7 +42,7 @@ class VkAncestorClipEffectsTest {
                 + "<div style='width:60px;height:60px;background:#003366;filter:blur(4px)'></div></div>");
     }
 
-    /** 切り抜きの中のぼかした混合の層を GPU で混ぜる（M9-2G。以前は CPU の層が透明と混ぜて黒い枠になった）。 */
+    /** 切り抜きの中のぼかした混合の層を GPU で混ぜる（BX-313G。以前は CPU の層が透明と混ぜて黒い枠になった）。 */
     @Test
     void blendedBlurInsideRoundedOverflowClipMatchesCpu() {
         requireVk();

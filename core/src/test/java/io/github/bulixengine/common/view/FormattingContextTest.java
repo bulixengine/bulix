@@ -22,12 +22,12 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * 整形コンテキストの網羅（W4）の検証。
+ * 整形コンテキストの網羅（BX-009）の検証。
  *
  * 矩形に出る差は忠実度コーパスがブラウザと突き合わせている。ここでは、コーパスの約束
  * （ua.css を上書きする・字幅に依存させない）の外にある振る舞いを固定する:
  * ua.css 経由の HTML の表、float の横を流れる行、セルの縦揃え、インラインの中の絶対配置。
- * W11 の分: 確定高さの伝搬の装飾の扱い、文字を含む強制改行の shrink-to-fit、column wrap と order。
+ * BX-416 の分: 確定高さの伝搬の装飾の扱い、文字を含む強制改行の shrink-to-fit、column wrap と order。
  */
 public class FormattingContextTest {
 
@@ -97,7 +97,7 @@ public class FormattingContextTest {
     }
 
     // ==========================================
-    // W11: 確定高さの伝搬・強制改行の shrink-to-fit・column wrap
+    // BX-416: 確定高さの伝搬・強制改行の shrink-to-fit・column wrap
     // ==========================================
 
     @Test

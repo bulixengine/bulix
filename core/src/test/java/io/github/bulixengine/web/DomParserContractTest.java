@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link DOMParser}（DOM Parsing and Serialization の {@code DOMParser#parseFromString}。M6f-7E）: 文書を作るだけで、どのビューにも
+ * {@link DOMParser}（DOM Parsing and Serialization の {@code DOMParser#parseFromString}。BX-365E）: 文書を作るだけで、どのビューにも
  * 結ばず、スクリプトを動かさない。拡張の独自要素の展開は解析した文書とその後の {@code innerHTML} に効き、表はその文書が持つ（プロセスに
  * 1 つの差し込み口は無い）。
  */

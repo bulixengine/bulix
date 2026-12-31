@@ -19,14 +19,14 @@ import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.paint.model.ItemContent;
 
 /**
- * 層の描画命令 1 つを、詰めた語から直接読む描く項目（M3b-4.29。計画書 §3.4）。組み立て（{@code ItemComposer}）がカーソル
+ * 層の描画命令 1 つを、詰めた語から直接読む描く項目（BX-208。計画書 §3.4）。組み立て（{@code ItemComposer}）がカーソル
  * （{@link DrawOps.Cursor#load}）で命令の欄とメタの語を写し、毎フレームの文脈（丸めた矩形・祖先のクリップ・基準のずれ・親の錨の ID・
- * 祖先の文字色のアニメーション・層の指定）を足す。メタ・付帯情報のオブジェクト（M3b-4.30d から生成器の側にも付帯情報のオブジェクトは無い）・
+ * 祖先の文字色のアニメーション・層の指定）を足す。メタ・付帯情報のオブジェクト（BX-209D から生成器の側にも付帯情報のオブジェクトは無い）・
  * 描画 ID の文字列（ID は持ち主の節の鍵と鍵から組む）・項目のオブジェクトを作らない。
  *
- * <p>描く項目は組み立てが 1 つを使い回す（持ち続ける側は無い。M9-1 で走査器が項目を待たせなくなった）。節の錨は使い回す錨
+ * <p>描く項目は組み立てが 1 つを使い回す（持ち続ける側は無い。BX-322 で走査器が項目を待たせなくなった）。節の錨は使い回す錨
  * （{@code WalkAnchor}）ごとに 1 つ持つ。欄の意味と既定値は {@link PaintItem}。命令が自分で狭めたクリップ・影の形・グラデーションは命令の基準の座標の
- * まま渡し、基準の位置と項目の整数の原点（{@link #opBaseX}・{@link #opOriginX}）を足すのは描画側（M3b-4.30f。読み口は描くたびのオブジェクトを
+ * まま渡し、基準の位置と項目の整数の原点（{@link #opBaseX}・{@link #opOriginX}）を足すのは描画側（BX-209F。読み口は描くたびのオブジェクトを
  * 作らない）。</p>
  */
 public final class OpItem implements PaintItem {
@@ -40,7 +40,7 @@ public final class OpItem implements PaintItem {
     float opacity, tx, ty, sx, sy, rot;
     AnimationSpec anim;
     long key;
-    /** 持ち主の節の鍵（組み立てが組んでいる箱の節から書く。無ければ null）。描画 ID はこれと鍵の部品の番号から組む（M3b-4.30e）。 */
+    /** 持ち主の節の鍵（組み立てが組んでいる箱の節から書く。無ければ null）。描画 ID はこれと鍵の部品の番号から組む（BX-209E）。 */
     private String owner;
     /** 補間の曲線を引く鍵（{@link MotionFrame#keyOf}。層の節。0 は無し）と、キーフレームだけを別の節の曲線で引くときの鍵（0 は自分）。 */
     private int motionKey, animKey;
@@ -49,7 +49,7 @@ public final class OpItem implements PaintItem {
     boolean hasMeta;
     /**
      * メタの印の語（{@code MetaWords} の欄のビット。メタが無ければ 0）。語を持つ欄は印が立っているときだけ写し、読む口は印で既定値と
-     * 分ける（描く項目ごとに無い欄を書き直さない。M3b-4.30d）。
+     * 分ける（描く項目ごとに無い欄を書き直さない。BX-209D）。
      */
     int mf;
     ClipRect metaClip;
@@ -85,7 +85,7 @@ public final class OpItem implements PaintItem {
     public OpItem() {
     }
 
-    /** 持っている参照を放す（使い回す錨の読み口を。前のシーンの値を持ち続けない。M3b-4.30a）。 */
+    /** 持っている参照を放す（使い回す錨の読み口を。前のシーンの値を持ち続けない。BX-209A）。 */
     public void release() {
         text = null; content = null; anim = null; owner = null;
         clearMeta();
@@ -169,7 +169,7 @@ public final class OpItem implements PaintItem {
     @Override public long key() { return key; }
     @Override public String baseNodeId() { return owner; }
 
-    /** 描画 ID（持ち主の節の鍵と鍵の部品の番号から組む。部品の綴りのある ID は呼ぶたびに文字列を作る。M3b-4.30e）。 */
+    /** 描画 ID（持ち主の節の鍵と鍵の部品の番号から組む。部品の綴りのある ID は呼ぶたびに文字列を作る。BX-209E）。 */
     @Override
     public String id() {
         return PaintParts.idOf(owner, key);

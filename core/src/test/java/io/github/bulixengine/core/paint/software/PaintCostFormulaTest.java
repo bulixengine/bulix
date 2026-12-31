@@ -45,7 +45,7 @@ class PaintCostFormulaTest {
     }
 
     /**
-     * 上下の縁の 1 行のうち、値が一定なので 2 点だけ評価して埋める画素（M9-11）: 幅 w から両端の角（半径 r）と 2 画素ずつを除き、中心の上の
+     * 上下の縁の 1 行のうち、値が一定なので 2 点だけ評価して埋める画素（BX-401）: 幅 w から両端の角（半径 r）と 2 画素ずつを除き、中心の上の
      * 画素（w が奇数なら 3、偶数なら 4）も除く。除く前が 6 画素に満たなければ 0。
      */
     static long flat(int w, int r) {
@@ -75,7 +75,7 @@ class PaintCostFormulaTest {
     }
 
     /**
-     * 角丸の枠線（外の半径 r、幅 b）: 1 命令（形の値の輪。M3e-3）。輪の行ごとの区間 {@link #ringRows} を埋め、内側（半径 r−b の角丸）を飛ばす。
+     * 角丸の枠線（外の半径 r、幅 b）: 1 命令（形の値の輪。BX-253）。輪の行ごとの区間 {@link #ringRows} を埋め、内側（半径 r−b の角丸）を飛ばす。
      */
     static Map<Unit, Long> ring(int w, int h, int b, int r) {
         long area = (long) (w + 2 * b + 2) * (h + 2 * b + 2);
@@ -152,7 +152,7 @@ class PaintCostFormulaTest {
         return out;
     }
 
-    /** filter: blur(σ)（σ は 12 未満の整数）＋背景: 層を作り、ぼかしは描いた範囲を 3σ 広げて親へ重ねる（M3g-4 ②。以前は余白の 1 を足した）。 */
+    /** filter: blur(σ)（σ は 12 未満の整数）＋背景: 層を作り、ぼかしは描いた範囲を 3σ 広げて親へ重ねる（BX-302 ②。以前は余白の 1 を足した）。 */
     static Map<Unit, Long> blur(int w, int h, int sigma) {
         Map<Unit, Long> out = fill(w, h, 0);
         out.put(Unit.FILTER, (long) (w + 2) * (h + 2));
@@ -171,7 +171,7 @@ class PaintCostFormulaTest {
 
     /**
      * 回転（θ 度、中心が軸）した背景: 範囲は (w+2)×(h+2) を回した外接矩形。そのうち、画素の正方形が (w+2)×(h+2) を回した四角形
-     * （描く範囲）に触れない外接矩形の隅は飛ばし（M3e-2）、内側の矩形 [e, w−e]×[e, h−e]（e = 0.503。角丸の領域の余白）を回した四角形に
+     * （描く範囲）に触れない外接矩形の隅は飛ばし（BX-270）、内側の矩形 [e, w−e]×[e, h−e]（e = 0.503。角丸の領域の余白）を回した四角形に
      * 中心が入る画素は行ごとに埋め、残り（縁の帯。周 × 約 2px）を評価する。
      */
     static Map<Unit, Long> rotated(int x, int y, int w, int h, double deg) {
@@ -180,7 +180,7 @@ class PaintCostFormulaTest {
         return m(Unit.FILL_ROW, row, Unit.FILL_SKIPPED, a - touched, Unit.FILL_SHADED, touched - row);
     }
 
-    /** 回転したグラデーション: 描く範囲に触れる画素だけが GRADIENT、外接矩形の隅は飛ばす（M3e-2）。 */
+    /** 回転したグラデーション: 描く範囲に触れる画素だけが GRADIENT、外接矩形の隅は飛ばす（BX-270）。 */
     static Map<Unit, Long> rotatedGradient(int x, int y, int w, int h, double deg) {
         long a = rotatedBounds(x, y, w, h, deg), touched = rotatedTouched(x, y, w, h, deg);
         return m(Unit.GRADIENT, touched, Unit.FILL_SKIPPED, a - touched);

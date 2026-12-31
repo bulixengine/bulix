@@ -7,7 +7,7 @@ import io.github.bulixengine.core.raster.Pixmap;
 import org.junit.jupiter.api.Test;
 
 /**
- * T2b: 大きなぼかし（σ ≥ 12 はボックスぼかし 3 回の近似）も、描画先の外を端の画素として読む（ガウスの経路・GPU の clamp-to-edge と同じ）。
+ * BX-133A: 大きなぼかし（σ ≥ 12 はボックスぼかし 3 回の近似）も、描画先の外を端の画素として読む（ガウスの経路・GPU の clamp-to-edge と同じ）。
  * 以前は近似の経路だけが描画先の外を透明として読み、画面の端に接する {@code backdrop-filter: blur(16px)} の固定ヘッダの上端・左端に
  * 明るいかすみが出て、GPU と違った（voidwave。最大差 87）。
  */

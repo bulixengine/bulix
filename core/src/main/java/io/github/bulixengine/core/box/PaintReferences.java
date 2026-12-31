@@ -21,7 +21,7 @@ import java.util.function.Function;
 
 /**
  * 箱の組み立てが文書の中の参照（{@code clip-path: url(#id)}・{@code mask-image: url(#id)}）を解き、参照先が変わったときに参照する要素を
- * 作り直すための表（M9-3B ②。ビュー 1 つの {@link BoxTreeCompiler} が 1 つ持つ）。inline の {@code <svg>} の部分木が外の要素を引く id も同じ表で
+ * 作り直すための表（BX-323B ②。ビュー 1 つの {@link BoxTreeCompiler} が 1 つ持つ）。inline の {@code <svg>} の部分木が外の要素を引く id も同じ表で
  * 覚え、引いた要素が変われば {@code <svg>} を写し直させる。
  *
  * <p>id ごとに、前回解いた参照先の要素とその写し（{@link SvgReference}。同じ id を引く要素が共有する）と、引く要素の集合を覚える。凍結した台帳の
@@ -133,7 +133,7 @@ final class PaintReferences {
         for (int i = 0; i < frozen; i++) {
             for (HtmlNode cur = ledger.frozenNode(i); cur != null && !targets.isEmpty(); cur = cur.parent()) moved(targets, cur, moved);
             if (!ledger.frozenIs(i, ChangeKind.RETURNED)) continue;
-            HtmlNode back = ledger.frozenNode(i); // 外れて戻った部分木は、中のどこでも変わり得た（M6a-11）
+            HtmlNode back = ledger.frozenNode(i); // 外れて戻った部分木は、中のどこでも変わり得た（BX-386）
             for (Map.Entry<HtmlNode, List<Entry>> t : targets.entrySet()) {
                 if (back.contains(t.getKey())) for (Entry e : t.getValue()) if (!moved.contains(e)) moved.add(e);
             }
@@ -150,7 +150,7 @@ final class PaintReferences {
 
     /**
      * 文書の値（継ぐ字・ビューポート・コンテナ・カスタムプロパティ）を使う写しを、今の値で写し直し、変わったものを引く要素を {@code mark} へ渡す
-     * （M9-9B）。写しの値は参照先の祖先のスタイルで決まり、参照先は箱を作らないので、変化が箱の組み立てから届かない。費用は、そうした参照の数と
+     * （BX-399B）。写しの値は参照先の祖先のスタイルで決まり、参照先は箱を作らないので、変化が箱の組み立てから届かない。費用は、そうした参照の数と
      * 深さに比例する（使わない写しは聞かない）。
      */
     void follow(HtmlNode root, Consumer<HtmlNode> mark) {

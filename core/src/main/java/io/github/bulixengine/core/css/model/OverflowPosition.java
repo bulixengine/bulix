@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.css.model;
 
 /**
- * 揃えの {@code <overflow-position>}（CSS Box Alignment 3 §4.4）: 修飾なし・{@code safe}・{@code unsafe}。算出値に残し（M8-4 ③。以前は
+ * 揃えの {@code <overflow-position>}（CSS Box Alignment 3 §4.4）: 修飾なし・{@code safe}・{@code unsafe}。算出値に残し（BX-325 ③。以前は
  * {@code safe} だけを {@code justify-content}・{@code align-content} で真偽値に持ち、{@code unsafe} と自分・項目の揃えの修飾を落とした）、
  * レイアウトは {@link #SAFE} で溢れる揃えを始まりへ寄せる。
  */

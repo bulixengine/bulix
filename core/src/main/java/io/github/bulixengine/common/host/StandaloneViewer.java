@@ -17,7 +17,7 @@ import java.nio.file.Path;
 /**
  * Minecraft なしで HTML/CSS を窓に表示する単体ビューア。窓はクラスパスにある窓の系（{@link WindowSystem}）で開く: Windows は
  * {@code core-desktop} の Win32 の窓（FFM。GL は WGL で描き、作れなければ CPU）、他の OS は {@code core-lwjgl} の GLFW の窓（OpenGL）。
- * {@code --window win32|wayland|glfw} で窓の系を、{@code --render auto|software|gpu|vulkan} で描き方を選べる（vulkan は Win32 の窓と :core-vulkan。M6c ⑤）。
+ * {@code --window win32|wayland|glfw} で窓の系を、{@code --render auto|software|gpu|vulkan} で描き方を選べる（vulkan は Win32 の窓と :core-vulkan。BX-259 ⑤）。
  *
  * <pre>
  * java -cp bulix-core.jar:bulix-lwjgl.jar:lwjgl-*.jar io.github.bulixengine.common.host.StandaloneViewer page.html [幅 高さ]
@@ -99,7 +99,7 @@ public final class StandaloneViewer {
             } else if ("--render".equals(args[i]) && i + 1 < args.length) {
                 render = WindowSpec.Render.valueOf(args[++i].toUpperCase(java.util.Locale.ROOT));
             } else if ("--frameless".equals(args[i])) {
-                decorated = false; // OS の枠と題の棒なし（頁が app-region: drag で題の棒を描く。M6c ②）
+                decorated = false; // OS の枠と題の棒なし（頁が app-region: drag で題の棒を描く。BX-259 ②）
             } else if ("--after".equals(args[i]) && i + 1 < args.length) {
                 after = Long.parseLong(args[++i]);
             } else if ("--resizable".equals(args[i])) {
@@ -152,7 +152,7 @@ public final class StandaloneViewer {
         }
     }
 
-    /** 時刻 {@code t} の絵を、頁のローカルの画像が揃うまで描く（画像は背景で読む。M9-7）。 */
+    /** 時刻 {@code t} の絵を、頁のローカルの画像が揃うまで描く（画像は背景で読む。BX-396）。 */
     private static void draw(StandaloneHost view, SoftwareRenderBackend cpu, double t) {
         view.frame(t, cpu, true);
         for (int i = 0; i < 16 && view.settleImages(); i++) view.frame(t, cpu, true); // load のたびに src を替える頁でも終わる
@@ -160,7 +160,7 @@ public final class StandaloneViewer {
 
     /**
      * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓に描き方 {@code render} で開いて、閉じるまで回す。論理の側（DOM・入力・レイアウト・シーン）は
-     * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（M3f-6。計画書 §3.5c）。
+     * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（BX-273。計画書 §3.5c）。
      */
     private static void run(String html, int w, int h, boolean resizable, boolean decorated, String windowSystem, WindowSpec.Render render,
                             FontSources fonts,

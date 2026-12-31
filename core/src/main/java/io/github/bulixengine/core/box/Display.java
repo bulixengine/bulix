@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * {@code display} の値を outer（周りに対してどう振る舞うか）と inner（子をどう整形するか）に分けたもの（CSS Display 3）。
- * {@code list-item} は別のフラグで持つ。描画用の木・描画の重なりの規則・問い合わせが読む（M2c-3 で旧 {@code Display} から移した）。
+ * {@code list-item} は別のフラグで持つ。描画用の木・描画の重なりの規則・問い合わせが読む（BX-188 で旧 {@code Display} から移した）。
  * レイアウトの側の種別は {@link BoxKind}。
  */
 public record Display(Outer outer, Inner inner, boolean listItem) {
@@ -25,12 +25,12 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
     }
 
     private static final int INNERS = Inner.values().length;
-    /** 全ての組み合わせの値（表示型は箱から聞くたびに引くので、作り直さない。M9-9C）。並びは外側・内側・{@code list-item}。 */
+    /** 全ての組み合わせの値（表示型は箱から聞くたびに引くので、作り直さない。BX-399C）。並びは外側・内側・{@code list-item}。 */
     private static final List<Display> VALUES = values();
 
     public static final Display BLOCK = of(Outer.BLOCK, Inner.FLOW, false);
 
-    /** 子孫の流れの箱の包含ブロックを作るか（ブロックの箱か、内側が流れでないインラインの箱。CSS 2 §10.1。{@code Inspector}。M6f-4C）。 */
+    /** 子孫の流れの箱の包含ブロックを作るか（ブロックの箱か、内側が流れでないインラインの箱。CSS 2 §10.1。{@code Inspector}。BX-362C）。 */
     public boolean containsBlocks() {
         return outer == Outer.BLOCK || outer == Outer.INLINE && inner != Inner.FLOW;
     }
@@ -55,7 +55,7 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
 
     /**
      * 箱の display。テキストは常にインライン。宣言が無ければ初期値の inline（要素ごとの既定は {@code ua.css} とホストの {@code styleSheet}。
-     * M9-3C: 以前は名前の表から推測し、表に無い要素をブロックにしていた〔レイアウトの {@link BoxKind} は inline〕）。内側を持たない値
+     * BX-323C: 以前は名前の表から推測し、表に無い要素をブロックにしていた〔レイアウトの {@link BoxKind} は inline〕）。内側を持たない値
      * （ruby・math ほか）は外側の表示型だけを見る（{@link BoxKind} と同じ）。
      */
     public static Display of(HtmlNode node, Style style) {
@@ -68,7 +68,7 @@ public record Display(Outer outer, Inner inner, boolean listItem) {
     }
 
     /**
-     * 算出値の {@code display}（{@link CssDisplay}。字句は算出のときに 1 回だけ読む。M7-2b）の箱の表示型。このエンジンが
+     * 算出値の {@code display}（{@link CssDisplay}。字句は算出のときに 1 回だけ読む。BX-317B）の箱の表示型。このエンジンが
      * 内側を持たない ruby・math・grid-lanes・{@code -webkit-box} と {@code run-in} は null（タグから推測する）。
      */
     public static Display from(CssDisplay d) {

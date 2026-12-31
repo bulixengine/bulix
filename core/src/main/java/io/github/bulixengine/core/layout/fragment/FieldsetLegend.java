@@ -7,7 +7,7 @@ import io.github.bulixengine.core.box.BoxRole;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
- * fieldset の描画される legend（Engine v3 M2b-1。HTML §15.3.13 の rendered legend。旧 {@code BoxMeasurer.legendSpill}・
+ * fieldset の描画される legend（Engine v3 BX-181。HTML §15.3.13 の rendered legend。旧 {@code BoxMeasurer.legendSpill}・
  * {@code ScrollExtentCalc.placeRenderedLegend} の移植）。fieldset の最初の legend の子（float でも位置指定でもないもの）は
  * 流れに入らず、縮小して合わせた幅で上の枠線にまたがって置かれる。中身は legend が枠線からはみ出した分（{@link Placed#spill}）だけ下がる。
  */

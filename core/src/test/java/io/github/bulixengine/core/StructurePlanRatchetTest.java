@@ -19,12 +19,12 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * MOD 時代の構造計画（STRUCTURE_PLAN.md。現存しない）の T0 で決めた管理指標（M1〜M8・S1〜S11）のうち、:core の側の番人。
+ * MOD 時代の構造計画（STRUCTURE_PLAN.md。現存しない）の BX-026 で決めた管理指標（M1〜M8・S1〜S11）のうち、:core の側の番人。
  *
- * <p>以前は MOD の {@code ArchitectureTest} が :core と MOD のソースを 1 つの木として数えていた。M6a-2（決定 DL）で、:core の試験は
+ * <p>以前は MOD の {@code ArchitectureTest} が :core と MOD のソースを 1 つの木として数えていた。BX-339（決定 DL）で、:core の試験は
  * MOD を読まず MOD の試験は :core を読まない形にしたので、:core の側の数はここへ移した。MOD の側の数は MOD の {@code ArchitectureTest}
- * が持つ（同じ指標の上限は、持ち主のある側に今の値を置き、他方は 0）。メッセージの S1〜S11 はその計画の節、Phase 1 / T8 は
- * {@code docs/plan/archive/00_refactoring_plan_mod_era.md} の番号。</p>
+ * が持つ（同じ指標の上限は、持ち主のある側に今の値を置き、他方は 0）。メッセージの S1〜S11 はその計画の節、Phase 1 / BX-028 は
+ * {@code docs/plan/archive/00_mod_refactoring_plan_2026-11-27.md} の番号。</p>
  */
 class StructurePlanRatchetTest {
     /** :core の本体の木（{@code io/github/bulixengine}）。 */
@@ -36,7 +36,7 @@ class StructurePlanRatchetTest {
     private static final int M4_MAX_BINDING_INTERPRETERS = 1;
     /**
      * 解釈の 1 か所（core/dom の状態の値の束縛）を成すファイル: 字句を読み解く {@code TextTemplate}・{@code BindingCondition}・{@code BindingPlan}、束縛の属性と
-     * 雛形を節に覚える {@code NodeBinding}、値を写す {@code ReactiveDomBinder}（M6a-10）。
+     * 雛形を節に覚える {@code NodeBinding}、値を写す {@code ReactiveDomBinder}（BX-382）。
      */
     private static final Set<String> CORE_BINDING_UNIT = Set.of("core/dom/BindingPlan.java", "core/dom/TextTemplate.java",
             "core/dom/BindingCondition.java", "core/dom/ReactiveDomBinder.java", "core/dom/node/NodeBinding.java");
@@ -70,7 +70,7 @@ class StructurePlanRatchetTest {
                     + "([A-Za-z_$][\\w$]*)");
     private static final Pattern SPLIT_METHOD = Pattern.compile(
             "\\bstatic\\s+(?:final\\s+)?[\\w.$<>\\[\\],? ]+?\\s+(split\\w*)\\s*\\(\\s*(?:final\\s+)?String\\b");
-    /** M5 の組み立ての印: 箱の木 → 断片木の段を作る所（M2c-3 で経路を 1 本にしてからは {@code V3Frame} だけ）。 */
+    /** M5 の組み立ての印: 箱の木 → 断片木の段を作る所（BX-188 で経路を 1 本にしてからは {@code V3Frame} だけ）。 */
     private static final Pattern NEW_PIPELINE = Pattern.compile("\\bnew\\s+(?:io\\.github\\.bulixengine\\.core\\.layout\\.fragment\\.)?FragmentPipeline\\s*\\(");
     /** 入力をイベントに合成する印（{@code UiInput} だけが使う）。 */
     static final List<String> INPUT_SYNTHESIS_MARKERS =
@@ -78,7 +78,7 @@ class StructurePlanRatchetTest {
 
     @Test
     void domAttributesAreNotWrittenDirectly() throws IOException {
-        // 節の欄は core.dom.node の外から見えない（M5-4 ①）。知らせを出さない書き込みは構築の口 NodeBuild だけ（M5-3b で節のメソッドから出した）
+        // 節の欄は core.dom.node の外から見えない（BX-221 ①）。知らせを出さない書き込みは構築の口 NodeBuild だけ（BX-164B で節のメソッドから出した）
         Pattern write = Pattern.compile("\\bNodeBuild\\.(?:putAttribute|deleteAttribute)\\(");
         List<String> found = new ArrayList<>();
         for (Path path : javaFiles(MAIN)) {
@@ -88,12 +88,12 @@ class StructurePlanRatchetTest {
             for (int i = 0; i < lines.length; i++) if (write.matcher(lines[i]).find()) found.add(rel + ":" + (i + 1));
         }
         assertAtMost("DOM 属性の直接書き換え", DOM_MAX_DIRECT_ATTR_WRITES, found,
-                "setAttribute / removeAttribute（MutationObserver と無効化フックを通る経路）を使ってください（REFACTORING_PLAN Phase 1 / T8）。");
+                "setAttribute / removeAttribute（MutationObserver と無効化フックを通る経路）を使ってください（REFACTORING_PLAN Phase 1 / BX-028）。");
     }
 
     @Test
     void displayListBuilderRegexDoesNotGrow() throws IOException {
-        // 表示リストを作る一群（シーンのたどり・シーン生成と、箱 1 つを描く部品）の合計（M3b-2 で TreePainter・TreeStacking、M3b-4.24b で一時アダプタを消した）
+        // 表示リストを作る一群（シーンのたどり・シーン生成と、箱 1 つを描く部品）の合計（BX-196 で TreePainter・TreeStacking、BX-206B で一時アダプタを消した）
         List<String> found = new ArrayList<>();
         for (String name : List.of("SceneTraversal", "WalkSupport", "ItemComposer", "scene/SceneEmitter", "scene/SceneLayerProps", "scene/SceneInlineBuilder",
                 "PaintSupport", "BoxAnimation", "BoxDecorationPainter", "ControlPainter", "ItemProps", "BoxItemPainter", "TextRunPainter")) {
@@ -103,7 +103,7 @@ class StructurePlanRatchetTest {
             while (m.find()) found.add(name);
         }
         assertAtMost("R6 DisplayListBuilder 一群の Pattern.compile", R6_MAX_DISPLAY_LIST_BUILDER_REGEX, found,
-                "描画時に CSS 文字列を正規表現で解釈せず、計算済みスタイルの型付き値を使ってください（Phase 3 / R6）。");
+                "描画時に CSS 文字列を正規表現で解釈せず、計算済みスタイルの型付き値を使ってください（Phase 3 / BX-021）。");
     }
 
     @Test
@@ -178,7 +178,7 @@ class StructurePlanRatchetTest {
         for (Path path : javaFiles(MAIN)) sources.put(path, read(path));
         for (var e : sources.entrySet()) {
             String pkg = packageOf(e.getValue(), e.getKey());
-            if (io.github.bulixengine.api.PublicFaces.isPublic(pkg + ".X")) continue; // 公開の面（api と M6f-2 からの host・web ほか）
+            if (io.github.bulixengine.api.PublicFaces.isPublic(pkg + ".X")) continue; // 公開の面（api と BX-360 からの host・web ほか）
             String owner = e.getKey().getFileName().toString().replace(".java", "");
             Matcher matcher = NESTED_TYPE.matcher(e.getValue());
             while (matcher.find()) {

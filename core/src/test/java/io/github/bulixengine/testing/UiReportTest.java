@@ -12,7 +12,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@link UiReport}（P8f-8c）: 前後の比較を、時間の帯と標本ごとの前・後・差の画面を並べた HTML にする。 */
+/** {@link UiReport}（BX-384D）: 前後の比較を、時間の帯と標本ごとの前・後・差の画面を並べた HTML にする。 */
 class UiReportTest {
 
     private static final InputScript SCRIPT = InputScript.empty().move(200, 140, 100).click(700, 100, 240).wheel(1600, 190, 400, -5);

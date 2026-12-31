@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
- * 上から組む歩き手（{@link Fragmenter}）が列に置く、箱の切り出した断片を作る部品（M8-7 ⑧）。断片の制約は全体の断片の制約に印
+ * 上から組む歩き手（{@link Fragmenter}）が列に置く、箱の切り出した断片を作る部品（BX-309 ⑧）。断片の制約は全体の断片の制約に印
  * {@link BreakToken} を足したもの（表の枠線・サブグリッドの軸・器を消さない）で、中身は断片の上端からの座標へ移す。
  */
 final class FragmentPiece {

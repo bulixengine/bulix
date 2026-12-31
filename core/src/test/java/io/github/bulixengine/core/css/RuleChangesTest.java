@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 掛かる規則の前後の比べと、当たる要素（M7-9。既定のシートを混ぜない）。 */
+/** 掛かる規則の前後の比べと、当たる要素（BX-370。既定のシートを混ぜない）。 */
 class RuleChangesTest {
     private static final HtmlNode DOC = HtmlParser.parse("<div id=a class=b><p id=c class=c></p><p id=d></p></div><p id=e class='c z'></p>");
 

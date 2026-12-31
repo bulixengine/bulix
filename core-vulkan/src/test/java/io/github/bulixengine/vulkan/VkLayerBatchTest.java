@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ⑦ を Vulkan で（まとめた兄弟の層は 1 つのパスで uniform を替えながら重ねる。Vulkan は結ぶときに uniform を写す）: 重ならない兄弟の
+ * BX-322 ⑦ を Vulkan で（まとめた兄弟の層は 1 つのパスで uniform を替えながら重ねる。Vulkan は結ぶときに uniform を写す）: 重ならない兄弟の
  * 不透明度の層を 1 枚にまとめても、CPU の描画器と同じ絵になる。重なる兄弟・兄弟の中の層と混ぜる子孫が前の兄弟へはみ出す・間に親の項目が
  * ある場面を含む（GL は {@code :core} の {@code GpuLayerBatchTest}）。
  */
@@ -23,7 +23,7 @@ class VkLayerBatchTest {
 
     private static void requireVk() {
         try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            // 作れれば良い（CPU で動く lavapipe でも描く。M6a-8）
+            // 作れれば良い（CPU で動く lavapipe でも描く。BX-372）
         } catch (Throwable t) {
             Assumptions.abort("Vulkan を使えない: " + t);
         }

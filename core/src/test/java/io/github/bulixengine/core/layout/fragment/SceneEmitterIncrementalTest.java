@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 描画シーンの増分構築（M3b-2。{@link SceneEmitter}）: 前回の節とチャンクを使い回したシーンが、同じ断片から作り直したシーン・
+ * 描画シーンの増分構築（BX-196。{@link SceneEmitter}）: 前回の節とチャンクを使い回したシーンが、同じ断片から作り直したシーン・
  * ゼロから組み直した文書のシーンと同じで（描画だけの変化の最新のスタイルを含む）、変わっていない部分木は {@code (LayoutFragment ==,
  * BoxNode ==)}、チャンクは {@code FlowChunk ==} で前回のまま使い回されること。
  */
@@ -58,7 +58,7 @@ class SceneEmitterIncrementalTest {
         DisplayScene s0 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         SceneLayer untouched = find(s0.root, v.byId("item-40"));
         SceneLayer hovered = find(s0.root, v.byId("item-20"));
-        assertTrue(!untouched.ops().isEmpty() && !hovered.ops().isEmpty(), "層は自分の描画命令を持つ（M3b-4a）");
+        assertTrue(!untouched.ops().isEmpty() && !hovered.ops().isEmpty(), "層は自分の描画命令を持つ（BX-190）");
         v.state.setHoveredNode(v.byId("item-20"));
         DisplayScene s1 = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         assertSame(untouched.ops(), find(s1.root, v.byId("item-40")).ops(), "作り直さなかった層は命令をそのまま持つ（記憶は層の鍵だけ）");
@@ -124,7 +124,7 @@ class SceneEmitterIncrementalTest {
     }
 
     /**
-     * 長い流れ（300 行・約 10 チャンク）の挿入・削除・寸法・最後の子の余白の変化で、使い回したチャンクが持つ到達範囲（M3b-4c-2b-3a。
+     * 長い流れ（300 行・約 10 チャンク）の挿入・削除・寸法・最後の子の余白の変化で、使い回したチャンクが持つ到達範囲（BX-228。
      * {@link SceneChunk#overflow}）と作り直すチャンクの分だけ引く前回の子の表から組んだシーンが、ゼロから組み直したシーンと同じ（到達範囲
      * {@code sc} を含む）。
      */
@@ -180,7 +180,7 @@ class SceneEmitterIncrementalTest {
     }
 
     /**
-     * 1 つの塊の流れ（flex。チャンクを使い回せず、32 個ずつのチャンクに分ける）の子を、前回の同じ位置の子から引く口（M3b-4.27b。
+     * 1 つの塊の流れ（flex。チャンクを使い回せず、32 個ずつのチャンクに分ける）の子を、前回の同じ位置の子から引く口（BX-237B。
      * {@code PrevLayers}。外れたときだけ表を作る）: 子の出し入れ・並べ替え（{@code order}）・1 つの子のレイアウトし直し・描画だけの変化の
      * あとのシーンが、作り直したシーン・ゼロから組んだシーンと同じで、描画だけの変化では触れていない子が前回の層のまま。
      */
@@ -249,7 +249,7 @@ class SceneEmitterIncrementalTest {
         assertTrue(kept > 0, "描画だけの変化で前回の層を使い回す経路を通る");
     }
 
-    /** {@code backdrop-filter} の有無はシーンをたどらず根の印で答え、使い回したチャンクの奥の層の変化も根まで届く（M3b-4c-2b-3a）。 */
+    /** {@code backdrop-filter} の有無はシーンをたどらず根の印で答え、使い回したチャンクの奥の層の変化も根まで届く（BX-228）。 */
     @Test
     void backdropFilterDeepInAReusedFlowReachesTheRoot() {
         SpikeView v = new SpikeView(unwindowed(SpikeView.largeList(300)), 640, UNWINDOWED_H);
@@ -352,7 +352,7 @@ class SceneEmitterIncrementalTest {
         PropertyTrees dyn = PropertyTrees.of(scroll.offsets(), v.vw, v.vh);
         DisplayScene first = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
         int all = emitter.builtLayers();
-        // 窓より長い文書はビューポートの中身の節も持つ（M8-23 ④）。ここで見るのは要素のスクロールコンテナ
+        // 窓より長い文書はビューポートの中身の節も持つ（BX-356 ④）。ここで見るのは要素のスクロールコンテナ
         assertEquals(1, elementContents(TestItems.contents(first, dyn, v.doc.sheet.keyframes)), "中身を 1 つの節にまとめたスクロールコンテナ");
         v.state.setHoveredNode(v.byId("li20"));
         DisplayScene scene = emitter.emit(v.frame(), v.boxRoot, v.vw, v.vh, null);
@@ -442,8 +442,8 @@ class SceneEmitterIncrementalTest {
 
     /**
      * リストを入れる箱のスクロールを外した文書（全部の行を組む）。この試験は使い回しの鍵（断片・箱・{@code FlowChunk} の {@code ==}）を確かめるので、
-     * スクロールの窓の外を組まない段（M3d-1）とは分けて、窓の外の行も層を持つ形で見る（窓の振る舞いは {@code SceneWindowTest}）。ビューポートも
-     * スクロールの箱なので（M8-23）、ビューは文書より高い {@link #UNWINDOWED_H} で開く。
+     * スクロールの窓の外を組まない段（BX-271）とは分けて、窓の外の行も層を持つ形で見る（窓の振る舞いは {@code SceneWindowTest}）。ビューポートも
+     * スクロールの箱なので（BX-356）、ビューは文書より高い {@link #UNWINDOWED_H} で開く。
      */
     private static final int UNWINDOWED_H = 40_000;
 

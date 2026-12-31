@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 節の EventTarget の実装（リスナーの登録。配送は {@link EventScope}）。{@link HtmlNode} から分けた（M5-1）。 */
+/** 節の EventTarget の実装（リスナーの登録。配送は {@link EventScope}）。{@link HtmlNode} から分けた（BX-198）。 */
 final class NodeEvents {
     private NodeEvents() {}
 

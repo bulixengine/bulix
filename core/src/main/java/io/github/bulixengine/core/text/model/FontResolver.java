@@ -10,7 +10,7 @@ public interface FontResolver {
     FontFace resolve(String fontFamily);
 
     /**
-     * {@code fontFamily} と要素の言語 {@code language}（BCP 47。未指定は null、不明の明示は {@code ""}）から書体を引く（M6f-3H）。
+     * {@code fontFamily} と要素の言語 {@code language}（BCP 47。未指定は null、不明の明示は {@code ""}）から書体を引く（BX-361H）。
      * 言語に応じた総称ファミリ・代替書体・OpenType の {@code locl} を変えない実装は {@link #resolve(String)} に委譲する。
      */
     default FontFace resolve(String fontFamily, String language) {

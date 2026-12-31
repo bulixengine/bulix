@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 時間伸縮（計画書 §3.8 M6i ⑤）: 長さが 1 / 速さになり、音の高さ（基本周波数）が変わらず、1 倍では標本をそのまま通す。 */
+/** 時間伸縮（計画書 §3.8 BX-216 ⑤）: 長さが 1 / 速さになり、音の高さ（基本周波数）が変わらず、1 倍では標本をそのまま通す。 */
 class TimeStretchTest {
     private static final int RATE = 48_000;
 
@@ -98,7 +98,7 @@ class TimeStretchTest {
         assertEquals(1.0, TimeStretch.clampSpeed(Double.NaN));
     }
 
-    /** 速さの目安（計画書 §3.8 M6i ⑤ のスパイク。判定はしない）: 48 kHz の 2 チャンネルで 1 秒分を伸ばす時間。 */
+    /** 速さの目安（計画書 §3.8 BX-216 ⑤ のスパイク。判定はしない）: 48 kHz の 2 チャンネルで 1 秒分を伸ばす時間。 */
     @Test
     void reportsTheCostPerSecondOfAudio() {
         short[] src = sine(440, 2, 10);

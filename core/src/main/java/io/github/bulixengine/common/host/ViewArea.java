@@ -3,14 +3,14 @@ package io.github.bulixengine.common.host;
 import io.github.bulixengine.common.view.EngineView;
 
 /**
- * 表示領域の大きさ（CSS px）と面の DPR（1 CSS px の画素数）の受け渡し（M6f-16）。描く側が {@link #set} で替えた値は、その場で読め、論理の側は次に動く
+ * 表示領域の大きさ（CSS px）と面の DPR（1 CSS px の画素数）の受け渡し（BX-408）。描く側が {@link #set} で替えた値は、その場で読め、論理の側は次に動く
  * 初めに {@link #receive} で受け取る。まだ受け取っていない間に文書を読み込むと、読み込みが新しい大きさを受け取る（{@link #take}。1 度で組む）。
  *
  * <p>替えるのと受け取るのは錠の中で行う（論理の側が、新しい幅と前の高さを混ぜて受け取らない）。</p>
  */
 final class ViewArea {
 
-    /** ビュー（{@code @media (resolution)}・{@code srcset}）と描画器の大きさが読む唯一の値（M6a-6）。 */
+    /** ビュー（{@code @media (resolution)}・{@code srcset}）と描画器の大きさが読む唯一の値（BX-351）。 */
     private volatile int width, height;
     private volatile float devicePixelRatio;
     /** 論理の側が最後に受け取った大きさ（論理の側だけが触る。最初の文書の前は 0）。 */

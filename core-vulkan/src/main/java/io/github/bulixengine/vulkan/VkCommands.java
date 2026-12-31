@@ -10,7 +10,7 @@ import io.github.bulixengine.vulkan.VkStructs.*;
 import java.lang.foreign.MemorySegment;
 
 /**
- * コマンドバッファへ書く共通の命令（計画書 §3.8 M6c ⑤ で {@link VkDevice} から分けた）: 記録の始め・画像の配置の移り（バリア）・
+ * コマンドバッファへ書く共通の命令（計画書 §3.8 BX-259 ⑤ で {@link VkDevice} から分けた）: 記録の始め・画像の配置の移り（バリア）・
  * 提出。構造体は {@link VkStack} に置く。
  */
 final class VkCommands {

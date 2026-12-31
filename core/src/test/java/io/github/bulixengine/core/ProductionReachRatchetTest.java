@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
  * {@code :core} 系の本番のメソッドのうち本番（{@code :core} 系）から呼ばれないものを数え、
  * <ul>
  *   <li>どこからも呼ばれない（テストからも）メソッドは無い（消す）。ただし、エンジンの外のホスト（MOD）だけが呼ぶ口は表に {@code HOST}
- *   で載せる（M6a-2: :core の試験は MOD のソースを読まない。公開 API へ移すか消すかは M6f。MOD の側は内部の型の台帳が見る）</li>
+ *   で載せる（BX-339: :core の試験は MOD のソースを読まない。公開 API へ移すか消すかは BX-262。MOD の側は内部の型の台帳が見る）</li>
  *   <li>テストからだけ呼ばれるメソッドは、種類と理由を表 {@value #TABLE} に載せたものだけ（載せずに足さない）。本番から呼ばれる
- *       ようになった・消えたメソッドの古い行は失敗にせず知らせるだけ（M7-0・決定 CY: 本番の側を直すたびに表の掃除を強いない。
+ *       ようになった・消えたメソッドの古い行は失敗にせず知らせるだけ（BX-314・決定 CY: 本番の側を直すたびに表の掃除を強いない。
  *       {@code -Dratchet.update=true} で表を今の姿へ書き直すと消える）</li>
  * </ul>
  * を守る。公開 API（{@code api.*}）は外の利用者が呼ぶので数えない。
@@ -37,13 +37,13 @@ class ProductionReachRatchetTest {
     /** 数える本番のコード（:core 系のモジュール）。 */
     static final List<String> TARGET_ROOTS = List.of("core/src/main/java", "core-gl/src/main/java", "core-vulkan/src/main/java",
             "core-lwjgl/src/main/java", "core-desktop/src/main/java", RatchetSupport.GENERATED_CSS_ROOT);
-    /** 呼ぶ側に数える本番のコード（:core 系だけ。MOD は読まない〔M6a-2〕。ホストだけが呼ぶ口は表の HOST の行に載せる）。 */
+    /** 呼ぶ側に数える本番のコード（:core 系だけ。MOD は読まない〔BX-339〕。ホストだけが呼ぶ口は表の HOST の行に載せる）。 */
     static final List<String> CALLER_ROOTS = TARGET_ROOTS;
     /** テスト・計測・見本の置き場（ここからだけ呼ばれるなら表に載せる）。 */
     static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java",
             "core/src/apiSample/java", "core/src/coreOnlySmoke/java", "core/src/shaderCompiler/java", "core/demo/java",
-            "core-vulkan/src/test/java", "core-desktop/src/test/java", // Java 25 のモジュールの試験は自分のモジュールに置く（M6c ⑤）
-            "core-gl/src/test/java", "core-lwjgl/src/test/java"); // GL の描画器の試験も自分のモジュールに置く（M6f-7H-4）
+            "core-vulkan/src/test/java", "core-desktop/src/test/java", // Java 25 のモジュールの試験は自分のモジュールに置く（BX-259 ⑤）
+            "core-gl/src/test/java", "core-lwjgl/src/test/java"); // GL の描画器の試験も自分のモジュールに置く（BX-367D）
     static final String TABLE = "test-only-code.txt";
     /**
      * 種類: テストが観測する診断・数 / テストが比較の基準を作る切り替え / テストが状態を作る口 / 埋め込み側・道具が呼ぶ口 /

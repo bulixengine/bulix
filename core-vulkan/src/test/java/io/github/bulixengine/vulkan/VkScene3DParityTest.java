@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * X3-2 の 3D の画素一致を Vulkan で（GL は {@code :core} の {@code Scene3DSoftwareParityTest}・{@code Scene3DBloomTest}・
- * {@code Scene3DMultiWorldFrameTest}。シーンは共通の {@link Scene3DSamples}。計画書 §3.8 M6c ⑤ で {@code :core} から移した）。
+ * {@code Scene3DMultiWorldFrameTest}。シーンは共通の {@link Scene3DSamples}。計画書 §3.8 BX-259 ⑤ で {@code :core} から移した）。
  */
 class VkScene3DParityTest {
     private static final int SIZE = 160;

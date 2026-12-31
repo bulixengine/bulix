@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.media.demux;
 
 /**
- * 分離器の資源の上限（計画書 §3.8 M6i ②・M6g ⑤）。外から来るファイルの申告する大きさ・数を信じて確保しない。越えたら
+ * 分離器の資源の上限（計画書 §3.8 BX-216 ②・BX-263 ⑤）。外から来るファイルの申告する大きさ・数を信じて確保しない。越えたら
  * {@link MediaFormatException} で止める（落ちない・止まらない・メモリが尽きない）。
  */
 public final class DemuxLimits {

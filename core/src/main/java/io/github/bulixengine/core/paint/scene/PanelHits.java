@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 3D の板（P6c）の中の当たり判定: 点が窓 {@code <viewport-3d>} の中に落ちたら、点を通るレイが板の面と交わる所を板の座標へ写し、手前の板から順に、
+ * 3D の板（BX-213J）の中の当たり判定: 点が窓 {@code <viewport-3d>} の中に落ちたら、点を通るレイが板の面と交わる所を板の座標へ写し、手前の板から順に、
  * 板の層を根にしたシーンの {@link SceneHitTest} で当てる。何にも当たらない板（{@code pointer-events: none}）は奥へ通し、板の手前にメッシュが
  * あれば当たらない（場面の当たり）。
  *

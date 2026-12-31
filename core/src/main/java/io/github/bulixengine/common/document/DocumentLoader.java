@@ -23,9 +23,9 @@ public class DocumentLoader {
     }
 
     /**
-     * 文書の解析を始める（{@code script} の終わりごとに止めながら進める。M6f-3C）。組み終えた木（またはスクリプトの前までの木）は
+     * 文書の解析を始める（{@code script} の終わりごとに止めながら進める。BX-361C）。組み終えた木（またはスクリプトの前までの木）は
      * {@link #finishDocument} で文書にする。入力は標準の HTML としてそのまま解析する: {@code <include>} の取り込みと Markdown の
-     * 前処理は M6f-5B で消した（独自の構文は {@code view.load(source, transform)} の解析前の変換だけが直す）。長さでの黙った切り捨ては
+     * 前処理は BX-363B で消した（独自の構文は {@code view.load(source, transform)} の解析前の変換だけが直す）。長さでの黙った切り捨ては
      * しない（上限は ParseLimits のトークン数・深さ）。
      */
     public static HtmlParser.DocumentParse startDocument(String html) {
@@ -45,7 +45,7 @@ public class DocumentLoader {
         var macros = io.github.bulixengine.core.EngineContext.current().host().tagMacros();
         io.github.bulixengine.core.dom.node.CustomTagExpander.expand(htmlRoot, macros);
         if (htmlRoot instanceof io.github.bulixengine.core.dom.node.HtmlDocument hd) {
-            hd.tagMacros(macros); // 後の innerHTML・DOMParser も同じ規則で展開する（M6f-7E）
+            hd.tagMacros(macros); // 後の innerHTML・DOMParser も同じ規則で展開する（BX-365E）
             htmlRoot.sealNodeIds(); // 展開後の木で番号を確定する
         }
     }

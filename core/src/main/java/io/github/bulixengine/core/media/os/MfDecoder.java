@@ -9,7 +9,7 @@ import io.github.bulixengine.core.media.demux.MediaTrack;
 import java.io.IOException;
 
 /**
- * Windows の Media Foundation のデコーダ（同期のソフトウェアの MFT {@code IMFTransform} を直接呼ぶ。計画書 §3.8 M6i ③）。
+ * Windows の Media Foundation のデコーダ（同期のソフトウェアの MFT {@code IMFTransform} を直接呼ぶ。計画書 §3.8 BX-216 ③）。
  * 映像は NV12（面は出力の型の 1 行の長さと高さ。1080p は 1088 行）、音声は 16 ビットの PCM（無ければ 32 ビットの浮動小数点を直す）で取り出す。
  * 色の行列と範囲は出力の型（{@code MF_MT_YUV_MATRIX}・{@code MF_MT_VIDEO_NOMINAL_RANGE}）から読む。
  */

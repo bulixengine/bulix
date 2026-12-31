@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.scene.SceneHit;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 1 つのビューの入力のジェスチャの途中経過（{@link EngineView#inputState()}。文書ごとに 1 つ。M4-4a で {@code UiView} の入れ子から出した）。
+ * 1 つのビューの入力のジェスチャの途中経過（{@link EngineView#inputState()}。文書ごとに 1 つ。BX-247A で {@code UiView} の入れ子から出した）。
  * ホバー・押下・フォーカスの節は {@link io.github.bulixengine.core.dom.InteractionState} が持つので、ここにはドラッグ・クリック・送信の途中の値だけを
  * 置く。
  */

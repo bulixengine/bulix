@@ -32,7 +32,7 @@ import java.util.WeakHashMap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code <canvas>} の公開の 2D の文脈（{@link io.github.bulixengine.web.CanvasRenderingContext2D}。M6f-7G-2）。要素が {@link CanvasBacking.Factory}
+ * {@code <canvas>} の公開の 2D の文脈（{@link io.github.bulixengine.web.CanvasRenderingContext2D}。BX-366B）。要素が {@link CanvasBacking.Factory}
  * （{@link CanvasContexts}）で作る（{@code core.dom} はラスタと描画の型を知らない）。箱の組み立て（{@link ReplacedInput}）が確定した画素を写す。描くのはエンジンの内部の
  * {@link CanvasRenderingContext2D}（ソフトウェアの Canvas 2D）で、ここは Web の名前・例外・色の直列化への写しと、要素の大きさの属性への
  * 追従・描いたことの台帳への知らせ・確定した画素の写し（{@link #snapshot}）を持つ。要素ごとに 1 つ。論理の側のスレッドだけが使う。

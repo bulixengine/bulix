@@ -12,7 +12,7 @@ public final class CssExprs {
     public static final CssExprs EMPTY = new CssExprs(new LengthResolver.CompiledLength[0]);
 
     private final LengthResolver.CompiledLength[] exprs;
-    /** 式が {@code anchor()}・{@code anchor-size()} だけのときの値（同じ添字。無ければ null。表を作るときに 1 回だけ読む。M8-5 ④）。 */
+    /** 式が {@code anchor()}・{@code anchor-size()} だけのときの値（同じ添字。無ければ null。表を作るときに 1 回だけ読む。BX-326 ④）。 */
     private final AnchorFunction[] anchors;
 
     private CssExprs(LengthResolver.CompiledLength[] exprs) {

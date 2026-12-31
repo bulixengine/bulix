@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 回帰カタログ（{@code regression-catalog.txt}。ENGINE_REARCHITECTURE_PLAN T3 ①）の検査。
+ * 回帰カタログ（{@code regression-catalog.txt}。ENGINE_REARCHITECTURE_PLAN BX-134 ①）の検査。
  * ①載っているテスト（{@code クラス#メソッド}）がテストのソースに注釈つきで実在し、{@code gradle:タスク} が登録されている
  * ②計画の §6 で〔不具合〕の印を付けた項目はすべてカタログに載っている ③カタログの §6-N は計画に実在する。
  * テストの名前を変えた・消したときと、§6 に不具合を書いたのに守るテストを載せ忘れたときに赤になる。
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 class RegressionCatalogTest {
 
     static final String BUG_MARK = "〔不具合〕";
-    private static final Pattern SOURCE = Pattern.compile("§6-\\d+[a-z]?|[A-Z][A-Z0-9]*[a-z]?(?:-\\d+)?[a-zA-Z]?|[0-9a-f]{7,40}"); // 計画の段の記号は M9-2A のような大文字の枝・M6a-0 のような小文字の段も持つ
+    private static final Pattern SOURCE = Pattern.compile("§6-\\d+[a-z]?|[A-Z][A-Z0-9]*[a-z]?(?:-\\d+)?[a-zA-Z]?|[0-9a-f]{7,40}"); // 計画の段の記号は BX-313A のような大文字の枝・BX-337 のような小文字の段も持つ
     private static final Pattern TEST_REF = Pattern.compile("(\\w+)#(\\w+)|gradle:(\\w+)");
     private static final Pattern TEST_ANNOTATION = Pattern.compile("@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\\b");
     /** メソッドの宣言（{@code void} か、{@code @TestFactory} の {@code Stream<DynamicTest>} などの戻り値の型）。 */

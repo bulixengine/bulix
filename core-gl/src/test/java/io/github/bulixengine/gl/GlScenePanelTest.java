@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.gpu.ScenePanelCheck;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** P6c: 3D の板の中のフォームの操作を GL で描く（{@link ScenePanelCheck}）。 */
+/** BX-213J: 3D の板の中のフォームの操作を GL で描く（{@link ScenePanelCheck}）。 */
 class GlScenePanelTest {
     @Test
     void aFormInAPanelLooksLikeTheSoftwarePictureOnEveryFrame() {

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 表の幅はキャプションの最小内容幅の寄与（CAPMIN）を下回らない（CSS Tables 3 §3.9.3。固定の表も）。以前は内在サイズだけがキャプションを数え、
- * 表を組むときの幅は列だけから決めたので、中身の無い表のキャプションは幅 0 に詰まって文字がはみ出した（M8-16 ⑦。WPT CSS2 の
+ * 表を組むときの幅は列だけから決めたので、中身の無い表のキャプションは幅 0 に詰まって文字がはみ出した（BX-345 ⑦。WPT CSS2 の
  * unicode-bidi-applies-to-015・padding-right-applies-to-015 ほか）。
  */
 class TableCaptionWidthTest {

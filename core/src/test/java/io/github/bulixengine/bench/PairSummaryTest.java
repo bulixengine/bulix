@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 交互の比較の集計（計画書 M6g-0・M6g-1）: 組の照合・比を取る区間の選び方・組ごとの比の中央値・未判定と未実行、ページから見える倍率と
+ * 交互の比較の集計（計画書 BX-331・BX-353）: 組の照合・比を取る区間の選び方・組ごとの比の中央値・未判定と未実行、ページから見える倍率と
  * 反映された入力の照合、表示の照合で外す場面。
  */
 class PairSummaryTest {
@@ -180,7 +180,7 @@ class PairSummaryTest {
         assertTrue(row.comparable(), row.verdict());
     }
 
-    /** ページから見える倍率・寸法が場面の定義と違う組は外す（M6g-1。倍率を描画器にだけ渡してページに渡さなかった M6g-0 の誤りを捕まえる）。 */
+    /** ページから見える倍率・寸法が場面の定義と違う組は外す（BX-353。倍率を描画器にだけ渡してページに渡さなかった BX-331 の誤りを捕まえる）。 */
     @Test
     void aPairWhosePageDprDiffersFromTheDefinitionIsLeftOut() {
         List<TrialRecord> l = threePairs();
@@ -221,7 +221,7 @@ class PairSummaryTest {
         assertTrue(md.contains("| " + SC + " | 違う | 5.00 |"), md);
     }
 
-    /** 版の違う記録（M6g-0 の版 1）は数えず、数だけを出す。 */
+    /** 版の違う記録（BX-331 の版 1）は数えず、数だけを出す。 */
     @Test
     void recordsOfAnotherSchemaAreNotMixed() {
         List<TrialRecord> l = threePairs();
@@ -251,7 +251,7 @@ class PairSummaryTest {
     }
 
     /**
-     * 両側の描いたフレームの数が違う場面は、入力 1 つあたりの和（平均 × 回数 ÷ 入力の数）の比も出す（M9-2K ①。Chrome のホイールは 3 フレームに
+     * 両側の描いたフレームの数が違う場面は、入力 1 つあたりの和（平均 × 回数 ÷ 入力の数）の比も出す（BX-313K ①。Chrome のホイールは 3 フレームに
      * 1 度だけ動かすので、1 フレームの比は違う仕事のフレームを比べる）。数が同じ場面には出さない。
      */
     @Test

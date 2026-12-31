@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** HTTP の動画の先読みと取り直し（{@link ReadAheadSource}。M6f-7H-7）。裏の仕事は手で動かし、時刻に依らない。 */
+/** HTTP の動画の先読みと取り直し（{@link ReadAheadSource}。BX-368）。裏の仕事は手で動かし、時刻に依らない。 */
 class ReadAheadSourceTest {
     private static final int BLOCK = 16;
 
@@ -112,7 +112,7 @@ class ReadAheadSourceTest {
         assertTrue(closed);
     }
 
-    /** 不具合（M6a-14）: 先読みのスレッドを始められないと読みが失敗し、次にその位置を読むと、動かない先読みを待ち続けた。 */
+    /** 不具合（BX-389）: 先読みのスレッドを始められないと読みが失敗し、次にその位置を読むと、動かない先読みを待ち続けた。 */
     @Test
     void aRefusedReadAheadDoesNotStopTheReader() throws IOException {
         ReadAheadSource src = new ReadAheadSource(server, task -> {

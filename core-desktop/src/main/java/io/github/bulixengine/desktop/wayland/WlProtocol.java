@@ -5,7 +5,7 @@ package io.github.bulixengine.desktop.wayland;
 import java.util.List;
 
 /**
- * Wayland のホストが使う interface 39 個の呼び出しの表（計画書 §3.8 M6j）: 名前・版・要求と出来事（名前・署名・
+ * Wayland のホストが使う interface 39 個の呼び出しの表（計画書 §3.8 BX-258）: 名前・版・要求と出来事（名前・署名・
  * 引数の interface・壊す要求か。{@link WlMessage#list} の 4 つ組）と、要求の番号（{@code 名前_要求}）・出来事の番号（{@code 名前_EV_出来事}）・
  * 列挙の値（{@code 名前_列挙_値}）。{@link WlInterfaces} がこの表から {@code struct wl_interface} を作る。
  */

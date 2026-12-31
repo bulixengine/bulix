@@ -21,7 +21,7 @@ import io.github.bulixengine.core.css.model.Overflow;
 import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
-/** R1: 対話状態とスクロール位置は節オブジェクトをキーにし、id の引き当ては索引だけで行う。 */
+/** BX-016: 対話状態とスクロール位置は節オブジェクトをキーにし、id の引き当ては索引だけで行う。 */
 public class NodeKeyedStateTest {
 
     @Test

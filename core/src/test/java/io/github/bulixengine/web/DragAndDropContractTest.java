@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * ビュー内ドラッグ＆ドロップ（HTML §6.11）・{@link DataTransfer}・{@link DragEvent}・{@link Blob}・{@link File} の
- * 公開 API 契約の試験（M6f-3F）。公開 API のみを使う。
+ * 公開 API 契約の試験（BX-361F）。公開 API のみを使う。
  */
 class DragAndDropContractTest {
 

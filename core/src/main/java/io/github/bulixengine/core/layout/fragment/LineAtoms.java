@@ -7,7 +7,7 @@ import java.util.List;
  * 今の行に置いた原子（{@link InlineLineBuilder} の作業域。最初の原子で作るので、文字だけの段落は持たない）。
  */
 final class LineAtoms {
-    /** {@link #at} の、余白の箱の左端・幅と、前の畳んだ空白の始まり（無ければ NaN）・幅（{@code text-overflow} が読む。M8-16 ㉒）。 */
+    /** {@link #at} の、余白の箱の左端・幅と、前の畳んだ空白の始まり（無ければ NaN）・幅（{@code text-overflow} が読む。BX-345 ㉒）。 */
     static final int OUTER_X = 9, OUTER_W = 10, GAP_X = 11, GAP_W = 12;
 
     final List<LayoutFragment> frag = new ArrayList<>();
@@ -17,7 +17,7 @@ final class LineAtoms {
     final List<float[]> at = new ArrayList<>();
     /**
      * 中に未解決の流れの外の箱（{@link LayoutFragment#pending}）を持つ原子（無ければ null）。行を閉じて原子の位置（双方向の並べ替え・揃え・
-     * ベースライン・相対位置の後）が決まってから、行の持ち主へ一度だけ渡す（決定 DD・M8-10。原子を測る間・折り返しを試す間は登録しない）。
+     * ベースライン・相対位置の後）が決まってから、行の持ち主へ一度だけ渡す（決定 DD・BX-332。原子を測る間・折り返しを試す間は登録しない）。
      */
     List<InlineSpans.AtomOof> oof;
 

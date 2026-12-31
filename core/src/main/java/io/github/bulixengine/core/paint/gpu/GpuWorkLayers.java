@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * GPU の描画器 1 つが使う作業用の層（M9-2H・M9-12）。置き場 {@link GpuLayerPool} から借りて返す。ここが決めるのは、要る大きさから物理寸法を選ぶこと
+ * GPU の描画器 1 つが使う作業用の層（BX-313H・BX-403）。置き場 {@link GpuLayerPool} から借りて返す。ここが決めるのは、要る大きさから物理寸法を選ぶこと
  * だけ。
  *
  * <p><b>物理寸法と使う範囲</b>: 層は今の描く先と同じ大きさ（使う範囲）で使うが、確保は使う範囲を {@link #grain} の倍数へ切り上げた物理寸法

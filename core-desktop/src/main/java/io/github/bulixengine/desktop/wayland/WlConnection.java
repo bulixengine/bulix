@@ -15,7 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Wayland の接続 1 つ（FFM。計画書 §3.8 M6j）: {@code wl_display} と、作った物（proxy）ごとの interface と受け手。要求は
+ * Wayland の接続 1 つ（FFM。計画書 §3.8 BX-258）: {@code wl_display} と、作った物（proxy）ごとの interface と受け手。要求は
  * {@link #req} で引数を詰めて送り、出来事は全ての物に付けた 1 つの {@code wl_dispatcher_func_t}（upcall）が受けて、物の受け手へ
  * {@link WlEvent} で渡す。待つのは {@code wl_display_prepare_read} → {@code poll} → {@code wl_display_read_events} の作法で行う。
  *
@@ -23,7 +23,7 @@ import java.util.Map;
  * 受け手の中の例外は JVM を落とすので受けて持ち、出来事を配った後に投げ直す。プロトコルの誤りで接続が切れたら、
  * 誤った interface と番号を言って投げる。</p>
  *
- * <p>作った物の持ち主は接続（M6a-14）: 窓や席が先に壊さなかった物は、切る前に手元で壊す（libwayland は切るときに物を返さない）。</p>
+ * <p>作った物の持ち主は接続（BX-389）: 窓や席が先に壊さなかった物は、切る前に手元で壊す（libwayland は切るときに物を返さない）。</p>
  */
 final class WlConnection implements AutoCloseable {
 
@@ -74,7 +74,7 @@ final class WlConnection implements AutoCloseable {
     private final Req req;
     /** {@code poll} に渡す 2 つの {@code pollfd}（接続と、起こす合図）。 */
     private final MemorySegment pollFd;
-    /** 起こす合図の {@code eventfd}（M6a-1。作れなければ -1 で、接続だけを待つ）。{@link #wake} はどのスレッドからも書くので、消すのと同じ鍵で使う。 */
+    /** 起こす合図の {@code eventfd}（BX-338。作れなければ -1 で、接続だけを待つ）。{@link #wake} はどのスレッドからも書くので、消すのと同じ鍵で使う。 */
     private final Object waking = new Object();
     private int wakeFd;
     private Throwable failure;
@@ -347,7 +347,7 @@ final class WlConnection implements AutoCloseable {
     }
 
     /**
-     * 待っている {@link #waitFor} を起こす（M6a-1。どのスレッドから呼んでもよい。待つ前に呼んだ分も残り、次の待ちがすぐ戻る）。
+     * 待っている {@link #waitFor} を起こす（BX-338。どのスレッドから呼んでもよい。待つ前に呼んだ分も残り、次の待ちがすぐ戻る）。
      */
     void wake() {
         synchronized (waking) {

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-1 ⑦: 重ならない兄弟の不透明度の層を 1 枚にまとめて描いても（{@code GpuLayerBatch}）、1 枚ずつ重ねたときと同じ絵になること。
+ * BX-322 ⑦: 重ならない兄弟の不透明度の層を 1 枚にまとめて描いても（{@code GpuLayerBatch}）、1 枚ずつ重ねたときと同じ絵になること。
  * 基準は同じ GL の描画器で層の効果を画面全体に掛けるもの（{@link GpuRenderBackend#boundedLayers} を切ると、まとめない）。兄弟が重なる・
  * 外接矩形が前の兄弟を囲む・兄弟の中に層がある・混ぜる子孫・CPU が描く図形・間に親の項目がある・層の中でまとめる・上限を越える数を含む。部分の描き直しも
  * 全面の描画と比べる。GL を使えない環境ではスキップする。

@@ -25,7 +25,7 @@ import java.util.Optional;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 公開の {@link FrameSnapshot} の実装（計画書 §2.5 の M6f-4）: 確定した・描いたフレーム {@link RenderFrame} を包む。問いはフレームの
+ * 公開の {@link FrameSnapshot} の実装（計画書 §2.5 の BX-362）: 確定した・描いたフレーム {@link RenderFrame} を包む。問いはフレームの
  * シーンと変形の木だけを読み（当たり判定 {@link SceneHitTest}・位置 {@link SceneQuery}。描画と同じ変形・切り抜き・重なりの順）、DOM は
  * 読まない（ハンドルの節は不透明な参照として層の節と {@code ==} で照らすだけ）。費用は問いごとに道の深さ × 道の上のチャンクの数で、
  * フレームごとの全節の写しや索引は作らない。
@@ -126,9 +126,9 @@ final class ViewFrameSnapshot implements FrameSnapshot {
     }
 
     /**
-     * 要素のハンドル {@code handles} の節（公開の {@code View#render} の描かない要素。M6f-7B）。他のビューのハンドルは
+     * 要素のハンドル {@code handles} の節（公開の {@code View#render} の描かない要素。BX-365B）。他のビューのハンドルは
      * {@link IllegalArgumentException}、前の世代のハンドルと、このフレームに居ない要素のハンドルは無視する（節の番号は外した要素のものを
-     * 使い回すので、番号だけでなく節の実体で照らす。M6f-10）。無ければ null。
+     * 使い回すので、番号だけでなく節の実体で照らす。BX-374）。無ければ null。
      */
     ExcludedNodes excluded(java.util.Collection<? extends ElementHandle> handles) {
         java.util.Objects.requireNonNull(handles, "hidden");

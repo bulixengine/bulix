@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * SVG の要素に掛けた {@code clip-path} と {@code mask}（CSS Masking 1 §5〜§7。M9-3B ②。{@link SvgRenderer} の委譲）。
+ * SVG の要素に掛けた {@code clip-path} と {@code mask}（CSS Masking 1 §5〜§7。BX-323B ②。{@link SvgRenderer} の委譲）。
  *
  * <p>基本図形（{@code inset()}・{@code circle()}・{@code ellipse()}・{@code polygon()}・{@code path()}・{@code shape()}）は要素の利用者空間の
  * パスにして描画の切り抜きを狭める。参照の箱は §5.1 の SVG の対応（{@code content-box}・{@code padding-box}・{@code fill-box} は

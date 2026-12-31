@@ -7,7 +7,7 @@ import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * エンジンの GL の装置（M6f-4C）: 見せない 1×1 の窓のコンテキスト。ビューの描画器はこれと物（テクスチャ・バッファ・シェーダ）を
+ * エンジンの GL の装置（BX-362C）: 見せない 1×1 の窓のコンテキスト。ビューの描画器はこれと物（テクスチャ・バッファ・シェーダ）を
  * 共有するコンテキストを作って描き、この根のコンテキストでは描かない。エンジンが子のビューを閉じた後に {@link #close} する。
  */
 final class GlRootDevice implements GpuContext {

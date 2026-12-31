@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * grid の項目の要約（M8-22）: 箱の塊 1 つの流れの項目と、線の指定を解いた位置（CSS Grid §8.3。自動配置の前）。不変で、帯の断片の鍵
+ * grid の項目の要約（BX-354）: 箱の塊 1 つの流れの項目と、線の指定を解いた位置（CSS Grid §8.3。自動配置の前）。不変で、帯の断片の鍵
  * （{@link GridBand.Input}）が塊の配置（{@link GridPlaced}）を通して持ち、次のフレームは同じ塊・同じ文脈（{@link Context}）ならそのまま使う。
  *
  * <p>{@code order} で並べ替える容器では、並べ替えた順の 32 項目ずつを {@code source} の無い要約にする（使い回さない）。</p>
@@ -24,7 +24,7 @@ final class GridRun {
      * 要約とは {@code ==} で比べる）。
      *
      * <p>トラックの数は線の名前の数からは決まらない（{@code grid-template-areas} の名前の無い末尾の列）。{@code legend} は別の塊の子が変わっても
-     * 替わる（{@code <fieldset>} の最初の legend）ので、塊からは決まらない。書字方向は入れない（M9-9E）: 項目の箱が置かれた流れの書字方向を持ち
+     * 替わる（{@code <fieldset>} の最初の legend）ので、塊からは決まらない。書字方向は入れない（BX-399E）: 項目の箱が置かれた流れの書字方向を持ち
      * （{@code BoxNode} の文脈の符号。親の書字方向が変われば箱が替わる）、要約は箱の塊を {@code ==} で比べる。</p>
      */
     record Context(List<List<String>> colNames, List<List<String>> rowNames, int explicitC, int explicitR, BoxNode legend) {

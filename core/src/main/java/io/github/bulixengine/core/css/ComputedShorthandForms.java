@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
- * 固有の形で直列化するショートハンドの算出値（M8-4 ③。{@link ComputedShorthands} の部品）。層の並び（{@code background}・{@code mask}）・
+ * 固有の形で直列化するショートハンドの算出値（BX-325 ③。{@link ComputedShorthands} の部品）。層の並び（{@code background}・{@code mask}）・
  * {@code border}・{@code border-image}・{@code font}・{@code grid-template}・{@code grid}・{@code container}。どれも CSSOM の最も短い
  * 直列化（初期値の成分を省く）で、ショートハンドで書けない組み合わせは空の文字列。
  */

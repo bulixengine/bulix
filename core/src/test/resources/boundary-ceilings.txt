@@ -1,20 +1,20 @@
-# BoundaryGuards の上限（M8-3。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す
-# physical・overflow・prior-node は M8-5 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）
-# css-parse: レイアウトと描画の CSS の文字列の読み直し（M8-5・M8-8・M8-9・M9-3・M9-4 で 0。行は無い）
-# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（M8-4 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）
-# M8-8 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:
-#   unit-table: CssUnits の外の単位の名前の照合（M8-8 ④ で ImageSources・TextStroke・TransformOrigin・補間の一括指定を 0、M9-9A の続きで割合の % の字句・SVG・canvas・補間・正準の単位の名前を 0 にし、replace("px", "") の形と * 16f などの係数の手書きも数える。残りは数式の関数名 rem()）
-#   value-words: 数に換算する語（larger・bolder・thick ほか）の照合（M9-9A の続き。換算は FontValues・LineWidth。残る CssLength は語を番号に詰めるだけで px にしない）
-#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（M8-8 ⑤。M9-9A で AnchorPlacement の余白も 0。行は無い）
-#   view-size: 箱の組み立てとレイアウトがビューの大きさを読む口（M9-9B。レイアウトは 0: 大きさは記憶の鍵 ConstraintSpace・MinMaxContext と箱の入力だけを通る。残る 3 つは箱の入力の値か canvas の字へ写す所で、使い回すかの判断に使わない）
-#   baseline-shape: 描画の ascent・descent を半分にする式（M8-8 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）
-#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。M8-8 ② で 0）
-#   dom-tag: 要素の名前と節から引く要素の定義の読み（M9-3C で 0。箱の def を読む）
-#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（M8-8 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。M9-4 ③ でキーフレーム・緩急を型付きにして 0。行は無い）
-#   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（M9-9A で 0。行は無い）
-#   unit-resolve: スタイルの段の外で長さの単位を px にする口（M9-9A。文書のスタイルの算出を通らない SVG の SvgUnits だけ。M9-9A の続きで FontValues#sizePx も数える）
-#   layer-source: 描画が層の控え LayerSource を引く（M9-9C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）
-#   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（M9-9C で 0。行は無い）
+# BoundaryGuards の上限（BX-324。形式: 番人/ファイル | 上限）。増やさない。0 にしたら行を消す
+# physical・overflow・prior-node は BX-326 ①③ で 0 にした（行は無い。新しい読み手は 0 でなければならない）
+# css-parse: レイアウトと描画の CSS の文字列の読み直し（BX-326・BX-330・BX-310・BX-323・BX-329 で 0。行は無い）
+# retokenize: 宣言の前処理・展開・確かめの経路の字句の読み直し（BX-325 ①。残りは字句しか無い入口と、規則を読む CssParser の構文の段）
+# BX-330 ① の型と形の番人（数はファイルごと。型の参照の番人は参照する別々のメンバーの数）:
+#   unit-table: CssUnits の外の単位の名前の照合（BX-330 ④ で ImageSources・TextStroke・TransformOrigin・補間の一括指定を 0、BX-399A の続きで割合の % の字句・SVG・canvas・補間・正準の単位の名前を 0 にし、replace("px", "") の形と * 16f などの係数の手書きも数える。残りは数式の関数名 rem()）
+#   value-words: 数に換算する語（larger・bolder・thick ほか）の照合（BX-399A の続き。換算は FontValues・LineWidth。残る CssLength は語を番号に詰めるだけで px にしない）
+#   physical-out: レイアウトが出力を物理の枠へ写す WritingModeConverter の口（BX-330 ⑤。BX-399A で AnchorPlacement の余白も 0。行は無い）
+#   view-size: 箱の組み立てとレイアウトがビューの大きさを読む口（BX-399B。レイアウトは 0: 大きさは記憶の鍵 ConstraintSpace・MinMaxContext と箱の入力だけを通る。残る 3 つは箱の入力の値か canvas の字へ写す所で、使い回すかの判断に使わない）
+#   baseline-shape: 描画の ascent・descent を半分にする式（BX-330 ⑤ で 0。部品の文字・textarea の行は断片に記録した Baselines#controlText を、正立の字の縦の原点は書体を読む。行は無い）
+#   dom-read: 描画・レイアウトの DOM の型のメンバーの読み（節の同一性の札と dom-tag を除く。BX-330 ② で 0）
+#   dom-tag: 要素の名前と節から引く要素の定義の読み（BX-323C で 0。箱の def を読む）
+#   css-helper: 描画・レイアウトが文字列を受け取る core.css・core.media の口を呼ぶ（BX-330 ④ でレイアウトの表・タブ・揃えと transform-origin を 0。BX-329 ③ でキーフレーム・緩急を型付きにして 0。行は無い）
+#   used-edges: 描画とビューの問い合わせが箱の縁・行の高さをスタイルから解き直す（BX-399A で 0。行は無い）
+#   unit-resolve: スタイルの段の外で長さの単位を px にする口（BX-399A。文書のスタイルの算出を通らない SVG の SvgUnits だけ。BX-399A の続きで FontValues#sizePx も数える）
+#   layer-source: 描画が層の控え LayerSource を引く（BX-399C。background-clip: text のマスクの文字の入力を作り直す BoxPaint#of の 1 か所だけ）
+#   layer-style: 当たり判定・入力への答えが控えの箱・断片・スタイルを引く（BX-399C で 0。行は無い）
 css-parse/core/paint/model/PaintParts.java | 2
 retokenize/core/css/CompiledDeclarations.java | 3
 retokenize/core/css/CssParser.java | 2

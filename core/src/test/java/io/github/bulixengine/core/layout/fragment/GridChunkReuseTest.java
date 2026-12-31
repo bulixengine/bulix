@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * grid の塊の使い回し（M8-22）: 箱の塊ごとの項目の要約（{@link GridRun}）・塊の配置（{@link GridPlaced}。自動配置のカーソルとはみ出しを鍵に
+ * grid の塊の使い回し（BX-354）: 箱の塊ごとの項目の要約（{@link GridRun}）・塊の配置（{@link GridPlaced}。自動配置のカーソルとはみ出しを鍵に
  * する）・列の寄与（{@link GridCols}）・行の帯（{@link GridBand}）を使い回しても、挿入・削除・並べ替え・{@code order}・明示の位置・またぐ項目・
  * dense・列の向きの自動配置・{@code auto-fit}・fr と % の行・高さの確定・{@code align-content}・ベースライン・{@code direction:rtl}・書字方向・
  * サブグリッド・流れの外の子の変更のたびに、一から組んだ断片とシーンと同じになる（{@code FrameOracle} と同じ独立の面）。

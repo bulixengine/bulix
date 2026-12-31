@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * B12: {@code position: sticky}（上の inset だけ）を含むスクロールコンテナも中身を 1 つの節にまとめ、スクロールだけの更新では
+ * BX-100: {@code position: sticky}（上の inset だけ）を含むスクロールコンテナも中身を 1 つの節にまとめ、スクロールだけの更新では
  * 表示リストを作り直さず、中身の節の移動に「貼り付きのずれの増減」（{@link WalkSupport#stickyDyAt}）を
  * sticky の箱の節へ足して済ませる。毎フレーム全体を作り直した面（参照）と、スクロールの毎フレームの画素と
  * ヒットテストが一致すること、作り直しを実際に省いたことを確かめる。親がコンテナ自身の sticky（ずっと貼り付く）と、

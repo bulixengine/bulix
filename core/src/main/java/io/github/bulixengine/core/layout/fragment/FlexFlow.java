@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * フレックスレイアウトの入口（Engine v3 M2a・M2b-2）。容器の大きさを決め、項目を集め、行の解決（{@link FlexLines}）の結果を
+ * フレックスレイアウトの入口（Engine v3 BX-170・BX-182）。容器の大きさを決め、項目を集め、行の解決（{@link FlexLines}）の結果を
  * 断片にする。{@code row} / {@code column}・{@code *-reverse}・{@code flex-wrap}（{@code wrap-reverse}）・{@code align-content}・
  * 柔軟な長さ・自動の最小サイズ・{@code align-items/self}（ベースライン揃えを含む）・主軸と交差軸の auto 余白・
  * {@code justify-content}（safe を含む）・{@code gap}・{@code order}・{@code visibility: collapse}・容器のベースライン・
@@ -31,7 +31,7 @@ final class FlexFlow implements FormattingEngine {
     @Override
     public LayoutFragment layout(BoxNode node, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         Style st = node.style;
-        ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（grid と共有。M6a-7 C4）
+        ContainerBox cb = ContainerBox.of(node, space, prior, s); // 幅・ブロックの大きさ・legend（grid と共有。BX-357 C4）
         BoxGeometry g = cb.g;
         float cw = cb.cw(), spill = cb.spill(), ch = cb.ch();
         BoxSizing.Block bs = cb.bs;

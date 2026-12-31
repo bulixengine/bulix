@@ -5,7 +5,7 @@ import io.github.bulixengine.core.kernel.style.CssUnits;
 import io.github.bulixengine.core.kernel.style.PackedCssValue;
 
 /**
- * 継承し直しの手がかり（M5-10。計画書 §1.10 決定 AH・§2.3 の L2）: 要素を最後に全部解いたときの、要素が宣言した継承する値（算出値）と、
+ * 継承し直しの手がかり（BX-243。計画書 §1.10 決定 AH・§2.3 の L2）: 要素を最後に全部解いたときの、要素が宣言した継承する値（算出値）と、
  * 宣言が継承する値に依るかの印。親の継承する値だけが変わったとき、印が変わった種類と重ならない要素は、継承しない 5 群を前回の
  * {@link Style} のまま使い、継承する 2 群だけをここの値と新しい親の群から作り直す（{@link Style#reinherit}）。照合の鍵は足さない
  * （親の継承群の比較と台帳は今までどおり）。
@@ -14,10 +14,10 @@ import io.github.bulixengine.core.kernel.style.PackedCssValue;
  * {@code font-size}・{@code line-height} の %）、{@link #COLOR} は {@code currentcolor}、{@link #OTHER} はそれ以外の親への依存
  * （{@code inherit} などの全域キーワード・{@code var()}・{@code match-parent}・{@code --*} と未登録の名前の宣言）、{@link #WRITING} は親の
  * {@code writing-mode}・{@code direction} だけに依る論理プロパティの宣言（写す先の向き。UA の余白が論理プロパティなので p・h1・ul の多くが
- * 持ち、他の継承値の変化で解き直さない。M8-15）。
+ * 持ち、他の継承値の変化で解き直さない。BX-344）。
  * {@code initial} は初期値が親に依るときだけ印を持つ（{@code border-*-color} の {@code currentcolor} ほか）。</p>
  *
- * <p>印を持たないもの（M5-12 に登録の全プロパティで確かめた）: 継承するプロパティだけに効く相対の値（{@code font-weight} の
+ * <p>印を持たないもの（BX-266 に登録の全プロパティで確かめた）: 継承するプロパティだけに効く相対の値（{@code font-weight} の
  * {@code bolder} / {@code lighter}）は、継承し直しが宣言した継承値を新しい親から解き直すので要らない。補間・アニメーションの宣言も
  * 要らない: 動いている節は駆動側が毎フレーム解き直し、重ねた値（終わって値を保つものを含む）は重ねた表を算出し直すときに値の印が付き
  * （{@code StyleSource#element}）、親から継承した値の変化では子の遷移を始めない（{@code StyleAnimator#startTransitions}）。</p>
@@ -34,7 +34,7 @@ final class InheritanceRecipe {
     final boolean declaresFontSize;
     /** 宣言のどれかがビューポート基準か（継いだ値は、親が解き直されて px が変わったときに継ぎ直すので数えない）。 */
     final boolean viewport;
-    /** {@code inherit} などで親から受け取った継承しない値の添字（無ければ null。M8-24）。 */
+    /** {@code inherit} などで親から受け取った継承しない値の添字（無ければ null。BX-369）。 */
     private final java.util.BitSet taken;
 
     private static final int[] NO_IDS = new int[0];
@@ -85,14 +85,14 @@ final class InheritanceRecipe {
         int d = 0;
         CssWideKeyword w = v.wide;
         if (w != null && w != CssWideKeyword.INITIAL) d |= OTHER;
-        if (w == CssWideKeyword.INITIAL) d |= initialDeps(id); // 初期値が親に依る（border-*-color の currentcolor ほか。M5-12）
+        if (w == CssWideKeyword.INITIAL) d |= initialDeps(id); // 初期値が親に依る（border-*-color の currentcolor ほか。BX-266）
         if (v.hasVar) d |= OTHER;
         if (v.absolutize) d |= FONT;
-        if (v.writingAxis) d |= OTHER; // vi・vb・cqi・cqb は継承した書字方向で軸が決まる（M8-4 ①）
+        if (v.writingAxis) d |= OTHER; // vi・vb・cqi・cqb は継承した書字方向で軸が決まる（BX-325 ①）
         if (v.currentColor) d |= COLOR;
         if (id == CssPropertyIndex.FONT_SIZE && w == null && !absoluteFontSize(v)) d |= FONT;
         if (id == CssPropertyIndex.LINE_HEIGHT && CssUnits.isPercentage(v.text)) d |= FONT;
-        if (id == CssPropertyIndex.FONT_WEIGHT && FontValues.isRelativeWeight(v.text)) d |= OTHER; // 親の太さに依る（M8-4 ③）
+        if (id == CssPropertyIndex.FONT_WEIGHT && FontValues.isRelativeWeight(v.text)) d |= OTHER; // 親の太さに依る（BX-325 ③）
         if (id == CssPropertyIndex.TEXT_ALIGN && containsWord(v.text, "match-parent")) d |= OTHER;
         return d;
     }

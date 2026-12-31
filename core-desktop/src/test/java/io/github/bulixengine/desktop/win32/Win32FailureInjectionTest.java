@@ -15,7 +15,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 
 /**
- * Win32 の窓の系・窓・WGL のコンテキスト・捕捉・クリップボードを開く・使う・閉じる間の呼び出しを 1 つずつ失敗させる（M6a-14。口は
+ * Win32 の窓の系・窓・WGL のコンテキスト・捕捉・クリップボードを開く・使う・閉じる間の呼び出しを 1 つずつ失敗させる（BX-389。口は
  * {@link FaultyWin32} で、見えない本物の窓を使う）。どの位置で失敗しても、残る物 0・消した回数は各 1 で、前の GL のコンテキストへ戻る。
  *
  * <p>OpenGL 3.2 を作れない機械（GitHub の Windows）では、GPU の窓は開けないのが正しい。そこでは中断せずに、開けなかった後に物が残らないことを

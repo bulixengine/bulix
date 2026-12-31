@@ -1,4 +1,4 @@
-// ラベル・summary・リンク・部品が入れ子になった頁の #hit を実機の Chrome で押し、どれが動いたかを表へ書く（M6a-15。ClickActivationChromeParityTest が読む）。
+// ラベル・summary・リンク・部品が入れ子になった頁の #hit を実機の Chrome で押し、どれが動いたかを表へ書く（BX-390。ClickActivationChromeParityTest が読む）。
 // 表は場合の一覧も兼ねる: 場合を足すときは、頁の行だけを書き足してから走らせる。
 //   node scripts/click-activation.mjs [chrome の場所] [表]   … 表の既定は core/src/test/resources/activation/chrome-clicks.txt
 //

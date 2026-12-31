@@ -9,10 +9,10 @@ import io.github.bulixengine.core.css.model.Overflow;
 import io.github.bulixengine.core.kernel.LayoutUnit;
 
 /**
- * 箱の縁（余白・枠線・パディング）と寸法の解決（Engine v3 M2a）。{@link Style} の型付きフィールドだけを読む。
+ * 箱の縁（余白・枠線・パディング）と寸法の解決（Engine v3 BX-170）。{@link Style} の型付きフィールドだけを読む。
  * 計算の途中の値（呼び出しごとの局所の値）で、使った縁だけを断片に残す（{@link #used}）。
  *
- * <p>論理の軸（M8-2）: レイアウトの中では、組んでいる流れの書字方向（{@link LayoutSession#writingMode}）の論理の辺で読む（{@link LogicalBox}。
+ * <p>論理の軸（BX-307）: レイアウトの中では、組んでいる流れの書字方向（{@link LayoutSession#writingMode}）の論理の辺で読む（{@link LogicalBox}。
  * {@code mT} はブロックの始め、{@code mL} は行の左の余白。幅はインラインの寸法）。</p>
  */
 final class BoxGeometry {
@@ -27,7 +27,7 @@ final class BoxGeometry {
 
     /**
      * {@code space} が枠線を重ねる表のセルの使う枠線（{@link ConstraintSpace#borders}）を持てば、枠線の幅はスタイルでなくそれ
-     * （M2b-4。旧経路の {@code collapsedBorders}）。
+     * （BX-183。旧経路の {@code collapsedBorders}）。
      */
     public BoxGeometry(Style st, float cbw, ConstraintSpace space, LayoutSession s) {
         this(st, cbw, space != null ? space.usedBorders() : null, false, s);
@@ -35,7 +35,7 @@ final class BoxGeometry {
 
     /**
      * 枠線の幅を {@code used}（null ならスタイル）にし、{@code noPadding} なら padding を 0 にした縁（枠線を重ねる表の外枠: 表が重ねて
-     * 決めた枠線の半分を持ち、padding を持たない。CSS 2.2 §17.6.2。M8-1 で表の幅・高さの決め方を他の箱と同じ式へ寄せるため）。
+     * 決めた枠線の半分を持ち、padding を持たない。CSS 2.2 §17.6.2。BX-320 で表の幅・高さの決め方を他の箱と同じ式へ寄せるため）。
      */
     BoxGeometry(Style st, float cbw, Edges used, boolean noPadding, LayoutSession s) {
         this(st, cbw, used, noPadding, s.writingMode(), s);
@@ -186,7 +186,7 @@ final class BoxGeometry {
 
     /**
      * 比が border-box に掛かるか（CSS Sizing 4 §5.1）: {@code auto} を含まない比を指定し {@code box-sizing: border-box} の箱だけ。
-     * {@code auto && <ratio>} と置換要素の内在の比は常に内容の箱に掛かる（M8-5 ④。以前は {@code box-sizing} だけで決めていた）。
+     * {@code auto && <ratio>} と置換要素の内在の比は常に内容の箱に掛かる（BX-326 ④。以前は {@code box-sizing} だけで決めていた）。
      */
     static boolean ratioOnBorderBox(Style st) {
         var r = st.box.aspectRatio;
@@ -220,7 +220,7 @@ final class BoxGeometry {
     }
 
     /**
-     * 寸法の挟み方の式（M8-5 ④。全ての箱がこれ 1 つを通る）: border-box の寸法 {@code v} を、{@code box-sizing} の箱で測った最大 {@code max}・
+     * 寸法の挟み方の式（BX-326 ④。全ての箱がこれ 1 つを通る）: border-box の寸法 {@code v} を、{@code box-sizing} の箱で測った最大 {@code max}・
      * 最小 {@code min}（px。NaN は無し）で挟む。最大が先で最小が勝ち（CSS 2.2 §10.4）、縁の和 {@code deco} を下回らない。{@code max-width: 0}
      * も効く（以前のアンカー配置は 0 の最大を捨てていた）。
      */
@@ -263,7 +263,7 @@ final class BoxGeometry {
     /**
      * % の高さの基準（{@link ConstraintSpace#percentHeightBase}）を読むか（子の制約に載せるかの判定。キーの粗粒化。{@link LayoutSession#childSpace}）:
      * {@code height}・{@code min/max-height} の %、{@code position: relative} の % の {@code top} / {@code bottom}（包含ブロックの高さが基準。
-     * WPT css-grid/relative-grandchild）。直交フローの根の行の長さは別の欄（{@link OrthogonalFlow#readsAvailableBlockSize}。M8-5 ②）。
+     * WPT css-grid/relative-grandchild）。直交フローの根の行の長さは別の欄（{@link OrthogonalFlow#readsAvailableBlockSize}。BX-326 ②）。
      */
     static boolean usesPercentHeight(Style st, LayoutSession s) {
         BoxGeomStyle b = st.box;
@@ -281,7 +281,7 @@ final class BoxGeometry {
         if (Multicol.is(st)) return true; // 段組の容器（CSS Multicol 1 §2）
         var d = st.box.display;
         if (d == null || d.listItem()) return false;
-        // flow-root と、ブロックの流れ以外の表示型（grid・表など。M2b-3/4 までブロックとして並べる）は独立した整形コンテキスト
+        // flow-root と、ブロックの流れ以外の表示型（grid・表など。BX-178/BX-183 までブロックとして並べる）は独立した整形コンテキスト
         return switch (d.inner()) {
             case FLOW_ROOT -> d.outer() == io.github.bulixengine.core.css.model.DisplayOutside.BLOCK;
             case GRID, TABLE, TABLE_CELL, TABLE_CAPTION -> true;

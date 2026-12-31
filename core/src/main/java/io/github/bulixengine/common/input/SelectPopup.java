@@ -157,7 +157,7 @@ public final class SelectPopup {
         return idx >= 0 && !options.get(idx).disabled() ? options.get(idx).value() : null;
     }
 
-    /** 画面の最前面に重ねる見た目（枠・背景・行・文字）を重ね描き {@code out} へ足す（M3b-4.30b）。閉じていれば何も足さない。 */
+    /** 画面の最前面に重ねる見た目（枠・背景・行・文字）を重ね描き {@code out} へ足す（BX-209B）。閉じていれば何も足さない。 */
     public void overlay(OverlayOps out) {
         if (!isOpen()) return;
         String base = select.key();

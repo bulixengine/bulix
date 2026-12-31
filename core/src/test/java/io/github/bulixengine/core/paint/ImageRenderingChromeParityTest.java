@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@code image-rendering}: 画面の画素が画像のどの画素を取るかと、受け付ける値を、実機の Chrome で測った表（{@link ImageRenderingSamples}）と照合する（M6f-13）。 */
+/** {@code image-rendering}: 画面の画素が画像のどの画素を取るかと、受け付ける値を、実機の Chrome で測った表（{@link ImageRenderingSamples}）と照合する（BX-397）。 */
 class ImageRenderingChromeParityTest {
 
     @Test

@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.paint.scene;
 
 /**
- * シーンをたどるときの、層 1 つの今のフレームの置き場所（M3b-4c-1a）: 層・絶対位置（スクロール・sticky・アンカーの追従を足した後）・親と、
+ * シーンをたどるときの、層 1 つの今のフレームの置き場所（BX-202）: 層・絶対位置（スクロール・sticky・アンカーの追従を足した後）・親と、
  * この層を置いた枠（親から受けた原点と最も近いスクロールのポート。{@link ScrollTree}）。
  *
  * <p>層は親相対・スクロール 0 で位置を持つので、たどる側が親から子の位置を {@link #child} で求める（式は {@link ScrollTree#place} の 1 つで、
- * 当たり判定・CSSOM の問いと同じ。M3d-3）。描き直す範囲（{@code SceneDamage}）がシーンを直接たどるのに使う。記憶ではなく、1 回のたどりの間だけの値。</p>
+ * 当たり判定・CSSOM の問いと同じ。BX-279）。描き直す範囲（{@code SceneDamage}）がシーンを直接たどるのに使う。記憶ではなく、1 回のたどりの間だけの値。</p>
  */
 public final class PlacedLayer {
     public final SceneLayer layer;
@@ -17,7 +17,7 @@ public final class PlacedLayer {
     private final float portX, portY, portW, portH;
     /** 置く式の出力（1 回のたどりで根から共有する。たどりは 1 つのスレッドで、出力は読んですぐ写す）。 */
     private final float[] out3;
-    /** この層を置いた枠の、祖先の基準の層の子の原点（{@link OofBases}。M9-2C）。 */
+    /** この層を置いた枠の、祖先の基準の層の子の原点（{@link OofBases}。BX-313C）。 */
     private final OofBases bases;
 
     private PlacedLayer(SceneLayer layer, PlacedLayer parent, float x, float y,

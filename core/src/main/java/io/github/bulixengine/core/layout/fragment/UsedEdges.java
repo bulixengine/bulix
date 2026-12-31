@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.layout.fragment;
 
 /**
- * 箱の使った縁（M9-9A 手順 3）: 余白（{@code m}）・枠線（{@code b}）・パディング（{@code p}）の上・右・下・左（{@code T}・{@code R}・{@code B}・
+ * 箱の使った縁（BX-399A 手順 3）: 余白（{@code m}）・枠線（{@code b}）・パディング（{@code p}）の上・右・下・左（{@code T}・{@code R}・{@code B}・
  * {@code L}）の px。整形が 1 度だけ解き、箱の断片（{@link LayoutFragment#edges}）と行の箱の分（{@link LineFragment.Span#edges}）が持つ。描画・
  * 当たり判定・問い合わせはこれを読み、スタイルから解き直さない。どの縁も無い箱は {@link #NONE} の 1 個を分け合う。
  *

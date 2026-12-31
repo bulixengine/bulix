@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.List;
 
 /**
- * {@code border-spacing} の算出値（CSS 2 §17.6.1: {@code <length [0,∞]>{1,2}}。1 つなら横と縦の両方。M8-8 ④）。
+ * {@code border-spacing} の算出値（CSS 2 §17.6.1: {@code <length [0,∞]>{1,2}}。1 つなら横と縦の両方。BX-330 ④）。
  *
  * <p>何が壊れていたか: 以前は文字列のまま持ち、表を組むたびに空白で切って {@code LengthResolver.parseDim} で読み直していた（決定 DB。
  * §1.5 ⑧）。空白で切るので {@code calc(2px + 3px) 4px} の式が割れ、間隔が 0 になった。字句はスタイルを組むときに 1 回だけ、

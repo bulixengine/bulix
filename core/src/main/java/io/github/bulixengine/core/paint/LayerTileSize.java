@@ -6,7 +6,7 @@ import io.github.bulixengine.core.raster.svg.SvgImage;
 
 /**
  * 背景・マスクの層の 1 枚のタイルの大きさを、箱の写しの固有の大きさ（{@link NaturalSize}）で引く口。決め方そのもの（CSS Backgrounds 3 §3.9 と
- * CSS Images 3 §5.3）は {@link LayerSizes.Size#tile} の 1 か所にあり、SVG の要素のマスクの層も同じ所を通る（M9-3B ②）。
+ * CSS Images 3 §5.3）は {@link LayerSizes.Size#tile} の 1 か所にあり、SVG の要素のマスクの層も同じ所を通る（BX-323B ②）。
  *
  * <p>何が壊れていたか: 以前は固有の大きさを「幅と高さが揃うか、無いか」の 2 通りでしか持たず、寸法の無い SVG は 300×150、{@code viewBox} だけの
  * SVG は {@code viewBox} の数で描いた。比だけを持つ画像は配置領域に収め（{@code contain}）、比も無い画像は配置領域の大きさにする。</p>

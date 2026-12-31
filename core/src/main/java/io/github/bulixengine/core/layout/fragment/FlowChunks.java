@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ブロックの流れの子を塊ごとに組んで縦に積む（1 回の整形の間だけの作業域。M8-24）。塊は前の塊から {@link FlowEntry} だけを受け取り、
+ * ブロックの流れの子を塊ごとに組んで縦に積む（1 回の整形の間だけの作業域。BX-369）。塊は前の塊から {@link FlowEntry} だけを受け取り、
  * {@link FlowExit} だけを返すので、箱・制約・入る状態が前回と同じ塊は {@link FlowChunk} をそのまま使う。
  *
  * <p>子の並びの種類で道を分けない: ブロックだけの並びも、文字・float・{@code display: contents} の混ざる並びも、同じ組み方と同じ鍵で組む
@@ -200,7 +200,7 @@ final class FlowChunks {
         }
         if (c.kind == BoxKind.NONE || c == skip) return;
         if (c.outOfFlowPositioned()) {
-            // インラインの連なりの中・前の流れの外の箱は行の項目（行を割らず、静的位置は行の中。CSS 2.2 §10.3.7 の仮の箱。M8-15）
+            // インラインの連なりの中・前の流れの外の箱は行の項目（行を割らず、静的位置は行の中。CSS 2.2 §10.3.7 の仮の箱。BX-344）
             follow(c);
             if (InlineItems.originallyInline(c)) {
                 asked |= seen == null;
@@ -234,7 +234,7 @@ final class FlowChunks {
             return;
         }
         boolean floating = Floats.is(c);
-        if (items && floating) { // 文字か、行に入る流れの外の箱の後ろの float は行の中に置く（M8-16 ⑱・M8-24）
+        if (items && floating) { // 文字か、行に入る流れの外の箱の後ろの float は行の中に置く（BX-345 ⑱・BX-369）
             follow(c);
             return;
         }
@@ -256,7 +256,7 @@ final class FlowChunks {
 
     /**
      * 連なりを閉じて置く。インラインの中のブロック（CSS 2.1 §9.2.1.1）は、前の区間の行を匿名の塊にして、この流れの子として並べる。項目の列は連なりで 1 回だけ
-     * 作る（M8-24。以前はブロックごとに連なりの頭から作り直した）。元がブロック水準の流れの外の箱だけなら行は無く、静的位置は流れの位置。
+     * 作る（BX-369。以前はブロックごとに連なりの頭から作り直した）。元がブロック水準の流れの外の箱だけなら行は無く、静的位置は流れの位置。
      */
     private void flush() {
         if (run.isEmpty()) return;

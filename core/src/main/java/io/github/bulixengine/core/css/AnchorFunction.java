@@ -5,7 +5,7 @@ import io.github.bulixengine.core.kernel.style.CssUnits;
 import java.util.Locale;
 
 /**
- * {@code anchor()}・{@code anchor-size()} の値（M8-5 ④。CSS Anchor Positioning 1 §2.2・§2.3）。式の表（{@link CssExprs}）と
+ * {@code anchor()}・{@code anchor-size()} の値（BX-326 ④。CSS Anchor Positioning 1 §2.2・§2.3）。式の表（{@link CssExprs}）と
  * {@code @position-try} の宣言（{@link PositionTryRule}）が読んだときに 1 回だけ作る（以前はレイアウトが置くたびに式の文字列を分け直し、
  * 反転のたびに文字列を書き換えていた）。
  */

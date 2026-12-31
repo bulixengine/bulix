@@ -2,7 +2,7 @@ package io.github.bulixengine.web;
 
 import org.jetbrains.annotations.ApiStatus;
 
-/** {@link Window#newBlob} の設定（File API §3 {@code dictionary BlobPropertyBag}。M6f-3F）。 */
+/** {@link Window#newBlob} の設定（File API §3 {@code dictionary BlobPropertyBag}。BX-361F）。 */
 @ApiStatus.AvailableSince("2.0")
 public sealed class BlobPropertyBag permits FilePropertyBag {
 

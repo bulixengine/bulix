@@ -16,10 +16,10 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3e-7（計画書 §1.14 決定 BQ）: 変形・不透明度・色の補間が動くページを、全面ではなく動く項目の前後の範囲だけで描き直す（以前は変形・不透明度の
+ * BX-275（計画書 §1.14 決定 BQ）: 変形・不透明度・色の補間が動くページを、全面ではなく動く項目の前後の範囲だけで描き直す（以前は変形・不透明度の
  * 補間が 1 つでもあると毎フレーム全面だった）。毎フレーム、範囲で描いた画素を、同じ時刻に新しい描画器で全面に描いた画素と全画素で比べ、
  * 範囲で描いたフレームが実際に面の一部だけを描いたことも確かめる。補間の始まり・終わり（終わった後の位置）・祖先の錨の補間で動く子孫・
- * 動く項目を含むフィルターの層（ぼかしの届く幅だけ広げる。M3g-8）も同じ比較で見る。
+ * 動く項目を含むフィルターの層（ぼかしの届く幅だけ広げる。BX-303）も同じ比較で見る。
  */
 class MotionPartialRepaintTest {
     private static final int W = 400, H = 300;
@@ -75,7 +75,7 @@ class MotionPartialRepaintTest {
     }
 
     /**
-     * 補間が終わったフレームも全面にしない（M9-2K。以前は動かした補間が前のフレームの後に終わると、終わった後の位置を求めずに全面にした）:
+     * 補間が終わったフレームも全面にしない（BX-313K。以前は動かした補間が前のフレームの後に終わると、終わった後の位置を求めずに全面にした）:
      * 描く前の走査が、前に描いたフレームの時刻に動いていた曲線の節もたどり、終わった後の姿勢の範囲を足す。論理の側が終わった曲線を捨てた後の
      * フレーム（曲線が property tree に無い）・祖先の錨の補間で動いた子孫・1 回だけのキーフレーム・フレームの間隔が補間より長い場合を含む。
      * 層は保たない（補間の間だけ保つ層が 0 から入る・0 へ抜けるフレームは {@link #layersEnteringAndLeavingWithAnAnimationRepaintOnlyTheirArea}、
@@ -114,7 +114,7 @@ class MotionPartialRepaintTest {
 
     /**
      * {@code will-change} で保つ層の中の子の補間が終わるフレーム（根の段の範囲は無く、層の中だけが変わる）: 走査が層の錨へ届き、止まった後の位置を
-     * 層に描く（M9-2K。以前は論理の側が曲線を捨てた後のフレームで層の錨を飛ばし、並びが変わった扱いの描き直しが層の中身を描かずに重ねた）。
+     * 層に描く（BX-313K。以前は論理の側が曲線を捨てた後のフレームで層の錨を飛ばし、並びが変わった扱いの描き直しが層の中身を描かずに重ねた）。
      */
     @Test
     void anAnimationEndingInsideAHintedLayerRedrawsItsRestingPlace() {
@@ -135,7 +135,7 @@ class MotionPartialRepaintTest {
     }
 
     /**
-     * 補間の間だけ保つ層ができる頁（M9-2K）: 保つ層が 0 から入るフレームと 0 へ抜けるフレームも全面にしない（以前は入るフレームが根の段を
+     * 補間の間だけ保つ層ができる頁（BX-313K）: 保つ層が 0 から入るフレームと 0 へ抜けるフレームも全面にしない（以前は入るフレームが根の段を
      * 全部〈{@code fresh}〉、抜けるフレームが根を全面〈{@code layers-left}〉で描き直した）。入るフレームは層の動く範囲だけを、抜けるフレームは前の
      * 動く範囲と層の範囲だけを描き直す。範囲の外の画面の絵は、段に分けずに描いた絵と画素まで同じ。グループの効果の内側の層（段を区切らない）と、
      * 補間の途中で層が出入りを繰り返す場合も見る。
@@ -196,7 +196,7 @@ class MotionPartialRepaintTest {
         assertTrue(twin.partial.partialFrames() >= 26, "入れ子の補間が全面で描かれている: " + twin.partial.partialFrames());
     }
 
-    /** フィルター（ぼかし）の層の中で動く項目: 項目の範囲をぼかしの届く幅だけ広げて描き直し、全面に戻さない（M3g-8。画素は同じ）。 */
+    /** フィルター（ぼかし）の層の中で動く項目: 項目の範囲をぼかしの届く幅だけ広げて描き直し、全面に戻さない（BX-303。画素は同じ）。 */
     @Test
     void movingInsideABlurredLayerStaysCorrect() {
         String html = "<style>body{margin:0;background:#fff}@keyframes a{from{transform:translateX(0)}to{transform:translateX(60px)}}"

@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * エンジンが持つ GPU の装置（API ごとに 1 つ。M6f-4C）。最初に GPU のビューを作るときに開き、そのエンジンの GPU のビューは全て同じ
+ * エンジンが持つ GPU の装置（API ごとに 1 つ。BX-362C）。最初に GPU のビューを作るときに開き、そのエンジンの GPU のビューは全て同じ
  * 装置の上に描画器を作る（描画器は装置を壊さない）。エンジンを閉じるときは、子のビューを閉じた後に {@link #close} で壊す。
  * ホストが渡した装置（{@code View.Builder#hostDevice}）はここに入れない（ホストのもの）。
  */

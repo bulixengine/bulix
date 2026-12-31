@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 夜間の WPT の検査（計画書 M6a-6）: 分母（core/src/test/resources/wpt/tiers/denominator.tsv）の見出しに書いた版の WPT の木を取り、
+# 夜間の WPT の検査（計画書 BX-351）: 分母（core/src/test/resources/wpt/tiers/denominator.tsv）の見出しに書いた版の WPT の木を取り、
 # :core:wptTiers を Linux の環境として走らせて、合格の一覧（passing.txt・passing-crash.txt）と比べる。一覧にあって今回落ちたテストのうち、
 # Linux の書体で合わないと明示したもの（tiers/platform-linux.txt。書体の指紋つき）以外があれば落ちる。直前の HEAD とは比べない
-# （前の段の後退を見逃すので。M9-3C ① の ruby 3 本）。
+# （前の段の後退を見逃すので。BX-323C ① の ruby 3 本）。
 #
 #   bash scripts/wpt-nightly.sh                  # 比べる（後退があれば終了コードが 0 でない）
 #   bash scripts/wpt-nightly.sh -Pwpt.update     # platform-linux.txt だけを取り直す（合格の一覧と要約は書かない）

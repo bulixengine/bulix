@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.window.Clipboard;
 
 /**
- * Windows のクリップボードの文字（{@code CF_UNICODETEXT}。FFM。計画書 §3.8 M6c ②）。窓 {@code owner} を持ち主にして開き、
+ * Windows のクリップボードの文字（{@code CF_UNICODETEXT}。FFM。計画書 §3.8 BX-259 ②）。窓 {@code owner} を持ち主にして開き、
  * 開けない（他のアプリが開いている）ときは空の文字・書かない、として扱う。
  */
 public final class Win32Clipboard implements Clipboard {

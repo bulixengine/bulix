@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 隣接・一般兄弟結合子〔{@code +}・{@code ~}〕を含む規則は、先行する兄弟の挿入・削除でも一致が変わる。以前は構造の変化の範囲
  * 〔{@code InvalidationSets#forStructureChange}〕に入っておらず、{@code .sib > .row + .row { margin-top: 9px }} で先頭の子を消しても、
- * 新しく先頭になった子が前の余白のまま残った（K5b L2 の調査で、差分でない基準の {@link FrameOracle} と比べて見つかった。以前から存在）。
+ * 新しく先頭になった子が前の余白のまま残った（BX-157A L2 の調査で、差分でない基準の {@link FrameOracle} と比べて見つかった。以前から存在）。
  */
 public class SiblingCombinatorInvalidationTest {
     private static String doc(String rule) {
@@ -81,7 +81,7 @@ public class SiblingCombinatorInvalidationTest {
     }
 
     /**
-     * M5-11: 兄弟・位置の規則が子の子孫に及ぶ（主語が位置を読む要素の子孫）とき、子の増減で子孫も解き直す。先行する兄弟の子孫に及ぶ規則
+     * BX-265: 兄弟・位置の規則が子の子孫に及ぶ（主語が位置を読む要素の子孫）とき、子の増減で子孫も解き直す。先行する兄弟の子孫に及ぶ規則
      * （{@code :nth-last-child}・{@code :last-child}）は、以前は兄弟だけに印を付けて子孫を古いまま残していた（末尾の挿入・削除で幅が違った）。
      */
     @Test
@@ -115,7 +115,7 @@ public class SiblingCombinatorInvalidationTest {
     }
 
     /**
-     * M5-11: 要素の子の増減で {@code :empty} が変わると、その要素の後続の兄弟（とその子孫）の一致も変わる。以前は子の並びの変わった要素の
+     * BX-265: 要素の子の増減で {@code :empty} が変わると、その要素の後続の兄弟（とその子孫）の一致も変わる。以前は子の並びの変わった要素の
      * 子に印を付けており（親の兄弟ではない）、兄弟が古いまま残った。
      */
     @Test
@@ -138,7 +138,7 @@ public class SiblingCombinatorInvalidationTest {
     }
 
     /**
-     * M5-11（§1.4 の 15）: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除で、台帳は親の数件だけで兄弟の数に比例せず、あふれない
+     * BX-265（§1.4 の 15）: 兄弟の規則がある 1 万行の一覧の先頭近くの 1 個の挿入・削除で、台帳は親の数件だけで兄弟の数に比例せず、あふれない
      * （以前は後続の兄弟を全て台帳へ積み、上限 {@link ChangeLedger#MIN_CAPACITY} をあふれて全体の作り直しへ退いていた）。
      */
     @Test

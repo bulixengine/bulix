@@ -10,7 +10,7 @@ import java.util.function.Predicate;
 
 /**
  * 1 つのビューの入力の装置（ポインタの位置・押しているボタン・クリップボード・印字キーの名前・ホイールの刻み）と、ホストが差し込んだ受け皿（遷移・外への
- * ドラッグ）。文書が替わっても続く物だけを置く（M6a-10）。
+ * ドラッグ）。文書が替わっても続く物だけを置く（BX-382）。
  *
  * <p>入力の部品（{@link UiInput}・{@link InputRouter}）は文書ごとに作り直し、文書に属する途中経過（編集の履歴・押下・一覧・ツールチップ・ドラッグ）は
  * 部品ごと手放す。注釈の無い欄は論理の側だけが読み書きする。</p>
@@ -35,7 +35,7 @@ public final class InputDevice {
     private final ClipboardContents clipboard = new ClipboardContents();
     /**
      * 印字キーの表示名（{@code KeyboardEvent.key} の既定値用）。キーボードの配列に依るので窓の側が教える（GLFW なら {@code glfwGetKeyName} の表。計画書
-     * §3.8 M6c ①: ビューごとに持ち、プロセスで 1 つの口にしない）。
+     * §3.8 BX-259 ①: ビューごとに持ち、プロセスで 1 つの口にしない）。
      */
     private volatile IntFunction<String> keyNames = code -> null;
     private volatile float wheelStep = DEFAULT_WHEEL_STEP;

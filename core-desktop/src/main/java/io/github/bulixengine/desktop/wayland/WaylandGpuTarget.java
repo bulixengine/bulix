@@ -10,7 +10,7 @@ import io.github.bulixengine.vulkan.VkContext;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
 
 /**
- * Wayland の窓の GPU の描画先（計画書 §3.8 M6j ③）: EGL の OpenGL か Vulkan のスワップチェーンの面をエンジンへ渡す（M6f-7A: 描画器はエンジンが面の上に
+ * Wayland の窓の GPU の描画先（計画書 §3.8 BX-258 ③）: EGL の OpenGL か Vulkan のスワップチェーンの面をエンジンへ渡す（BX-365A: 描画器はエンジンが面の上に
  * 組む）。提示の前に窓の飾り（Vulkan は題の棒の帯。GL は {@link EglPlatform#swapBuffers}）と commit の前の求めを済ませ、見えない窓は
  * 面に絵を渡さない（渡すと窓が出る。描いた画素は描画器から読める）。窓の面は {@link WaylandWindow} が消す。
  */

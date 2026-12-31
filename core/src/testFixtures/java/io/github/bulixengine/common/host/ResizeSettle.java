@@ -8,7 +8,7 @@ import io.github.bulixengine.core.paint.RenderBackend;
  * 2 倍が過ぎるまで次のフレームへ持ち越す）ので、実時計のままだと、直前のレイアウトが重く測られた回だけ古い幅が残って落ちる
  * （全件の並列実行でだけ時々落ちた {@code MeasureReadSetTest} の原因。計画書 §6-178）。
  *
- * <p>K0 ①: ビューに止まった時計（{@link Clock.Manual}）を注入する。所要時間は常に 0 と測られ、間引きは起きない。
+ * <p>BX-150 ①: ビューに止まった時計（{@link Clock.Manual}）を注入する。所要時間は常に 0 と測られ、間引きは起きない。
  * したがって反映は 1 フレームで済み、実時間を待つ {@code Thread.sleep} は要らない（反映されなければ間引きではなく不具合なので失敗にする）。</p>
  */
 public final class ResizeSettle {

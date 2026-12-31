@@ -28,7 +28,7 @@ DRAW_FORMULAS = [
     ('グラデーション', '`background-image: linear-gradient()`', 'グラデーション 1', 'GRADIENT = (w+2)(h+2)', 'checks'),
     ('実線の枠線', '`border: b solid`', '塗り 4（辺ごと）', '外形 W = w+2b・H = h+2b として、全体 2(W+2)(b+2) + 2(b+2)(H+2)。幅 3px 以上の辺は FILL_ROW = 2(b−2)(W−2 + H−2)、残りは評価', 'border'),
     ('輪郭線', '`outline: o solid`', '塗り 4', '実線の枠線の式で b = o（箱の外側に出る）', 'border'),
-    ('角丸の枠線', '`border: b solid; border-radius: r`', '塗り 1', '全体 (w+2b+2)(h+2b+2)。FILL_ROW = 輪の行ごとの区間の和（外の角丸の被覆率 1 の内側から穴の縁が届く範囲を抜いた所。4 辺が同じ色なので単色の輪。M3e-3）、FILL_SKIPPED = (w−2)(h−2) − d(r−b)（内側の穴）、残りは評価', 'ring'),
+    ('角丸の枠線', '`border: b solid; border-radius: r`', '塗り 1', '全体 (w+2b+2)(h+2b+2)。FILL_ROW = 輪の行ごとの区間の和（外の角丸の被覆率 1 の内側から穴の縁が届く範囲を抜いた所。4 辺が同じ色なので単色の輪。BX-253）、FILL_SKIPPED = (w−2)(h−2) − d(r−b)（内側の穴）、残りは評価', 'ring'),
     ('影（ぼかし）', '`box-shadow: 0 0 s`', '塗り 1（＋背景）', '範囲 (w+2⌈1.5s⌉)(h+2⌈1.5s⌉)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、残りは全て評価', 'shadow'),
     ('影（広がりだけ）', '`box-shadow: 0 0 0 sp`', '塗り 1（＋背景）', '外形 W = w+2sp・H = h+2sp として全体 (W+2)(H+2)。箱の内側 (w−2)(h−2) は FILL_SKIPPED、FILL_ROW = 2(sp−2)(W + h)（上下と左右の帯）、残りは評価', 'spread'),
     ('単体の不透明度', '`opacity`（子の無い箱）', '0（塗りの命令の不透明度に畳む）', '層を作らない。背景の式のまま', 'checks'),
@@ -47,12 +47,12 @@ CORNER_LOSS = 'd(r) = 4 · Σ_{j=1}^{⌈r−1.5⌉} (⌈r − √((r−0.503)² 
 # 測って分かった、速さと予測に効くこと
 FINDINGS = [
     '**単体の `opacity` は 0 画素**: 子の無い箱の不透明度は塗りの命令に畳み、層を作らない。層ができるのは子を持つ箱の不透明度・フィルタ・切り抜き・マスク・混合だけ。',
-    '**回転も内側は行ごとに埋める**（M3e-1 で直した）: 前は軸に平行でない姿勢で近道が効かず、外接矩形の全画素で距離を測っていた（90° でも）。'
+    '**回転も内側は行ごとに埋める**（BX-269 で直した）: 前は軸に平行でない姿勢で近道が効かず、外接矩形の全画素で距離を測っていた（90° でも）。'
     '今は近道の領域を画面へ写した四角形と行の交点で区間を求め、評価は縁の帯だけ（式は `rotated`）。',
-    '**斜めの姿勢は外接矩形の隅を触らない**（M3e-2）: 命令の範囲は、画素の正方形が局所の範囲を写した四角形に触れる画素（軸平行の姿勢の外接矩形と同じ規則）。'
+    '**斜めの姿勢は外接矩形の隅を触らない**（BX-270）: 命令の範囲は、画素の正方形が局所の範囲を写した四角形に触れる画素（軸平行の姿勢の外接矩形と同じ規則）。'
     '前は外接矩形の全画素でシェーダーを呼び、30° の箱では範囲の約半分（隅）が 0 を返す評価だった。199×116 の箱を 39° 回した塗りの評価は 28,050 → 1,396 画素（周 × 約 2.2px）。'
     '拡大した画像は貼った範囲の外へ半テクセルにじむので、斜めの姿勢でだけ余白に端の色の帯が出ていた（不具合。範囲が切るので直った）。',
-    '**広がりだけの影は箱の内側を描かない**（M3e-1 で直した）: 前はぼかしの無い外側の影を箱を広げた矩形の塗りで描き、箱の下 (w−2)(h−2) を'
+    '**広がりだけの影は箱の内側を描かない**（BX-269 で直した）: 前はぼかしの無い外側の影を箱を広げた矩形の塗りで描き、箱の下 (w−2)(h−2) を'
     '重ね塗りしていた。背景が透明・半透明の箱では影が箱の内側に見えていた（仕様は枠線ボックスの外だけ）。今はぼかした影と同じく箱を穴として飛ばす。',
     '**ぼかしは面積 × σ**: `filter: blur(σ)` の層は 3σ+1 広がり、計算は 2 回の通過で 1 画素あたり 2⌈3σ⌉+1 個の重み（σ ≥ 12 は箱ぼかし 3 回で σ に依らない）。`box-shadow` のぼかしは層を作らず、1.5s 広げた範囲を 1 回評価するだけで軽い。',
     '**層の効果は描いた範囲をもう一度触る**: `clip-path`・`mix-blend-mode`・`mask-image` は中身を層に描き、効果で 1 回、親へ重ねるので 1 回、同じ範囲の画素を触る。',
@@ -62,7 +62,7 @@ FINDINGS = [
 
 # まだ式にしていないもの
 NOT_YET = [
-    '式から見つけた残りの近道（形を輪の値にして枠線の命令をまとめる・層の効果の通過をまとめる・費用の見積もりを画素を変えない判断に使う）は計画書 §3.5b の M3e-3・M3e-5・M3e-6、下の式の範囲の広げ方は機能拡張の計画書の P8f-9（GA の後）',
+    '式から見つけた残りの近道（形を輪の値にして枠線の命令をまとめる・層の効果の通過をまとめる・費用の見積もりを画素を変えない判断に使う）は計画書 §3.5b の BX-253・BX-252・BX-256、下の式の範囲の広げ方は機能の候補「要素ごとの描画の費用を見せる」（GA の後）',
     'px の矩形（段 1）を px の入力から求める式: レイアウトそのもの（`(BoxNode, ConstraintSpace) → LayoutFragment`）が式で、結果は既に px。'
     '機能ごとの「何個の矩形を作るか」（無名の箱・行の箱・断片の数）はまだ数えていない',
     '点線・破線の枠線（点の数が周の長さで決まる）、画像（拡大縮小の標本化）、`backdrop-filter`、σ ≥ 12 のぼかし',
@@ -121,7 +121,7 @@ PRIMES = [
     ('L6', '規則', '流れの外の配置（包含ブロック・アンカー）', '`OutOfFlow`・`Anchors`', True, '論証: 祖先（親とは限らない）の箱へ飛ぶ'),
     ('L7', '規則', 'float の除外', '`Floats`', True,
      '論証: 除外の領域が後ろの箱の行の幅を変える。位置がレイアウトの結果なので静的に書き換えられない'),
-    ('L9', '規則', '断片化（multicol。改ページは無い）', '`Multicol`（列ごとの断片。M3c）', True, '論証: 箱を途中で切って次の断片へ続ける。他の部品はどれも箱を割らない（1 つの箱に断片が複数）'),
+    ('L9', '規則', '断片化（multicol。改ページは無い）', '`Multicol`（列ごとの断片。BX-185）', True, '論証: 箱を途中で切って次の断片へ続ける。他の部品はどれも箱を割らない（1 つの箱に断片が複数）'),
     ('T1', '規則', '字形の整形（書体・字送り）', '`TextRun`・`text.font`', True, '論証: 文字列 → 字形の列は書体のデータに依る'),
     ('T2', '規則', '行分割（改行の機会）', '`InlineLineBuilder`', True, '論証: 切れ目が測った字の幅に依る（A2 と同じ理由で静的に書き換えられない）'),
     ('T3', '規則', '双方向（bidi）', '`InlineFlow` の向き', True, '論証: Unicode の双方向のアルゴリズムで並びを入れ替える'),
@@ -198,7 +198,7 @@ DRAW_VOCAB = [
     ('VIDEO', 'D7', False), ('CANVAS', 'D7', False), ('SCENE', 'D7', False), ('CIRCLE_BORDER', 'D3 D4', False),
     ('ROUNDED_BORDER', 'D3 D4', False),
 ]
-# フォーム部品は M9-3C ② で RECT（箱に相対の図形 ItemFigure）と TEXT（欄の並べ方 TextBlock）になった。部品の画素の組はその下に置く
+# フォーム部品は BX-323C ② で RECT（箱に相対の図形 ItemFigure）と TEXT（欄の並べ方 TextBlock）になった。部品の画素の組はその下に置く
 DRAW_VERIFIED = {'RECT': 'D1<D2 PROGRESS=D1*D4 BUTTON=NODE', 'IMAGE': 'D7=D2', 'CIRCLE_BORDER': 'CIRCLE=ROUNDED',
                  'ROUNDED_BORDER': 'D4ring=D4-D4'}
 
@@ -261,12 +261,12 @@ _p('column-rule-color', '描', '', 'L9 D3', 'multicol の列の間の線')
 _p('break-inside', '並', '', 'L9', '断片化')
 _p('break-before break-after orphans widows', '並', '', 'L9', '断片化（強制の区切りと孤立・未亡の行の数）')
 _p('font-family font-size font-weight font-style font-variant font-kerning', '字', '', 'T1')
-_p('font-stretch', '字', '', 'T1', '幅の違う面を選ぶ（M8-6 ③。可変フォントの wdth 軸は使わない）')
-_p('font-variant-ligatures font-feature-settings font-language-override', '字', '', 'T1', 'OpenType の成形の機能と LangSys（M8-6 ③。要素の境をまたいだ成形はしない）')
+_p('font-stretch', '字', '', 'T1', '幅の違う面を選ぶ（BX-308 ③。可変フォントの wdth 軸は使わない）')
+_p('font-variant-ligatures font-feature-settings font-language-override', '字', '', 'T1', 'OpenType の成形の機能と LangSys（BX-308 ③。要素の境をまたいだ成形はしない）')
 _p('line-height', '字', '寸', 'T1 L2', '行の箱の高さになる')
 _p('letter-spacing word-spacing text-transform tab-size', '字', '', 'T1')
 _p('white-space-collapse word-break line-break overflow-wrap text-wrap-mode text-wrap-style', '字', '', 'T2')
-_p('hyphens hyphenate-character', '字', '', 'T2', '`&shy;` の後ろで割り、行の末にハイフンを描く（M8-6 ②。`auto` は辞書を持たず `manual` と同じ）')
+_p('hyphens hyphenate-character', '字', '', 'T2', '`&shy;` の後ろで割り、行の末にハイフンを描く（BX-308 ②。`auto` は辞書を持たず `manual` と同じ）')
 _p('text-indent text-align text-align-last text-justify', '字', '', 'L2')
 _p('text-overflow', '字', '描', 'L2 D6', '行の末尾の省略記号')
 _p('color', '描', '', 'D1 D6', '`currentcolor` で他の描画の値にも効く')
@@ -317,8 +317,8 @@ _p('pointer-events', '外', '', 'I1')
 _p('app-region', '外', '', 'I1', '窓のホストへ渡す掴んで動かす領域')
 _p('will-change', '親', '', 'Y2 Y7', '保つ層の手がかり（重ねの文脈を作る値は作る）')
 _p('user-select', '外', '', 'I3')
-_p('unicode-bidi', '字', '', 'T3', '段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（M8-6 ①。`InlineBidi`・`BidiLine`。分離は埋め込みで近似。`all` は書き換えない）')
-# 論理プロパティ（M7-3a）: 登録したロングハンド。算出値を持たず、算出の前に writing-mode・direction で物理のプロパティへ写す
+_p('unicode-bidi', '字', '', 'T3', '段落の書式文字にして IFC 全体の行レベルの Bidi が並べ替える（BX-308 ①。`InlineBidi`・`BidiLine`。分離は埋め込みで近似。`all` は書き換えない）')
+# 論理プロパティ（BX-318A）: 登録したロングハンド。算出値を持たず、算出の前に writing-mode・direction で物理のプロパティへ写す
 _p('inline-size min-inline-size max-inline-size block-size min-block-size max-block-size '
    'contain-intrinsic-inline-size contain-intrinsic-block-size', '糖', '寸', 'B1', '書字方向で幅・高さへ写す（`LogicalProperties`）')
 _p('margin-inline-start margin-inline-end margin-block-start margin-block-end '
@@ -334,7 +334,7 @@ _p('border-start-start-radius border-start-end-radius border-end-start-radius bo
 # 読み手が無い（登録して値を持つだけ）。detect の走査で、生成物・登録・公開 API の作り手の外に参照が無いことを確かめる
 UNREAD = {'font-variant',
           'background-attachment'}
-# 一時的に無い（計画書 §3.2 の穴。G3 multicol は M3c で戻したので今は無い）
+# 一時的に無い（計画書 §3.2 の穴。G3 multicol は BX-185 で戻したので今は無い）
 G3 = set()
 # 余り: 効く先が名前で特別扱いする部品の描画だけ
 PROP_RESIDUE = {'accent-color': '部品（`ControlPainter`）だけが読む', 'appearance': '部品の特例の入り切り'}
@@ -476,12 +476,12 @@ SELECTOR_PARTIAL = {':visited': '履歴を持たないので常に未訪問', ':
 
 AT_RULES = {
     '@media': ('C3', '素', None, ''), '@container': ('C3 B1', '積', None, '子孫のスタイルが祖先の寸法に依る'),
-    '@supports': ('C3', '素', None, '宣言は解析と同じ判定（値の文法・数式の型。M7-2a）'), '@layer': ('C4', '素', None, ''),
-    '@scope': ('C4 C1', '積', None, '`:scope` の詳細度・根からの近さ（M7-3b）'), '@property': ('V4', '素', None, '型付きのカスタムプロパティ'),
+    '@supports': ('C3', '素', None, '宣言は解析と同じ判定（値の文法・数式の型。BX-317A）'), '@layer': ('C4', '素', None, ''),
+    '@scope': ('C4 C1', '積', None, '`:scope` の詳細度・根からの近さ（BX-318B）'), '@property': ('V4', '素', None, '型付きのカスタムプロパティ'),
     '@font-face': ('T1', '素', None, ''), '@keyframes': ('M1', '素', None, ''), '@counter-style': ('G3', '素', None, ''),
     '@import': ('C4', '合成', None, '読み込み先をホストが渡すときだけ'), '@charset': ('', '合成', '✅', 'UTF-8 だけを読むので宣言は捨てる'),
     '@namespace': ('C1', '素', None, ''), '@page': ('L9', '新部品', None, ''),
-    '@starting-style': ('M1 C2', '積', None, '出現したときの遷移の始点（前のスタイルの無い要素だけ解き直す。M7-3b）'), '@font-feature-values': ('T1', '素', None, ''),
+    '@starting-style': ('M1 C2', '積', None, '出現したときの遷移の始点（前のスタイルの無い要素だけ解き直す。BX-318B）'), '@font-feature-values': ('T1', '素', None, ''),
     '@font-palette-values': ('T1 D6', '積', None, ''), '@view-transition': ('M1 Y1 D7', '積', None, ''),
 }
 AT_RULES_EXTRA = {'@position-try': ('L6', '素', '✅', 'MDN の標準に無い（Anchor Positioning）')}
@@ -575,7 +575,7 @@ _e('textarea', '原子', '✅', 'D1 D3 D6 Y6 I3 L8', '余り: 同上と、中身
 _e('button', '原子', '✅', 'D1 D3 D6 L8', '余り: 置換要素の一覧・描画の種類 `BUTTON`。ブラウザでは中身を普通に組む箱')
 _e('progress meter', '原子', '✅', 'D1 D4 L8', '余り: 描画（`BoxItemPainter`）・内在の寸法（`ReplacedFlow.isGauge`）')
 _e('iframe', '原子', '部分', 'N5 L8', '既定の寸法（300×150）の箱だけで、中の文書を組まない')
-_e('bdi bdo', '未分類', '部分', 'G1 L2 T3', '上書き・埋め込みは行レベルの Bidi（M8-6 ①）で並ぶ。隔離は埋め込みで近似（`java.text.Bidi` が分離を持たない）')
+_e('bdi bdo', '未分類', '部分', 'G1 L2 T3', '上書き・埋め込みは行レベルの Bidi（BX-308 ①）で並ぶ。隔離は埋め込みで近似（`java.text.Bidi` が分離を持たない）')
 _e('picture', '未分類', '部分', 'D7 L8', '中の `img` は描くが `source` から候補を選ばない。既定がブロックの推測')
 _e('noscript', '未分類', '部分', 'G1', '中身を出すのは正しいが、既定がブロックの推測')
 _e('embed object', '未分類', '✖', 'N5', '外部の中身を埋め込まない')

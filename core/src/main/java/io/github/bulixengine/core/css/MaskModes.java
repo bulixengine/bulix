@@ -6,9 +6,9 @@ import io.github.bulixengine.core.css.CssSyntax.Type;
 import java.util.List;
 
 /**
- * {@code mask-mode} の算出値（{@code [ alpha | luminance | match-source ]#}。CSS Masking 1 §7.2）を 1 回だけ読んだ値（M9-3B）。マスクは全ての
+ * {@code mask-mode} の算出値（{@code [ alpha | luminance | match-source ]#}。CSS Masking 1 §7.2）を 1 回だけ読んだ値（BX-323B）。マスクは全ての
  * 層を 1 つの描画先に重ねるので、描画先が明るさで切るかは先頭の層で決める。層ごとの値（{@link #at}）は文書の中の {@code <mask>} の参照が
- * {@code mask-type} を読むか（{@code match-source}）を決める（M9-3B ②）。
+ * {@code mask-type} を読むか（{@code match-source}）を決める（BX-323B ②）。
  *
  * <p>何が壊れていたか: 以前はシーンの層を組むたびに算出値を区切り直していた。</p>
  */
@@ -47,7 +47,7 @@ public final class MaskModes {
         return new MaskModes(value, modes[0] == Mode.LUMINANCE, modes);
     }
 
-    /** 層 {@code i} の値（値が null なら {@code match-source}。M9-3B ②: 文書の中の {@code <mask>} の参照が {@code mask-type} を読むかを決める）。 */
+    /** 層 {@code i} の値（値が null なら {@code match-source}。BX-323B ②: 文書の中の {@code <mask>} の参照が {@code mask-type} を読むかを決める）。 */
     public static Mode at(MaskModes m, int i) {
         return m == null ? Mode.MATCH_SOURCE : m.modes[i % m.modes.length];
     }

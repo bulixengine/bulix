@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * M3b-4.25a のゲート: {@code transition} を持つカードの格子（{@code card-grid-3000}。デモの {@code CatalogApp} の形）をスクロールしても、
+ * BX-235A のゲート: {@code transition} を持つカードの格子（{@code card-grid-3000}。デモの {@code CatalogApp} の形）をスクロールしても、
  * 補間が動いていないフレームでは箱の木を作り直さない（スクロール量だけの変化は節の移動で済む）。
  *
  * <p>デモで見えた「スクロールの 120 フレーム中 120 回の作り直し」の原因は台帳の側ではなく、1 フレームの長さにあった: 毎秒のタイマーが
@@ -53,7 +53,7 @@ class CardGridScrollRebuildTest {
     }
 
     /**
-     * 1 フレームが補間より長い（4.24a の前のデモの 557〜795 ms と同じ桁）と、どのフレームにもタイマーか補間の 1 歩か終わりが入り、
+     * 1 フレームが補間より長い（BX-206A の前のデモの 557〜795 ms と同じ桁）と、どのフレームにもタイマーか補間の 1 歩か終わりが入り、
      * 全てのフレームを作り直す。それでも原因の無い作り直しは 0（台帳の側に余分な入口が無い）。
      */
     @Test
@@ -83,7 +83,7 @@ class CardGridScrollRebuildTest {
      * ポインタをカードの上に置き（ホバーの補間が始まる）、毎フレームホイールを 1 段回す。{@link #TICK_MS} ごとのビューのタイマーが
      * 前の回のカードの影を戻し、別の {@link #FLASHED} 枚に影を付ける（デモの {@code .flash}）。ホバーの補間を始めた後はポインタを窓の外へ
      * 出し（ホバーを外す補間が始まる）、ホイールは位置を渡して回す: 止まったポインタの下に別のカードが来るとそのフレームで {@code :hover} を
-     * 当て直す（M6g-1。Chrome と同じ）ので、ポインタを格子の上に残すと殆どのフレームにホバーの移りが入り、補間の止まったフレームが無くなる。
+     * 当て直す（BX-353。Chrome と同じ）ので、ポインタを格子の上に残すと殆どのフレームにホバーの移りが入り、補間の止まったフレームが無くなる。
      */
     private static Run scroll(long stepMs, int frames, String doc) {
         StandaloneHost view = new StandaloneHost(doc, W, H, FontResolver.FALLBACK);

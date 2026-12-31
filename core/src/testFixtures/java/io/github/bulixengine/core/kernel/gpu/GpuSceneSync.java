@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * 【テスト専用】表示項目の並び（矩形だけ）を {@link GpuRecords} へ流し込む。本番の書き手は {@code GlRectStream} の 1 系統で、
- * これは 記録の表・GL 描画器を単体で検証するための道具（番人: {@code Milestone4GateTest.gpuSceneSyncStaysTestOnly}）。
+ * これは 記録の表・GL 描画器を単体で検証するための道具（番人: {@code GpuKernelGuardTest.gpuSceneSyncStaysTestOnly}）。
  *
  * <p>{@code TestItem.key()} → プリミティブのスロットを覚え、
  * 前のフレームと同じ項目は同じスロットの同じバイトに書くだけ（変化がなければ汚れも立たない）。

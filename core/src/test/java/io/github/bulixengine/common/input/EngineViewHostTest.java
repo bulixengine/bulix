@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * M4-4a: ホストはビュー（{@link EngineView}）を継がずに持ち、事情を {@link ViewHost} で渡す。ビューから分けた役割の部品（フレームの予約
+ * BX-247A: ホストはビュー（{@link EngineView}）を継がずに持ち、事情を {@link ViewHost} で渡す。ビューから分けた役割の部品（フレームの予約
  * {@code FrameRequests}・DOM を書く口 {@code DomEdits}・3D のワールド {@code Scene3DWorlds}・スクロールの入力 {@link ScrollInput}）が、ビューを
  * 通して以前と同じに動くことを確かめる。
  */
@@ -75,7 +75,7 @@ class EngineViewHostTest {
         RecordingHost host = new RecordingHost();
         try (EngineView v = view(host)) {
             assertEquals(List.of("closed", "attached"), host.withoutInvalidated(),
-                    "前の文書を捨て、結んで知らせてから組む（宣言の束縛とテンプレート変数は M6f-7D で MOD へ移した）");
+                    "前の文書を捨て、結んで知らせてから組む（宣言の束縛とテンプレート変数は BX-365D で MOD へ移した）");
             assertFalse(host.sceneWhenAttached, "知らせは最初のフレームを組む前");
             assertNotNull(v.scene(), "最初のフレームを組んだ");
             assertTrue(host.fontLookups > 0, "文字の測定はホストのフォントで");
@@ -83,7 +83,7 @@ class EngineViewHostTest {
             host.calls.clear();
             v.renderFrame(null, null, 0L);
             v.committedFrame();
-            assertEquals(List.of(), host.calls, "フレームの値を読むだけではホストの論理を走らせない（M4-5a。準備はホストが先に済ませる）");
+            assertEquals(List.of(), host.calls, "フレームの値を読むだけではホストの論理を走らせない（BX-248A。準備はホストが先に済ませる）");
         }
         assertTrue(host.calls.contains("closed"), "閉じたらホストへ知らせる");
     }

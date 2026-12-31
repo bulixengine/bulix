@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * OS の関数を呼ぶ口 {@link NativeCall} の FFM 版（計画書 §3.8 M6i。決定 CF）。JDK の {@code java.lang.foreign} だけで呼び、
+ * OS の関数を呼ぶ口 {@link NativeCall} の FFM 版（計画書 §3.8 BX-216。決定 CF）。JDK の {@code java.lang.foreign} だけで呼び、
  * JNA も同梱のネイティブも使わない（MOD の JNA 版と同じ約束）。
  *
  * <ul>

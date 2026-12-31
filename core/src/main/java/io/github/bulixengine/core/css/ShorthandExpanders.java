@@ -17,7 +17,7 @@ import java.util.stream.Stream;
  *
  * <p>どれも「読んだ値 → ロングハンド名と値の対応」の純関数で、返した対応は算出スタイルに {@code putIfAbsent} で入る。値として解釈
  * できなければ空の対応を返し、カスケードはその宣言を無効として捨てる（先行するロングハンドを消さない）。値は解析で読んだコンポーネント値
- * （{@link ParsedValue}）のまま受け取り、分けた値も読んだ列の部分で返す（M8-4 ①。以前は字句を受け取り、展開器ごと・展開した値ごとに
+ * （{@link ParsedValue}）のまま受け取り、分けた値も読んだ列の部分で返す（BX-325 ①。以前は字句を受け取り、展開器ごと・展開した値ごとに
  * 読み直していた）。</p>
  */
 final class ShorthandExpanders {
@@ -91,7 +91,7 @@ final class ShorthandExpanders {
     /**
      * {@code flex: none | [<grow> <shrink>? || <basis>]}（CSS Flexbox 1 §7.1.1）。grow と shrink は続けて書き、basis はその前後に置ける。
      * 単位の無い 0 は、前に flex の係数が 2 つ無ければ係数（{@code flex: 0 0 1} は無効）。語が係数か basis かは {@code flex-grow}・
-     * {@code flex-basis} の文法で決める（{@code calc(1)} は係数、{@code fit-content(10px)}・{@code stretch} は basis。M8-4 ②）。
+     * {@code flex-basis} の文法で決める（{@code calc(1)} は係数、{@code fit-content(10px)}・{@code stretch} は basis。BX-325 ②）。
      */
     static Map<String, ParsedValue> flex(ParsedValue value) {
         List<List<ComponentValue>> words = ShorthandWords.words(value);
@@ -218,7 +218,7 @@ final class ShorthandExpanders {
 
     /**
      * {@code border} は 4 辺のショートハンドに同じ値を配り（辺のショートハンドがさらに分ける）、{@code border-image} を初期値に戻す
-     * （CSS Backgrounds 3 §4.4。M8-4 ②）。
+     * （CSS Backgrounds 3 §4.4。BX-325 ②）。
      */
     static Map<String, ParsedValue> border(ParsedValue value) {
         Map<String, ParsedValue> out = new LinkedHashMap<>();
@@ -251,7 +251,7 @@ final class ShorthandExpanders {
     }
 
     /**
-     * 順不同（{@code ||}）の 1 語ずつの成分 {@code longhands} を、語ごとにロングハンドの文法で読み分ける（M8-4 ②。以前は成分ごとに
+     * 順不同（{@code ||}）の 1 語ずつの成分 {@code longhands} を、語ごとにロングハンドの文法で読み分ける（BX-325 ②。以前は成分ごとに
      * キーワードの集合を写して持っていた）。書かれなかった成分は表に入れない。読めなければ空。
      */
     static Map<String, ParsedValue> anyOrder(ParsedValue value, String... longhands) {
@@ -277,7 +277,7 @@ final class ShorthandExpanders {
      * {@code background: [<bg-layer>,]* <final-bg-layer>}（CSS Backgrounds 3 §3.10）。
      * 各ロングハンドはレイヤーごとの値をカンマで並べたリストになり、書かれなかった値は初期値に戻る。
      * 色は最後のレイヤーにだけ書ける。箱のキーワードが 1 つなら origin と clip の両方、2 つなら順に origin・clip。
-     * 語がどの成分かは各ロングハンドの文法で決める（{@link LayerShorthands}。M8-4 ②）。
+     * 語がどの成分かは各ロングハンドの文法で決める（{@link LayerShorthands}。BX-325 ②）。
      */
     static Map<String, ParsedValue> background(ParsedValue value) {
         return LayerShorthands.BACKGROUND.expand(value);
@@ -293,7 +293,7 @@ final class ShorthandExpanders {
 
     /**
      * {@code border-image}: {@code <source> || <slice> [ / <width> | / <width>? / <outset> ]? || <repeat>}。語は順不同で、どの成分かは
-     * ロングハンドの文法で決める（M8-4 ②）。省いた項目は初期値。
+     * ロングハンドの文法で決める（BX-325 ②）。省いた項目は初期値。
      */
     static Map<String, ParsedValue> borderImage(ParsedValue value) {
         Map<String, ParsedValue> out = new LinkedHashMap<>();
@@ -366,7 +366,7 @@ final class ShorthandExpanders {
 
     /**
      * {@code list-style: <position> || <image> || <type>}。{@code none} は型と画像のどちらにも合うので、書かれなかった方へ入れる
-     * （CSS Lists 3 §3.4）。語がどの成分かはロングハンドの文法で決める（勾配は画像。M8-4 ②）。
+     * （CSS Lists 3 §3.4）。語がどの成分かはロングハンドの文法で決める（勾配は画像。BX-325 ②）。
      */
     static Map<String, ParsedValue> listStyle(ParsedValue value) {
         List<List<ComponentValue>> words = ShorthandWords.words(value);
@@ -400,7 +400,7 @@ final class ShorthandExpanders {
     /**
      * {@code font: [<style> || <variant> || <weight> || <stretch>]? <size>[/<line-height>]? <family>}（CSS Fonts 4 §2.8）。
      * 書かれなかったロングハンドは初期値に戻る。語がどの成分かはロングハンドの文法で決め（{@code font-size: math}）、{@code /} は最上位の
-     * 区切りだけを見る（{@code calc(16px / 2)} の中は切らない。M8-4 ②）。システムフォントのキーワード（{@code caption} など）は解釈しない。
+     * 区切りだけを見る（{@code calc(16px / 2)} の中は切らない。BX-325 ②）。システムフォントのキーワード（{@code caption} など）は解釈しない。
      */
     static Map<String, ParsedValue> font(ParsedValue value) {
         List<List<ComponentValue>> w = ShorthandWords.wordsWithSlash(value.values());

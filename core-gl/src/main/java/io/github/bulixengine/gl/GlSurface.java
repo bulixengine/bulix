@@ -10,10 +10,10 @@ import io.github.bulixengine.platform.gpu.GpuSurface;
 /**
  * GL のコンテキスト（{@link GlPlatform}）の上の {@link GpuSurface}: {@link GlDevice} の所有・コンテキストの切り替え・
  * 表示（blit + swap）・GPU の時間の問い合わせだけを担う。描く命令の組み立ては
- * エンジンの描画器が持つ（M6f-7A: 描画器はエンジンが面の上に組む）。GL は口 {@link GlApi} だけで呼ぶ（計画書 §3.8 M6c ③）。
+ * エンジンの描画器が持つ（BX-365A: 描画器はエンジンが面の上に組む）。GL は口 {@link GlApi} だけで呼ぶ（計画書 §3.8 BX-259 ③）。
  *
  * <p>受け取ったコンテキストの持ち主になる（作る途中で失敗したときも消す）。GL の物は {@link #drawn} が持ち、コンテキストを現在にして逆順に消して
- * から、コンテキストを消す。どれかが投げても残りを消す（M6a-14）。</p>
+ * から、コンテキストを消す。どれかが投げても残りを消す（BX-389）。</p>
  */
 public final class GlSurface implements GpuSurface {
     /** 測っている途中のフレームの数（1 つにつき、始まりと終わりの 2 つの時刻の問い合わせ）。 */
@@ -35,7 +35,7 @@ public final class GlSurface implements GpuSurface {
     private boolean gpuQueryOpen;
     private volatile double lastGpuMs = -1;
 
-    /** GPU の実行時間を知らせる先（ビューの段の計測器。M6f-4C・M6f-7A）。 */
+    /** GPU の実行時間を知らせる先（ビューの段の計測器。BX-362C・BX-365A）。 */
     private volatile java.util.function.LongConsumer gpuTime = ns -> { };
 
     @Override
@@ -189,7 +189,7 @@ public final class GlSurface implements GpuSurface {
                 gl.glBindFramebuffer(GL_READ_FRAMEBUFFER, blitFbo);
                 gl.glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texId, 0);
                 device.beforeReading();
-                // RHI の描画先は行を上から持ち、ウィンドウ（既定の描画先）は下から: 上下を返すのはここだけ（M9-2G）
+                // RHI の描画先は行を上から持ち、ウィンドウ（既定の描画先）は下から: 上下を返すのはここだけ（BX-313G）
                 gl.glBlitFramebuffer(0, 0, width, height, 0, framebufferSize[1], framebufferSize[0], 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
             } finally {
                 gl.glBindFramebuffer(GL_FRAMEBUFFER, 0);

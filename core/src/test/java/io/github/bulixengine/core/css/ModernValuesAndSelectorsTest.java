@@ -32,7 +32,7 @@ import io.github.bulixengine.core.css.model.TextAlign;
 import io.github.bulixengine.core.css.model.BorderStyle;
 
 /**
- * R4 のセレクタ（文書・入力の状態で決まる疑似クラス、{@code :nth-child(An+B of S)}）と値
+ * BX-019 のセレクタ（文書・入力の状態で決まる疑似クラス、{@code :nth-child(An+B of S)}）と値
  * （色 Level 4 / 5、数学関数 Level 4、単位、グラデーション、型付きの {@code @keyframes}）を固定する。
  */
 public class ModernValuesAndSelectorsTest {

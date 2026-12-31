@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.Map;
 
 /**
- * 表の匿名の箱のスタイル（Engine v3 M2b-4。CSS 2.2 §17.2.1）。親の継承群と {@code --*} を共有し、{@code display} だけを持つ
+ * 表の匿名の箱のスタイル（Engine v3 BX-183。CSS 2.2 §17.2.1）。親の継承群と {@code --*} を共有し、{@code display} だけを持つ
  * （{@link Style#forAnonymous}）。{@code display} ごとの非継承の群は不変の定数で、実行時に増える表は持たない。
  */
 public final class AnonymousStyles {

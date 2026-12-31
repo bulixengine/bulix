@@ -3,7 +3,7 @@ package io.github.bulixengine.web;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * {@link Element#scrollIntoView(ScrollIntoViewOptions)} の、箱の中での揃え方（CSSOM View §6.1 {@code dictionary ScrollIntoViewOptions}。M6f-12）。
+ * {@link Element#scrollIntoView(ScrollIntoViewOptions)} の、箱の中での揃え方（CSSOM View §6.1 {@code dictionary ScrollIntoViewOptions}。BX-376）。
  *
  * <p>{@code block} は行を積む向き（横書きなら縦）、{@code inline} は行の中の向き（横書きなら横）で、どちらも動かす要素の {@code writing-mode} と {@code direction} で決まる。
  * 値は {@code "start"}・{@code "center"}・{@code "end"} と、もう見えていれば動かさず、見えていなければ近い側の端に揃える {@code "nearest"}。</p>

@@ -6,7 +6,7 @@ import io.github.bulixengine.platform.OwnedResources;
 import java.lang.foreign.MemorySegment;
 
 /**
- * 窓の画素を {@code wl_shm} の共有の画素（{@code memfd}）でコンポジタへ渡す部品（計画書 §3.8 M6j。CPU で描く窓の描画先）: 大きさの合う
+ * 窓の画素を {@code wl_shm} の共有の画素（{@code memfd}）でコンポジタへ渡す部品（計画書 §3.8 BX-258。CPU で描く窓の描画先）: 大きさの合う
  * 空いたバッファ（コンポジタが {@code wl_buffer.release} で返したもの）に画素を写して渡す。バッファは 3 つまで作り、全てコンポジタが
  * 持っていれば最も古いものに書く（コンポジタが遅れているときの崩れより止まらないことを選ぶ）。画素は事前乗算の ARGB（{@code int} の
  * まま。リトルエンディアンの {@code ARGB8888}・{@code XRGB8888} と同じ並び）。窓の系のスレッドだけが触る。

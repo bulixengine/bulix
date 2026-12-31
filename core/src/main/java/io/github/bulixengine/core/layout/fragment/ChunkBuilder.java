@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * 1 つの塊の子を縦に並べ、隣り合う余白を相殺する（1 回の整形の間だけの作業域）。塊に入るときの流れの状態（{@link FlowEntry}）を受け取って続けるので、
- * 塊の中の位置は初めから決まる（M8-24。以前は塊ごとに頭から相殺し、塊の境を跨ぐ余白・素通しの箱・静的位置を積むときに解き直していた）。原点は、
+ * 塊の中の位置は初めから決まる（BX-369。以前は塊ごとに頭から相殺し、塊の境を跨ぐ余白・素通しの箱・静的位置を積むときに解き直していた）。原点は、
  * 流れの箱が始まる前に入る塊なら親の内容ボックスの上端、始まった後なら前の塊の最後の箱の border-box の下端。
  */
 final class ChunkBuilder {
@@ -215,7 +215,7 @@ final class ChunkBuilder {
 
     /**
      * 次に置く箱（{@link #add}）がインラインの中のブロックか {@code in} と、囲む相対位置のインライン要素のずれ {@code d}（{dx, dy}。null で 0）を足す（CSS 2.1 §9.2.1.1。置く位置だけで、
-     * 流れの位置は変えない。M8-16 ⑮）。
+     * 流れの位置は変えない。BX-345 ⑮）。
      */
     void inlineRelative(boolean in, float[] d) {
         inInline = in;
@@ -248,7 +248,7 @@ final class ChunkBuilder {
     /**
      * 流れの外の子: 今の流れの位置（内容ボックスの左・次の子が来るはずの上端。{@link #flowY}）を静的位置として渡す（CSS 2.2 §10.6.4 の仮の箱。
      * 続く余白の下。余白が親の上へ抜ける間は親の内容ボックスの上端。Chrome と同じ）。右から左の親（{@code space} は子の制約）では、点は箱の右の辺
-     * （CSS 2.2 §10.3.7。M8-15）。
+     * （CSS 2.2 §10.3.7。BX-344）。
      */
     void addOutOfFlow(BoxNode child, ConstraintSpace space) {
         if (pend == null) pend = new ArrayList<>();

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M8-5 ①③: 論理と物理の境界の封鎖で直した欠陥の回帰。
+ * BX-326 ①③: 論理と物理の境界の封鎖で直した欠陥の回帰。
  * <ul>
  *   <li>縦書きの {@code border-collapse: collapse} の表は、隣り合う枠線を表の論理の辺（ブロックの始め = 縦書き rl の物理の右）で重ねる。
  *       物理の辺を論理の辺として読んでいた間は、表の右の枠線が行の始めの辺（上）の枠線として扱われた。</li>
@@ -95,7 +95,7 @@ class BoundaryClosureTest {
 
     /**
      * 切り抜くだけの inline-block（{@code contain: paint}・{@code overflow: clip}）は中の行のベースラインで並ぶ（WPT
-     * {@code contain-paint-baseline-001}。M8-5 ① で overflow の算出値へ移したとき、{@code contain: paint} の {@code clip} の読み替えで
+     * {@code contain-paint-baseline-001}。BX-326 ① で overflow の算出値へ移したとき、{@code contain: paint} の {@code clip} の読み替えで
      * 余白の箱の下の端の合成に落ちた）。スクロールコンテナだけが合成する。
      */
     @Test

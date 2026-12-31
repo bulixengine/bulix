@@ -12,19 +12,19 @@ import io.github.bulixengine.core.text.WhiteSpaceProcessing;
 import java.util.Locale;
 
 /**
- * 文字の節の中身（Engine v3 M2b-1）。DOM の文字列から、レイアウトと描画が読む {@link BoxNode#text} を作る純粋な関数。
+ * 文字の節の中身（Engine v3 BX-181）。DOM の文字列から、レイアウトと描画が読む {@link BoxNode#text} を作る純粋な関数。
  *
  * <ol>
  *   <li>{@code white-space} による空白の正規化（{@link WhiteSpaceProcessing#normalize}）。</li>
  *   <li>{@code text-transform}（{@code uppercase} / {@code lowercase} / {@code capitalize}）。大文字・小文字の写像は言語に依らない
  *       {@link Locale#ROOT}。</li>
- *   <li>描かれず幅も持たない書式文字（ゼロ幅の空白・BOM。CSS Text 3 §4.1.1）の除去。双方向の書式文字は残して並べ替えへ渡す（M8-6）。</li>
+ *   <li>描かれず幅も持たない書式文字（ゼロ幅の空白・BOM。CSS Text 3 §4.1.1）の除去。双方向の書式文字は残して並べ替えへ渡す（BX-308）。</li>
  * </ol>
  *
  * <p>入力は節自身の文字列と、親の継承群を共有した文字の節のスタイル。要素の境目をまたぐ語の続き（{@code p<span>ass</span>} の
  * {@code capitalize} は {@code ass} の頭を大文字にしない）だけは前の節の文字に依る非局所の依存で、{@link #continuesWord} が DOM の
  * 前の兄弟（と語の中で開く書式の要素の外）を見る（旧 {@code IntrinsicSizing.endsWithWordChar} と同じ規則）。{@code capitalize} を使う
- * 文書は、文字・子の並びの変化が届く文字の節（{@link NonLocalReach}）を {@link BoxTreeCompiler} が解き直すので、増分の結果は全体と同じ（M6f ⑩）。</p>
+ * 文書は、文字・子の並びの変化が届く文字の節（{@link NonLocalReach}）を {@link BoxTreeCompiler} が解き直すので、増分の結果は全体と同じ（BX-262 ⑩）。</p>
  */
 public final class TextContent {
     private TextContent() { }
@@ -36,7 +36,7 @@ public final class TextContent {
 
     /**
      * 文字の節 {@code n} の箱の中身。{@code prev} は同じ節の前回の箱（無ければ null）、{@code textChanged} は節の文字列が台帳に載ったか。
-     * 中身は節の文字列・{@code white-space}・{@code text-transform} だけで決まる（M3d-2）ので、文字列が台帳に載らず 2 つの値が前回と
+     * 中身は節の文字列・{@code white-space}・{@code text-transform} だけで決まる（BX-278）ので、文字列が台帳に載らず 2 つの値が前回と
      * 同じなら前回の中身を返す（{@code capitalize} は前の節の文字に依るので除く）。作り直した値も前回と同じなら前回の参照。
      */
     static String of(HtmlNode n, Style style, BoxNode prev, boolean textChanged) {
@@ -70,7 +70,7 @@ public final class TextContent {
     /**
      * 大文字・小文字の写像が長さを変えた（{@code ß} → {@code SS} など）中身 {@code shown} での、整えた文字列 {@code normal}（{@link
      * WhiteSpaceProcessing#normalize}）の各文字の始まり: {@code i} 番目の文字は中身の {@code [at[i], at[i + 1])}。長さが同じなら null（同じ位置。
-     * M6a-9）。写像は言語に依らず 1 字ごとに決まるので、字ごとの長さを足せばよい。
+     * BX-381）。写像は言語に依らず 1 字ごとに決まるので、字ごとの長さを足せばよい。
      */
     public static int[] transformed(String normal, String shown, Style st) {
         int n = normal.length();

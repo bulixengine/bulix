@@ -20,7 +20,7 @@ import io.github.bulixengine.core.paint.model.TextProps;
 import io.github.bulixengine.core.paint.model.ItemContent;
 
 /**
- * テスト・ベンチの道具の描く項目の値（M3b-4.30c。計画書 §3.4）: 走査が渡す語の読み口（{@code OpItem}）の欄を写した不変の値で、テストが項目を
+ * テスト・ベンチの道具の描く項目の値（BX-209C。計画書 §3.4）: 走査が渡す語の読み口（{@code OpItem}）の欄を写した不変の値で、テストが項目を
  * 並べて持ち・比べ・手で作って描画器へ渡すときに使う。本体はこの値を作らず読まない（以前の値の項目 {@code DisplayItem} を置き換えた）。
  *
  * <p>メタと付帯情報はオブジェクト（{@code RenderMeta}・{@code RenderHints}）でなく欄で持つ（{@link PaintItem} と同じ意味と既定値。メタが無ければ
@@ -71,7 +71,7 @@ public record TestItem(
 
     /**
      * 項目 {@code p} のクリップを 1 つの値にしたもの: 走査の読み口は命令が自分で狭めたクリップ（{@link PaintItem#ownClip}）を祖先のクリップと別に渡す
-     * （描画側が積む。M3b-4.30f）ので、値には描画側と同じ規則（連鎖の 1 つずつを {@code (矩形 + 基準) − 原点} に直して祖先の後ろに積む）で積み直した
+     * （描画側が積む。BX-209F）ので、値には描画側と同じ規則（連鎖の 1 つずつを {@code (矩形 + 基準) − 原点} に直して祖先の後ろに積む）で積み直した
      * ものを持つ（以前の組み立ての積み直しと同じ値）。
      */
     static ClipRect composedClip(PaintItem p) {
@@ -94,7 +94,7 @@ public record TestItem(
         return cur;
     }
 
-    /** 影の形に基準のずれを足したもの（読み口は命令の基準の座標のまま渡す。M3b-4.30f）。 */
+    /** 影の形に基準のずれを足したもの（読み口は命令の基準の座標のまま渡す。BX-209F）。 */
     static ShadowShape shiftedShape(PaintItem p) {
         ShadowShape s = p.shadowShape();
         return s == null ? null : s.offset(p.shapeShiftX(), p.shapeShiftY());
@@ -250,10 +250,10 @@ public record TestItem(
 
         /** 中身の置き場所（{@code object-position}。中央なら null）。 */
         public Builder objectPosition(io.github.bulixengine.core.paint.model.ObjectPosition v) { meta(); objectPosition = v; return this; }
-        /** 画像を敷き詰める格子（M9-3B ②）。 */
+        /** 画像を敷き詰める格子（BX-323B ②）。 */
         public Builder imageTiling(io.github.bulixengine.core.paint.model.Tiling v) { meta(); imageTiling = v; return this; }
 
-        /** 画素を混ぜずに描く（{@code image-rendering}。M6f-13）。 */
+        /** 画素を混ぜずに描く（{@code image-rendering}。BX-397）。 */
         public Builder pixelated(boolean v) { meta(); pixelated = v; return this; }
 
         public TestItem build() {

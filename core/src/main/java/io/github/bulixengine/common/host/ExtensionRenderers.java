@@ -17,10 +17,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 拡張の置換要素の採寸と描き手（{@code ElementSpec#intrinsicSize}・{@code #renderer}。M6f-5C）を内部の口（{@link CustomElementPainter} の
+ * 拡張の置換要素の採寸と描き手（{@code ElementSpec#intrinsicSize}・{@code #renderer}。BX-363C）を内部の口（{@link CustomElementPainter} の
  * 場面の大きさと、要素ごとの描き手 {@link HostDrawer}・{@link SceneDrawer}）へ写す。ビューごとに 1 つ（{@link ExtensionInstaller#install} が
  * 作る）で、持つのは内容の版（{@link HostDrawSlot#version}）の数だけ: 描いた画素は要素の描き手 {@link Drawer} の中にあり、要素か文書と一緒に消える
- * （M6a-10）。
+ * （BX-382）。
  *
  * <p>版はビューの中で増えるだけの数: 要素の属性の写しが前に描いたものと違うか、ホストが {@code view.invalidate().paint(handle)} で
  * 知らせた（{@link HostDrawer#changed}）ら、その要素に次の値を振る。描き手が返した画素は、同じ {@link SurfaceImage} の参照なら前に変換した画素を
@@ -103,7 +103,7 @@ public final class ExtensionRenderers {
                 if (this.attributes == null || changed || !this.attributes.equals(attributes) || !this.id.equals(id)) {
                     changed = false; // 描き手を呼ぶ前に下ろす（呼ぶ間に届いた知らせは次に描くときに効く）
                     this.id = id;
-                    this.attributes = Map.copyOf(attributes); // 版が変わるときだけ写す（枠は同じ写しを毎フレーム分け合う。M6f-7H-3）
+                    this.attributes = Map.copyOf(attributes); // 版が変わるときだけ写す（枠は同じ写しを毎フレーム分け合う。BX-367C）
                     version = versions.incrementAndGet();
                 }
                 HostDrawing d = definition.call(HostDrawSlot.builder(element).id(id).contentSize(cssWidth, cssHeight).pixelSize(pixelWidth, pixelHeight)

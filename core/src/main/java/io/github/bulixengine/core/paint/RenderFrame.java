@@ -6,21 +6,21 @@ import io.github.bulixengine.core.paint.scene.DrawOps;
 import io.github.bulixengine.core.scene3d.Scene3DSnapshots;
 
 /**
- * 描画器へ渡す 1 つのフレームの値（M3b-4c-2a。計画書 §1.6 決定 V）。ホストはフレームごとにこれを 1 つ作り、描画器は
+ * 描画器へ渡す 1 つのフレームの値（BX-205。計画書 §1.6 決定 V）。ホストはフレームごとにこれを 1 つ作り、描画器は
  * {@link RenderBackend#prepare}・{@link RenderBackend#render} でこれだけを読む。
  *
- * <p>描く中身はシーンと、シーンの後ろに描く重ね描きだけ（M3b-4.30b で列だけのフレームを消した。手で組む絵は重ね描き {@link OverlayOps} で渡す）。</p>
+ * <p>描く中身はシーンと、シーンの後ろに描く重ね描きだけ（BX-209B で列だけのフレームを消した。手で組む絵は重ね描き {@link OverlayOps} で渡す）。</p>
  *
  * @param overlays シーンの外の重ね描き（キャレット・選択の一覧・インスペクタ。詰めた命令の列 {@link OverlayOps}。シーンの後ろに描く。前のフレームと
  *                 中身が違えば、前と今の範囲を描き直す）
  * @param offsets  節ごとの描画上の平行移動（利用者の移動。{@code EngineView#paintOffsets} の不変の表）
  * @param scene    シーンと動的な値（無ければ null。重ね描きだけを全面に描く）
- * @param exclude  描かない節（無ければ null。M3b-4c-2b-1。ホストは列を絞らずにこれで省く。前のフレームと違えば全面を描く）
+ * @param exclude  描かない節（無ければ null。BX-224。ホストは列を絞らずにこれで省く。前のフレームと違えば全面を描く）
  * @param nowMs    描く時刻（ミリ秒。補間の時刻）
- * @param number   ビューが確定した順の番号（1 から。確定していないフレーム〔試験・ベンチが組むだけのもの・地の色だけのもの〕は 0。M6f-4）
+ * @param number   ビューが確定した順の番号（1 から。確定していないフレーム〔試験・ベンチが組むだけのもの・地の色だけのもの〕は 0。BX-362）
  * @param inPanel  3D の板の中の重ね描き（{@link PanelOverlays}。無ければ null。板の絵を描く入れ子の描画器が描く）
- * @param carrier  重ね描きのうち、編集の欄に付いて動く分（無ければ null。M9-6 ①）
- * @param document 組んだ文書の世代（ビューが文書を入れるたびに 1 つ進む。文書が無ければ 0。M6f-4）
+ * @param carrier  重ね描きのうち、編集の欄に付いて動く分（無ければ null。BX-371 ①）
+ * @param document 組んだ文書の世代（ビューが文書を入れるたびに 1 つ進む。文書が無ければ 0。BX-362）
  */
 public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource scene, ExcludedNodes exclude, double nowMs, long number, long document,
                           PanelOverlays inPanel, OverlayCarrier carrier) {
@@ -61,14 +61,14 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
         return new RenderFrame(overlays, o, scene, exclude, nowMs, number, document, inPanel, carrier);
     }
 
-    /** 除く節を {@code e} に替えたフレーム（確定したフレームを面ごとに違う除き方で描くホスト用。M3f-9b）。 */
+    /** 除く節を {@code e} に替えたフレーム（確定したフレームを面ごとに違う除き方で描くホスト用。BX-274B）。 */
     public RenderFrame withExclude(ExcludedNodes e) {
         return e == exclude ? this : new RenderFrame(overlays, offsets, scene, e, nowMs, number, document, inPanel, carrier);
     }
 
     /**
      * 根の重ねの文脈に混ぜる子孫があるか（ルートのグループを閉じた群にする: 透明の上に描き、UA の塗りの色は後から下へ敷く。合成 1 §3.1。ほかの
-     * 重ねの文脈が混ぜる子孫を持つときに群になるのと同じ規則。M9-1 ②）。
+     * 重ねの文脈が混ぜる子孫を持つときに群になるのと同じ規則。BX-322 ②）。
      */
     public boolean isolatesRoot() {
         return scene != null && scene.scene().root.children.propagatesBlend;
@@ -76,7 +76,7 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
 
     /**
      * このフレームのシーンで {@code (x, y)} の下にある要素（シーンが無い・当たらなければ null）。論理のスレッドがすぐ答えられないときに、
-     * ホストが描いたフレームから入力の答えを出す口（M3f-9b。決定 CE ②）。動く箱は {@link #nowMs} の姿勢で当てる（M9-4 ⑥）。
+     * ホストが描いたフレームから入力の答えを出す口（BX-274B。決定 CE ②）。動く箱は {@link #nowMs} の姿勢で当てる（BX-329 ⑥）。
      */
     public io.github.bulixengine.core.paint.scene.SceneHit hit(double x, double y) {
         if (scene == null) return null;
@@ -86,8 +86,8 @@ public record RenderFrame(DrawOps overlays, PaintOffsets offsets, SceneSource sc
 
     /**
      * 描く時刻を {@code ms} に替えたフレーム（1 回だけ組んだフレームを毎フレーム描くホスト用）。変形の木の時刻も替えるので、この値の当たり判定
-     * （{@link #hit}）は描いた姿勢で答える（M9-4 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。減速の途中の
-     * スクロールもこの時刻の量になり、編集の欄の重ね描きは欄と一緒に動く（M9-6 ①）。
+     * （{@link #hit}）は描いた姿勢で答える（BX-329 ⑥。決定 DN。以前は時刻だけを替え、当たりは確定した時刻の姿勢のままだった）。減速の途中の
+     * スクロールもこの時刻の量になり、編集の欄の重ね描きは欄と一緒に動く（BX-371 ①）。
      */
     public RenderFrame at(double ms) {
         if (ms == nowMs) return this;

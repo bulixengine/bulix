@@ -13,7 +13,7 @@ import java.util.concurrent.RejectedExecutionException;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code <video>} の 1 本の再生。復号の口 {@link VideoSource}（ホストの公開 SPI を {@code common.VideoDecoderBridge} が写したもの）だけを読み（計画書 §3.8 M6e）、フレームを {@link Pixmap} に書く。
+ * {@code <video>} の 1 本の再生。復号の口 {@link VideoSource}（ホストの公開 SPI を {@code common.VideoDecoderBridge} が写したもの）だけを読み（計画書 §3.8 BX-261）、フレームを {@link Pixmap} に書く。
  *
  * <p>開く（取得と復号の準備）のと閉じるのは {@code executor} で行い、描画スレッドは {@link #update()} を呼んで新しいフレームを取り込む。
  * 流れへの呼び出しは全て 1 つのロックで直列にする（{@link VideoFeed} の約束）。開く前に受けた {@code loop}・一時停止・速さ・
@@ -61,7 +61,7 @@ public final class VideoPlayer implements AutoCloseable {
     }
 
     /**
-     * @param playback 開いた結果を書く先（要素の再生。無ければ null。M6f-13）
+     * @param playback 開いた結果を書く先（要素の再生。無ければ null。BX-397）
      * @param settled  結果を書いた後に、開いたスレッドで呼ぶ口（論理の側を起こす）
      */
     public VideoPlayer(VideoSource decoder, String url, boolean drainAudio, Executor executor, @Nullable MediaPlayback playback, Runnable settled) {
@@ -79,7 +79,7 @@ public final class VideoPlayer implements AutoCloseable {
     }
 
     /**
-     * 復号器へ渡す形: 共有の URL を直接の取得の URL にする（M6f-7H-2 で末尾の {@code @…} を「同じ動画を別々に流す印」として外すのをやめた。
+     * 復号器へ渡す形: 共有の URL を直接の取得の URL にする（BX-367B で末尾の {@code @…} を「同じ動画を別々に流す印」として外すのをやめた。
      * 再生は要素ごとに別々で、{@code @} を含む URL を別の URL に替えていた）。
      */
     static String target(String url) {
@@ -268,7 +268,7 @@ public final class VideoPlayer implements AutoCloseable {
     }
 
     /**
-     * 描き続ける要る再生か（M6a-6。描き直しの起床の条件）: 開いている途中（取得待ち）か、開いて一時停止でも終わりでもない。失敗・閉じた・
+     * 描き続ける要る再生か（BX-351。描き直しの起床の条件）: 開いている途中（取得待ち）か、開いて一時停止でも終わりでもない。失敗・閉じた・
      * 一時停止・繰り返さずに終わった再生は起こさない。
      */
     public boolean isActive() {

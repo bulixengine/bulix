@@ -1,4 +1,4 @@
-# HTML Drag and Drop Chrome reference capture (M6f-3F)
+# HTML Drag and Drop Chrome reference capture (BX-361F)
 # Browser: Chrome/159.0.8154.112
 # Platform: Windows_NT 10.0.26300 x64
 # Date: 2026-12-20T13:15:58.922Z

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NumberRange;
 
 /**
- * 数を値に持つ部品（{@code input type=range}・{@code progress}・{@code meter}）の値の位置（M9-3B ②）。箱を作るときに属性を HTML の規則で
+ * 数を値に持つ部品（{@code input type=range}・{@code progress}・{@code meter}）の値の位置（BX-323B ②）。箱を作るときに属性を HTML の規則で
  * 1 度だけ数へ解き、描画は写した割合（{@link DomValues#fraction}）だけを読む。range の値の規則は {@link NumberRange}。
  *
  * <p>何が壊れていたか: 以前は描画が描くたびに属性の文字を {@code Float.parseFloat} で読み直し、HTML の数の規則（前の空白・後ろの余りを許す）と

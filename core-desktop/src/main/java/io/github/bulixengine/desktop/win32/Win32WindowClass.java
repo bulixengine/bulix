@@ -13,7 +13,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
 /**
- * 窓 1 つの種類（{@code WNDCLASSEX}）と、窓の手続きの受け口、その窓（M6a-14 で {@link Win32Window} から分けた）。受け口は、OS が窓を消し終えるまで
+ * 窓 1 つの種類（{@code WNDCLASSEX}）と、窓の手続きの受け口、その窓（BX-389 で {@link Win32Window} から分けた）。受け口は、OS が窓を消し終えるまで
  * 呼ばれるので、窓 → 種類 → 受け口の順に消す。窓を消せなかったら受け口は残す（消すと、次のメッセージで JVM が落ちる）。
  */
 final class Win32WindowClass implements AutoCloseable {

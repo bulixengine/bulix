@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 分離器から見せる側までの管（{@link DemuxFeed}）の同期を、時刻を中身に書く偽の復号器（{@link FakeDecoder}）と手で進める時計で確かめる
- * （計画書 §3.8 M6i ③）: 時刻 t に見せるのは t 以前で最後のフレーム、音は t + {@link DemuxFeed#LEAD_MICROS} までを途切れなく渡す、
+ * （計画書 §3.8 BX-216 ③）: 時刻 t に見せるのは t 以前で最後のフレーム、音は t + {@link DemuxFeed#LEAD_MICROS} までを途切れなく渡す、
  * 復号が遅れたら時刻を止めて飛ばさない、{@code loop} で頭へ戻る。
  */
 class DemuxFeedTest {
@@ -170,7 +170,7 @@ class DemuxFeedTest {
         feed.close();
     }
 
-    // ---- 再生の操作（M6i ⑤） ----
+    // ---- 再生の操作（BX-216 ⑤） ----
 
     @Test
     void pauseFreezesTheClockFramesAndAudio() throws Exception {

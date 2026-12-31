@@ -7,17 +7,17 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 
 /**
- * 入力の箱（Engine v3 M2a）。可変の状態を一切持たない不変の記述で、{@link BoxTreeCompiler} が作る。
+ * 入力の箱（Engine v3 BX-170）。可変の状態を一切持たない不変の記述で、{@link BoxTreeCompiler} が作る。
  *
  * <p>変わっていない部分木は前回と<b>同じインスタンス</b>が返るので、下流（レイアウトのキャッシュ）は参照同一性（{@code ==}）で
  * 「入力が同じ」を判定できる。{@code equals} / {@code hashCode} は定義しない（同一性のまま。弱参照の表の鍵にもなる）。</p>
  *
  * <p>{@link #node} は DOM の節への参照。旧計画の {@code int nodeId} ではなく参照にしたのは、DOM の番号が節の削除で解放され
  * 再利用される（{@code NodeIds}）ため、番号で「前回と同じ節か」を比べると別の節を取り違えるからである
- * （§3.3 M2a の知見）。描画・当たり判定・補間の鍵が要る番号と鍵は、箱を作るときに節から写した {@link #number}・{@link #key()}
- * （M9-3D・決定 DN）を読み、{@link #node} の中身を読まない（論理の側だけが要素として使う不透明な参照）。</p>
+ * （§3.3 BX-170 の知見）。描画・当たり判定・補間の鍵が要る番号と鍵は、箱を作るときに節から写した {@link #number}・{@link #key()}
+ * （BX-323D・決定 DN）を読み、{@link #node} の中身を読まない（論理の側だけが要素として使う不透明な参照）。</p>
  *
- * <p><b>2 つの木</b>（M2c。計画書 §3.4.2-3）: {@link BoxTreeCompiler} が返す木は<b>最新の全ての群</b>を持つ。レイアウトが読むのは
+ * <p><b>2 つの木</b>（BX-176。計画書 §3.4.2-3）: {@link BoxTreeCompiler} が返す木は<b>最新の全ての群</b>を持つ。レイアウトが読むのは
  * {@link #layout} を辿った<b>レイアウトの入力の木</b>で、描画だけの変化（{@code color} など。{@code Style#sameLayout}）では前回の
  * 箱のまま（{@code ==}）なので、レイアウトのキャッシュが外れない。普段は {@code layout == this} で 2 つの木は全ての節を共有し、
  * 描画だけが変わった節とその祖先だけが、最新の群を持つ別の箱になる（その {@link #layout} は前回の箱で、描画だけの群は古いまま。
@@ -26,20 +26,20 @@ import io.github.bulixengine.core.dom.node.NodeType;
  */
 public final class BoxNode {
     /**
-     * 疑似要素の種類（M2b-1）。疑似要素の箱とその中の文字の節は持ち主の要素の節を {@link #node} に持つ。{@link #ANONYMOUS} は表の匿名の箱
-     * （M2b-4。{@link TableBoxes}）で、包んだ子の親の節を {@link #node} に持ち、{@link #children} は包んだ子の並び。
+     * 疑似要素の種類（BX-181）。疑似要素の箱とその中の文字の節は持ち主の要素の節を {@link #node} に持つ。{@link #ANONYMOUS} は表の匿名の箱
+     * （BX-183。{@link TableBoxes}）で、包んだ子の親の節を {@link #node} に持ち、{@link #children} は包んだ子の並び。
      */
     public enum Pseudo {
         NONE, BEFORE, AFTER, MARKER, ANONYMOUS,
-        /** {@code display: list-item} の {@code ::before} / {@code ::after} のマーカー（{@code ::before::marker}。CSS Pseudo 4 §4.1。M8-16 ㉑）。 */
+        /** {@code display: list-item} の {@code ::before} / {@code ::after} のマーカー（{@code ::before::marker}。CSS Pseudo 4 §4.1。BX-345 ㉑）。 */
         BEFORE_MARKER, AFTER_MARKER,
-        /** {@code ::first-letter} の箱とその中の文字（M8-16。{@link FirstLetterBoxes}。文字の箱の節は持ち主、中の文字の節は元の文字の節）。 */
+        /** {@code ::first-letter} の箱とその中の文字（BX-345。{@link FirstLetterBoxes}。文字の箱の節は持ち主、中の文字の節は元の文字の節）。 */
         FIRST_LETTER,
-        /** {@code <textarea>} の中身: 見えている値の文字（M8-16 ⑳。{@link PseudoBoxes#value}。節は欄で、欄の子の文字〔既定の値〕は箱を持たない）。 */
+        /** {@code <textarea>} の中身: 見えている値の文字（BX-345 ⑳。{@link PseudoBoxes#value}。節は欄で、欄の子の文字〔既定の値〕は箱を持たない）。 */
         VALUE,
-        /** あふれた行の末に描く文字列と、切って見えない原子の入れ物（{@code text-overflow}。{@link #overflowPart}。箱の木には現れない。M8-16 ㉒）。 */
+        /** あふれた行の末に描く文字列と、切って見えない原子の入れ物（{@code text-overflow}。{@link #overflowPart}。箱の木には現れない。BX-345 ㉒）。 */
         ELLIPSIS,
-        /** {@code ::first-line} の背景を描く、最初の行の箱（{@link #firstLinePart}。箱の木には現れない。M8-16 ㉓）。 */
+        /** {@code ::first-line} の背景を描く、最初の行の箱（{@link #firstLinePart}。箱の木には現れない。BX-345 ㉓）。 */
         FIRST_LINE;
 
         /** 生成した箱の層の鍵に入れる名前（小文字。鍵を作るたびに名前を変換しない）。 */
@@ -61,7 +61,7 @@ public final class BoxNode {
     /** 元の DOM の節（文書の根も含む）。疑似要素の箱では持ち主の要素。 */
     public final HtmlNode node;
     /**
-     * 節の番号（M9-3D・決定 DN。箱を作るときに {@link #node} から写した {@code HtmlNode#nodeId}。節の無い箱は 0。疑似要素・匿名の箱は持ち主の番号）。
+     * 節の番号（BX-323D・決定 DN。箱を作るときに {@link #node} から写した {@code HtmlNode#nodeId}。節の無い箱は 0。疑似要素・匿名の箱は持ち主の番号）。
      * 確定したフレームの層の番号・補間の鍵・スクロールの鍵はこれを読み、描く時点の DOM を読まない（以前は描くたびに節から引き、フレームの後で
      * 節を外すと番号が 0 になって動いていた箱が始めの位置に戻った）。番号が変われば箱が変わる（{@link #sameIdentity}）。レイアウトの入力の照合には
      * 入れない（レイアウトの入力の箱 {@link #layout} は古い番号を持ちうる。読み手は最新の箱を読む）。
@@ -70,7 +70,7 @@ public final class BoxNode {
     /**
      * 節から写した文字列（節が持つ文字列の参照）。要素なら層の鍵の元（作者の {@code id} か節の派生鍵 {@code ~番号}。疑似要素・匿名の箱は持ち主の鍵）で、
      * {@code id} だけの変更も箱の変化として下流（シーン・ホストの中身）へ届く。文字の節なら DOM の文字列（{@link #source}）で、見える文字
-     * {@link #text} の変わらない変更（大文字で見せる文字・まとまる空白の書き換え）も、箱の変化として編集へ届く（M6a-9）。
+     * {@link #text} の変わらない変更（大文字で見せる文字・まとまる空白の書き換え）も、箱の変化として編集へ届く（BX-381）。
      */
     private final String copied;
     /** 節の印（{@link #IN_DOCUMENT}・{@link #VIRTUAL}・{@link #TEXT_NODE}）。 */
@@ -82,19 +82,19 @@ public final class BoxNode {
     /** {@link #identity}: 文字の節の箱（{@link #copied} は DOM の文字列）。 */
     private static final byte TEXT_NODE = 4;
     /**
-     * カスケードの算出スタイル（M1 の不変 {@link Style}。物理のプロパティのまま。M8-2 で軸を入れ替えた写しを廃した）。文字の節は親の
+     * カスケードの算出スタイル（BX-160 の不変 {@link Style}。物理のプロパティのまま。BX-307 で軸を入れ替えた写しを廃した）。文字の節は親の
      * 継承群を共有した {@link Style#forTextChild}。レイアウトは組んでいる流れの書字方向の論理の軸で読む（{@code LogicalBox}）。
      */
     public final Style style;
     /**
      * この箱をコンパイルした文脈の符号: 下位 4 ビットは箱を置く流れ（親の内容）の書字方向（{@code WritingModes} の定数）、
-     * {@link BoxTreeCompiler#ITEM} は flex・grid の項目の印。生成した箱（疑似要素・マーカーとその中身）も書字方向を持つ（M9-9B。以前は 0 で、
+     * {@link BoxTreeCompiler#ITEM} は flex・grid の項目の印。生成した箱（疑似要素・マーカーとその中身）も書字方向を持つ（BX-399B。以前は 0 で、
      * 持ち主が自分の {@code writing-mode} を宣言していると、置かれた流れが変わっても前の軸で測った内在サイズが残った）。表の匿名の箱だけは 0 で、
      * 包んだ子の箱が持つ。
      */
     final short context;
     /**
-     * 書字方向の根の符号（M8-2）: 根でなければ 0、根なら {@link #WRITING_ROOT} と自分の書字方向（{@code WritingModes} の定数）。根は書字方向が
+     * 書字方向の根の符号（BX-307）: 根でなければ 0、根なら {@link #WRITING_ROOT} と自分の書字方向（{@code WritingModes} の定数）。根は書字方向が
      * 親の内容と違うブロックコンテナ・flex・grid・表の箱で（疑似要素も。置換要素は根にならない）、自分の書字方向で組まれる
      * （{@code OrthogonalFlow}）。
      */
@@ -103,12 +103,12 @@ public final class BoxNode {
     public static final int WRITING_ROOT = 0x10;
     public final BoxKind kind;
     /**
-     * 木の上の位置の役割（文書の根・ルート要素。M8-1）。箱を作るときに 1 回だけ DOM から写した不変の値で、レイアウトは生きた DOM の木を
+     * 木の上の位置の役割（文書の根・ルート要素。BX-320）。箱を作るときに 1 回だけ DOM から写した不変の値で、レイアウトは生きた DOM の木を
      * 読まずにこれを読む。疑似要素・匿名の箱・文字の節は {@link BoxRole#NONE}。要素の名前で決まる役割は {@link #def}。
      */
     public final BoxRole role;
     /**
-     * 要素の定義（M9-3C・決定 DM。{@code ElementRegistry} から箱を作るときに 1 回だけ引いた不変の参照）。レイアウト・シーンの組み立て・描画・
+     * 要素の定義（BX-323C・決定 DM。{@code ElementRegistry} から箱を作るときに 1 回だけ引いた不変の参照）。レイアウト・シーンの組み立て・描画・
      * 当たり判定は要素の名前を読まず、これの欄（役割・置換の種類・部品ほか）を読む。疑似要素・匿名の箱は {@code StandardElements#GENERIC}、
      * 文字の節は {@code StandardElements#TEXT}。
      */
@@ -129,22 +129,22 @@ public final class BoxNode {
      */
     public final BoxChildren flow;
     /**
-     * 希少な入力（置換要素・マーカー・表の span・ポップオーバー・{@code ::first-line}・{@code ::backdrop}・覚えたスクロール量。M7-4c）。
+     * 希少な入力（置換要素・マーカー・表の span・ポップオーバー・{@code ::first-line}・{@code ::backdrop}・覚えたスクロール量。BX-312C）。
      * どれも持たない箱は共有の {@link BoxExtras#NONE}（null にならない）。読み手は下の口（{@link #replaced()} ほか）から読む。
      */
     public final BoxExtras extras;
     /**
-     * 描画が読む DOM の値の写し（{@link DomValues}。M3b-1・決定 F。写すものが無ければ {@link DomValues#NONE}。null にならない）。
+     * 描画が読む DOM の値の写し（{@link DomValues}。BX-195・決定 F。写すものが無ければ {@link DomValues#NONE}。null にならない）。
      * 描画だけが読む（レイアウトの入力の照合に入れない）。描画は生きた DOM を読まず、属性だけの変化も最新の箱の変化として届く。
      */
     public final DomValues values;
     /**
-     * 走っている {@code transform}・{@code opacity} の補間があるか（{@link StackingMotion}。M3g-7）。値が none でも重ねの文脈を作る。ビューが
+     * 走っている {@code transform}・{@code opacity} の補間があるか（{@link StackingMotion}。BX-306）。値が none でも重ねの文脈を作る。ビューが
      * 台帳（{@code ChangeKind.MOTION}）で届ける。描画だけが読む（レイアウトの入力の照合に入れない）。
      */
     public final boolean motionStacking;
     /**
-     * レイアウトの入力の箱（M2c。クラスの説明の「2 つの木」）。自分（{@code this}）か、描画だけが違う前回の箱か、子孫に描画だけが
+     * レイアウトの入力の箱（BX-176。クラスの説明の「2 つの木」）。自分（{@code this}）か、描画だけが違う前回の箱か、子孫に描画だけが
      * 違う箱がある最新の箱のために作った、子を全て {@link #layout} に替えた箱。{@code layout.layout == layout} が常に成り立つ。
      */
     public final BoxNode layout;
@@ -181,8 +181,8 @@ public final class BoxNode {
     /**
      * 箱の全ての入力。{@code prevFlow} は同じ節の前回の {@link #flow}（匿名の表の箱を前回の参照のまま使うための候補。無ければ null）。
      * {@code context} は文脈の符号（{@link #context}）、{@code orthogonal} は書字方向の根の符号（{@link #orthogonal}）。{@code values} は描画が
-     * 読む DOM の値の写し（M3b-1）、{@code motionStacking} は走っている補間の重ねの文脈（{@link #motionStacking}。M3g-7）、
-     * {@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（M2c。無ければ null）。
+     * 読む DOM の値の写し（BX-195）、{@code motionStacking} は走っている補間の重ねの文脈（{@link #motionStacking}。BX-306）、
+     * {@code prevLayout} は同じ箱の前回のレイアウトの入力の箱（BX-176。無ければ null）。
      */
     BoxNode(HtmlNode node, Style style, BoxKind kind, String text, BoxChildren children, Pseudo pseudo, BoxNode before, BoxNode after,
             BoxExtras extras, BoxChildren prevFlow, int context, int orthogonal, DomValues values,
@@ -240,7 +240,7 @@ public final class BoxNode {
     }
 
     /**
-     * ブロックコンテナ {@code owner} のあふれた行（{@code text-overflow}。M8-16 ㉒）のために描く側が足す箱: 行の末に描く文字列 {@code text}、または
+     * ブロックコンテナ {@code owner} のあふれた行（{@code text-overflow}。BX-345 ㉒）のために描く側が足す箱: 行の末に描く文字列 {@code text}、または
      * （null なら）切って見えない原子の入れ物。書式は {@code style}。箱の木には入れず、描く側が行の記録（{@code LineCut}）から作る。
      */
     public static BoxNode overflowPart(BoxNode owner, Style style, String text) {
@@ -248,7 +248,7 @@ public final class BoxNode {
                 BoxExtras.NONE, owner.flowInside(), null);
     }
 
-    /** ブロックコンテナ {@code owner} の {@code ::first-line} の背景を描く箱（{@link #overflowPart} と同じく描く側が足す。画像の写しは持ち主のもの。M8-16 ㉓）。 */
+    /** ブロックコンテナ {@code owner} の {@code ::first-line} の背景を描く箱（{@link #overflowPart} と同じく描く側が足す。画像の写しは持ち主のもの。BX-345 ㉓）。 */
     public static BoxNode firstLinePart(BoxNode owner) {
         return new BoxNode(owner.node, owner.firstLine(), BoxKind.INLINE, null, BoxChunk.EMPTY, Pseudo.FIRST_LINE, null, null,
                 BoxExtras.images(owner.extras.images()), owner.flowInside(), null);
@@ -265,7 +265,7 @@ public final class BoxNode {
     }
 
     /**
-     * レイアウトの入力の箱を決める（M2c）。レイアウトに効く入力（{@link Style#sameLayout} の群・種類・文字・子のレイアウトの入力の箱
+     * レイアウトの入力の箱を決める（BX-176）。レイアウトに効く入力（{@link Style#sameLayout} の群・種類・文字・子のレイアウトの入力の箱
      * ほか）が前回の {@code prevL} と同じなら {@code prevL}、子が全て自分自身をレイアウトの入力とするなら自分、どちらでもなければ子を
      * レイアウトの入力の箱に替えて作る。
      */
@@ -305,7 +305,7 @@ public final class BoxNode {
     }
 
     /**
-     * この箱が節 {@code n} の今の番号・文字列・印を写しているか（M9-3D。箱を使い回す前に確かめる。{@code id} だけの変更・見える文字の変わらない
+     * この箱が節 {@code n} の今の番号・文字列・印を写しているか（BX-323D。箱を使い回す前に確かめる。{@code id} だけの変更・見える文字の変わらない
      * 文字列の変更・番号の振り直し・文書への出入りで箱を作り直す）。
      */
     boolean sameIdentity(HtmlNode n) {
@@ -314,7 +314,7 @@ public final class BoxNode {
 
     /**
      * 文字の節の、整える前の DOM の文字列（箱を作るときに写した値。{@link #text} の元。ほかの箱は null）。編集が、見える文字と節の中の位置を
-     * 対応させるのに読む（M6a-9）。{@code <textarea>} の中身（{@link Pseudo#VALUE}）なら、見えている値。
+     * 対応させるのに読む（BX-381）。{@code <textarea>} の中身（{@link Pseudo#VALUE}）なら、見えている値。
      */
     public String source() {
         return (identity & TEXT_NODE) != 0 ? copied : pseudo == Pseudo.VALUE ? values.text() : null;
@@ -331,7 +331,7 @@ public final class BoxNode {
     }
 
     /**
-     * 層の鍵（M9-3D。箱を作るときに写した値から: 作者の {@code id} があればそれ、無ければ番号から導いた {@code ~番号}〔文字の節は {@code ~t番号}〕。
+     * 層の鍵（BX-323D。箱を作るときに写した値から: 作者の {@code id} があればそれ、無ければ番号から導いた {@code ~番号}〔文字の節は {@code ~t番号}〕。
      * 疑似要素・匿名の箱は持ち主の鍵。節の無い箱は空）。
      */
     public String key() {
@@ -340,14 +340,14 @@ public final class BoxNode {
     }
 
     /**
-     * 描画項目の整数鍵に使う番号（M9-3D。文書に繋がっていなかった節は 0。{@code HtmlNode#paintHandle} を箱を作るときに写した値）。疑似要素・
+     * 描画項目の整数鍵に使う番号（BX-323D。文書に繋がっていなかった節は 0。{@code HtmlNode#paintHandle} を箱を作るときに写した値）。疑似要素・
      * 匿名の箱は持ち主の番号。
      */
     public int paintHandle() {
         return (identity & IN_DOCUMENT) != 0 ? number : 0;
     }
 
-    /** DOM に無い使い捨ての節の箱か（画像のマーカーの {@code img}。M9-3D。以前は描画が {@code HtmlNode#isPseudoNode} を読んだ）。 */
+    /** DOM に無い使い捨ての節の箱か（画像のマーカーの {@code img}。BX-323D。以前は描画が {@code HtmlNode#isPseudoNode} を読んだ）。 */
     public boolean virtualNode() {
         return (identity & VIRTUAL) != 0;
     }
@@ -380,7 +380,7 @@ public final class BoxNode {
 
     /**
      * 流れの外に出る箱（{@code position: absolute / fixed}）か。{@code display: none} の印と文字の箱は位置を持たないので除く。配置（流れから
-     * 外す）と行の中の場面の組み立て（行の箱に入れない）が同じ判定を読む（M6a-7 B2。位置の判定は {@code StyleFacts#outOfFlowPositioned}）。
+     * 外す）と行の中の場面の組み立て（行の箱に入れない）が同じ判定を読む（BX-357 B2。位置の判定は {@code StyleFacts#outOfFlowPositioned}）。
      */
     public boolean outOfFlowPositioned() {
         return kind != BoxKind.NONE && kind != BoxKind.TEXT && style.facts.outOfFlowPositioned;
@@ -431,7 +431,7 @@ public final class BoxNode {
     }
 
     /**
-     * 走っている補間の重ねの文脈（{@link #motionStacking}）だけを替えた箱（M3g-7。疑似要素の箱は {@code PseudoBoxes} が作った後で写す）。
+     * 走っている補間の重ねの文脈（{@link #motionStacking}）だけを替えた箱（BX-306。疑似要素の箱は {@code PseudoBoxes} が作った後で写す）。
      * 同じ値なら自分。レイアウトの入力の箱は前のまま（描画だけが読む）。
      */
     BoxNode withMotionStacking(boolean on) {
@@ -454,12 +454,12 @@ public final class BoxNode {
     public int ordinal() { return extras.ordinal(); }
 
     /**
-     * 表のセルの {@code colspan} / {@code rowspan}・列の {@code span} の属性の写し（M2b-4。{@link TableBoxes#spanOf}）。属性はスタイルに
+     * 表のセルの {@code colspan} / {@code rowspan}・列の {@code span} の属性の写し（BX-183。{@link TableBoxes#spanOf}）。属性はスタイルに
      * 現れないので入力側が写し、レイアウトは生きた DOM を読まない（属性だけの変化も箱の作り直しとして届く）。それ以外は 0。
      */
     public int span() { return extras.span(); }
 
-    /** ポップオーバーの呼び出し元・ポップオーバー自身なら属性の写し（暗黙のアンカー。{@link PopoverLink}。M2b-5）。それ以外は null。 */
+    /** ポップオーバーの呼び出し元・ポップオーバー自身なら属性の写し（暗黙のアンカー。{@link PopoverLink}。BX-179）。それ以外は null。 */
     public PopoverLink popover() { return extras.popover(); }
 
     /**
@@ -478,7 +478,7 @@ public final class BoxNode {
     public Style backdrop() { return extras.backdrop(); }
 
     /**
-     * Top Layer の表示順の番号（M9-2A・決定 DE。入っていなければ 0。大きいほど前面）。対話状態（{@code dialog.showModal()}・{@code showPopover()}
+     * Top Layer の表示順の番号（BX-313A・決定 DE。入っていなければ 0。大きいほど前面）。対話状態（{@code dialog.showModal()}・{@code showPopover()}
      * の順）の写しで、描画と当たり判定だけが読む（レイアウトの入力の照合に入れない）。
      */
     public int topLayer() { return extras.topLayer(); }
@@ -491,7 +491,7 @@ public final class BoxNode {
 
     /**
      * 中身が無い・空白だけで畳まれる文字の節か（ブロックの流れでは箱を作らない）。{@code pre-line} の改行は畳まれず強制改行になるので、改行を
-     * 含めば畳まれない（CSS Text 3 §4.1.1。M6g-1: 改行だけの {@code pre-line} の要素が高さ 0 になっていた）。
+     * 含めば畳まれない（CSS Text 3 §4.1.1。BX-353: 改行だけの {@code pre-line} の要素が高さ 0 になっていた）。
      */
     public boolean collapsibleWhitespace() {
         if (kind != BoxKind.TEXT) return false;

@@ -124,7 +124,7 @@ class CanvasFontUnitsTest {
         });
     }
 
-    /** 根の要素の無い文書でも、{@code rem}・{@code rlh} は初期値で読む（M9-9B で NaN の代わりの値を無くしたので、初期値は {@code FontShorthand.Source} が渡す）。 */
+    /** 根の要素の無い文書でも、{@code rem}・{@code rlh} は初期値で読む（BX-399B で NaN の代わりの値を無くしたので、初期値は {@code FontShorthand.Source} が渡す）。 */
     @Test
     void rootUnitsUseTheInitialValuesWithoutARoot() {
         FontShorthand.Source none = FontShorthand.Source.of(null, null, 0, 0, ContainerBox.NONE_SIZE, null);

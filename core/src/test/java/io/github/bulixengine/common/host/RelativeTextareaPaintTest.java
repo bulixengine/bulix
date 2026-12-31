@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 親相対の項目（MOD の面が描く {@code relativeElements()}）でも、textarea の文字が絶対座標の項目と同じに描かれる。
  *
  * <p>何が壊れていたか: textarea の文字を箱で切る矩形を、項目の座標（親相対）のまま根の姿勢で解いていたため、
- * 原点から離れた textarea では切る矩形がずれて文字が全部切り落とされていた（M3a で MOD をコアの描画だけにして見つかった）。
+ * 原点から離れた textarea では切る矩形がずれて文字が全部切り落とされていた（BX-172 で MOD をコアの描画だけにして見つかった）。
  */
 class RelativeTextareaPaintTest {
 
@@ -37,7 +37,7 @@ class RelativeTextareaPaintTest {
             v.frame(0, sw, true);
             List<TestItem> rel = TestItems.of(v.ui());
             assertTrue(rel.stream().anyMatch(i -> "line two".equals(i.text())), "textarea の 2 行目の項目がある");
-            // 親相対の命令をシーンから描いた画素（M3b-4.30b で列だけのフレームを消したので、絶対座標に直した列との比べは無くした）
+            // 親相対の命令をシーンから描いた画素（BX-209B で列だけのフレームを消したので、絶対座標に直した列との比べは無くした）
             Pixmap painted = sw.pixmap();
             int lit = 0;
             for (int y = 0; y < 160; y++) {

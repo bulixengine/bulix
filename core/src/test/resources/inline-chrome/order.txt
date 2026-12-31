@@ -1,4 +1,4 @@
-# 右から左の字・数字・分離を混ぜた行の、字の並びの、Chrome 159 の結果（M8-16。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs order）。
+# 右から左の字・数字・分離を混ぜた行の、字の並びの、Chrome 159 の結果（BX-345。書体は Ahem 10px、body の幅 200px）。生成物（node scripts/inline-chrome.mjs order）。
 # 行: HTML（JSON の文字列） => 見える字を左から描いた順に
 # head <style>body{margin:0;width:1000px;font:10px/10px Ahem}div{white-space:nowrap}.i{unicode-bidi:isolate}.o{unicode-bidi:isolate-override}.e{unicode-bidi:embed}.v{unicode-bidi:bidi-override}.p{unicode-bidi:plaintext}.b{display:inline-block}</style>
 "<div dir=rtl><span class=i>אב</span>1</div>" => "1בא"

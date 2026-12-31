@@ -12,7 +12,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * ゲームの入力の見本（P6c）: 3D の中に置いた HTML の看板（文字の入力・ボタン・つまみ）と、マウスで見回し WASD で歩く視点。「歩く」を押すと
+ * ゲームの入力の見本（BX-213J）: 3D の中に置いた HTML の看板（文字の入力・ボタン・つまみ）と、マウスで見回し WASD で歩く視点。「歩く」を押すと
  * ポインタを捕捉し、Esc で HTML の操作に戻る。
  */
 final class WalkDemo {

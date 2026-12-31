@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * エンジンの Vulkan の装置（M6f-4C）: 同じエンジンの Vulkan のビューは 1 つの {@link VkContext} を分け合い、別々のスレッドから同時に
+ * エンジンの Vulkan の装置（BX-362C）: 同じエンジンの Vulkan のビューは 1 つの {@link VkContext} を分け合い、別々のスレッドから同時に
  * 描いてもキューの送出は装置の鍵で直列になる。描画器は装置を壊さず、装置はエンジン（ここでは装置の持ち主）が最後に壊す。
  */
 class VkSharedDeviceTest {

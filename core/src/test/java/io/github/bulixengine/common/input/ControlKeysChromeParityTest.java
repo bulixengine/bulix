@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * つまみ・ラジオボタン・数の欄の、値の読み書き・キー・ドラッグ・{@code Tab} を、実機の Chrome の表（{@code controls/chrome-keys.txt}。
- * {@code scripts/control-keys.mjs} が書く）と突き合わせる（M6f-14）。
+ * {@code scripts/control-keys.mjs} が書く）と突き合わせる（BX-402）。
  *
  * <p>何が壊れていたか: 矢印は、つまみとラジオボタンの値を変えずに隣の部品へ移り、数の欄では何もしなかった。{@code Tab} はラジオボタンに 1 つずつ
  * 止まった。つまみを引くと {@code step} を見ずに整数へ丸め、{@code value} の無いつまみの値は空文字だった。</p>

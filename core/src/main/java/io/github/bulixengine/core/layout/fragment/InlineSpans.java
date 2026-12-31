@@ -6,7 +6,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.List;
 
 /**
- * 行を組む間に開いているインライン要素の箱と、行に出したその分（{@link InlineLineBuilder} の作業域。M2c ④ で行数の上限のため分けた）。
+ * 行を組む間に開いているインライン要素の箱と、行に出したその分（{@link InlineLineBuilder} の作業域。BX-176 ④ で行数の上限のため分けた）。
  */
 final class InlineSpans {
     private InlineSpans() { }
@@ -28,13 +28,13 @@ final class InlineSpans {
         boolean startEdge = true, hasContent, reopen;
         /**
          * 揃えの部分木の根（自分か祖先の top / bottom の箱。ベースラインに揃える箱は null）と、根としてのこの行の部分木（{@link AlignedSubtrees}
-         * の添字。まだ無ければ -1。行ごとに作り直す。M8-6 ②）。
+         * の添字。まだ無ければ -1。行ごとに作り直す。BX-308 ②）。
          */
         Open alignRoot;
         int lineTree = -1;
         /**
          * {@code position: relative} のずれ（論理の座標）。祖先の箱のずれを足した値で、箱と中身（文字の片・原子・入れ子の箱）を置く位置をこれだけ
-         * ずらす（流れは変えない。CSS 2.2 §9.4.3。M9-1 ⓪）。
+         * ずらす（流れは変えない。CSS 2.2 §9.4.3。BX-322 ⓪）。
          */
         final float relX, relY;
 
@@ -116,7 +116,7 @@ final class InlineSpans {
     }
 
     /**
-     * 行の原子の位置（置き場所は {@link LineAtoms#at}。x は両端揃えの後の {@code atomX}）。箱の位置は LayoutUnit の格子。相対位置のずれ（自分と祖先の箱の和）は流れの位置を決めた後に足す（M9-1 ⓪）。
+     * 行の原子の位置（置き場所は {@link LineAtoms#at}。x は両端揃えの後の {@code atomX}）。箱の位置は LayoutUnit の格子。相対位置のずれ（自分と祖先の箱の和）は流れの位置を決めた後に足す（BX-322 ⓪）。
      */
     static PlacedFragment[] atoms(LineAtoms line, float[] atomX, float lineH, float asc, AlignedSubtrees trees) {
         PlacedFragment[] atoms = new PlacedFragment[line.frag.size()];
@@ -139,7 +139,7 @@ final class InlineSpans {
 
     /**
      * 行を閉じて原子の位置（双方向の並べ替え・揃え・ベースライン・相対位置の後の {@code atoms}）が決まった後、原子の中の未解決の流れの外の箱を
-     * 行の持ち主の内容ボックスの座標へ持ち上げて {@code out} へ一度だけ渡す（決定 DD・M8-10）。位置は行の左端 {@code lineX}・上端 {@code lineY}
+     * 行の持ち主の内容ボックスの座標へ持ち上げて {@code out} へ一度だけ渡す（決定 DD・BX-332）。位置は行の左端 {@code lineX}・上端 {@code lineY}
      * に原子の位置を足す（原子の内容ボックスの inset は原子の断片の静的位置が含む。二重に足さない）。道は原子を外側へ足し、原子を置いた時に
      * 開いていたインラインの箱を外側から通す（直接の子の {@link OofPath#inOpen} と同じ形）。文書の順を保つため、原子より後ろで登録した直接の
      * 流れの外の箱の前へ差し込む。原子自身が包含ブロックなら、原子が置いた分は {@code pending} に無い。

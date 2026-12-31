@@ -1,4 +1,4 @@
-// 公開物（JAR・sources・javadoc・POM）を、同じコミットからどの OS・作業木でも同じバイト列にする（M6f-7H-8）。:core と
+// 公開物（JAR・sources・javadoc・POM）を、同じコミットからどの OS・作業木でも同じバイト列にする（BX-367G）。:core と
 // gradle/publish-core-module.gradle が適用する。正はリポジトリの中身（index は LF）。揺れの元は 4 つあった:
 //   1. 作業木の改行: Windows の core.autocrlf では資源・ソースが CRLF、Linux の CI のチェックアウトでは LF。JAR を作るときにテキストの
 //      項目の改行を LF にそろえる（MANIFEST.MF は JAR の仕様の CRLF のまま）。javadoc が OS の改行で書く頁と、JDK から写す legal/ も同じ

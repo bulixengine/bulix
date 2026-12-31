@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * テストの道具: GPU の描画器と同じ形で {@link SceneRasterizer} を回す（図形・層をまず偽の画布 {@link GpuSink} へ渡し、
- * 受け取られなかった図形だけを CPU の画素へ描く。M3b-4.28 で {@code SoftwareRenderBackend#renderOnto} を消した代わり）。
+ * 受け取られなかった図形だけを CPU の画素へ描く。BX-207 で {@code SoftwareRenderBackend#renderOnto} を消した代わり）。
  */
 final class OverPainter implements AutoCloseable {
     final SceneRasterizer raster;

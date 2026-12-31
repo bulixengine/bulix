@@ -15,12 +15,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * A13 第 2〜4 段: 書体の読み手・アニメ状態の置き場・解析の上限・置換要素・ローカル環境・テンプレート構文（属性の別名・
+ * BX-107 第 2〜4 段: 書体の読み手・アニメ状態の置き場・解析の上限・置換要素・ローカル環境・テンプレート構文（属性の別名・
  * Markdown タグ）・タグマクロが面ごとの文脈にあり、面同士で混ざらない。
  */
 class EngineContextHostSeamsTest {
     /**
-     * M6f-7G: 画像としての SVG の取得元（資源の読み手・HTTP）と画像の固有サイズの解決は文脈に無い（ビューの画像の読み方 {@code View.Builder#images}
+     * BX-366: 画像としての SVG の取得元（資源の読み手・HTTP）と画像の固有サイズの解決は文脈に無い（ビューの画像の読み方 {@code View.Builder#images}
      * だけが答える）。以前は MOD の起動が global の文脈へ入れ、全てのビューが同じ名前を同じ資源に解いた。
      */
     @Test
@@ -32,7 +32,7 @@ class EngineContextHostSeamsTest {
     }
 
     /**
-     * M6g ①: ビューを作っても、文脈（このスレッドでは global）の画像の画素数の解決を書き換えない。以前は {@code StandaloneHost} と
+     * BX-263 ①: ビューを作っても、文脈（このスレッドでは global）の画像の画素数の解決を書き換えない。以前は {@code StandaloneHost} と
      * {@code SoftwareRendering} の作成が {@code pixelSizeFallback} を既定へ書き戻し、同じ JVM の別のホストの解決（WPT の木を読む
      * 計測の道具）が消えて、後から描いた {@code border-image} の結果が作った順で変わった。既定は文脈の既定の値に置く。
      */
@@ -120,7 +120,7 @@ class EngineContextHostSeamsTest {
         assertThrows(IllegalArgumentException.class, () -> a.updateHost(h -> h.withReplacedElement("", p)));
     }
 
-    /** A13 第 4 段: タグマクロは面ごと。2 スレッドが同時に自分の面だけを見る（属性の別名・Markdown のタグは M6f-5B で消した）。 */
+    /** BX-107 第 4 段: タグマクロは面ごと。2 スレッドが同時に自分の面だけを見る（属性の別名・Markdown のタグは BX-363B で消した）。 */
     @Test
     void tagMacrosDoNotCrossContextsAcrossThreads() throws Exception {
         EngineContext a = new EngineContext(), b = new EngineContext();

@@ -8,7 +8,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 
 /**
- * Win32 の窓のポインタの捕捉（機能拡張の P6c。{@code PlatformWindow#pointerLock}）: カーソルを窓の中に閉じ込め、動くたびに窓の中央へ戻して、中央からの
+ * Win32 の窓のポインタの捕捉（BX-213J。{@code PlatformWindow#pointerLock}）: カーソルを窓の中に閉じ込め、動くたびに窓の中央へ戻して、中央からの
  * ずれを相対の移動として送る（OS の加速の掛かった量。ブラウザの既定と同じ）。放すとカーソルを捕捉の前の所へ戻す。窓のスレッドだけが
  * 触る。
  */

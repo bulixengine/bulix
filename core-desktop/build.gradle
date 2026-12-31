@@ -1,10 +1,10 @@
-// デスクトップのモジュール（計画書 §3.8 M6c ②・M6i。決定 BD・CF）: OS を FFM（java.lang.foreign）で直に呼ぶ部品を置く、唯一の Java 25 の
+// デスクトップのモジュール（計画書 §3.8 BX-259 ②・BX-216。決定 BD・CF）: OS を FFM（java.lang.foreign）で直に呼ぶ部品を置く、唯一の Java 25 の
 // モジュール。動画と音の復号（Java の分離器と OS のデコーダ。Windows は Media Foundation・Linux は GStreamer）を FFM 版の
 // NativeCall で呼び、ServiceLoader で VideoDecoder を出す。Win32 の窓（WindowSystem）と、その DC に作る WGL のコンテキストで GL の
-// 描画器（:core-gl）を FFM 版の GlApi で呼ぶ（M6c ③。呼び出しの部品は scripts/GenGlBindings.java の生成物）。窓の VkSurfaceKHR に
-// :core-vulkan（FFM の Vulkan）で描くこともできる（M6c ⑤。--render vulkan）。LWJGL・JNA・同梱のネイティブを持たない。
+// 描画器（:core-gl）を FFM 版の GlApi で呼ぶ（BX-259 ③。呼び出しの部品は scripts/GenGlBindings.java の生成物）。窓の VkSurfaceKHR に
+// :core-vulkan（FFM の Vulkan）で描くこともできる（BX-259 ⑤。--render vulkan）。LWJGL・JNA・同梱のネイティブを持たない。
 // FFM を使うのはこのモジュールと :core-vulkan だけで、起動引数 --enable-native-access もその 2 つだけが求める（KernelBaselineTest が番をする）。
-// 名前は仮（M6a ③ で bulix-desktop・io.github.bulixengine.desktop に改める。決定 AY・CD）。
+// 名前は仮（BX-251 ③ で bulix-desktop・io.github.bulixengine.desktop に改める。決定 AY・CD）。
 plugins {
     id 'java-library'
 }
@@ -33,7 +33,7 @@ apply from: rootProject.file('gradle/lwjgl.gradle')
 dependencies {
     api project(':core')
     api project(':core-gl')
-    // Win32 の窓に Vulkan で描く（M6c ⑤。:core-vulkan も Java 25 の FFM のモジュール）
+    // Win32 の窓に Vulkan で描く（BX-259 ⑤。:core-vulkan も Java 25 の FFM のモジュール）
     api project(':core-vulkan')
     implementation 'org.slf4j:slf4j-api:2.0.9'
 }
@@ -48,8 +48,8 @@ tasks.named('jar', Jar) {
 }
 
 // 単体ビューアで動画と音を再生する: ./gradlew :core-desktop:runViewer --args="page.html 1280 800"
-// Windows は Win32 の窓（FFM。M6c ②）に GPU（WGL と FFM 版の GlApi。M6c ③）で描き、LWJGL を使わない（書体は :core が純 Java で
-// 読む。M6b）。--render software で CPU で描く。
+// Windows は Win32 の窓（FFM。BX-259 ②）に GPU（WGL と FFM 版の GlApi。BX-259 ③）で描き、LWJGL を使わない（書体は :core が純 Java で
+// 読む。BX-215）。--render software で CPU で描く。
 // 他の OS は :core-lwjgl（GLFW の窓）を使う。LWJGL のネイティブは公開物に混ぜないので別の設定に置く
 def viewerOnWindows = System.getProperty('os.name').toLowerCase().contains('win')
 configurations {
@@ -75,8 +75,8 @@ tasks.register('runViewer', JavaExec) {
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8'
 }
 
-// 公開設定（A10）は archivesName の後で読む
+// 公開設定（BX-104）は archivesName の後で読む
 apply from: rootProject.file('gradle/publish-core-module.gradle')
 
-// 試験・計測・デモの設定。配布用の枝 main には無い（M6a）
+// 試験・計測・デモの設定。配布用の枝 main には無い（BX-251）
 if (file('dev.gradle').exists()) apply from: file('dev.gradle')

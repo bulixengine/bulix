@@ -34,7 +34,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.ExifOrientation;
 import io.github.bulixengine.core.raster.Pixmap;
 
-/** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・部品の図形）。座標の変換・クリップ・塗りの記録は {@link SceneRasterizer} が持つ。A8 で {@code SceneRasterizer} から切り出した（文字は {@link TextRaster}）。 */
+/** ソフトウェア描画の、項目の種類ごとの塗り（背景・グラデーション・影・角丸と円の枠線・画像・3D の場面・部品の図形）。座標の変換・クリップ・塗りの記録は {@link SceneRasterizer} が持つ。BX-102 で {@code SceneRasterizer} から切り出した（文字は {@link TextRaster}）。 */
 final class ItemRaster {
 
     private final SceneRasterizer backend;
@@ -44,7 +44,7 @@ final class ItemRaster {
     }
 
     /**
-     * 字形をホストが描く書体（{@link HostTextFace}。拡張の {@code HostFont}。M6f-7F）の文書の文字を、書体が返した中身で貼る。文書の文字
+     * 字形をホストが描く書体（{@link HostTextFace}。拡張の {@code HostFont}。BX-365F）の文書の文字を、書体が返した中身で貼る。文書の文字
      * （1 行の欄・複数行の欄の文字は除く〈欄の内側の余白とキャレットは輪郭の書体で決まる〉）で、書体の解決がその書体を返した項目だけ。
      * 貼ったら（何も描かなかったときも）true、ほかは false で普段の描き方に任せる。
      */
@@ -66,7 +66,7 @@ final class ItemRaster {
             return;
         }
         if (!(el.content() instanceof WorldContent wc)) return; // ホストの場面はホストが描く
-        ViewportSnapshot view = backend.worlds.viewport(wc.viewport()); // 描いているフレームの写し（M4-5b）
+        ViewportSnapshot view = backend.worlds.viewport(wc.viewport()); // 描いているフレームの写し（BX-248B）
         if (view == null) {
             return;
         }
@@ -102,7 +102,7 @@ final class ItemRaster {
     }
 
     /**
-     * 拡張の描き手が用意した中身（M6f-5C）を内容の矩形へ貼る: 画素は画像と同じ経路（GPU は画素のテクスチャ・CPU は角の丸み・変形・切り抜き・
+     * 拡張の描き手が用意した中身（BX-363C）を内容の矩形へ貼る: 画素は画像と同じ経路（GPU は画素のテクスチャ・CPU は角の丸み・変形・切り抜き・
      * 不透明度を合わせて貼る）、テクスチャは GPU の受け口だけが貼る。求める画素の大きさは矩形の大きさにデバイスの拡大を掛けたもの。
      */
     private void drawDrawnScene(PaintItem el, io.github.bulixengine.core.paint.model.DrawnSceneContent dc, float[] rx, float[] ry, Resolved res,
@@ -131,7 +131,7 @@ final class ItemRaster {
                 TextureRef ref = new TextureRef(t.handle(), t.width(), t.height(), 0f, 0f, 1f, 1f, t.flipY());
                 var sink = backend.route.current();
                 if (!ref.isValid() || sink == null) return;
-                if (t.fence() != 0L) sink.waitForHost(t.fence()); // ホストが描き終えるまで GPU の側で待ってから貼る（M6f-7B）
+                if (t.fence() != 0L) sink.waitForHost(t.fence()); // ホストが描き終えるまで GPU の側で待ってから貼る（BX-365B）
                 GpuAttempt.externalTexture(sink, el, ref, rx, ry, res.pose(), clip, opacity, scale);
             }
         }
@@ -181,7 +181,7 @@ final class ItemRaster {
         float[] core = op.ring.coreBox(); // 角の丸みと縁の半画素から十分に内側なら被覆率は 1（距離の計算を省ける）
         op.coreX0 = core[0]; op.coreY0 = core[1]; op.coreX1 = core[2]; op.coreY1 = core[3];
         op.axis = backend.fastSolid && pose.b() == 0.0 && pose.c() == 0.0;
-        op.bounded = !(pose.b() == 0.0 && pose.c() == 0.0); // 描く範囲（M3e-2。PixelOps.PaintOp#bounded と同じ）
+        op.bounded = !(pose.b() == 0.0 && pose.c() == 0.0); // 描く範囲（BX-270。PixelOps.PaintOp#bounded と同じ）
         if (op.bounded) PixelOps.boundQuad(pose, x0 - m, y0 - m, x1 + m, y1 + m, op.bound);
         if (op.axis) { // 局所の x は列だけ、y は行だけで決まる
             float[] lxs = op.lxs != null && op.lxs.length >= rx1 - rx0 ? op.lxs : new float[rx1 - rx0];
@@ -208,7 +208,7 @@ final class ItemRaster {
         float scale = (float) res.pose().meanScale();
         float qx0 = el.x(), qy0 = el.y(), qx1 = el.x() + el.width(), qy1 = el.y() + el.height();
         ShadowShape shape = el.shadowShape();
-        // 穴の形は命令の基準の座標なので、項目の基準のずれを足す（{@link ShadowShape#offset} と同じ式。形を作らない。M3b-4.30f）
+        // 穴の形は命令の基準の座標なので、項目の基準のずれを足す（{@link ShadowShape#offset} と同じ式。形を作らない。BX-209F）
         float sdx = el.shapeShiftX(), sdy = el.shapeShiftY();
         final float hx0 = shape.x0() + sdx, hy0 = shape.y0() + sdy, hx1 = shape.x1() + sdx, hy1 = shape.y1() + sdy;
 
@@ -236,7 +236,7 @@ final class ItemRaster {
         float[] srx = os.srx(), sry = os.sry();
         final float[] holeRx = GpuAttempt.shapeRx(shape), holeRy = GpuAttempt.shapeRy(shape);
         if (GpuAttempt.outerShadow(backend.route.current(), res.pose(), qx0, qy0, qx1, qy1, sx0, sy0, sx1, sy1, srx, sry, sigma, shape, sdx, sdy, color, clip, opacity)) return;
-        // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 形の値の穴として飛ばす（M3b-4.27・M3e-3）
+        // 影を抜く穴（箱そのもの）の被覆率 1 の内側は、下のシェーダーが必ず 0 を返す: 形の値の穴として飛ばす（BX-237・BX-253）
         backend.paint(res.pose(), qx0, qy0, qx1, qy1, clip, opacity, (lx, ly) -> {
             float a = SoftShapes.blurredRoundRect(lx, ly, sx0, sy0, sx1, sy1, srx, sry, sigma);
             if (a <= 0f) return 0;
@@ -352,7 +352,7 @@ final class ItemRaster {
     }
 
     /**
-     * 画像の項目の画素（M9-3B ②）。エンジンが描いた画素（{@link RasterImage}）はそのまま、切り出し（{@link ImageCrop}）は URL の画像を読み手から
+     * 画像の項目の画素（BX-323B ②）。エンジンが描いた画素（{@link RasterImage}）はそのまま、切り出し（{@link ImageCrop}）は URL の画像を読み手から
      * 引いて切り出し、ほかは読み手（ホストの差し替えを含む）に項目ごと渡す。項目の文字を形として区切り直さない。URL の画像はファイルの向き
      * （EXIF）に直して描き、{@link StoredOrientation}（{@code image-orientation: none}）の項目と {@link ImageCrop#stored} の切り出しだけ保存の
      * 向きのまま（CSS Images 3 §5.4）。
@@ -361,7 +361,7 @@ final class ItemRaster {
         String src = el.text();
         return switch (el.content()) {
             case RasterImage r -> new ImageProvider.Image(r.entry().pixmap(), r.cssWidth(), r.cssHeight());
-            // <canvas>: 箱の組み立てが写した画素（M6f-7G-2。描いていなければ描かない。ホストの読み手には渡さない）
+            // <canvas>: 箱の組み立てが写した画素（BX-366B。描いていなければ描かない。ホストの読み手には渡さない）
             case CanvasContent c -> c.pixels() == null ? null : new ImageProvider.Image(c.pixels().pixmap(), c.width(), c.height());
             case ImageCrop c -> {
                 if (src == null || src.isEmpty()) yield null;
@@ -395,7 +395,7 @@ final class ItemRaster {
         if (img == null || img.pixmap().width() <= 0 || img.pixmap().height() <= 0) return;
         Pixmap pm = img.pixmap();
         if (tiling != null) {
-            // 敷き詰め（背景・マスクの層と枠画像の辺。M9-3B ②）: 最初のタイルに画像を貼り、画素の位置を最初のタイルへ畳む（Tiling）
+            // 敷き詰め（背景・マスクの層と枠画像の辺。BX-323B ②）: 最初のタイルに画像を貼り、画素の位置を最初のタイルへ畳む（Tiling）
             ShapeGeometry.Image gi = ShapeGeometry.tiled(x0, y0, w, h, tiling, pm.width(), pm.height(), scale, el.pixelated());
             if (gi != null) paintImage(pm, gi, tiling, x0, y0, w, h, rx, ry, res, clip, opacity, scale);
             return;
@@ -438,13 +438,13 @@ final class ItemRaster {
         op.inv = inv; op.clip = clip; op.clipped = !clip.parts().isEmpty(); op.opacity = opacity;
         op.fast = backend.fastSolid;
         op.axis = pose.b() == 0.0 && pose.c() == 0.0;
-        op.bounded = !op.axis; // 描く範囲（M3e-2。PixelOps.PaintOp#bounded と同じ）
+        op.bounded = !op.axis; // 描く範囲（BX-270。PixelOps.PaintOp#bounded と同じ）
         if (op.bounded) PixelOps.boundQuad(pose, bx0, by0, bx1, by1, op.bound);
         backend.queue.submit(op, true); // 画素は互いに独立で、元の画像は読むだけ。帯ごとに並列で貼る
     }
 
     /**
-     * 部品の図形（{@link ItemFigure}。項目の箱に相対の角丸の矩形と線分）を、丸めた項目の箱に対して解いて塗る（M9-3C ②）。部品の種類は読まない。
+     * 部品の図形（{@link ItemFigure}。項目の箱に相対の角丸の矩形と線分）を、丸めた項目の箱に対して解いて塗る（BX-323C ②）。部品の種類は読まない。
      * 色は図形ごとの出所（固定の色か項目の今の色）で、角の丸み {@link ItemFigure#ITEM} は項目の箱に収めた角の丸み {@code rx}・{@code ry}。
      */
     void drawFigure(PaintItem el, AnimatedValues anim, float[] rx, float[] ry, Resolved res, Clip clip, float opacity) {

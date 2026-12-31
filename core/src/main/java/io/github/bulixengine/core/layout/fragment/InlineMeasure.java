@@ -7,12 +7,12 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import io.github.bulixengine.core.text.Graphemes;
 
 /**
- * インラインの内容の内在サイズ（Engine v3 M2a・M2b-1）。{@link InlineLineBuilder} と同じ規則（{@link TextRun} の割り方と
+ * インラインの内容の内在サイズ（Engine v3 BX-170・BX-181）。{@link InlineLineBuilder} と同じ規則（{@link TextRun} の割り方と
  * {@link InlineFlow} の境目の機会）で測る。
  *
  * <ul>
  *   <li>max-content: 強制改行の間を 1 行に並べた幅の最大（行末の畳まれる空白・無条件にぶら下がる空白は数えない。{@code pre-wrap} の
- *       保った空白は数える）。行の中の float は同じ行に並べた幅を足す（M8-16 ⑱。以前は前後で行を割って 1 つずつ数えた）。</li>
+ *       保った空白は数える）。行の中の float は同じ行に並べた幅を足す（BX-345 ⑱。以前は前後で行を割って 1 つずつ数えた）。</li>
  *   <li>min-content: 折り返しの機会で区切った塊の幅の最大（塊の後ろのぶら下がる空白は数えない）と、float 1 つずつの幅の最大。</li>
  * </ul>
  */
@@ -21,7 +21,7 @@ final class InlineMeasure implements TextRun.Sink {
     private final Style container;
     /** 今の塊の頭の、まだ中身を置いていない箱の開始端の幅（前で割れば、箱と一緒に次の行へ移る）。 */
     private float head;
-    /** 原子の内容の内在サイズの文脈（{@link MinMaxContext}。M8-1）。 */
+    /** 原子の内容の内在サイズの文脈（{@link MinMaxContext}。BX-320）。 */
     private final MinMaxContext ctx;
     private float min, max, line, chunk, pending, chunkHang, lineHang;
     private boolean any, pendingWraps;
@@ -34,7 +34,7 @@ final class InlineMeasure implements TextRun.Sink {
     private LineBoundary seam;
     private InlineItems items;
     private TextRun.Metrics run;
-    /** 段落の双方向の段（右から左の範囲は描く順で測る。行を組む側と同じ幅。M8-6 ①）。無ければ null。 */
+    /** 段落の双方向の段（右から左の範囲は描く順で測る。行を組む側と同じ幅。BX-308 ①）。無ければ null。 */
     private final InlineBidi bidi;
 
     /** 流れの向きが右から左か（float の {@code inline-start}・{@code inline-end} を左右へ写す）。 */
@@ -138,7 +138,7 @@ final class InlineMeasure implements TextRun.Sink {
         any = true;
     }
 
-    /** 割れない塊を終える（頭の開始端だけの分は次の塊へ移す。M8-16 ⑲。以前は前の塊に足し、後ろの語の塊が箱の端の分だけ狭かった）。 */
+    /** 割れない塊を終える（頭の開始端だけの分は次の塊へ移す。BX-345 ⑲。以前は前の塊に足し、後ろの語の塊が箱の端の分だけ狭かった）。 */
     private void closeChunk() {
         min = Math.max(min, chunk - head - chunkHang);
         chunk = head;
@@ -172,7 +172,7 @@ final class InlineMeasure implements TextRun.Sink {
         else if (pending > 0) breakable = pendingWraps;
         else breakable = seam.breaksBefore(t.codePointAt(start), run.wb(), run.style().facts.lineBreak);
         if (run.style().facts.overflowWrapAnywhere && run.ws().wraps()) {
-            // 要素の境目も書記素クラスタの境目なら割れる（span-002 の {@code X</span><span>.}。M8-16 ⑰。以前は境目の UAX #14 だけを見て
+            // 要素の境目も書記素クラスタの境目なら割れる（span-002 の {@code X</span><span>.}。BX-345 ⑰。以前は境目の UAX #14 だけを見て
             // 前の塊に続けたので、min-content が境目の数だけ広かった）
             if (first && any && !Graphemes.continuesCluster(t.codePointAt(start))) breakable = true;
             anywhere(start, end, w, hang, breakable);
@@ -180,16 +180,16 @@ final class InlineMeasure implements TextRun.Sink {
         else if (any && hang > 0 && w - hang <= InlineFlow.EPS) put(w, w, chunkHang + pending + hang, false); // ぶら下がる空白だけの語は前の空白と 1 続き
         else put(w, w, hang, breakable);
         // max-content の行の末は強制の改行か流れの終わりの前で、保った空白（pre-wrap）はそこでは条件つきでぶら下がるだけ（入るなら
-        // ぶら下がらない）なので幅に数える（CSS Text 3 §4.1.3。M8-16 ⑬）。畳む型のその他の空白は無条件にぶら下がる
+        // ぶら下がらない）なので幅に数える（CSS Text 3 §4.1.3。BX-345 ⑬）。畳む型のその他の空白は無条件にぶら下がる
         if (!run.ws().collapses()) lineHang = 0;
-        // ハイフンで割れる語: 割ったときに行の末に入るハイフンまでが割れない塊（CSS Text 3 §5.4。M8-6 ②）
+        // ハイフンで割れる語: 割ったときに行の末に入るハイフンまでが割れない塊（CSS Text 3 §5.4。BX-308 ②）
         if (run.hyphenAfter(start, end)) min = Math.max(min, chunk - chunkHang + run.hyphenWidth());
         seam.placedText(t.codePointBefore(end), run.ws());
     }
 
     /**
      * {@code overflow-wrap: anywhere}（{@code word-break: break-word}）: 書記素クラスタの境目ごとに割れるので、min-content への寄与は最も
-     * 幅の広いクラスタ（最初のクラスタは前の塊に続く。CSS Text 3 §5.5。M8-6 ②）。
+     * 幅の広いクラスタ（最初のクラスタは前の塊に続く。CSS Text 3 §5.5。BX-308 ②）。
      */
     private void anywhere(int start, int end, float w, float hang, boolean breakable) {
         int[] b = Graphemes.boundaries(run.box().text, start, end);

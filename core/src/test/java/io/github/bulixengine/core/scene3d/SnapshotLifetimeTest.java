@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.gpu.SceneMotionCheck;
 import io.github.bulixengine.core.paint.software.SoftwareScene3DRasterizer;
 import org.junit.jupiter.api.Test;
 
-/** P6 §3.1: 写しは、読み手が確保している間、論理の側がどれだけ先へ進んでも、取ったときの形・姿勢・境界箱の組のまま読める。 */
+/** BX-213 §3.1: 写しは、読み手が確保している間、論理の側がどれだけ先へ進んでも、取ったときの形・姿勢・境界箱の組のまま読める。 */
 class SnapshotLifetimeTest {
 
     @Test

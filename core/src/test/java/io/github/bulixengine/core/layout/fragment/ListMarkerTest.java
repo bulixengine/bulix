@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-1: リスト項目の {@code ::marker}（{@code MarkerBoxes}・{@link OutsideMarker}）と閉じた {@code details}。
+ * BX-181: リスト項目の {@code ::marker}（{@code MarkerBoxes}・{@link OutsideMarker}）と閉じた {@code details}。
  * 外側のマーカーは項目の border-box の行の始めの側の外（ltr は右の余白の端が項目の左端、rtl は左の余白の端が項目の右端）に最初の行の
  * ベースラインで揃え、内側のマーカーは行の先頭の原子。
  * 番号は兄弟の順に依るので、子の並びが変わったら数え直し、増分の結果が最初から作った結果と同じであること。
@@ -69,7 +69,7 @@ class ListMarkerTest {
 
     @Test
     void outsideMarkerSitsOnTheInlineStartSideOfARightToLeftItem() {
-        // rtl の項目の行の始めは右: マーカーの左の端が項目の右端に接する（M8-16 ⑩。css-lists/list-style-type-string-005a ほか）
+        // rtl の項目の行の始めは右: マーカーの左の端が項目の右端に接する（BX-345 ⑩。css-lists/list-style-type-string-005a ほか）
         LayoutFragment r = view("<ul dir=rtl style='padding-right:40px;width:200px'><li id=a>first line</li>"
                 + "<li id=b style='list-style-type:\"ab\"'>x</li></ul>").frame();
         LayoutFragment li = InlineTextTest.frag(r, "a");
@@ -85,7 +85,7 @@ class ListMarkerTest {
 
     @Test
     void anEmptyItemTakesTheMarkersLineAsItsHeightAndBaseline() {
-        // 行の無い項目はマーカーの行を高さとベースラインにする（Blink・Gecko と同じ。M8-16 ⑭。CSS2/lists の *-applies-to-012・-014）
+        // 行の無い項目はマーカーの行を高さとベースラインにする（Blink・Gecko と同じ。BX-345 ⑭。CSS2/lists の *-applies-to-012・-014）
         LayoutFragment r = view("<ul style='padding-left:40px'><li id=a></li><li id=b>x</li></ul>"
                 + "<div id=ib style='display:inline-block;list-style:square;margin-left:40px'><span id=c style='display:list-item'></span></div>").frame();
         LayoutFragment a = InlineTextTest.frag(r, "a"), b = InlineTextTest.frag(r, "b");
@@ -103,7 +103,7 @@ class ListMarkerTest {
 
     @Test
     void theAuthorsMarkerRuleOverridesTheUaWhiteSpaceAndTextTransform() {
-        // UA の ::marker の white-space: pre・text-transform: none は作者の宣言より弱い（CSS Lists 3 付録 A。M8-16 ⑯。以前は作者の値を上書きした。
+        // UA の ::marker の white-space: pre・text-transform: none は作者の宣言より弱い（CSS Lists 3 付録 A。BX-345 ⑯。以前は作者の値を上書きした。
         // WPT css-pseudo の marker-text-transform-uppercase・marker-hyphens）
         LayoutFragment r = view("<style>#u::marker{text-transform:uppercase} #w::marker{white-space:normal}</style>"
                 + "<ol style='list-style-type:lower-roman;padding-left:40px'><li id=u>x</li><li id=p>y</li></ol>"
@@ -115,7 +115,7 @@ class ListMarkerTest {
 
     @Test
     void anEmptyItemsMarkerLineAvoidsFloats() {
-        // 行の無い項目のマーカーの行も float を避ける（Blink と同じ。M8-16 ⑭。CSS2/lists の *-applies-to-017）
+        // 行の無い項目のマーカーの行も float を避ける（Blink と同じ。BX-345 ⑭。CSS2/lists の *-applies-to-017）
         LayoutFragment r = view("<div style='float:left;width:96px;height:96px'></div>"
                 + "<div id=e style='display:list-item;list-style:square'></div>").frame();
         PlacedFragment e = outside(r, "e");
@@ -160,7 +160,7 @@ class ListMarkerTest {
     }
 
     /**
-     * 番号を数える箱とマーカーを持つ箱は同じ判定（{@code display} が {@code list-item} を含む。M6a-7 A2 で 1 か所にした）: 通常の要素と
+     * 番号を数える箱とマーカーを持つ箱は同じ判定（{@code display} が {@code list-item} を含む。BX-357 A2 で 1 か所にした）: 通常の要素と
      * {@code display} を書かない要素は数えずマーカーも持たず、{@code display: list-item} にした {@code div} は数えてマーカーを持つ。
      * {@code display} だけを切り替えても、番号とマーカーの有無が最初から作った結果と一致する。
      */
@@ -197,7 +197,7 @@ class ListMarkerTest {
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
     }
 
-    /** 項目の中の項目は、間に自分の一覧（{@code ol}・{@code ul}・{@code contain: style}）が無ければ同じ番号の続き（CSS Lists 3 §4.4。M8-16 ㉑）。 */
+    /** 項目の中の項目は、間に自分の一覧（{@code ol}・{@code ul}・{@code contain: style}）が無ければ同じ番号の続き（CSS Lists 3 §4.4。BX-345 ㉑）。 */
     @Test
     void itemsInsideItemsContinueTheSameNumbers() {
         SpikeView v = view("<ol><li id=a>a<section id=box><li id=b>b</li></section></li><div><section><li id=c>c</li></section></div>"
@@ -232,7 +232,7 @@ class ListMarkerTest {
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(inc));
     }
 
-    /** {@code ::before}・{@code ::after} も {@code display: list-item} ならマーカーを持ち、要素の項目と同じ番号で数える（M8-16 ㉑）。 */
+    /** {@code ::before}・{@code ::after} も {@code display: list-item} ならマーカーを持ち、要素の項目と同じ番号で数える（BX-345 ㉑）。 */
     @Test
     void generatedListItemsHaveMarkers() {
         SpikeView v = view("<style>.x::before,.x::after{content:'c';display:list-item;list-style-type:decimal}</style><ol><li id=a>a</li><div id=x class=x>m</div><li id=b>b</li></ol>");
@@ -248,7 +248,7 @@ class ListMarkerTest {
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.frame()));
     }
 
-    /** UA の {@code ::marker} の規則（CSS Lists 3 付録 A）: 字の変換・空白・双方向の分離・数字の幅は項目から継がない（M8-16 ㉑）。 */
+    /** UA の {@code ::marker} の規則（CSS Lists 3 付録 A）: 字の変換・空白・双方向の分離・数字の幅は項目から継がない（BX-345 ㉑）。 */
     @Test
     void theMarkerKeepsItsUaStyle() {
         LayoutFragment r = view("<ol style='list-style-type:lower-alpha;text-transform:uppercase;white-space:normal;padding-left:40px;text-indent:30px'><li id=a>x</li></ol>").frame();
@@ -263,7 +263,7 @@ class ListMarkerTest {
 
     private static final String IMAGE = "url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2712%27%20height%3D%2730%27%2F%3E)";
 
-    /** 画像のマーカーは後ろに 7px の余白を持ち、最初の行が高さに収める（行が子のブロックの中なら中身を下げる。Chrome 159 の実測。M8-16 ㉓）。 */
+    /** 画像のマーカーは後ろに 7px の余白を持ち、最初の行が高さに収める（行が子のブロックの中なら中身を下げる。Chrome 159 の実測。BX-345 ㉓）。 */
     @Test
     void anImageMarkerMakesRoomOnTheFirstLine() {
         SpikeView v = view("<ul id=u style='padding-left:40px'><li id=a>x</li><li id=b><p id=p style='margin:0'>x</p></li><li id=c></li><li id=t>x<br>y</li></ul>");
@@ -282,7 +282,7 @@ class ListMarkerTest {
         assertEquals(30 + below + 20, InlineTextTest.frag(r, "t").height, EPS, "2 行目は元の高さ");
     }
 
-    /** {@code display: inline list-item} はマーカーで始まるインライン（いつも内側）で、行の中に割れる（M8-16 ㉓。以前はブロックになった）。 */
+    /** {@code display: inline list-item} はマーカーで始まるインライン（いつも内側）で、行の中に割れる（BX-345 ㉓。以前はブロックになった）。 */
     @Test
     void anInlineListItemStartsWithItsMarker() {
         SpikeView v = view("<ol><li id=a>a</li></ol><p id=p style='width:300px'>x<span id=s style='display:inline list-item;list-style-type:\"* \"'>one two</span>y</p>");

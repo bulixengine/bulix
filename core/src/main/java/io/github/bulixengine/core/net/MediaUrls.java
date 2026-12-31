@@ -46,7 +46,7 @@ public final class MediaUrls {
     /**
      * ホストの資源の名前か（{@code 名前空間:パス}。例 {@code mymod:media/intro.mp4}）: 2 字以上のスキームの後に {@code //} の無い道が続き、
      * スキームがエンジンの扱う形（{@code http}・{@code file}・{@code data}・{@code javascript} ほか）でないもの。エンジンは解かず、ホストの
-     * 復号の口へそのまま渡す（ホストが開くかを決める。7H-7D）。1 字のスキーム（Windows の {@code C:}）は名前にしない。
+     * 復号の口へそのまま渡す（ホストが開くかを決める。BX-368）。1 字のスキーム（Windows の {@code C:}）は名前にしない。
      */
     public static boolean isHostName(String src) {
         if (src == null) return false;

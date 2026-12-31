@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * 種類ごとの要素の型（M6f-3A）。名前から型を選ぶのは {@link #create} の 1 か所で、解析・{@code createElement}・複製の全てがここを通る
+ * 種類ごとの要素の型（BX-361A）。名前から型を選ぶのは {@link #create} の 1 か所で、解析・{@code createElement}・複製の全てがここを通る
  * （同じ種類の要素は、どこから得ても同じ公開の型を実装する）。検証・送信・再生の中身は {@link HtmlElement} の内部の口
  * （{@link ConstraintValidator}・{@link FormController}・{@link MediaElementOps}）にあり、ここの型は公開のインターフェースを足すだけ。
  * 値・種類・名前・無効はそれぞれの属性を映す（このエンジンは編集した値を {@code value} 属性に書く）。
@@ -72,7 +72,7 @@ final class HtmlElementKinds {
         public void setName(String name) { setAttribute("name", name == null ? "" : name); }
     }
 
-    /** 名前・無効の属性を持つ部品。form の送信とリセットは、種類ごとの {@link #appendEntries} と {@link #resetState} を使う（M6a-13）。 */
+    /** 名前・無効の属性を持つ部品。form の送信とリセットは、種類ごとの {@link #appendEntries} と {@link #resetState} を使う（BX-388）。 */
     abstract static class Control extends Listed {
         Control(String tag) { super(tag); }
 
@@ -273,7 +273,7 @@ final class HtmlElementKinds {
         Audio(String tag) { super(tag); }
     }
 
-    /** {@code <style>}（M6f-3D）。シートは文書のシートの源（{@link DocumentSheets}）が持つ。 */
+    /** {@code <style>}（BX-361D）。シートは文書のシートの源（{@link DocumentSheets}）が持つ。 */
     static final class Style extends HtmlElement implements io.github.bulixengine.web.HTMLStyleElement {
         Style(String tag) { super(tag); }
 
@@ -288,7 +288,7 @@ final class HtmlElementKinds {
         @Nullable @Override public io.github.bulixengine.web.CSSStyleSheet getSheet() { return sheetOf(this); }
     }
 
-    /** {@code <link>}（M6f-3D）。 */
+    /** {@code <link>}（BX-361D）。 */
     static final class Link extends HtmlElement implements io.github.bulixengine.web.HTMLLinkElement {
         Link(String tag) { super(tag); }
 
@@ -316,7 +316,7 @@ final class HtmlElementKinds {
         return el.getOwnerDocument() instanceof HtmlDocument doc ? doc.sheets().sheetOf(el) : null;
     }
 
-    /** {@code <dialog>}（M6f-3D。開閉と Top Layer は {@link TopLayerOps}）。 */
+    /** {@code <dialog>}（BX-361D。開閉と Top Layer は {@link TopLayerOps}）。 */
     /** {@code <template>}（中身の置き場は {@link HtmlElement#getContent}）。 */
     static final class Template extends HtmlElement implements io.github.bulixengine.web.HTMLTemplateElement {
         Template(String tag) { super(tag); }

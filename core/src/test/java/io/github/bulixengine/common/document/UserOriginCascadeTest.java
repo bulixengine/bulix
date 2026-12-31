@@ -16,7 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * カスケードの利用者の層（user origin）の順（CSS Cascade 5 §6.2・計画書 M6a-3）: 通常の宣言は UA ＜ 利用者 ＜ 作者、
+ * カスケードの利用者の層（user origin）の順（CSS Cascade 5 §6.2・計画書 BX-340）: 通常の宣言は UA ＜ 利用者 ＜ 作者、
  * {@code !important} では順が逆になり 作者 ＜ 利用者 ＜ UA。層の順は詳細度より先に決まる。ホストの要素の既定のスタイル
  * （拡張の {@code ExtensionStyles#addUserSheet}・文脈の語彙の利用者の層）はこの層に置く。
  */
@@ -69,7 +69,7 @@ class UserOriginCascadeTest {
     @DisplayName("文脈の語彙のホストの要素の既定のスタイルは利用者の層に入り、UA の層（ua.css）には無い")
     void hostElementStylesAreInTheUserOrigin() {
         io.github.bulixengine.core.layout.McTestHostElements.run(UserOriginCascadeTest::hostStylesInUserOrigin);
-        assertTrue(SheetLoader.userCss().isBlank(), "global には入れていない（クラスパスにあるだけでは効かない。M6f-5A）");
+        assertTrue(SheetLoader.userCss().isBlank(), "global には入れていない（クラスパスにあるだけでは効かない。BX-363A）");
     }
 
     private static void hostStylesInUserOrigin() {

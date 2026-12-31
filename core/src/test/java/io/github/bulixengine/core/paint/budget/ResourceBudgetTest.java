@@ -13,7 +13,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-2J: 面の予算を描画器につないだ形。複数の面で 1 つの予算を分け、上限の縮小・復旧・低メモリの知らせ・大きさの変更・閉じた後を、CPU は
+ * BX-313J: 面の予算を描画器につないだ形。複数の面で 1 つの予算を分け、上限の縮小・復旧・低メモリの知らせ・大きさの変更・閉じた後を、CPU は
  * 公開 API の面、GPU は RHI の記録のデバイスで見る。予算に依らず絵が同じこと（保つ層を減らしても描き直して同じ画素）も見る。
  */
 class ResourceBudgetTest {
@@ -28,7 +28,7 @@ class ResourceBudgetTest {
         return sb.append("</body></html>").toString();
     }
 
-    /** {@code engine} の上の面（null なら専用のエンジン。予算はエンジンが持つ。M6f-2）。 */
+    /** {@code engine} の上の面（null なら専用のエンジン。予算はエンジンが持つ。BX-360）。 */
     private static View surface(BulixEngine engine) {
         View.Builder b = engine != null ? engine.createView().html(layeredPage(6)) : BulixEngine.html(layeredPage(6));
         return b.size(600, 400).systemFonts(false).manualTime().build();
@@ -87,7 +87,7 @@ class ResourceBudgetTest {
             assertArrayEquals(ref, a.pixels(), "保たずに描いても絵は同じ");
 
             budget.limits(ResourceBudget.UNLIMITED, ResourceBudget.UNLIMITED);
-            for (int f = 0; f < 4; f++) { // 層を作り直した初めの 2 フレームは段のタイルを画面全体に持ち、3 フレーム目で動かないタイルを放す（M3g-5）
+            for (int f = 0; f < 4; f++) { // 層を作り直した初めの 2 フレームは段のタイルを画面全体に持ち、3 フレーム目で動かないタイルを放す（BX-301）
                 a.frame(t[0] += 16, true);
                 b.frame(t[0] += 16, true);
             }

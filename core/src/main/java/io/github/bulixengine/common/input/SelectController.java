@@ -14,7 +14,7 @@ import io.github.bulixengine.core.paint.scene.SceneLocation;
 import java.util.function.BiConsumer;
 
 /**
- * 1 つのビューの {@code <select>} の選択の一覧（M4-3b。計画書 §3.6 の {@code InputController} のポップアップの部品）。一覧の中身と位置は
+ * 1 つのビューの {@code <select>} の選択の一覧（BX-246B。計画書 §3.6 の {@code InputController} のポップアップの部品）。一覧の中身と位置は
  * {@link SelectPopup}、ここは開閉・押下・キー・選んだ値の反映（{@link FieldInput#enter} で {@code input} と {@code change}）と、シーンの外の
  * 重ね描きを持つ。スタンドアロンのビュー（{@code StandaloneHost}）と MOD の画面・世界の面が同じ部品を使い、一覧は面の重ね描きで描く
  * （以前は MOD が同じ一覧を Minecraft の描画で描き直し、押下とキーの扱いも別に持っていた）。
@@ -54,7 +54,7 @@ public final class SelectController {
 
     /** {@code select} の一覧を開く（その下の空きが足りなければ上へ開く）。開いたか（無効・選択肢が無い・シーンに無ければ開かない）。 */
     public boolean open(HtmlNode select) {
-        SceneLocation at = select != null ? view.locate(select) : null; // 3D の板の中の select でも、一覧は画面に開く（P6c）
+        SceneLocation at = select != null ? view.locate(select) : null; // 3D の板の中の select でも、一覧は画面に開く（BX-213J）
         float[] box = at == null ? null : PanelSpace.toScreen(view, select, new float[]{at.x(), at.y(), at.w(), at.h()});
         boolean opened = popup.open(select, box, view.rootH());
         version++;

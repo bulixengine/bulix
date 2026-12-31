@@ -14,9 +14,9 @@ import java.util.Arrays;
 import io.github.bulixengine.core.paint.model.ItemContent;
 
 /**
- * {@link DrawOps} を詰める組み立て器（M3b-4c-1b。生成器は {@code OpList} を通して書く）。使い回し、{@link #clear} で空にする。{@link #freeze} が不変の列を作る。
+ * {@link DrawOps} を詰める組み立て器（BX-203。生成器は {@code OpList} を通して書く）。使い回し、{@link #clear} で空にする。{@link #freeze} が不変の列を作る。
  *
- * <p>メタと付帯情報は命令を足すときに語へ書き（{@link MetaWords}。M3b-4.30d）、層の中で語の等しいメタは 1 つの欄を共有する。付帯情報は
+ * <p>メタと付帯情報は命令を足すときに語へ書き（{@link MetaWords}。BX-209D）、層の中で語の等しいメタは 1 つの欄を共有する。付帯情報は
  * オブジェクトを作らず、生成器が使い回す {@link Hints} に書いてから {@link #add} へ渡す。</p>
  */
 public final class DrawOpsBuilder {
@@ -107,9 +107,9 @@ public final class DrawOpsBuilder {
     /**
      * 命令を末尾に足す。{@code line} なら {@code meta} のベースラインを {@code baseline} で上書きする。
      * {@code run} は命令を作った断片の番号（無ければ -1）で、座標・中身・行の値が断片と同じなら番号だけを持つ。
-     * {@link ElementType#NODE} は節の錨の記録で、描く命令に数えない（M3b-4.30a。{@link DrawOps.Cursor#next} が飛ばす）。
+     * {@link ElementType#NODE} は節の錨の記録で、描く命令に数えない（BX-209A。{@link DrawOps.Cursor#next} が飛ばす）。
      * 命令は {@code meta} が有るか付帯情報 {@code hints}（null 可。読むだけで変えない）が空でなければメタを持ち、無いメタの欄は
-     * {@link RenderMeta#EMPTY} の値になる。命令は描画 ID の綴りを持たず、同一性は鍵 {@code key} だけ（M3b-4.30e。ID は読む側が持ち主の節の鍵と
+     * {@link RenderMeta#EMPTY} の値になる。命令は描画 ID の綴りを持たず、同一性は鍵 {@code key} だけ（BX-209E。ID は読む側が持ち主の節の鍵と
      * 鍵の部品の番号から組む。{@link io.github.bulixengine.core.paint.model.PaintParts}）。
      */
     public void add(ElementType type, int flags, ImageFitMode fit, long key,
@@ -365,7 +365,7 @@ public final class DrawOpsBuilder {
     }
 
     /**
-     * 命令 1 つの付帯情報（M3b-4.30d。以前の {@code RenderHints} の欄）。生成器が使い回し、命令を足す前に書く（{@link #add} は読むだけ）。
+     * 命令 1 つの付帯情報（BX-209D。以前の {@code RenderHints} の欄）。生成器が使い回し、命令を足す前に書く（{@link #add} は読むだけ）。
      * {@link MetaWords} がメタの語として直接書き、描く項目は語から欄へ写す。層の指定は錨に後から載せる（{@link #setLayer}）。
      * 欄は型の中に閉じ、書くのは下の書き口だけ（読むのは同じパッケージの {@link MetaWords} とテスト）。
      */
@@ -416,13 +416,13 @@ public final class DrawOpsBuilder {
         public Hints fontFamily(String v) { fontFamily = v; return this; }
         /** 文字の型付きの指定（太さ・斜体・字間・飾り・影・縁取り。既定値なら null にする）。 */
         public Hints text(io.github.bulixengine.core.paint.model.TextProps v) { text = v == null || v.isDefault() ? null : v; return this; }
-        /** 項目の箱に相対の部品の図形（無ければ null。M9-3C ②）。 */
+        /** 項目の箱に相対の部品の図形（無ければ null。BX-323C ②）。 */
         public Hints figure(io.github.bulixengine.core.paint.model.ItemFigure v) { figure = v; return this; }
-        /** 画像を格子に並べた 1 枚として描く（無ければ null。M9-3B）。 */
+        /** 画像を格子に並べた 1 枚として描く（無ければ null。BX-323B）。 */
         public Hints imageTiling(io.github.bulixengine.core.paint.model.Tiling v) { imageTiling = v; return this; }
-        /** 画像・キャンバス・動画の中身の置き場所（初期値なら null。M9-3B ②）。 */
+        /** 画像・キャンバス・動画の中身の置き場所（初期値なら null。BX-323B ②）。 */
         public Hints objectPosition(io.github.bulixengine.core.paint.model.ObjectPosition v) { objectPosition = v; return this; }
-        /** 画像の画素を混ぜずに、最も近い画素で描く（{@code image-rendering}。M6f-13）。 */
+        /** 画像の画素を混ぜずに、最も近い画素で描く（{@code image-rendering}。BX-397）。 */
         public Hints pixelated(boolean v) { pixelated = v; return this; }
 
         /** 影の形・画像の敷き詰めの格子と（{@code gradientToo} なら）グラデーションを {@code (dx, dy)} だけずらす（命令の座標を原点からにするとき）。 */

@@ -10,9 +10,9 @@ import java.util.function.Predicate;
 import static io.github.bulixengine.core.paint.scene.SceneHitGeometry.*;
 
 /**
- * 不変の {@link DisplayScene} と {@link PropertyTrees} に対する直接の当たり判定とホイールの的の列挙（M3b-3。計画書 §3.4）。
+ * 不変の {@link DisplayScene} と {@link PropertyTrees} に対する直接の当たり判定とホイールの的の列挙（BX-197。計画書 §3.4）。
  *
- * <p>描画 {@code SceneTraversal} と同じ決定元を後ろから読む（M9-2D）: z の段の順は {@link SceneLayer#compareStackOrder}、子が受ける切り抜きは
+ * <p>描画 {@code SceneTraversal} と同じ決定元を後ろから読む（BX-313D）: z の段の順は {@link SceneLayer#compareStackOrder}、子が受ける切り抜きは
  * {@link ClipScope}（流れの外の子は包含ブロックの子の切り抜き）、スクロールバーの位置は {@link ScrollbarOrder}、位置は {@link ScrollTree#place}。
  * 入力に固有の判定（{@code pointer-events}・{@code inert}・不透明か・スクロールできるか）は候補を選ぶ所（{@link SceneHitGeometry#hitSelf}）だけで行う。</p>
  *
@@ -26,7 +26,7 @@ public final class SceneHitTest {
     /**
      * 当たり判定の入力コンテキスト（スレッドローカルや静的状態を持たない）。ビューが持ち回す前提で、作業用の値
      * （{@link HitScratch}）の予備を 1 つ持つ。並行に使われたときは予備を取れなかった側が新しく作る。カリングから外す層の列は、フレームの木の
-     * 変形の木が持つ不変の値（{@link TransformTree#unculled}。M3d-7）を読む（文脈は記憶を持たない）。
+     * 変形の木が持つ不変の値（{@link TransformTree#unculled}。BX-283）を読む（文脈は記憶を持たない）。
      */
     public static final class Context {
         public final PropertyTrees properties;
@@ -76,7 +76,7 @@ public final class SceneHitTest {
         }
 
         /**
-         * 同じビューの次のフレームの文脈: 前の文脈 {@code previous}（null 可）の予備の作業域を受け継ぐ（M6g-1。作業域は木に依らない。スクロールの
+         * 同じビューの次のフレームの文脈: 前の文脈 {@code previous}（null 可）の予備の作業域を受け継ぐ（BX-353。作業域は木に依らない。スクロールの
          * たびに木が替わり、ポインタの下を問い直すたびに作業域を作り直していた）。{@code previous} の予備は取り上げる（前の文脈で問えば新しく作る）。
          */
         public static Context of(PropertyTrees properties, Predicate<SceneLayer> accept, boolean allowCull, Scene3DSnapshots worlds, Context previous) {
@@ -134,7 +134,7 @@ public final class SceneHitTest {
 
     /**
      * 点の下にあるスクロール可能なコンテナを手前から順に返す（ホイール配送用）。当たり判定と同じ走査（順・座標の逆変換・切り抜き）で、各層の自分の
-     * 当たりの代わりにスクロールできる箱を集め、止まらない（M9-2D。以前は描く段を無視した子の逆順の別の走査だった）。
+     * 当たりの代わりにスクロールできる箱を集め、止まらない（BX-313D。以前は描く段を無視した子の逆順の別の走査だった）。
      */
     public static List<SceneHit> scrollContainersAt(DisplayScene scene, Context ctx, double pixelX, double pixelY) {
         if (scene == null || !Double.isFinite(pixelX) || !Double.isFinite(pixelY)) return List.of();
@@ -176,7 +176,7 @@ public final class SceneHitTest {
     private static SceneHit hitRoot(DisplayScene scene, double px, double py, HitScratch s) {
         SceneLayer root = scene.root;
         s.ask(scene, px, py);
-        if (root.def().role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中（P6c。描く側と同じく重ねの文脈）
+        if (root.def().role() == io.github.bulixengine.core.dom.element.ElementRole.SCENE_PANEL) { // 3D の板の中（BX-213J。描く側と同じく重ねの文脈）
             return hitStacking(root, 0f, 0f, 0f, 0f, 0f, 0f, s.dyn.viewportW(), s.dyn.viewportH(), px, py, s);
         }
         toLayerSpace(root, 0f, 0f, px, py, s);
@@ -186,7 +186,7 @@ public final class SceneHitTest {
         float pw = s.dyn.viewportW(), ph = s.dyn.viewportH();
         int kl = root.children.propagatedLayers;
         SceneHit h;
-        // ビューポートのスクロールバーは全ての中身の上（描画と同じ。M8-23）
+        // ビューポートのスクロールバーは全ての中身の上（描画と同じ。BX-356）
         if (root.wantsScrollbars() && scene.viewportScrollbars && (h = hitScrollbars(root, 0f, 0f, cpx, cpy, s)) != null) return h;
         s.enter(root, cox, coy, true); // 根の子の列（問いの終わりに reset が外す）
         if ((kl & SceneLayer.LAYER_AFTER) != 0 && (h = hitAfterPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
@@ -197,7 +197,7 @@ public final class SceneHitTest {
         if ((kl & SceneLayer.LAYER_FLOAT) != 0 && (h = hitFloatsPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_BLOCK) != 0 && (h = hitBlocksPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, s)) != null) return h;
         if ((kl & SceneLayer.LAYER_NEG) != 0 && (h = hitZPass(root, 0f, 0f, cox, coy, 0f, 0f, pw, ph, cpx, cpy, SceneLayer.LAYER_NEG, s)) != null) return h;
-        return hitSelf(root, 0f, 0f, 0f, 0f, cpx, cpy, s); // 根はホイールの的の最後（ビューポート。M8-23。ふつうの当たりは無い）
+        return hitSelf(root, 0f, 0f, 0f, 0f, cpx, cpy, s); // 根はホイールの的の最後（ビューポート。BX-356。ふつうの当たりは無い）
     }
 
     /**
@@ -212,7 +212,7 @@ public final class SceneHitTest {
         toLayerSpace(l, lx, ly, px, py, s);
         double cpx = s.ptX, cpy = s.ptY;
         boolean cut = clippedOut(l, lx, ly, cpx, cpy), self = given && !cut;
-        // clip-path の外は自分にも子孫にも当たらない（M9-1 ⑥）。古い clip は切り抜きの列なので、受けない流れの外の子孫（固定配置）は当たる
+        // clip-path の外は自分にも子孫にも当たらない（BX-322 ⑥）。古い clip は切り抜きの列なので、受けない流れの外の子孫（固定配置）は当たる
         if (cut && !(l.cutsRect() && l.passesOof())) return null;
         if (!paintsValue(l)) {
             SceneHit h, bars = self && l.wantsScrollbars() ? hitScrollbars(l, lx, ly, cpx, cpy, s) : null;
@@ -300,7 +300,7 @@ public final class SceneHitTest {
         int end = s.zSize;
         if (end == base) return null;
         try {
-            s.sortZ(base, end); // Top Layer の段も表示順に（M9-2A。以前は文書の順のまま）
+            s.sortZ(base, end); // Top Layer の段も表示順に（BX-313A。以前は文書の順のまま）
             for (int i = end - 1; i >= base; i--) {
                 HitScratch.ZNode e = s.z(i);
                 OofBases outerBases = s.bases;
@@ -410,10 +410,10 @@ public final class SceneHitTest {
         int mask = maskForPass(passKind);
         if (n == 0 || (sc.propagatedLayers & mask) == 0) return null;
         boolean cull = s.ctx.allowCull && container.isOrigin() && !s.noCull;
-        // 根の子は数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置。ScrollTree#place）を含みうるので、並びを 1 つずつ見る（M8-23 ④）
+        // 根の子は数が少なく、ビューポートに留まる fixed の層（スクロールを引かない位置。ScrollTree#place）を含みうるので、並びを 1 つずつ見る（BX-356 ④）
         boolean root = container.stackingKind() == StackingKind.ROOT;
         double relX = cpx - cox, relY = cpy - coy;
-        if (!cull || root || !sc.monotonicY || s.moving.contains(container)) { // 曲線を持つ節を含む並びは全部のチャンクを見る（M3b-4.26・M3d-7）
+        if (!cull || root || !sc.monotonicY || s.moving.contains(container)) { // 曲線を持つ節を含む並びは全部のチャンクを見る（BX-236・BX-283）
             for (int k = n - 1; k >= 0; k--) {
                 SceneChunk c = sc.chunks[k];
                 if (c.layers.length == 0 || (c.propagatedLayers & mask) == 0) continue;
@@ -511,7 +511,7 @@ public final class SceneHitTest {
     /**
      * 子 {@code child}（その座標の原点 {@code lx}・{@code ly}、点は子の座標 {@code lpx}・{@code lpy}）の中へ下りて段 {@code pass} を当てる。
      * 子の原点と表示領域（{@link ScrollTree} の式）を求め、流れの外の基準へ子を入れ、戻ったら外の基準へ戻す。ブロック・浮動・行内・後描きの
-     * 4 つの段が共有する（M6a-7 C5。節ごとの作業配列は作らない）。重なりの段（{@code descendForZ}・{@code pos0Below}）は切り抜きの範囲も
+     * 4 つの段が共有する（BX-357 C5。節ごとの作業配列は作らない）。重なりの段（{@code descendForZ}・{@code pos0Below}）は切り抜きの範囲も
      * 入れ替えて例外でも戻すので別に持つ。
      */
     private static SceneHit descendPass(SceneLayer child, float lx, float ly, float cox, float coy,

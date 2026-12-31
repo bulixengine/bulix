@@ -6,7 +6,7 @@ import io.github.bulixengine.core.dom.node.HtmlText;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 段落 1 つの平文と、その各文字を出した節（M6a-9。{@link EditText} の葉）: ブロックの境目の間に続く行内の中身。不変。
+ * 段落 1 つの平文と、その各文字を出した節（BX-381。{@link EditText} の葉）: ブロックの境目の間に続く行内の中身。不変。
  *
  * <p>平文は見えている文字だけで（まとめて描かれない空白は入らない）、改行は行を割る {@code <br>} か保った改行、{@link #OBJECT} は画像や
  * 編集できない要素などの 1 つの物。文字は「区間」の並びが出す。1 つの区間の中では、平文・節の文字列・箱の中身（{@code BoxNode#text}）の 3 つの

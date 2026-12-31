@@ -3,7 +3,7 @@ package io.github.bulixengine.core.media.os;
 import java.nio.ByteBuffer;
 
 /**
- * 音の高さを保って長さを変える時間伸縮（WSOLA。計画書 §3.8 M6i ⑤）。入力の 16 ビットの PCM（1〜2 チャンネル）を、速さ {@code speed} 倍の
+ * 音の高さを保って長さを変える時間伸縮（WSOLA。計画書 §3.8 BX-216 ⑤）。入力の 16 ビットの PCM（1〜2 チャンネル）を、速さ {@code speed} 倍の
  * 再生で実時間に鳴る長さ（入力の 1 / {@code speed}）にする。
  *
  * <p>40 ms の区間を、入力を {@code speed} × 32 ms ずつ進めながら出力へ 32 ms ずつ並べる。継ぎ目は前の区間の終わりの 8 ms と最もよく

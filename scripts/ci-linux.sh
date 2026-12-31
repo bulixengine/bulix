@@ -16,7 +16,7 @@
 #   - 追跡されているファイルと、無視されていない未追跡ファイルだけを作業ディレクトリへ写す（CI の checkout と同じ内容。
 #     .gitignore の基準画像・build 出力・run/ などは持ち込まない）
 #   - WSLg の表示環境を使わず、CI と同じ画面の無い X（scripts/x11-headless.sh）と Weston（scripts/wayland-headless.sh）を使う。GL・Vulkan は
-#     Mesa の llvmpipe・lavapipe が描く。GPU の試験が黙って中断していないかは scripts/CiAbortedTests.java が見る（M6a-8）
+#     Mesa の llvmpipe・lavapipe が描く。GPU の試験が黙って中断していないかは scripts/CiAbortedTests.java が見る（BX-372）
 #   - JDK 21（Temurin）。無ければ ~/.cache/efl-jdk へ取得する
 #   - 実行する Gradle コマンドも CI と同じ（build test と、Weston の上の :core-desktop:test）
 #     （ただし CI が外す実時間のテスト @Tag("timing") は、ここでは流す。共有ランナーより空いた開発機で速さの回帰を見る）

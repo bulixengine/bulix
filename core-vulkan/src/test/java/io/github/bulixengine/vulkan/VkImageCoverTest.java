@@ -5,7 +5,7 @@ import io.github.bulixengine.core.paint.gpu.ImageCoverCheck;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-/** M9-13F を Vulkan で（手順は {@link ImageCoverCheck}）。 */
+/** BX-405F を Vulkan で（手順は {@link ImageCoverCheck}）。 */
 class VkImageCoverTest {
     private static GpuRenderBackend open(int w, int h, float dpr) {
         try {

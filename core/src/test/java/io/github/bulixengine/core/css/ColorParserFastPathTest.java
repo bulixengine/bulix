@@ -38,7 +38,7 @@ class ColorParserFastPathTest {
 
     @Test
     void namesAndHexMatchTheSlowParser() {
-        // M3f-3: 名前と 16 進の近道（以前はプロセスで共有する 1 枠の表に覚えていた書き方）
+        // BX-286: 名前と 16 進の近道（以前はプロセスで共有する 1 枠の表に覚えていた書き方）
         String[] cases = {
                 "red", "rebeccapurple", "transparent", "black", "white", "lightgoldenrodyellow", "Red", "RED", "redd", "re d", "currentcolor",
                 "inherit", "none", "#fff", "#FFF", "#abcd", "#ABCD", "#123456", "#a1b2c3", "#a1b2c3d4", "#A1B2C3D4", "#00000000", "#", "#f",

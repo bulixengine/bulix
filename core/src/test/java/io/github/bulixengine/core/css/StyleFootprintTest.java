@@ -19,15 +19,15 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * M1a: {@code varied-list} 型の多様な文書の全要素で、型付き {@link Style} の群がどれだけ参照共有されるかを測る。
+ * BX-174: {@code varied-list} 型の多様な文書の全要素で、型付き {@link Style} の群がどれだけ参照共有されるかを測る。
  *
  * <ul>
  *   <li>構造の番人: 継承群は子へ参照共有される（文書順の親子で、値が同じなら別インスタンスを作らない）。
  *       宣言の無い群は {@code DEFAULT} 1 個に畳まれる。</li>
  *   <li>保持ヒープ（旧 {@code ComputedStyle} との比較）は {@code -Dstyle.footprint.print=true} で出す観測値で、ここでは落とさない。
- *       計画書 §4 の KPI（{@code varied-list} 40.2 → ≤ 18 MB）は M1c（旧型の撤去後）の全体実測で判定する。
- *       M1a 時点の観測では、群をカスケード側で共有しない型付き群は旧表現（弱参照インターンで丸ごと共有）より大きい。
- *       これが M1b で「カスケードの一致規則の結果を {@code Style} ごと参照共有する」設計を要する根拠。</li>
+ *       計画書 §4 の KPI（{@code varied-list} 40.2 → ≤ 18 MB）は BX-166（旧型の撤去後）の全体実測で判定する。
+ *       BX-174 時点の観測では、群をカスケード側で共有しない型付き群は旧表現（弱参照インターンで丸ごと共有）より大きい。
+ *       これが BX-175 で「カスケードの一致規則の結果を {@code Style} ごと参照共有する」設計を要する根拠。</li>
  * </ul>
  */
 class StyleFootprintTest {

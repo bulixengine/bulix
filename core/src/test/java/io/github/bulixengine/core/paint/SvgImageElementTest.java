@@ -18,7 +18,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * M9-3B ②: SVG の {@code <image>} 要素（SVG 2 §12.4・CSS Images 3 §5.2 の既定の大きさ・{@code image-orientation}）。以前は {@code <image>} を描かず
+ * BX-323B ②: SVG の {@code <image>} 要素（SVG 2 §12.4・CSS Images 3 §5.2 の既定の大きさ・{@code image-orientation}）。以前は {@code <image>} を描かず
  * （描く要素に数えず、写しも {@code href} の画像を引かなかった）、WPT の {@code svg-image-orientation}・{@code -none}・{@code -aspect-ratio} は要素が
  * 丸ごと抜けた。画像はビューの画像の読み方から箱の組み立てが 1 度だけ引いて写しに載せる（マスクの層の画像と同じ表）。
  */

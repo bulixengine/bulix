@@ -5,7 +5,7 @@ import io.github.bulixengine.core.css.StyleResolver.PseudoType;
 import io.github.bulixengine.core.css.model.ElementState;
 
 /**
- * 擬似クラス・擬似要素の名前の表（M7-6 で {@link CompoundParser} から分けた）: 名前が何に当たり、どこに書けて、引数を取るか。
+ * 擬似クラス・擬似要素の名前の表（BX-328 で {@link CompoundParser} から分けた）: 名前が何に当たり、どこに書けて、引数を取るか。
  * 読み手（{@link CompoundParser}）は字句を読むことと、引数を取る擬似クラス（{@code :is()}・{@code :nth-child()} など）の中身を読むこと
  * だけを持つ。名前を足すときはこの表だけを直す。
  */

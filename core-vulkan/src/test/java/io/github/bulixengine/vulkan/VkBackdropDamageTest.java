@@ -12,7 +12,7 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * M9-2I の番人を Vulkan で: 背景を読む効果のあるシーンを変える手順（{@link BackdropDamageScenes}）で、範囲の鋏で描いた画素が毎フレーム全面で
+ * BX-313I の番人を Vulkan で: 背景を読む効果のあるシーンを変える手順（{@link BackdropDamageScenes}）で、範囲の鋏で描いた画素が毎フレーム全面で
  * 描いた画素と一致し、温まった後に全面にしない。CPU は {@code :core} の {@code BackdropDamageTest}、GL は {@code GlBackdropDamageTest}。
  */
 class VkBackdropDamageTest {

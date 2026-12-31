@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-11: グリッドの自動配置の占有表 {@link GridOccupancy}。セルの集合で 1 つずつ調べる素朴な探索（この試験の中で書いた独立の参照）と
+ * BX-333: グリッドの自動配置の占有表 {@link GridOccupancy}。セルの集合で 1 つずつ調べる素朴な探索（この試験の中で書いた独立の参照）と
  * 乱択の占有で一致すること、dense の探索が埋まった行を先頭から調べ直さず、調べる語の数が項目数に比例すること。
  */
 class GridOccupancyTest {

@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * SVG の {@code <image>} 要素の見本（M9-3B ②）: 固有の大きさ・寸法の省略・CSS の寸法・{@code preserveAspectRatio}・EXIF の向きと
+ * SVG の {@code <image>} 要素の見本（BX-323B ②）: 固有の大きさ・寸法の省略・CSS の寸法・{@code preserveAspectRatio}・EXIF の向きと
  * {@code image-orientation}・画像としての SVG・変換・切り抜き・マスク・{@code <use>} を節ごとに並べ、最後の節は Java から属性を書き換えて試す。
  * 画像は頁と同じフォルダの PNG・JPEG（向きつき）・SVG（{@code ImageProvider.web(頁のフォルダ)} が読む）。
  * <pre>

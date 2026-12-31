@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 頁が編集の途中と後に中身を組み直しても、文字は失われず、片側だけが戻ることもない（M6a-12）。点検の再現（{@code DropRollback}・{@code DropShift}）を、5 種の編集の対象の全ての
+ * 頁が編集の途中と後に中身を組み直しても、文字は失われず、片側だけが戻ることもない（BX-387）。点検の再現（{@code DropRollback}・{@code DropShift}）を、5 種の編集の対象の全ての
  * 組へ広げたものと、取り消しの下見（{@link EditTrial}）が見る形ごとの例。乱数の割り込みは {@link DraggedTextTest}。
  */
 class EditIntegrityTest {
@@ -220,7 +220,7 @@ class EditIntegrityTest {
         }
     }
 
-    /** 引いている間に、選んだ物の中の値や属性を頁が替えたら、消さずに写す。見た目を替えただけなら（引いた物に印を付ける頁）、動かす（M6a-20）。 */
+    /** 引いている間に、選んだ物の中の値や属性を頁が替えたら、消さずに写す。見た目を替えただけなら（引いた物に印を付ける頁）、動かす（BX-395）。 */
     @Test
     void aMoveLeavesWhatThePageWroteIntoTheSelection() {
         for (String when : new String[] {"dragstart", "dragover", "drop", "beforeinput"}) {

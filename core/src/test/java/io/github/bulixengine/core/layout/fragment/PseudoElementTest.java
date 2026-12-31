@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-1 の疑似要素（計画書 §3.4.2-5）: {@code ::before} / {@code ::after} は DOM に節を作らず、{@link BoxNode#pseudo} の箱として
+ * BX-181 の疑似要素（計画書 §3.4.2-5）: {@code ::before} / {@code ::after} は DOM に節を作らず、{@link BoxNode#pseudo} の箱として
  * {@link BoxNode#flow} の前後に入る（{@link BoxNode#children} は DOM の子と 1 対 1 のまま）。{@code content} の評価・カウンタ・
  * 増分での使い回しと、全再計算との一致を確かめる。
  */
@@ -129,7 +129,7 @@ class PseudoElementTest {
         assertEquals("1 ", text(box(v, "l1").pseudoChild(BoxNode.Pseudo.BEFORE)));
         assertEquals("1.1 ", text(box(v, "l11").pseudoChild(BoxNode.Pseudo.BEFORE)));
         assertEquals("2 ", text(box(v, "l2").pseudoChild(BoxNode.Pseudo.BEFORE)));
-        // 先頭に h2 を足すと後ろの番号が全部ずれる（非局所）: 組み終えた木の上で数え直し、要素は解き直さない（M8-25。以前は全体を作り直した）
+        // 先頭に h2 を足すと後ろの番号が全部ずれる（非局所）: 組み終えた木の上で数え直し、要素は解き直さない（BX-412。以前は全体を作り直した）
         HtmlElement h = HtmlElement.create("h2");
         h.updateTextContent("new");
         v.byId("h1").parent().insertBefore(h, v.byId("h1"));

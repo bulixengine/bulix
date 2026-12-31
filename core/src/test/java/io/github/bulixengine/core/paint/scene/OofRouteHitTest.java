@@ -17,7 +17,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 包含ブロックとの間の重ねの文脈の層の子に置いた流れの外の箱の当たり判定（M9-2 ①）: 主と道の層の {@code overflow} の外でも流れの外の箱に当たり、
+ * 包含ブロックとの間の重ねの文脈の層の子に置いた流れの外の箱の当たり判定（BX-313 ①）: 主と道の層の {@code overflow} の外でも流れの外の箱に当たり、
  * 主の切り抜きの外の、主のほかの子孫（切られた子）には当たらない（描く形と同じ。CSS Masking 1 §5.1・CSS Overflow 3 §3）。
  */
 class OofRouteHitTest {

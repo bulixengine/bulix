@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.model;
 
 /**
- * {@code <canvas>} の画素の大きさと確定した画素（M9-3B ②・M6f-7G-2）。大きさは {@code width}・{@code height} 属性を箱の組み立て
+ * {@code <canvas>} の画素の大きさと確定した画素（BX-323B ②・BX-366B）。大きさは {@code width}・{@code height} 属性を箱の組み立て
  * （{@code ReplacedInput}）が 1 度だけ読んだ固有の大きさ（既定 300 × 150。HTML §4.12.5）から決め、画素は要素の描く文脈を箱の組み立てが写した
  * もの（描いていなければ null で、透明）。
  *

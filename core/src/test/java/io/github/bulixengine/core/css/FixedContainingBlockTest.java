@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-4 ④: 固定位置の包含ブロックを作る値は {@link StyleFacts#containsFixed} の 1 か所で決める。再現: 個別の変形（{@code translate}・
+ * BX-325 ④: 固定位置の包含ブロックを作る値は {@link StyleFacts#containsFixed} の 1 か所で決める。再現: 個別の変形（{@code translate}・
  * {@code rotate}・{@code scale}）・{@code perspective}・{@code backdrop-filter} の箱の中の {@code position: fixed} を窓に置いていた（CSS Transforms 2 §6・Filter Effects 2 §3・Containment 3 §2）。
  */
 class FixedContainingBlockTest {

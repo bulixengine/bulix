@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-1: fieldset の描画される legend（HTML §15.3.13。{@link FieldsetLegend}）。legend は流れに入らず、縮小して合わせた幅で
+ * BX-181: fieldset の描画される legend（HTML §15.3.13。{@link FieldsetLegend}）。legend は流れに入らず、縮小して合わせた幅で
  * 上の枠線にまたがり（{@code top = max(0, (枠線 − 高さ) / 2)}）、中身は枠線からはみ出した分だけ下がる。fieldset の表示型
  * （ブロック・flex・グリッド）に依らない。期待値は固定の大きさの箱から手で求めた数。
  */
@@ -51,7 +51,7 @@ class FieldsetLegendTest {
     }
 
     /**
-     * 流れの外の子を持つ flex・grid・ブロックの fieldset でも、legend は置いた断片の先頭に入り、絶対配置の子も残る（M6a-7 C4: 3 つの組み方が
+     * 流れの外の子を持つ flex・grid・ブロックの fieldset でも、legend は置いた断片の先頭に入り、絶対配置の子も残る（BX-357 C4: 3 つの組み方が
      * legend を足す処理 {@code OutsideMarker#prepend} を共有する）。
      */
     @Test

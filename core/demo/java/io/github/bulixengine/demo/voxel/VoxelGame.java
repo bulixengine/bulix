@@ -22,7 +22,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * ブロックの世界で遊ぶ小さなゲーム（P6e の目標の場面）: 歩くと塊が足され、ブロックを掘って集め、置き、作る。上に HTML の HUD・持ち物・メニューを
+ * ブロックの世界で遊ぶ小さなゲーム（BX-213L の目標の場面）: 歩くと塊が足され、ブロックを掘って集め、置き、作る。上に HTML の HUD・持ち物・メニューを
  * 重ね、世界の中に HTML の看板を立てる。公開 API だけで書いてあり、同じソースをエンジンの窓・計測器・Minecraft の中の画面で動かす。
  *
  * <p>論理の側で作って使う。塊の形だけを {@code builders} で組む（{@link Chunks}）。</p>

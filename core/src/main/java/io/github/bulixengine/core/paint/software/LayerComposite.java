@@ -7,7 +7,7 @@ import io.github.bulixengine.core.raster.Matrix2D;
 import io.github.bulixengine.core.raster.Pixmap;
 
 /**
- * 保つ層の合成の画素の処理（M3g-3・M3g-6。計画書 §1.20 決定 CI・CO ④）: 画面の 1 枚のタイル（{@value TileSurface#SIZE}×{@value TileSurface#SIZE}・
+ * 保つ層の合成の画素の処理（BX-300・BX-304。計画書 §1.20 決定 CI・CO ④）: 画面の 1 枚のタイル（{@value TileSurface#SIZE}×{@value TileSurface#SIZE}・
  * 行の幅 {@value TileSurface#SIZE} の作業用の画素。L1 に収まる 16 KB）へ、段（画面と同じ座標の疎なタイルの面 {@link TileSurface}）の同じタイルと、
  * 保つ層（{@link Plane}。層の局所の座標の面を姿勢で写す）を重ねる。並べ方と並列は {@link TileCompositor}。状態を持たない。
  *
@@ -37,7 +37,7 @@ final class LayerComposite {
         boolean normal;
         Clip clip;
         boolean clipped;
-        /** クリップの被覆率が 1 の画素の範囲 {@code [cx0, cx1) × [cy0, cy1)}（画素の中心がクリップの内側の矩形に入る。被覆率を求めない。M3g-8）。 */
+        /** クリップの被覆率が 1 の画素の範囲 {@code [cx0, cx1) × [cy0, cy1)}（画素の中心がクリップの内側の矩形に入る。被覆率を求めない。BX-303）。 */
         int cx0, cy0, cx1, cy1;
         /** 重ねる画面の範囲 {@code [x0, x1) × [y0, y1)}。 */
         int x0, y0, x1, y1;
@@ -132,7 +132,7 @@ final class LayerComposite {
 
     /**
      * 整数の平行移動: 層の画素をそのまま読む（読むタイルが変わる所でだけ引き直す）。クリップの内側の矩形の中で不透明度と混合の無い区間は、不透明な
-     * 画素を写すだけにする（不透明な単色のタイルは埋める。M9-2K。スクロールの中身の層を毎フレーム重ねる費用）。
+     * 画素を写すだけにする（不透明な単色のタイルは埋める。BX-313K。スクロールの中身の層を毎フレーム重ねる費用）。
      */
     private static void shifted(Plane p, int[] s, int px0, int py0, int cx0, int cy0, int cx1, int cy1) {
         TileSurface src = p.src;
@@ -332,7 +332,7 @@ final class LayerComposite {
 
     /**
      * 事前乗算の画素の双一次補間（範囲の外は端の画素）。項目の画像と文字の拡大縮小が使う。重みは端数を 1/256 に丸めた整数（{@link #weight}）で、
-     * 混ぜるのはタイルの面（{@link #sample}）・縮めたぼかしと同じ {@link Blur#bilinear}（M9-2K P2。以前は色ごとに浮動小数で混ぜて丸め、
+     * 混ぜるのはタイルの面（{@link #sample}）・縮めたぼかしと同じ {@link Blur#bilinear}（BX-313K の重さ「中」の不具合。以前は色ごとに浮動小数で混ぜて丸め、
      * CPU の画像の 1 画素の時間の 3/4 を占めた）。
      */
     static int bilinear(Pixmap pm, float u, float v) {

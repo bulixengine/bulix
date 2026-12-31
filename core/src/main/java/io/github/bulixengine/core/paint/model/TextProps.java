@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.core.text.model.FontStyle;
 
 /**
- * 文字を描く項目に載る型付きの指定（M9-3 ② の前倒し）。以前は項目の属性の文字列の辞書
+ * 文字を描く項目に載る型付きの指定（BX-323 ② の前倒し）。以前は項目の属性の文字列の辞書
  * （{@code font-weight}・{@code font-style}・{@code letter-spacing}・{@code font-features}・{@code font-stretch}・{@code text-decoration}・
  * {@code text-shadow}・{@code text-stroke}）で運び、描く側が文字列を読み直していた。ここでは 1 つの不変の値にして命令のメタの語（参照 1 つ）で持ち、
  * 描く側は欄を読むだけにする（文字列の往復・数値の再解釈をしない）。
@@ -20,9 +20,9 @@ import io.github.bulixengine.core.text.model.FontStyle;
  * @param strokeWidth   {@code -webkit-text-stroke} の幅（px。縁取りが無ければ 0）
  * @param strokeArgb    縁取りの色（非乗算 ARGB）
  * @param block         並べ方（{@link TextBlock}。文書の文字は {@link TextBlock#FLOW}、1 行の欄は {@link TextBlock#FIELD}）
- * @param language      要素の言語（BCP 47。未指定は null、不明の明示は {@code ""}。書体解決の鍵に使う。M6f-3H）
+ * @param language      要素の言語（BCP 47。未指定は null、不明の明示は {@code ""}。書体解決の鍵に使う。BX-361H）
  * @param overflow      1 行の欄に入らない文字の代わりに末に描く文字列（{@code text-overflow}。切るだけなら null。文書の文字は行の片が切り方を持つので
- *                      null。M8-16 ㉒）
+ *                      null。BX-345 ㉒）
  */
 public record TextProps(int weight, boolean italic, float letterSpacing, String features, float stretch,
                         int decoration, boolean shadow, float strokeWidth, int strokeArgb, TextBlock block,
@@ -49,7 +49,7 @@ public record TextProps(int weight, boolean italic, float letterSpacing, String 
         return font(weight, italic, letterSpacing, features, stretch, null);
     }
 
-    /** 書体の照合・字の送り・言語（M6f-3H）を持つ指定（飾り・影・縁取りは無し）。 */
+    /** 書体の照合・字の送り・言語（BX-361H）を持つ指定（飾り・影・縁取りは無し）。 */
     public static TextProps font(int weight, boolean italic, float letterSpacing, String features, float stretch, String language) {
         return new TextProps(weight, italic, letterSpacing, features, stretch, 0, false, 0f, 0, TextBlock.FLOW, language, null);
     }

@@ -8,7 +8,7 @@ import io.github.bulixengine.core.css.Transforms;
 /**
  * {@link SceneLayer} の静的な 2D 変形（アニメーション中の上書きは {@link PropertyTrees} が持つ）と、変形の参照の箱（{@code transform-box}。
  * CSS Transforms 1 §6.2）。スタイルの変形・原点を箱の大きさで解く所はここだけで、描く項目・当たり判定・CSSOM の矩形・描き直す範囲は
- * この値を読む（M9-3B。以前は描く項目が同じ計算を別に持った）。変形が無ければ {@code null} を返し、通常の節での確保を省く。M9-3B ② でエンジン独自の属性 {@code data-pan-x}・{@code data-pan-y}・
+ * この値を読む（BX-323B。以前は描く項目が同じ計算を別に持った）。変形が無ければ {@code null} を返し、通常の節での確保を省く。BX-323B ② でエンジン独自の属性 {@code data-pan-x}・{@code data-pan-y}・
  * {@code data-zoom}（描くたびに属性の文字を数へ読み直した）を消した（決定 CH。動かすのは CSS の {@code transform}）。
  *
  * @param originX 原点の横の位置（境界の箱の幅に対する割合。参照の箱が内容の箱でも境界の箱の座標で持つ）

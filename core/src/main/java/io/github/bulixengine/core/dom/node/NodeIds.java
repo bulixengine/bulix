@@ -5,13 +5,13 @@ import java.util.Arrays;
 /**
  * 木 1 つ分の節の番号の空間。節は {@code int} の番号を持ち、ネットワークの鍵（{@code ~番号}）・描画の整数鍵・公開のハンドルに使う。
  *
- * <p><b>番号だけを持つ</b>（M5-1）。木の形の正本は子の並び（{@link ChildList}）、セレクタの足切りは {@link SelectorIndex}、節ごとの状態は節
+ * <p><b>番号だけを持つ</b>（BX-198）。木の形の正本は子の並び（{@link ChildList}）、セレクタの足切りは {@link SelectorIndex}、節ごとの状態は節
  * （{@link NodeSlot}）が持つ。</p>
  *
  * <p>領域は 2 つ。{@link #sealStatic()} までに確保した番号は<b>静的領域</b>で、解放してもほかの節へ渡さない（パース順で決まる安定した鍵になる）。
  * その後に確保する番号は<b>動的領域</b>で、解放すると空きリストに戻り再利用される。再利用に回す番号は世代（{@link #generation}）が進む。</p>
  *
- * <p><b>フレームに載った番号はすぐには空かない</b>（M6a-11）: 箱の木が番号を読むたびに {@link #reading} で読んだ回が進む。解放した番号を一度でも
+ * <p><b>フレームに載った番号はすぐには空かない</b>（BX-386）: 箱の木が番号を読むたびに {@link #reading} で読んだ回が進む。解放した番号を一度でも
  * 読んだ組み立てがあれば、その番号は、載せないフレームが確定する（{@link #committed}）まで待つ。待つ間は、最後の持ち主だった節だけが
  * 取り戻せる（{@link #resume}。世代が同じことで見分ける）。1 つのフレームの中で 1 つの番号は 1 つの節だけを指し、同じフレームで外して戻した節は
  * 同じ番号のままになる。待つ列は番号と回だけを持ち、外した節を生かし続けない。</p>
@@ -29,7 +29,7 @@ public final class NodeIds {
     private int staticCount; // sealStatic 時点の highWater
     private int live;
     private int freeHead = NONE;
-    /** 文書（{@code HtmlDocument}）の木の番号の空間か（{@link NodeRare#ensureRootIds} が文書の根に作るときに立てる。M9-3D）。 */
+    /** 文書（{@code HtmlDocument}）の木の番号の空間か（{@link NodeRare#ensureRootIds} が文書の根に作るときに立てる。BX-323D）。 */
     boolean document;
 
     private Object[] owners;

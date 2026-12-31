@@ -13,7 +13,7 @@ import java.util.List;
 import io.github.bulixengine.core.paint.model.ItemContent;
 
 /**
- * 項目の生成器（{@link BoxItemPainter} ほか）が積む描画命令の列（M3b-4a。M3b-4c-1b から詰めた形 {@link DrawOpsBuilder} に書く）。
+ * 項目の生成器（{@link BoxItemPainter} ほか）が積む描画命令の列（BX-190。BX-203 から詰めた形 {@link DrawOpsBuilder} に書く）。
  *
  * <p>2 つの使い方がある。</p>
  * <ul>
@@ -28,7 +28,7 @@ import io.github.bulixengine.core.paint.model.ItemContent;
 final class OpList {
     /** 詰めた命令の組み立て器（使い回す。層の命令は {@link #freeze} で不変にする）。 */
     final DrawOpsBuilder ops = new DrawOpsBuilder();
-    /** 命令 1 つの付帯情報（{@link PaintSupport#addElement} が部品の付帯情報から書き、{@link #add} が語へ写す。使い回す。M3b-4.30d）。 */
+    /** 命令 1 つの付帯情報（{@link PaintSupport#addElement} が部品の付帯情報から書き、{@link #add} が語へ写す。使い回す。BX-209D）。 */
     final DrawOpsBuilder.Hints hints = new DrawOpsBuilder.Hints();
 
     /**
@@ -41,7 +41,7 @@ final class OpList {
     /** 層の局所座標で集めているか。 */
     boolean local;
     /**
-     * 層だけを見て集めているか（M3b-4a の層ごとの記憶。{@link SceneEmitter} が層を作るとき）。祖先（原点の節・親の錨の節・
+     * 層だけを見て集めているか（BX-190 の層ごとの記憶。{@link SceneEmitter} が層を作るとき）。祖先（原点の節・親の錨の節・
      * 祖先の文字色のアニメーション）は組み立てまで分からないので、原点の種類は常に {@link DrawOps#ORIGIN_NODE} として記録し、
      * 祖先の文字色は印で残す。
      */
@@ -112,7 +112,7 @@ final class OpList {
 
     /**
      * 位置 0 に置いた箱の描画を、祖先を組み立てまで残して集め始める。箱の断片 {@code runs}（{@link BoxPaint#runs}）を写し、文字の命令は断片を
-     * 指せる（M3b-4c-1c）。
+     * 指せる（BX-204）。
      */
     void beginDeferred(DrawOps runs) {
         beginLocal(0f, 0f);

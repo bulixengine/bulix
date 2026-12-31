@@ -29,7 +29,7 @@ final class TopLayerOps {
     }
 
     /**
-     * モーダルで開く。書き込みを全て済ませ、移す先（最初の使える {@code autofocus}）を決めてから、フォーカスを 1 度で移す（M6a-16。以前は、外して頁のコードを
+     * モーダルで開く。書き込みを全て済ませ、移す先（最初の使える {@code autofocus}）を決めてから、フォーカスを 1 度で移す（BX-391。以前は、外して頁のコードを
      * 動かした後に、移す先を探して公開の {@code focus()} を呼んだので、受け手が別のビューへ移した dialog が、そのビューのフォーカスを奪った）。頁のコードが動くのは
      * 最後だけで、後には何も続けない。
      */
@@ -50,7 +50,7 @@ final class TopLayerOps {
     }
 
     /**
-     * 読み込んだ文書の {@code autofocus}（HTML §6.6.7。M6f-3D）: まだ何もフォーカスしていなければ、文書で最初の使える {@code autofocus} の要素へ
+     * 読み込んだ文書の {@code autofocus}（HTML §6.6.7。BX-361D）: まだ何もフォーカスしていなければ、文書で最初の使える {@code autofocus} の要素へ
      * フォーカスする（文書を入れて最初のフレームを組んだ後に 1 回。後から足した要素の {@code autofocus} は見ない）。
      */
     static void focusAutofocus(HtmlDocument doc) {

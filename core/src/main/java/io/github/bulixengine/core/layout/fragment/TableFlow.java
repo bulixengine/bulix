@@ -12,15 +12,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 表の整形（Engine v3 M2b-4・M8-22。CSS 2.2 §17）: 部品の並び（{@link TableRows}）、行の帯の要約（{@link TableBand}）・列幅
+ * 表の整形（Engine v3 BX-183・BX-354。CSS 2.2 §17）: 部品の並び（{@link TableRows}）、行の帯の要約（{@link TableBand}）・列幅
  * （{@link TableColumns}）・枠線の重ね（{@link TableBorders}）・帯の整形（{@link TableBandLayout}）・キャプションをつなぐ。
  *
- * <p><b>帯ごとに使い回す</b>（M8-22。決定 DO）: 行グループの子は箱の塊ごとの帯（{@link FlowChunk}）に並ぶ。帯の鍵は
+ * <p><b>帯ごとに使い回す</b>（BX-354。決定 DO）: 行グループの子は箱の塊ごとの帯（{@link FlowChunk}）に並ぶ。帯の鍵は
  * {@code (箱の塊 ==, 全体の結果 TableBand.Input 値等価)} で、全体の結果は帯の外で決まる値（列の線の位置・間隔・% の基準・表の高さが確定したか、
  * 枠線を重ねる表のセルの使う枠線、余った高さを配った行の高さ）だけ。列幅は帯の要約（前回の帯の断片が持つ）の足し合わせだけで決めるので、
  * 1 件の文字の変更は変わった帯のセルだけを整形し、他の帯の断片を同じ参照のまま置く（位置だけがずれる帯は帯の位置 {@code chunkY} だけが替わる）。
  * 列の幅が変わる・余った高さを配るなど、全体の結果が変わる変更は全ての帯を組み直す。枠線を重ねる表の辺も帯ごとに使い回し
- * （{@link TableBorders#bands}。表の断片の最初の塊の要約に残す）、帯の要約はセルの使う枠線も同じときだけ使い回す（M9-5）。</p>
+ * （{@link TableBorders#bands}。表の断片の最初の塊の要約に残す）、帯の要約はセルの使う枠線も同じときだけ使い回す（BX-355）。</p>
  *
  * <p>行グループと行は自分では整形されず、表が大きさと子の位置を決めた断片になる。表の高さの指定は行の部分の下限で、キャプションは
  * その外に足す（CSS 2.2 §17.4）。表の幅は列の最小幅の和より狭くならない（§17.5.2）。表の断片の子は、最初の塊がキャプションと行グループ
@@ -45,7 +45,7 @@ final class TableFlow implements FormattingEngine {
         final boolean[] collapsedColumns;
         /**
          * 表の外枠の縁（枠線を重ねる表は表が重ねて決めた枠線の半分を持ち、padding を持たない。CSS 2.2 §17.6.2）。幅・高さは他の箱と同じ式
-         * （{@link BoxGeometry#specifiedWidth}・{@link BoxGeometry#clampWidth} ほか。M8-1）をこの縁で解く。
+         * （{@link BoxGeometry#specifiedWidth}・{@link BoxGeometry#clampWidth} ほか。BX-320）をこの縁で解く。
          */
         final BoxGeometry edges;
 
@@ -133,7 +133,7 @@ final class TableFlow implements FormattingEngine {
             W = w.edges.clampWidth(st, Math.min(wanted, avail), cbw, s);
         }
         if (!fixedLayout) W = Math.max(W, minContentW);
-        // キャプションの最小内容幅の寄与（CAPMIN）を下回らない（CSS Tables 3 §3.9.3。固定の表も。M8-16 ⑦。以前は内在サイズだけが数え、
+        // キャプションの最小内容幅の寄与（CAPMIN）を下回らない（CSS Tables 3 §3.9.3。固定の表も。BX-345 ⑦。以前は内在サイズだけが数え、
         // 中身の無い表の caption は幅 0 に詰まった）
         for (BoxNode cap : w.parts.captions) W = Math.max(W, BoxSizing.outerContribution(cap, MinMaxContext.NONE, s).min + hdec);
         float target = Math.max(0, W - hdec - spacingW);
@@ -169,7 +169,7 @@ final class TableFlow implements FormattingEngine {
             else captionTop += outer;
         }
 
-        // 確定した高さ・指定の高さ・幅を aspect-ratio で移した高さ（共通のサイジング核。M8-5 ④。表の箱に比が効く: CSS Sizing 4 §5.1）。
+        // 確定した高さ・指定の高さ・幅を aspect-ratio で移した高さ（共通のサイジング核。BX-326 ④。表の箱に比が効く: CSS Sizing 4 §5.1）。
         // CONTENT_BLOCK_SIZE（column flex の内容基準の大きさ・自動の最小サイズ）は自分の height を掛けずに内容で測る
         BoxSizing.Block bs = BoxSizing.blockSize(node, space, w.edges, W, true, s);
         float specH = bs.auto() ? bs.ratio() : bs.fixed();

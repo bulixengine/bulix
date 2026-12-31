@@ -23,7 +23,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 行の中の配置が、実機の Chrome と 1/64 px まで同じ（M8-16）。表は {@code scripts/inline-chrome.mjs} が Chrome で測った、要素の border box
+ * 行の中の配置が、実機の Chrome と 1/64 px まで同じ（BX-345）。表は {@code scripts/inline-chrome.mjs} が Chrome で測った、要素の border box
  * （行に割れた箱は行ごと）・スクロールの範囲・文字の続きごとの左上。
  */
 class InlineChromeParityTest {

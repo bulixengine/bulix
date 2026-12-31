@@ -23,7 +23,7 @@ import io.github.bulixengine.core.scene3d.ViewportState;
 
 
 /**
- * 1 つのビューの窓の入力の振り分け（M4-4b。計画書 §3.6 の {@code InputController} の部品。{@link UiInput#router()}）: 窓から来たポインタ・
+ * 1 つのビューの窓の入力の振り分け（BX-247B。計画書 §3.6 の {@code InputController} の部品。{@link UiInput#router()}）: 窓から来たポインタ・
  * ボタン・ホイール・キー・文字・IME を、{@code <select>} の一覧（{@link SelectController}）・テキスト欄の編集（{@link TextEditController}）・
  * フォーカスとポインタの捕捉（{@link InputFocus}）・スクロール（{@link ScrollInput}）・文書のイベントの合成（{@link UiInput}）へ配り、
  * キーの既定動作（{@code Tab}・十字キー・{@code Enter}・{@code Space}・{@code F12} の要素インスペクタ）と、カメラを回せる 3D の窓の
@@ -45,9 +45,9 @@ public final class InputRouter {
     private final SelectController select;
     private final InputFocus focus;
     private final ScrollInput scrolling;
-    /** {@code title} のツールチップ（M6f-3D）。 */
+    /** {@code title} のツールチップ（BX-361D）。 */
     private final Tooltips tooltips;
-    /** ビュー内のドラッグ＆ドロップ（HTML §6.11。M6f-3F）。 */
+    /** ビュー内のドラッグ＆ドロップ（HTML §6.11。BX-361F）。 */
     private final DragController drag;
     /** IME の変換の行き先。 */
     private final ImeInput ime;
@@ -64,7 +64,7 @@ public final class InputRouter {
     /** 左ボタンを押した位置がカメラを回せる 3D の窓なら、その窓（ドラッグでカメラを回している間だけ非 null）。 */
     private ViewportState orbit;
     private boolean redraw;
-    /** 今の入力の結果（{@link #beginInput}〜{@link #endInput}。{@code View#input} の {@code InputResult}。M6f-4B）。 */
+    /** 今の入力の結果（{@link #beginInput}〜{@link #endInput}。{@code View#input} の {@code InputResult}。BX-362B）。 */
     private boolean outPrevented, outConsumed;
     /** 押下を使ったキー（対の解放も使ったことにする。押し続ける間だけ）。 */
     private final java.util.Set<Integer> consumedKeys = new java.util.HashSet<>();
@@ -94,17 +94,17 @@ public final class InputRouter {
         this.ime = new ImeInput(edit, device, this::typingTarget);
     }
 
-    /** 進行中のドラッグ＆ドロップの状態（{@link InputFacts} 用。M6f-3F）。 */
+    /** 進行中のドラッグ＆ドロップの状態（{@link InputFacts} 用。BX-361F）。 */
     public DragSnapshot dragSnapshot() {
         return drag.snapshot();
     }
 
-    /** 直近の外部ドラッグのドロップ効果（M6f-3G）。 */
+    /** 直近の外部ドラッグのドロップ効果（BX-361G）。 */
     DropEffect dropOutcome() {
         return drag.dropOutcome();
     }
 
-    /** 窓からのドラッグ入出力を委譲する（M6f-3G）。 */
+    /** 窓からのドラッグ入出力を委譲する（BX-361G）。 */
     public DropEffect dragEnter(double x, double y, int mods, DragData data) {
         DropEffect eff = drag.onExternalEnter(x, y, mods, data);
         if (eff != DropEffect.NONE) { outPrevented = true; outConsumed = true; }
@@ -141,7 +141,7 @@ public final class InputRouter {
         drag.rejectOutgoingDrag();
     }
 
-    /** 出ているツールチップ（文字と位置。出ていなければ null。M6f-3D）。 */
+    /** 出ているツールチップ（文字と位置。出ていなければ null。BX-361D）。 */
     Tooltips tooltips() {
         return tooltips;
     }
@@ -176,7 +176,7 @@ public final class InputRouter {
     /** 前に {@link #takeRedraw} を呼んでから、キャレットの見え方（点滅・編集・フォーカスのある欄）が変わったか。 */
     private boolean caretChanged() { return edit.version() != seenEdit || focusedTextControl() != seenField; }
 
-    /** 入力 1 つの結果を数え始める（{@link #endInput} と対。M6f-4B）。 */
+    /** 入力 1 つの結果を数え始める（{@link #endInput} と対。BX-362B）。 */
     public void beginInput() {
         outPrevented = outConsumed = false;
     }
@@ -201,7 +201,7 @@ public final class InputRouter {
     }
 
     /**
-     * 部分木 {@code subtree} が文書から外れた: 入力の途中経過が持つ中の節を放す（M6a-11）。
+     * 部分木 {@code subtree} が文書から外れた: 入力の途中経過が持つ中の節を放す（BX-386）。
      */
     public void removed(HtmlNode subtree) {
         if (subtree.contains(seenField)) {
@@ -257,7 +257,7 @@ public final class InputRouter {
                 return;
             }
         }
-        if (device.leftDown && drag.onMove(x, y)) { // HTML5 ドラッグ中はホバー・マウス移動・テキスト選択を抑止（M6f-3F）
+        if (device.leftDown && drag.onMove(x, y)) { // HTML5 ドラッグ中はホバー・マウス移動・テキスト選択を抑止（BX-361F）
             consumed();
             return;
         }
@@ -271,7 +271,7 @@ public final class InputRouter {
         if (edit.version() != before) redraw = true;
     }
 
-    /** 捕捉しているポインタが {@code (dx, dy)} だけ動いた（位置の無い相対の移動を渡す窓。P6c）。捕捉していなければ何もしない。 */
+    /** 捕捉しているポインタが {@code (dx, dy)} だけ動いた（位置の無い相対の移動を渡す窓。BX-213J）。捕捉していなければ何もしない。 */
     public void mouseMoveBy(double dx, double dy, PointerState at) {
         if (focus.locked() == null) return;
         view.inputState().pointer.input(at, 0, false);
@@ -294,7 +294,7 @@ public final class InputRouter {
     /**
      * スクロールで中身が止まったポインタの下を動いた（前に見たスクロールの版から量が変わった）なら、同じ位置で {@code :hover} を当て直す。
      * ビューがフレームのスクロールの段の後・再スタイルの前に呼ぶ（{@code ViewHost#afterScrollSteps}。減速するスクロールはそのフレームの量で当てる）。
-     * Chrome もそのフレームのスクロール量で当て直す（M6g-1。前は当て直さず、ホイールで
+     * Chrome もそのフレームのスクロール量で当て直す（BX-353。前は当て直さず、ホイールで
      * 回した後もポインタの下から外れた行が {@code :hover} のまま、来た行は当たらなかった）。ポインタが文書の上に無い・開いた一覧の上なら当てない。
      */
     public void hoverAfterScroll() {
@@ -610,7 +610,7 @@ public final class InputRouter {
             redraw |= used;
             return used;
         }
-        if (focused == null) { // 文書のスクロールのキー（ビューポートか、囲むスクロールの箱。M8-23）
+        if (focused == null) { // 文書のスクロールのキー（ビューポートか、囲むスクロールの箱。BX-356）
             boolean scrolled = scrolling.key(null, key, shift);
             if (scrolled) redraw = true;
             return scrolled;
@@ -634,7 +634,7 @@ public final class InputRouter {
             input.dispatchClick(focused, 0, 0, 0, null, linkSink);
             return true;
         }
-        if (!activates && scrolling.key(focused, key, shift)) { // 囲むスクロールの箱（M8-23）
+        if (!activates && scrolling.key(focused, key, shift)) { // 囲むスクロールの箱（BX-356）
             redraw = true;
             return true;
         }

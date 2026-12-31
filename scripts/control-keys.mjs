@@ -1,4 +1,4 @@
-// つまみ・ラジオボタン・数の欄の、値の読み書き・キー・ドラッグ・Tab を、実機の Chrome で測って表へ書く（M6f-14。ControlKeysChromeParityTest が読む）。
+// つまみ・ラジオボタン・数の欄の、値の読み書き・キー・ドラッグ・Tab を、実機の Chrome で測って表へ書く（BX-402。ControlKeysChromeParityTest が読む）。
 //   node scripts/control-keys.mjs [chrome の場所]   … 表は core/src/test/resources/controls/chrome-keys.txt
 //
 // 1 行は「中身の HTML・操作・結果」（タブ区切り）。中身の前後に <button id=p> と <button id=q> を置く。操作は、

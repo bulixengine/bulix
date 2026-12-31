@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 偽の {@link WaylandDataDevice.Wire} を使った Wayland ドラッグ＆ドロップの単体試験（M6f-3G）。
+ * 偽の {@link WaylandDataDevice.Wire} を使った Wayland ドラッグ＆ドロップの単体試験（BX-361G）。
  * OS やコンポジタに依存せず Windows/Linux 両方で動作する。
  */
 class WaylandDataDeviceTest {

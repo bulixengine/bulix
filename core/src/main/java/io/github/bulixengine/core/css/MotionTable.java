@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * ビューの補間（遷移とキーフレーム）の<b>不変の表</b>（M9-4 ③ の 1・⑦）。補間の持ち手はビューにこれ 1 つ。
+ * ビューの補間（遷移とキーフレーム）の<b>不変の表</b>（BX-329 ③ の 1・⑦）。補間の持ち手はビューにこれ 1 つ。
  *
  * <p>2 つの部分を持つ。<b>再スタイルで動かすプロパティ</b>（描画の側のチャネルを持たないもの）は、要素と疑似要素（{@link #ELEMENT}・
  * {@link #BEFORE}・{@link #AFTER}）ごとに、遷移（プロパティ・両端の型付きの値 {@link MotionValue}・開始時刻・長さ・遅れ・時間関数）と走っている
@@ -55,7 +55,7 @@ public final class MotionTable {
     }
 
     /**
-     * 描画の側のチャネルの曲線 1 本（M9-4 ⑦）。{@code node} は鍵の（疑似要素なら持ち主の）節（文書から外れた・番号が替わったかを見て、重ねの
+     * 描画の側のチャネルの曲線 1 本（BX-329 ⑦）。{@code node} は鍵の（疑似要素なら持ち主の）節（文書から外れた・番号が替わったかを見て、重ねの
      * 文脈の変化を台帳へ届ける）、{@code keyframesStack} はキーフレームが変形か不透明度を宣言しているか（{@link MotionCurve#stacksAt}）。
      */
     public record Channel(HtmlNode node, MotionCurve curve, boolean keyframesStack) {
@@ -71,7 +71,7 @@ public final class MotionTable {
      */
     public record Transition(String property, MotionValue from, MotionValue to, double startMs, int durationMs, int delayMs, EasingFunction easing) {
         /**
-         * 時刻 {@code at} に始めた遷移なら時刻 {@code now} に始めたものに替えた遷移（{@link StyleAnimator} の保留の開始。M9-4 ⑦）。前から走って
+         * 時刻 {@code at} に始めた遷移なら時刻 {@code now} に始めたものに替えた遷移（{@link StyleAnimator} の保留の開始。BX-329 ⑦）。前から走って
          * いた遷移（{@code prior} の項にある）は替えない。
          */
         Transition rebased(double at, double now, Element prior) {
@@ -106,7 +106,7 @@ public final class MotionTable {
     /**
      * 走っている {@code @keyframes}（CSS Animations 1）。{@code startMs} は止めていた間の分だけ後ろへずらした開始時刻、{@code pausedAt} は止めた
      * 時刻（動いていれば {@link Double#NEGATIVE_INFINITY}）、{@code stops} はプロパティごとの割合の昇順の段。{@code generic} は文字色のほかに論理の側が
-     * 動かすプロパティがあるか（文字色の段だけなら {@code currentcolor} を解くためだけに持ち、時刻を進めても要素を解き直さない。M9-4 ④）。
+     * 動かすプロパティがあるか（文字色の段だけなら {@code currentcolor} を解くためだけに持ち、時刻を進めても要素を解き直さない。BX-329 ④）。
      */
     public record KeyframeRun(AnimationTiming timing, double startMs, double pausedAt, Map<String, List<Stop>> stops, Keyframes source, boolean generic) {
         /** {@code stops}（写さない。呼び手は後で変えない）から作る。 */
@@ -120,7 +120,7 @@ public final class MotionTable {
         }
 
         /**
-         * 時刻 {@code at} に始めたなら時刻 {@code now} に始めたものに替えたもの（止めた時刻も同じだけずらす。保留の開始。M9-4 ⑦）。前から走って
+         * 時刻 {@code at} に始めたなら時刻 {@code now} に始めたものに替えたもの（止めた時刻も同じだけずらす。保留の開始。BX-329 ⑦）。前から走って
          * いたもの（{@code prior} と同じ名前・同じ開始時刻）は替えない。
          */
         KeyframeRun rebased(double at, double now, KeyframeRun prior) {
@@ -142,7 +142,7 @@ public final class MotionTable {
     /**
      * 1 つの節（か疑似要素）の補間。{@code target} は直近の再スタイルで算出した目標のスタイル（補間の値を重ねる前。次の遷移の「変化の前」の出所）。
      * {@code colorTransition} は文字色の遷移（文字色は描画の側のチャネルが動かすので値は出さず、{@code currentcolor} を解くための始点・終点・時間
-     * だけ。M9-4 ④）、{@code colorSource} は {@code currentcolor} を使う値を動いている文字色で解いている要素なら、その色の持ち主の節。
+     * だけ。BX-329 ④）、{@code colorSource} は {@code currentcolor} を使う値を動いている文字色で解いている要素なら、その色の持ち主の節。
      * {@code settledReported}・{@code colorSettledReported} は動き終えた・色が止まった後の 1 回の解き直しを求めたか、{@code connected} は
      * 記録したときに節が文書にあったか（文書から外れたら補間を捨てる）。
      */
@@ -150,7 +150,7 @@ public final class MotionTable {
                           HtmlNode colorSource, boolean settledReported, boolean colorSettledReported, boolean connected) {
 
         /**
-         * 時刻 {@code at} に始めた遷移・キーフレームを時刻 {@code now} に始めたものに替えた項（{@link StyleAnimator} の保留の開始。M9-4 ⑦）。
+         * 時刻 {@code at} に始めた遷移・キーフレームを時刻 {@code now} に始めたものに替えた項（{@link StyleAnimator} の保留の開始。BX-329 ⑦）。
          * 保留の間の前の項 {@code prior}（無ければ null）から走っていたものは替えない。
          */
         Element rebased(double at, double now, Element prior) {
@@ -205,7 +205,7 @@ public final class MotionTable {
 
         /**
          * 時刻 {@code now} に目標値へ重ねる値（プロパティ → 値の字句。何も出さなければ空）。キーフレームが値を出しているプロパティには遷移の値を
-         * 重ねない（CSS Transitions 1 §3。描画の側の曲線と同じ順。M9-4 ②）。文字色は描画の側が動かすので出さない。
+         * 重ねない（CSS Transitions 1 §3。描画の側の曲線と同じ順。BX-329 ②）。文字色は描画の側が動かすので出さない。
          */
         public Map<String, String> sample(double now) {
             if (transitions.isEmpty() && (animation == null || !animation.generic)) return Map.of();
@@ -242,7 +242,7 @@ public final class MotionTable {
     private final Map<HtmlNode, Element>[] tables;
     /**
      * 書き手の下書きの曲線の表（鍵 {@link #keyOf} → 曲線。書き手が後で変える）。下書きの表で曲線を変えたときだけ持ち、公開した表と、曲線を
-     * 変えていない下書きの表は null（詰めた列 {@link #channelKeys} を読む）。M6f-7L で fastutil の表を {@link IntKeyedTable} へ替えた
+     * 変えていない下書きの表は null（詰めた列 {@link #channelKeys} を読む）。BX-365G で fastutil の表を {@link IntKeyedTable} へ替えた
      * （JDK の表は鍵を箱に詰め、hover で遷移を始めるフレームの確保が増えた）。
      */
     private final IntKeyedTable<Channel> draftChannels;
@@ -376,7 +376,7 @@ public final class MotionTable {
         return tables[0].size() + tables[1].size() + tables[2].size();
     }
 
-    // ------------------------------------------------------------------ 描画の側のチャネル（M9-4 ⑦）
+    // ------------------------------------------------------------------ 描画の側のチャネル（BX-329 ⑦）
 
     /** 描画の側のチャネルの曲線の数（終わってもキーフレームの宣言が残る節を含む）。 */
     public int channelCount() {
@@ -429,7 +429,7 @@ public final class MotionTable {
     }
 
     /**
-     * 時刻 {@code now} の走っている補間の重ねの文脈（M3g-7。{@code transform}・{@code opacity} を動かす補間が current か in effect の節。
+     * 時刻 {@code now} の走っている補間の重ねの文脈（BX-306。{@code transform}・{@code opacity} を動かす補間が current か in effect の節。
      * {@link MotionCurve#stacksAt}）の鍵を昇順で {@code keys}、その（疑似要素なら持ち主の）節を {@code nodes}（長さは {@link #channelCount}
      * 以上）の先頭へ書き、数を返す（論理のスレッドから呼ぶ）。
      */
@@ -502,7 +502,7 @@ public final class MotionTable {
     /**
      * 要素 {@code node} の子が変化の後のスタイル（after-change style）を継ぐ親のスタイル: {@code node} が継ぐプロパティを遷移で動かしていれば、
      * 遷移の値を重ねない {@code node} の目標のスタイル。そうでなければ null（キーフレームの値は after-change style に含むので、キーフレームが
-     * 動かしている間も null。CSS Transitions 1 §3。M9-4 ④）。
+     * 動かしている間も null。CSS Transitions 1 §3。BX-329 ④）。
      */
     public Style afterChangeParent(HtmlNode node) {
         if (node == null) return null;
@@ -515,7 +515,7 @@ public final class MotionTable {
     }
 
     /**
-     * 要素 {@code node}（算出値の文字色 {@code color}。補間を重ねない目標の色）の、時刻 {@code now} に動いている文字色（M9-4 ④）: 自分の文字色の
+     * 要素 {@code node}（算出値の文字色 {@code color}。補間を重ねない目標の色）の、時刻 {@code now} に動いている文字色（BX-329 ④）: 自分の文字色の
      * 遷移・キーフレームか、色を継いだ最も近い祖先のもの（目標の色が {@code color} と同じ祖先。描画の側の文字が継ぐ規則と同じ「同じ色なら継ぐ」）。
      * 動いていなければ null。
      */
@@ -535,7 +535,7 @@ public final class MotionTable {
 
     /**
      * 割合 {@code pct} のキーフレームの値。0% / 100% の段が無ければ要素自身の（補間を重ねる前の）値がその端。キーフレームと要素の値の
-     * {@code currentcolor} は要素の色で補間する（M7-6）。省いた影の色は要素の色（M9-4 ③）。
+     * {@code currentcolor} は要素の色で補間する（BX-328）。省いた影の色は要素の色（BX-329 ③）。
      */
     static String valueAtPct(String property, List<Stop> stops, float pct, EasingFunction easing, ComputedStyle target) {
         // 段の時刻ちょうどは、その段から始まる区間。100% は最後の区間の終わり（描画の側の曲線と同じ）

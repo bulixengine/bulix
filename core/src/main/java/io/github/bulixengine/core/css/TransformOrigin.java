@@ -8,7 +8,7 @@ import java.util.List;
  * （2D の変形だけを描く）。キーワードは自分の軸に付く: 1 語の {@code top}・{@code bottom} は縦で横は {@code center}、2 語は縦のキーワードが
  * 先でも（{@code top left}）横・縦に読む。
  *
- * <p>何が壊れていたか（M8-8 ④）: 以前は文字列のまま持ち、描画が箱を描くたびに {@code 0}・{@code px}・{@code em}・{@code rem} だけの写しの
+ * <p>何が壊れていたか（BX-330 ④）: 以前は文字列のまま持ち、描画が箱を描くたびに {@code 0}・{@code px}・{@code em}・{@code rem} だけの写しの
  * 単位の表で読み直していた（§1.5 ⑦）。{@code calc()}・{@code vw}・{@code pt} の原点は中心になった。字句はスタイルを組むときに 1 回
  * だけ、単位は {@code CssUnits}・式は {@code CssMath} で読む。</p>
  *

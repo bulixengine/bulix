@@ -17,12 +17,12 @@ import java.util.List;
  * CI の画素の比較、Swing / PNG の出力にそのまま使える。
  *
  * <p>描画の本体は {@link SceneRasterizer}（走査器を回し、項目を図形にして CPU の画素へ描く）。この描画器は GPU を知らない
- * （GPU の描画器は自分の {@link SceneRasterizer} を回す。M3b-4.28）。描かないもの: {@code <canvas>}・動画。
+ * （GPU の描画器は自分の {@link SceneRasterizer} を回す。BX-207）。描かないもの: {@code <canvas>}・動画。
  *
  * <p>同じインスタンスで {@link #render} を繰り返すと、補間の状態を保ったまま次のフレームを描く（トランジションが進む）。
  * 前のフレームとのシーンの違いと走査器が決めた範囲だけを 64×64 タイルで塗り直す（{@link #partialRepaint}）。スレッドセーフではない。
  *
- * <p>画面の画素と保つ層の画素を面の予算の勘定（{@link #account}。M9-2J）へ知らせ、保つ層は予算の空きまでにする。予算が返すよう求めれば
+ * <p>画面の画素と保つ層の画素を面の予算の勘定（{@link #account}。BX-313J）へ知らせ、保つ層は予算の空きまでにする。予算が返すよう求めれば
  * 描く前（描かないフレームは {@link #reclaim}）に保つ層を捨てる（画面の絵はそのままで、次に保つフレームは全面。見せていないビューは画面の画素も）。
  */
 public final class SoftwareRenderBackend implements RenderBackend {
@@ -41,7 +41,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
 
     /**
      * 切り分け・比較の基準用の切り替え（{@link SceneRasterizer.Switches}。絵は既定と同じでなければならない）を指定して作る。
-     * 切り替えは描画器ごとの設定で、プロセス共有の表は持たない（M3b-4.31）。
+     * 切り替えは描画器ごとの設定で、プロセス共有の表は持たない（BX-241）。
      */
     public SoftwareRenderBackend(int cssW, int cssH, float devicePixelRatio, SceneRasterizer.Switches switches) {
         this(cssW, cssH, devicePixelRatio, new PaintResources(), switches);
@@ -60,7 +60,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
 
     @Override public ResourceAccount account() { return account; }
 
-    /** 勘定を替える（前の勘定は閉じる。M9-2J）。 */
+    /** 勘定を替える（前の勘定は閉じる。BX-313J）。 */
     @Override
     public void account(ResourceAccount next) {
         if (next == account) return;
@@ -69,7 +69,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
         report();
     }
 
-    /** 予算の求めがあれば、描かずに保つ層を捨てる（M9-2J）。見せていないビューは画面の画素も捨てる（M9-12）。 */
+    /** 予算の求めがあれば、描かずに保つ層を捨てる（BX-313J）。見せていないビューは画面の画素も捨てる（BX-403）。 */
     @Override
     public void reclaim(boolean shown) {
         if (account.takeReclaim() == ResourceAccount.NONE) return;
@@ -120,27 +120,27 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 差分描画を切り替える（既定は入。切ると毎フレーム全面で描く。比較の基準・切り分け用で、絵は同じでなければならない）。 */
     public SoftwareRenderBackend partialRepaint(boolean on) { raster.partialRepaint(on); return this; }
     /**
-     * 層を保つ合成を切り替える（M3g-3。既定は入）。切ると層割りを使わずに毎フレーム描く。比較の基準用: 補間の値・走査器の範囲・GPU との画素の
+     * 層を保つ合成を切り替える（BX-300。既定は入）。切ると層割りを使わずに毎フレーム描く。比較の基準用: 補間の値・走査器の範囲・GPU との画素の
      * 一致を、層の画素を写す合成（双一次・段の重ね）と切り分けて見る。
      */
     public SoftwareRenderBackend retainLayers(boolean on) { raster.retained.enabled = on; return this; }
 
-    /** 比較の基準を作る切り替え（M3g-4 ②）: 偽なら保つ層を画面に見える窓に絞らず、包含矩形の全部を画素にする。絵は同じでなければならない。 */
+    /** 比較の基準を作る切り替え（BX-301 ②）: 偽なら保つ層を画面に見える窓に絞らず、包含矩形の全部を画素にする。絵は同じでなければならない。 */
     SoftwareRenderBackend layerWindows(boolean on) { raster.retained.windows = on; return this; }
 
     /**
-     * 比較の基準を作る切り替え（M3g-5 ④）: 偽なら費用に依らず層割りの全ての層を保つ（安価な層も保つ。保つ層の仕組みを小さな単色の箱で確かめる
+     * 比較の基準を作る切り替え（BX-301 ④）: 偽なら費用に依らず層割りの全ての層を保つ（安価な層も保つ。保つ層の仕組みを小さな単色の箱で確かめる
      * 試験が使う）。
      */
     SoftwareRenderBackend promoteByCost(boolean on) { raster.retained.byCost = on; return this; }
 
     /**
-     * 比較の基準を作る切り替え（M9-2G）: 保つ層を別の描画器の重み {@code w} で選ぶ（GPU と同じ層を保って画素を比べる。保つ層は小数の位置へ写す
+     * 比較の基準を作る切り替え（BX-313G）: 保つ層を別の描画器の重み {@code w} で選ぶ（GPU と同じ層を保って画素を比べる。保つ層は小数の位置へ写す
      * ので、保つ層が違うと字の縁が違う）。
      */
     public SoftwareRenderBackend costWeights(LayerCost.Weights w) { raster.retained.weights = w; return this; }
 
-    /** 比較の基準を作る切り替え（M3g-5 ②）: 偽なら段のタイルを下の段へ併合しない。絵は丸めの差を除いて同じでなければならない。 */
+    /** 比較の基準を作る切り替え（BX-301 ②）: 偽なら段のタイルを下の段へ併合しない。絵は丸めの差を除いて同じでなければならない。 */
     SoftwareRenderBackend squashSegments(boolean on) { raster.retained.cpu().squash(on); return this; }
     /** フレームの最初に塗る色（非乗算の ARGB。既定は透明）。 */
     public SoftwareRenderBackend clearColor(int argb) { raster.clearColor(Pixmap.premultiply(argb)); return this; }
@@ -172,7 +172,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     /** 診断用: 差分描画したフレーム数。 */
     public long partialFrames() { return raster.partialFrames; }
 
-    /** 診断用: 全面を描き直したフレーム数（計画書 M6g-0 の監査の負荷が差分描画の取りこぼしを数える）。 */
+    /** 診断用: 全面を描き直したフレーム数（計画書 BX-331 の監査の負荷が差分描画の取りこぼしを数える）。 */
     public long fullFrames() { return raster.fullFrames; }
 
     /** 保つ層の部品（試験の読み口）。 */

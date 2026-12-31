@@ -16,7 +16,7 @@ import java.util.Locale;
 public final class StyleFacts {
     /**
      * {@code overflow-x}・{@code overflow-y} の値: 片方だけが visible・clip ならそれを auto・hidden に読み替え（CSS Overflow 3 §3.1 の算出値）、
-     * paint containment の visible は clip（中身を padding box で切る）。軸の組の読み替えはここだけ（M8-4 ④。以前は描画とヒットテストが
+     * paint containment の visible は clip（中身を padding box で切る）。軸の組の読み替えはここだけ（BX-325 ④。以前は描画とヒットテストが
      * それぞれ写していた）。
      */
     public final Overflow overflowX, overflowY;
@@ -52,20 +52,20 @@ public final class StyleFacts {
      * {@link Style#sameLayout} が照合する。
      */
     public final boolean containsFixed;
-    /** {@code position} が static でも {@code absolute} の子孫の包含ブロックになる（{@code will-change: position}。M3g-11）。 */
+    /** {@code position} が static でも {@code absolute} の子孫の包含ブロックになる（{@code will-change: position}。BX-297）。 */
     public final boolean containsAbsolute;
-    /** {@code will-change} の名前が求める効果（{@link WillChange#bits}。M3g-11）。 */
+    /** {@code will-change} の名前が求める効果（{@link WillChange#bits}。BX-297）。 */
     public final int willChange;
     /**
      * 親に依らず、スタイルだけで重ねの文脈を作る（CSS 2.2 §9.9.1・Transforms 2 §6・Filter Effects 1 §5・2 §3・Masking 1 §6・
      * Compositing 1 §3.1・§3.2・Color 4 §3.2・Containment 2 §3.2・Positioned Layout 3 §4.1・will-change）。位置指定と {@code z-index}・
-     * flex と grid の項目の {@code z-index} は {@link #createsStackingContext}。判定はここだけ（M8-4 ④。以前は描画に 2 つの写しがあり、
+     * flex と grid の項目の {@code z-index} は {@link #createsStackingContext}。判定はここだけ（BX-325 ④。以前は描画に 2 つの写しがあり、
      * どちらも個別の変形・{@code perspective}・containment を落としていた）。
      */
     public final boolean stackingByStyle;
     /**
      * {@link #stackingByStyle} から変形の値（{@code transform}・{@code translate}・{@code rotate}・{@code scale}・{@code perspective}）を除いたもの:
-     * 変形できない箱（原子でないインラインの箱。Transforms 1 §3 transformable element）では変形の値は効かない（M9-2C。WPT
+     * 変形できない箱（原子でないインラインの箱。Transforms 1 §3 transformable element）では変形の値は効かない（BX-313C。WPT
      * perspective-untransformable-no-stacking-context）。
      */
     private final boolean stackingUnlessTransformed;
@@ -75,28 +75,28 @@ public final class StyleFacts {
     public final boolean positioned, outOfFlowPositioned;
     /**
      * 補間（{@code animation}・{@code transition}）を宣言している（描く位置・形を補間が動かし得る。{@link #declaresMotion(VisualStyle)}）。
-     * 描画だけの群の値だが、箱の木が部分木の事実として集める（{@code BoxChunk#declaresMotion}。M3d-2）。
+     * 描画だけの群の値だが、箱の木が部分木の事実として集める（{@code BoxChunk#declaresMotion}。BX-278）。
      */
     public final boolean declaresMotion;
 
     /** 整形に使う、スタイルだけで決まる値。 */
     public final WhiteSpace whiteSpace;
     public final WordBreak wordBreak;
-    /** 折り返しの厳しさ（{@code line-break}。M8-16）。 */
+    /** 折り返しの厳しさ（{@code line-break}。BX-345）。 */
     public final LineBreak lineBreak;
     /**
      * 語の中で割ってよいか（{@code overflow-wrap: anywhere | break-word}・{@code word-break: break-word}）と、その機会を min-content に数えるか
-     * （{@code anywhere}・{@code word-break: break-word}。CSS Text 3 §5.5。M8-6 ②）。
+     * （{@code anywhere}・{@code word-break: break-word}。CSS Text 3 §5.5。BX-308 ②）。
      */
     public final boolean overflowWrapBreaks, overflowWrapAnywhere;
     /**
      * 行からあふれた中身の代わりに描く文字列（{@code text-overflow}。{@code clip} と、どちらの軸も {@code overflow: visible} の箱は null。軸を
-     * 問わないのは Chrome と同じ。M8-16 ㉒）。
+     * 問わないのは Chrome と同じ。BX-345 ㉒）。
      */
     public final String overflowMark;
     /**
      * {@code &shy;}（U+00AD）の位置で割れるか（{@code hyphens: manual | auto}）と、割った行の末に描く文字列（{@code hyphenate-character}。
-     * {@code auto} は null で、書体が決める。M8-6 ②）。
+     * {@code auto} は null で、書体が決める。BX-308 ②）。
      */
     public final boolean hyphenates;
     public final String hyphenateCharacter;
@@ -138,7 +138,7 @@ public final class StyleFacts {
             default -> { }
         }
         // size・layout・paint containment（と container-type の size containment）は、表の内部の箱（セルを除く）・ruby の内部の箱・
-        // 原子でないインラインの箱には効かない（CSS Contain 2 §3.1〜§3.4。M8-4 ④。以前は効かせ、<tr> の contain: paint が重ねの文脈を作った）
+        // 原子でないインラインの箱には効かない（CSS Contain 2 §3.1〜§3.4。BX-325 ④。以前は効かせ、<tr> の contain: paint が重ねの文脈を作った）
         // float と absolute・fixed はブロック化する（CSS Display 3 §2.7。flex・グリッドの項目のブロック化は箱の木の側で、ここでは見ない）
         boolean blockified = b.floatValue != CssKeywords.FloatSide.NONE || b.position == io.github.bulixengine.core.css.model.Position.ABSOLUTE
                 || b.position == io.github.bulixengine.core.css.model.Position.FIXED;
@@ -149,7 +149,7 @@ public final class StyleFacts {
 
         // 片方だけが visible・clip の組は auto・hidden に読み替え（CSS Overflow 3 §3.1）、paint containment は中身を padding box で切る
         // （overflow: clip と同じ。スクロールコンテナにはならない）
-        // ビューポートへ伝えた要素の使用値は visible（CSS Overflow 3 §3.3。M8-23）
+        // ビューポートへ伝えた要素の使用値は visible（CSS Overflow 3 §3.3。BX-356）
         Overflow ox = s.propagatesOverflow() ? Overflow.VISIBLE : b.overflowX, oy = s.propagatesOverflow() ? Overflow.VISIBLE : b.overflowY;
         boolean xPlain = ox == Overflow.VISIBLE || ox == Overflow.CLIP, yPlain = oy == Overflow.VISIBLE || oy == Overflow.CLIP;
         if (xPlain && !yPlain) ox = ox == Overflow.VISIBLE ? Overflow.AUTO : Overflow.HIDDEN;
@@ -166,7 +166,7 @@ public final class StyleFacts {
         this.usesViewportUnits = usesViewportUnits;
         willChange = WillChange.bits(r.willChange);
         // 固定位置の包含ブロックを作る値（CSS Transforms 2 §6〔transform・translate・rotate・scale・perspective〕・Filter Effects 1 §5
-        // 〔filter〕・2 §3〔backdrop-filter〕・Containment 2 §3.2〔layout / paint〕。M8-4 ④で個別の変形・backdrop-filter・perspective を
+        // 〔filter〕・2 §3〔backdrop-filter〕・Containment 2 §3.2〔layout / paint〕。BX-325 ④で個別の変形・backdrop-filter・perspective を
         // 足した。container-type は layout containment を伴わない〔Containment 3 §4.1。WPT no-layout-containment-fixedpos〕）
         VisualStyle v = s.visual;
         boolean transformed = !TransformList.isNone(v.transform) || !TransformList.isNone(v.translate) || !TransformList.isNone(v.rotate)

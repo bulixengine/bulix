@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** {@code @font-face} の記述子と書体の照合（CSS Fonts 4 §4.5・§5.2。M8-6 ③）。 */
+/** {@code @font-face} の記述子と書体の照合（CSS Fonts 4 §4.5・§5.2。BX-308 ③）。 */
 class FontMatchingTest {
 
     @Test
@@ -60,7 +60,7 @@ class FontMatchingTest {
     @DisplayName("@media の条件が偽の @font-face は登録しない（@supports も同じ）")
     void fontFaceUnderFalseConditionIsIgnored() {
         List<String> seen = new ArrayList<>();
-        // 受け手は文脈の差し込み口（M6a-0）
+        // 受け手は文脈の差し込み口（BX-337）
         var ctx = new io.github.bulixengine.core.EngineContext(
                 io.github.bulixengine.core.EngineContext.global().host().withFontFaceRules(seen::add));
         io.github.bulixengine.core.EngineContext.runWith(ctx, () -> CssParser.parse("@media not all { @font-face { font-family: hidden; src: url(a.woff) } }"

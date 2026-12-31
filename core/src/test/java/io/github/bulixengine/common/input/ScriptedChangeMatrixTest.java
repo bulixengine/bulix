@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 頁のコードが公開 API で始める操作（{@code click()}・{@code dispatchEvent}・ラベル・form・フォーカス・dialog・{@code inert}）と、利用者のクリックがラベルを通して渡す操作の
- * 途中で、頁のコードが頁を変える、全ての組み合わせ（M6a-16。{@link HandlerMatrix}）。約束は利用者の操作と同じ。
+ * 途中で、頁のコードが頁を変える、全ての組み合わせ（BX-391。{@link HandlerMatrix}）。約束は利用者の操作と同じ。
  */
 class ScriptedChangeMatrixTest {
     private static final List<Op> OPS = new ArrayList<>();

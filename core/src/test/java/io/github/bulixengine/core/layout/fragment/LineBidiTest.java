@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-6 ①: IFC 全体の行レベルの双方向の並べ替え（{@link InlineBidi}・{@link BidiLine}）。段落の段は文字の節・インライン要素・原子をまたいで
+ * BX-308 ①: IFC 全体の行レベルの双方向の並べ替え（{@link InlineBidi}・{@link BidiLine}）。段落の段は文字の節・インライン要素・原子をまたいで
  * 1 回だけ求め、行を閉じるときに片・原子・箱の分を視覚の順に置き直す。描画は片の文字を描く順にするだけ（前の版は描画が片ごとに並べ替え、
  * 要素をまたぐ並べ替え・右から左の段落の字下げ・箱の縁・原子の位置を持たなかった）。
  *
@@ -150,7 +150,7 @@ class LineBidiTest {
 
     /**
      * 上書きは保った改行と {@code <br>} の後ろの段落にも効く（CSS の要素の {@code unicode-bidi} は内容の全体に効く。UAX #9 は段落の終わりで
-     * 書式文字を切るので、区切りの前で閉じて後ろで開き直す。M8-16 ⑬。以前は 2 段落目が論理の順のまま並んだ）。
+     * 書式文字を切るので、区切りの前で閉じて後ろで開き直す。BX-345 ⑬。以前は 2 段落目が論理の順のまま並んだ）。
      */
     @Test
     void overrideContinuesAfterAParagraphSeparator() {

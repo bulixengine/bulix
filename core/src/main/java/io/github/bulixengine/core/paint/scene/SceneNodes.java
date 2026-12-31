@@ -15,7 +15,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * シーンを組む静的な道具（M3d-1 で {@link SceneEmitter} から分けた）: 箱の層が持つ節（生成した箱の仮想の節）、流れの外の層を子の並びへ
+ * シーンを組む静的な道具（BX-271 で {@link SceneEmitter} から分けた）: 箱の層が持つ節（生成した箱の仮想の節）、流れの外の層を子の並びへ
  * 差し込む位置を決める文書の順、前回のチャンクの表と流れの形の判定。
  */
 final class SceneNodes {
@@ -50,7 +50,7 @@ final class SceneNodes {
     }
 
     /**
-     * 表の匿名の箱の ID（M3b-5b）: 持ち主の節・箱の種類・包んだ最初の子（匿名の箱なら、その中の最初の子をたどる）から決まる箱の値。
+     * 表の匿名の箱の ID（BX-173B）: 持ち主の節・箱の種類・包んだ最初の子（匿名の箱なら、その中の最初の子をたどる）から決まる箱の値。
      * 持ち主の下の匿名の箱は互いに重ならない子の並びを包み、入れ子（匿名の表の中の匿名の行）は種類で分かれるので、1 つの文書の中で重ならない。
      * 前の兄弟の匿名の箱の有無に依らないので、使い回した層の ID は組み直した層の ID と同じ（以前は走査の順の通し番号で、番号が同じときだけ使い回した）。
      */
@@ -71,7 +71,7 @@ final class SceneNodes {
 
     /**
      * 前回のチャンクを鍵（{@code FlowChunk ==}）で引く口。今の流れのチャンクを前から順に 1 度ずつ引く前提で、前回の並びを数個先まで読んで当て
-     * （差し込み・取り除き・置き換えはそれで追える）、続けて外れて並びを追えなくなったときだけ表を作る（M8-22。小さな flex・表の層を組み直す
+     * （差し込み・取り除き・置き換えはそれで追える）、続けて外れて並びを追えなくなったときだけ表を作る（BX-354。小さな flex・表の層を組み直す
      * たびに表を作らない。外れは組み直すだけで、正しさは鍵の {@code ==} が持つ）。
      */
     static final class ChunkIndex {
@@ -117,12 +117,12 @@ final class SceneNodes {
 
     /**
      * 箱 {@code b}（レイアウトの箱）と同じ箱の最新の箱 {@code lb} の流れの子（{@code display: contents} を開いた並び）の文書の順の通し番号
-     * （レイアウトの箱と最新の箱の両方を鍵にする。流れの外の層を差し込む {@link OofOrder} の表。M8-8 ②: 以前は節の
+     * （レイアウトの箱と最新の箱の両方を鍵にする。流れの外の層を差し込む {@link OofOrder} の表。BX-330 ②: 以前は節の
      * {@code compareDocumentPosition} で DOM の順を引いた）。
      */
     /**
      * 外側のマーカーの層の番号: 子の並びの先頭（項目の中身のどれより前に描く。マーカーは最初の行の頭のインラインの中身。CSS 2.1 付録 E。
-     * M8-16 ⑯。以前は生成した箱として番号を持たず末尾に置き、中身の inline-block の上に描いた。WPT css-lists の list-marker-paint-order）。
+     * BX-345 ⑯。以前は生成した箱として番号を持たず末尾に置き、中身の inline-block の上に描いた。WPT css-lists の list-marker-paint-order）。
      * 流れの子の番号はこの次から振る。
      */
     static final int FRONT = 0;
@@ -168,10 +168,10 @@ final class SceneNodes {
     }
 
     /**
-     * 流れの直接の子の最新の箱 {@code lb} のチャンクを、スクロールの窓の外でも組むか（M3d-1）: sticky（包含ブロックの中ならどこへでも貼り付く）・
+     * 流れの直接の子の最新の箱 {@code lb} のチャンクを、スクロールの窓の外でも組むか（BX-271）: sticky（包含ブロックの中ならどこへでも貼り付く）・
      * {@code <legend>}（スクロールする fieldset でも枠に描く）か、
      * 部分木に補間（{@code transition}・{@code animation}）の宣言がある（補間は層の値から目標の変わったフレームに始める。見えないまま後で
-     * 組んで始めると遅れる）。部分木の事実は箱の木のチャンクが持つ（{@code BoxChunk#declaresMotion}。M3d-2。部分木をたどらない）。
+     * 組んで始めると遅れる）。部分木の事実は箱の木のチャンクが持つ（{@code BoxChunk#declaresMotion}。BX-278。部分木をたどらない）。
      */
     static boolean buildsOffWindow(BoxNode lb) {
         return lb.style.box.position == Position.STICKY || lb.def.role() == ElementRole.LEGEND

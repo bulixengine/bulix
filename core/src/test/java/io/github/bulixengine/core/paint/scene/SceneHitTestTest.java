@@ -21,7 +21,7 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * {@link SceneHitTest} と {@link SceneHitGeometry} の単体テスト（M3b-3）。
+ * {@link SceneHitTest} と {@link SceneHitGeometry} の単体テスト（BX-197）。
  */
 class SceneHitTestTest {
     private static final int W = 400, H = 300;
@@ -88,7 +88,7 @@ class SceneHitTestTest {
                 + "#neg{position:absolute;left:0;top:0;z-index:-1;width:100px;height:100px;background:#111}"
                 + "#blk{width:95px;height:95px;background:#222}"
                 // inlWrap は 15〜80（文字の支柱を消して行の高さを 65 に）、float はその後ろから 0〜80 へ戻す。clear で重ねると clearance が
-                // 入って重ならない（CSS 2.2 §9.5.2。M8-6 ②）
+                // 入って重ならない（CSS 2.2 §9.5.2。BX-308 ②）
                 + "#flt{float:left;width:80px;height:80px;margin-top:-80px;background:#333}"
                 + "#inlWrap{margin-top:-80px;pointer-events:none;font-size:0}"
                 + "#inl{display:inline-block;width:65px;height:65px;pointer-events:auto;background:#444}"
@@ -210,7 +210,7 @@ class SceneHitTestTest {
 
     /**
      * 箱の部品（枠線・背景・文字・影・placeholder・マスク）は、どれも箱と同じ答えになる: {@code pointer-events: none} の箱はどの部品の上でも下の要素に
-     * 当たり、placeholder とマスクの部品の上は持ち主に当たる。当たり判定は層だけを読む（以前は描画の命令の 1 つずつにも印を載せた。M9-9E）。
+     * 当たり、placeholder とマスクの部品の上は持ち主に当たる。当たり判定は層だけを読む（以前は描画の命令の 1 つずつにも印を載せた。BX-399E）。
      */
     @Test
     void everyPartAnswersAsItsBox() {
@@ -297,10 +297,10 @@ class SceneHitTestTest {
                 "<div id='box' style='position:absolute;left:0;top:0;width:50px;height:50px;background:#f00;transform:translateX(10px)'></div>",
                 W, H);
         SceneLayer box = SceneQuery.locateById(c.scene, PropertyTrees.of(null, W, H), "box").layer();
-        // 動いている姿勢は変形の木の値（論理の側が渡す錨の曲線。M3d-4・M3d-5）
+        // 動いている姿勢は変形の木の値（論理の側が渡す錨の曲線。BX-280・BX-281）
         var motion = TestMotion.poses(Map.of(box, new float[]{150f, 20f, 1f, 1f, 0f, 0f}));
         PropertyTrees dyn = PropertyTrees.of(null, W, H, TransformTree.of(c.scene, motion, null, 0L));
-        // 曲線を持つ節から根まではカリングで飛ばさない（M3b-4.26）。外す層の列は木を作るときにシーンから 1 度だけ作る不変の値（M3d-7）
+        // 曲線を持つ節から根まではカリングで飛ばさない（BX-236）。外す層の列は木を作るときにシーンから 1 度だけ作る不変の値（BX-283）
         assertTrue(dyn.transform.unculled().contains(box), "曲線を持つ節の層は外す層の列にある");
         assertTrue(dyn.transform.unculled().contains(c.scene.root), "根まで");
         SceneHitTest.Context ctx = SceneHitTest.Context.of(dyn, null, true);

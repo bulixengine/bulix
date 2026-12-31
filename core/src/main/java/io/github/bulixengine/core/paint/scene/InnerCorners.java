@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.paint.scene;
 
 /**
- * 両方向を切る箱が子を切る形の角（パディングの箱の内側の角丸。M9-1 ⑥）: 描画（{@code WalkSupport#computeChildClipRect}）と当たり判定
+ * 両方向を切る箱が子を切る形の角（パディングの箱の内側の角丸。BX-322 ⑥）: 描画（{@code WalkSupport#computeChildClipRect}）と当たり判定
  * （{@link SceneHitGeometry#withinChildClip}）が同じ式を使う。半径はシーンが 1 度だけ読んだ外側の角丸（{@link SceneLayer#corners}）から引く
  * （以前は描画が毎フレームスタイルから解き、当たり判定は矩形だけを見た）。状態を持たない。
  */

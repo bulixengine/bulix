@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * CSS 1 枚を解析した結果（M7-10）。オリジン・名前・字句だけで決まり、文書・ビューポート・ほかの CSS に依らない。解析器（{@link CssParser#sheet}）が
+ * CSS 1 枚を解析した結果（BX-409）。オリジン・名前・字句だけで決まり、文書・ビューポート・ほかの CSS に依らない。解析器（{@link CssParser#sheet}）が
  * 埋めた後は読むだけで、文書のシートへは {@link SheetAssembly} が写しを置く。
  *
  * <p>何が壊れていたか: 以前は頁の CSS を 1 本の字句につないで解析したので、2 枚目の頭の {@code @import} は頭でなくなり、閉じ忘れは次の CSS を

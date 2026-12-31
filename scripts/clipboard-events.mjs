@@ -1,4 +1,4 @@
-// copy・cut・paste のイベントと、その受け手がしたことの後の結果を、実機の Chrome で測って表へ書く（M6f-12。ClipboardEventsChromeParityTest が読む）。
+// copy・cut・paste のイベントと、その受け手がしたことの後の結果を、実機の Chrome で測って表へ書く（BX-376。ClipboardEventsChromeParityTest が読む）。
 //   node scripts/clipboard-events.mjs [chrome の場所] [表]   … 表の既定は core/src/test/resources/activation/chrome-clipboard.txt
 //
 // 組は 所（フォーカスと選択）× キー × 受け手のすること の全て。足すときは、ここと ClipboardEventsChromeParityTest の両方に同じ名前で書いてから走らせる。
@@ -107,7 +107,7 @@ await chromePages(chrome, 1, async tab => {
   }
   rows.push(...await tab.js('made()'));
   const version = (await tab.js('navigator.userAgent')).match(/Chrome\/(\d+)/)[1];
-  writeFileSync(table, `# copy・cut・paste のイベントと、受け手がしたことの後の、Chrome ${version} の結果（M6f-12）。生成物（node scripts/clipboard-events.mjs）。\n`
+  writeFileSync(table, `# copy・cut・paste のイベントと、受け手がしたことの後の、Chrome ${version} の結果（BX-376）。生成物（node scripts/clipboard-events.mjs）。\n`
     + '# 行: キー 所（フォーカスと選択） 受け手のすること => 起きたイベント（旗 b=伝わる c=止められる o=境界を越える・中身。受け手が変えたら > の後） | 変わった値 | フォーカスと選択 | 終わった後の clipboardData | クリップボードの中身\n'
     + rows.join('\n') + '\n');
   console.log(rows.length + ' 件');

@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 計測の窓の間の CPU 時間・確保量・GC の停止を集める（計画書 M6g-0）。1 つの窓に 1 つ作り、{@link #start} と {@link #stop} で挟む。
+ * 計測の窓の間の CPU 時間・確保量・GC の停止を集める（計画書 BX-331）。1 つの窓に 1 つ作り、{@link #start} と {@link #stop} で挟む。
  * CPU 時間はプロセスの全スレッド（論理のワーカー・JIT・GC を含む）、確保量は呼び出しスレッドとプロセスの全スレッドの 2 つ。
  */
 final class BenchProbes {

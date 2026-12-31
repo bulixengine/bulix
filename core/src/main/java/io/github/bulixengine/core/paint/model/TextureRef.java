@@ -2,7 +2,7 @@ package io.github.bulixengine.core.paint.model;
 
 /**
  * 外部（ホストが持つ）GPU テクスチャへの、描画 API に依存しない不透明な参照。ホストのテクスチャの口（{@code HostTextures#texture}）が項目ごとに
- * 返す（M9-3B ② で、文書の {@code src} に {@code texture:<handle>@<幅>x<高さ>?uv=…} と書いて描くたびに区切り直す独自の URL の形を消した。
+ * 返す（BX-323B ② で、文書の {@code src} に {@code texture:<handle>@<幅>x<高さ>?uv=…} と書いて描くたびに区切り直す独自の URL の形を消した。
  * 文書が GPU の番号を直に指す口は無い。決定 CH）。
  *
  * <p>{@code handle} の意味は描画バックエンドが決める（OpenGL ならテクスチャ名＝{@code GL_TEXTURE_2D}、Vulkan なら

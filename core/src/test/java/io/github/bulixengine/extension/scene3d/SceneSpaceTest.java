@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** P6 の順 4: 座標の変換（物 ↔ ワールド ↔ 正規化した座標 ↔ 文書の CSS px）・箱・レイの近い順と範囲・量の問い合わせ。 */
+/** BX-213 の順 4: 座標の変換（物 ↔ ワールド ↔ 正規化した座標 ↔ 文書の CSS px）・箱・レイの近い順と範囲・量の問い合わせ。 */
 class SceneSpaceTest {
     /** 余白・枠線・変形・スクロールのある所に置いた窓。 */
     private static final String PLACED = "<html><body style='margin:0'><div id='scroll' style='width:300px;height:200px;overflow:auto'><div style='height:60px'></div>"

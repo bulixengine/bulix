@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.media;
 
 /**
- * 1 つの {@code <video>}・{@code <audio>} 要素の、1 つの {@code src} の再生の操作と今の様子（M6f-7H-2）。要素が持ち（{@code src} が替われば
+ * 1 つの {@code <video>}・{@code <audio>} 要素の、1 つの {@code src} の再生の操作と今の様子（BX-367B）。要素が持ち（{@code src} が替われば
  * 新しい実体に替わる）、箱を作るときに描画の値の写し（{@code DomValues#media}）へ、描画の命令（{@code VideoContent#playback}）とシーン
  * （{@code SceneVideo#playback}）へ参照のまま渡る。ホストの再生（{@link VideoPlayer}）・音の出口・保持はこの参照（{@code ==}）を鍵にする。
  * 同じ {@code src} の要素どうし・同じ {@code src} の別の文書の要素は別の実体なので、再生を分け合わない（以前は {@code src} の文字列を鍵にした
@@ -130,7 +130,7 @@ public final class MediaPlayback {
     }
 
     /**
-     * {@code player} がまだ写していないページの側の操作（一時停止・再生・位置の移動）があるか（M6a-6。ホストは写すために描く。描き直しの
+     * {@code player} がまだ写していないページの側の操作（一時停止・再生・位置の移動）があるか（BX-351。ホストは写すために描く。描き直しの
      * 起床の条件）。
      */
     public boolean pending(VideoPlayer player) {

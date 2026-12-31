@@ -19,7 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * M9-2J の長時間試験（計画書 §3.5 M9-2J の完了条件）: CPU の面 2 つと GPU の描画器 1 つ（RHI の記録のデバイス。閉じた層を使えば投げる）が
+ * BX-313J の長時間試験（計画書 §3.5 BX-313J の完了条件）: CPU の面 2 つと GPU の描画器 1 つ（RHI の記録のデバイス。閉じた層を使えば投げる）が
  * 1 つの予算を分け、注入した時計で 60 Hz のフレームを回しながら、面の生成・破棄、繰り返しの大きさの変更、予算の縮小・復旧、低メモリの知らせを
  * 1 分ごとに繰り返す。1 分ごとに、合計の最大・回収した後の残り（低メモリの知らせの後に全ての面が返し終えた量）・新しく確保した回数・フレームの
  * 実時間の p99 を記録する。
@@ -77,7 +77,7 @@ public final class ResourceSoak {
         return sb.append("</div></body></html>").toString();
     }
 
-    /** 面を作るエンジン（予算はエンジンが持つ。M6f-2）。 */
+    /** 面を作るエンジン（予算はエンジンが持つ。BX-360）。 */
     private final BulixEngine engine = BulixEngine.builder().build();
     private final ResourceBudget budget = engine.budget();
     private final RecordingGpuDevice rec = new RecordingGpuDevice();
@@ -251,7 +251,7 @@ public final class ResourceSoak {
         int minutes = Integer.getInteger("soak.minutes", 30);
         long t0 = System.nanoTime();
         Report r = run(minutes, 600);
-        String text = "[M9-2J 長時間試験] " + minutes + " 分（注入した時計・60 Hz）・実時間 " + String.format("%.1f", (System.nanoTime() - t0) / 1e9) + " s\n"
+        String text = "[BX-313J 長時間試験] " + minutes + " 分（注入した時計・60 Hz）・実時間 " + String.format("%.1f", (System.nanoTime() - t0) / 1e9) + " s\n"
                 + r.table();
         List<String> bad = check(r);
         text += bad.isEmpty() ? "判定: 合格\n" : "判定: 不合格\n  " + String.join("\n  ", bad) + "\n";

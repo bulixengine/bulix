@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-4 ③: カスケードと算出の修復。再現: {@code revert}・{@code revert-layer} が論理と物理の宣言の順を壊し、ブロックの軸の内在サイズの
+ * BX-325 ③: カスケードと算出の修復。再現: {@code revert}・{@code revert-layer} が論理と物理の宣言の順を壊し、ブロックの軸の内在サイズの
  * キーワードを縦書きでも {@code height} について初期値へ戻し、{@code font-size} と {@code line-height} の {@code lh} を自分の行の高さで解き、
  * 数の読み手が {@code calc()} と割合を捨て、{@code bolder}・{@code lighter} を親に依らず 700・100 にし、{@code @keyframes}・
  * {@code @position-try} の宣言を確かめずに持った。
@@ -133,7 +133,7 @@ class CascadeRepairTest {
             assertEquals("10px", computed(s, "a", "gap"));
             assertEquals("column wrap", computed(s, "a", "flex-flow"));
             assertEquals("center", computed(s, "a", "place-items"));
-            assertEquals("inside square", computed(s, "a", "list-style"), "文法の順（位置・画像・種類）で、初期値の画像 none は省く（M8-4 ③）");
+            assertEquals("inside square", computed(s, "a", "list-style"), "文法の順（位置・画像・種類）で、初期値の画像 none は省く（BX-325 ③）");
             assertEquals("hidden scroll", computed(s, "b", "overflow"));
             assertEquals("1px 2px", computed(s, "b", "gap"));
             assertEquals("start end", computed(s, "b", "place-content"));

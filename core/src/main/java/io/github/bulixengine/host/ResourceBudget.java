@@ -4,7 +4,7 @@ package io.github.bulixengine.host;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * エンジンの全てのビューが描画のために持つ画素の資源の予算（計画書 M9-2J・M6f-2）。エンジンが 1 つ持ち（{@link BulixEngine#budget}。上限は
+ * エンジンの全てのビューが描画のために持つ画素の資源の予算（計画書 BX-313J・BX-360）。エンジンが 1 つ持ち（{@link BulixEngine#budget}。上限は
  * {@link BulixEngine.Builder#resourceBudget}、既定は上限なし）、そのエンジンのビューの合計を CPU のヒープの画素と GPU の論理容量の 2 つの上限で
  * 抑える。ビューごとの使用量は {@link View#resourceUsage} で見える。別の上限で抑えたいビューは別のエンジンに置く。
  *
@@ -45,7 +45,7 @@ public interface ResourceBudget {
      * 低メモリの知らせ: 全てのビューが、次のフレームの初めに空きの作業用の層と保つ層と、今は描いていない画像（再生成できる資源）を全て返す。
      * 見えないビュー（{@link View#setVisible}）は、描画先も含めて全て返す。上限は変えないので、その後に
      * 描くフレームは上限の中でまた保つ。保たせ続けたくなければ {@link #limits} を縮める。今どの文字も使っていない書体のファイルもすぐに閉じる
-     * （書体の中身はプロセスで分け合うので、他のエンジンの分も。次に使うときに開き直し、絵は変わらない。M6f-7G-4）。
+     * （書体の中身はプロセスで分け合うので、他のエンジンの分も。次に使うときに開き直し、絵は変わらない。BX-366D）。
      */
     void trim();
 

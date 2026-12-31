@@ -13,7 +13,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 成形（M8-6 ③）: GSUB の合字・文脈・代わりの字・縦書きの字形、GPOS のマーク、{@code font-variant-ligatures}・
+ * 成形（BX-308 ③）: GSUB の合字・文脈・代わりの字・縦書きの字形、GPOS のマーク、{@code font-variant-ligatures}・
  * {@code font-feature-settings}・字間で合字を止める規則。書体は {@code fonts/shaping/shape-test.ttf}（1000 単位/em。f 300・i 250・
  * 合字 f_i 500・a 500・a.alt 520・結合アキュートはマーク。{@code liga} f i → f_i〔latn の TRK には無い〕、{@code calt} a' f → a.alt、{@code ss01} a → a.alt、
  * {@code vert} U+3002 → 縦の字形、{@code mark} a の錨 (250, 600) にマークの錨 (-100, 550)）。
@@ -133,7 +133,7 @@ class OtShaperTest {
     }
 
     @Test
-    @DisplayName("lookup の記憶の鍵は解いた機能の札: 既定と同じに解ける値（liga 1・dlig 0・kern・空白の並び）は 1 件を共有する（M8-8 ③）")
+    @DisplayName("lookup の記憶の鍵は解いた機能の札: 既定と同じに解ける値（liga 1・dlig 0・kern・空白の並び）は 1 件を共有する（BX-330 ③）")
     void lookupMemoKeyIsTheResolvedRequest() {
         OtShaper.FaceLayout fl = freshLayout();
         int latn = OtLayout.tag("latn");
@@ -150,7 +150,7 @@ class OtShaperTest {
     }
 
     @Test
-    @DisplayName("lookup の記憶は面ごとに上限で止まり、空にした後も同じ要求は同じ並びに解ける（M8-8 ③。以前は上限が無かった）")
+    @DisplayName("lookup の記憶は面ごとに上限で止まり、空にした後も同じ要求は同じ並びに解ける（BX-330 ③。以前は上限が無かった）")
     void lookupMemoIsBounded() {
         OtShaper.FaceLayout fl = freshLayout();
         int latn = OtLayout.tag("latn");

@@ -22,7 +22,7 @@ import java.util.Map;
 
 /**
  * GPU の描画器（{@link GpuRenderBackend}）の画布: 図形・字形・画像を GPU の命令（{@link RectStream}）にする受け口
- * （M3b-4.28 で描画器から切り出した。描画器は自分を受け口として渡さない）。描画器が回す {@code SceneRasterizer} が図形ごとに
+ * （BX-207 で描画器から切り出した。描画器は自分を受け口として渡さない）。描画器が回す {@code SceneRasterizer} が図形ごとに
  * ここへ渡し、受け取れなかった図形（{@code false}）だけを CPU の画素へ描く。層の口（グループ・マスク・スクロールの保持層・読み戻し）は
  * 描画先と層のスタックを持つ描画器が受け持つ。
  *
@@ -70,12 +70,12 @@ final class GpuCanvas implements GpuSink {
 
     int atlasSize() { return atlas.size(); }
 
-    /** 字形のアトラス（R8）と画像のテクスチャのバイト（資源の勘定。M9-2J）。 */
+    /** 字形のアトラス（R8）と画像のテクスチャのバイト（資源の勘定。BX-313J）。 */
     long atlasBytes() { return atlasTex == null ? 0L : (long) atlasTex.width() * atlasTex.height(); }
 
     Scene3DRenderer scene3dRenderer() { return scene3dRenderer; }
 
-    /** 溜めてまだ吐いていない図形を捨てる（走査をやり直す: 捨てた走査の図形を、消し直した主の描画先へ描かない。M9-2H）。 */
+    /** 溜めてまだ吐いていない図形を捨てる（走査をやり直す: 捨てた走査の図形を、消し直した主の描画先へ描かない。BX-313H）。 */
     void skipPending() {
         if (gpu.rects != null) gpu.rects.skipPending();
     }
@@ -130,7 +130,7 @@ final class GpuCanvas implements GpuSink {
     // ------------------------------------------------------------------ 図形
 
     private void beforeShape(Matrix2D pose, float x0, float y0, float x1, float y1) {
-        gpu.batch.settleIdle(); // 親へ図形を足す前に、閉じた兄弟の層を重ねる（M9-1 ⑦）
+        gpu.batch.settleIdle(); // 親へ図形を足す前に、閉じた兄弟の層を重ねる（BX-322 ⑦）
         if (gpu.rects.pending() == 0 || gpu.cpuHasPixels()) gpu.flushOverlay();
         if (!gpu.layerStack.isEmpty()) {
             double ax = pose.applyX(x0, y0), ay = pose.applyY(x0, y0), bx = pose.applyX(x1, y0), by = pose.applyY(x1, y0);
@@ -148,7 +148,7 @@ final class GpuCanvas implements GpuSink {
     }
 
     /**
-     * 今の描く先の全面 {@code w × h}（デバイス画素）を、切り抜き {@code clips} の中だけ不透明な白で塗る（祖先の切り抜きの覆い率の層。M9-1 ①）。
+     * 今の描く先の全面 {@code w × h}（デバイス画素）を、切り抜き {@code clips} の中だけ不透明な白で塗る（祖先の切り抜きの覆い率の層。BX-322 ①）。
      * 中身の図形ではないので、図形の種類の絞り（{@link GpuRenderBackend#rectOps}）の外で描く。受け取れるかは呼び手が先に確かめる。
      */
     void fillCoverage(GpuClip[] clips, int w, int h, float[] zero) {

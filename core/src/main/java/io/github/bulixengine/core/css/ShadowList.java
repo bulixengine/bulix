@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * {@code box-shadow}・{@code text-shadow} の算出値（{@code none | <shadow>#}。CSS Backgrounds 3 §7.1・CSS Text Decoration 3 §4）を、影ごとの
- * 長さ（{@code <offset-x> <offset-y> [<blur> [<spread>]]}。{@code calc()} も 1 つの値）・色・{@code inset} に 1 回だけ読んだ値（M9-3B ②）。
+ * 長さ（{@code <offset-x> <offset-y> [<blur> [<spread>]]}。{@code calc()} も 1 つの値）・色・{@code inset} に 1 回だけ読んだ値（BX-323B ②）。
  * 色の無い影と素の {@code currentcolor} は要素の色（描くときに解く）。長さが 2 つ未満か 4 つより多い影、色が 2 つの影、色でも長さでもない語の
  * ある影が 1 つでもあれば、値全体が影を持たない。
  *

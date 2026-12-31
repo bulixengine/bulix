@@ -3,7 +3,7 @@ package io.github.bulixengine.platform.media;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * 動画の音を鳴らすホストの出口（M6f-7G-3）。ビューに {@code View.Builder#audio} で作り手を渡すと、エンジンは音を持つ {@code <video>} ごとに
+ * 動画の音を鳴らすホストの出口（BX-366C）。ビューに {@code View.Builder#audio} で作り手を渡すと、エンジンは音を持つ {@code <video>} ごとに
  * 1 つ作り、復号した音を渡す（渡さなければ読み捨てる）。単体のアプリは JDK の {@code javax.sound.sampled}、Minecraft の MOD は OpenAL の
  * 音源（画面の 2D の音・世界の中の位置の音）で鳴らす。
  *

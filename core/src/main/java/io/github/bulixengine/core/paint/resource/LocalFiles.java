@@ -6,7 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * 画像の {@code src} をローカルのファイルとして読むときの線引き（M6g ⑥・決定 BO）。ホストが基準のディレクトリを渡したときだけ読み、
+ * 画像の {@code src} をローカルのファイルとして読むときの線引き（BX-263 ⑥・決定 BO）。ホストが基準のディレクトリを渡したときだけ読み、
  * 読めるのはその下の通常ファイルで、{@link ImageFetcher#MAX_BYTES} 以下のものだけ。{@code ..} とシンボリックリンクで基準の外へ
  * 出るものは読まない。
  */
@@ -36,7 +36,7 @@ final class LocalFiles {
 
     /**
      * {@code src} が {@code file:} 以外の URL のスキーム（{@code item:diamond}・{@code avatar:bob} ほか。英字で始まり英数字と {@code + - .}、
-     * 2 文字以上。1 文字は Windows の駆動の名前）で始まるか。そういう名前はファイルの名前として読まない（M6f-5B。拡張が登録していない
+     * 2 文字以上。1 文字は Windows の駆動の名前）で始まるか。そういう名前はファイルの名前として読まない（BX-363B。拡張が登録していない
      * スキームの URL が、POSIX では {@code item:diamond} という名前のファイルへ届いていた）。
      */
     static boolean hasForeignScheme(String src) {

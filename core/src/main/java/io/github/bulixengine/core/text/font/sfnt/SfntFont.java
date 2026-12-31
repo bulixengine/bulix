@@ -123,7 +123,7 @@ public final class SfntFont {
         return base;
     }
 
-    /** 縦の送り幅（設計単位・{@code vmtx}。M8-2）。表が無ければ -1（呼ぶ側は ascent + descent を使う）。 */
+    /** 縦の送り幅（設計単位・{@code vmtx}。BX-307）。表が無ければ -1（呼ぶ側は ascent + descent を使う）。 */
     public int verticalAdvance(int gid) {
         return vmtx.advance(gid);
     }

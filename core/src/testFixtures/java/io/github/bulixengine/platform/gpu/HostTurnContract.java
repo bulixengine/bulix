@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * ホストの番の契約の筋書き（M9-8。{@link HostTurn}）。GPU の口の偽物（装置・GL・Vulkan）を替えて同じものを回す: 番の外で GPU を呼ばない、番の中で
+ * ホストの番の契約の筋書き（BX-398。{@link HostTurn}）。GPU の口の偽物（装置・GL・Vulkan）を替えて同じものを回す: 番の外で GPU を呼ばない、番の中で
  * ホストのコードを呼ばない、その場で動かない番では描かない、閉じる仕事は後で動いてもよく、断られたら GPU を呼ばない、どの呼び出しが失敗しても残る物が無い。
  */
 public final class HostTurnContract {

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** HTML の字句解析（タグ・文字・コメント・RCDATA / RAWTEXT の中身）。木の組み立ては {@link HtmlParser}。A8 で {@code HtmlParser} から分けた。 */
+/** HTML の字句解析（タグ・文字・コメント・RCDATA / RAWTEXT の中身）。木の組み立ては {@link HtmlParser}。BX-102 で {@code HtmlParser} から分けた。 */
 public class HtmlTokenizer {
 
     /** 中身をタグとして読まない要素。RCDATA（textarea / title）は文字参照を解き、RAWTEXT は解かない。 */

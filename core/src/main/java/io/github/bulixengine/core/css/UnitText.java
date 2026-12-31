@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 算出値の字句の置き換え（M5-8b で {@link ValueComputer} から分けた）: 値の中の寸法を px へ、{@code currentcolor} を色へ置き換える。
+ * 算出値の字句の置き換え（BX-240B で {@link ValueComputer} から分けた）: 値の中の寸法を px へ、{@code currentcolor} を色へ置き換える。
  * 置き換えるのは寸法・識別子のトークンだけで、文字列・{@code url()}・識別子の一部・16 進の色の中は触らない。
  * 置き換えるかどうかの判定（{@link #hasAbsolutizableUnit}・{@link #mentionsCurrentColor}）は、宣言を解析したときに 1 回だけ使う
  * （{@link SpecifiedValue}）。
@@ -263,7 +263,7 @@ final class UnitText {
 
     /**
      * 色の関数（{@code color-mix()}・相対色・{@code light-dark()} など）の中の {@code currentcolor} だけを色の値 {@code color} で
-     * 置き換える（M7-6）。素の {@code currentcolor}（{@code border-color: currentcolor}・影やグラデーションの色）は算出値でも語のまま
+     * 置き換える（BX-328）。素の {@code currentcolor}（{@code border-color: currentcolor}・影やグラデーションの色）は算出値でも語のまま
      * （CSS Color 4 §4.3）で、描く・{@code getComputedStyle} が要素の色で解く。色の関数の値は算出のときに 1 つの色に決める。
      */
     static ParsedValue resolveCurrentColorInColorFunctions(ParsedValue value, java.util.function.Supplier<String> color) {

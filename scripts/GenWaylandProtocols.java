@@ -14,7 +14,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
 /**
- * 計画書 §3.8 M6j: Wayland のプロトコルの XML から、Wayland のホストが使う interface だけの呼び出しの表
+ * 計画書 §3.8 BX-258: Wayland のプロトコルの XML から、Wayland のホストが使う interface だけの呼び出しの表
  * （{@code :core-desktop} の {@code desktop.wayland.WlProtocol}）を生成する。{@code wayland-scanner} の C の表と同じ中身
  * （interface の名前・版・要求と出来事の名前・署名・引数の interface）を Java の値で持ち、実行時に {@code WlInterfaces} が
  * {@code struct wl_interface} の形へ写す。要求と出来事の番号・列挙の値も定数にする。
@@ -158,7 +158,7 @@ public final class GenWaylandProtocols {
         sb.append("package ").append(PACKAGE).append(";\n\n");
         sb.append("import java.util.List;\n\n");
         sb.append("/**\n");
-        sb.append(" * Wayland のホストが使う interface ").append(ifaces.size()).append(" 個の呼び出しの表（計画書 §3.8 M6j）: 名前・版・要求と出来事（名前・署名・\n");
+        sb.append(" * Wayland のホストが使う interface ").append(ifaces.size()).append(" 個の呼び出しの表（計画書 §3.8 BX-258）: 名前・版・要求と出来事（名前・署名・\n");
         sb.append(" * 引数の interface・壊す要求か。{@link WlMessage#list} の 4 つ組）と、要求の番号（{@code 名前_要求}）・出来事の番号（{@code 名前_EV_出来事}）・\n");
         sb.append(" * 列挙の値（{@code 名前_列挙_値}）。{@link WlInterfaces} がこの表から {@code struct wl_interface} を作る。\n");
         sb.append(" */\n");

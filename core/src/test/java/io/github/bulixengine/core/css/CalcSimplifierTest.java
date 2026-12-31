@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 算出値の数式の記号の簡約（M7-5。CSS Values 4 §10.10・§10.13。{@link CalcSimplifier}）。以前は割合の基準を 0・100・200 に置いた数の
+ * 算出値の数式の記号の簡約（BX-327。CSS Values 4 §10.10・§10.13。{@link CalcSimplifier}）。以前は割合の基準を 0・100・200 に置いた数の
  * 評価で「割合 + 長さ」に分けていたので、区分線形の比べる関数を {@code calc(100% + 0px)} と誤って書いた（旧版で
  * {@link #comparisonsOfMixedUnitsAreNotFlattenedIntoASum} が落ちる）。
  */

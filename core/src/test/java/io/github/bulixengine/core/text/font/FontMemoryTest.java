@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * M6b: 書体のバイトを写さない。{@code @font-face} の書体は読み込んだ {@code byte[]} をそのまま読み（前は FreeType 用に
+ * BX-215: 書体のバイトを写さない。{@code @font-face} の書体は読み込んだ {@code byte[]} をそのまま読み（前は FreeType 用に
  * {@code memAlloc} の写しを作り、同じ書体を 2 つ持っていた）、ファイルの書体は {@code FileChannel.map} の写像から読む
  * （ヒープに表のバイトを持たない）。開いて測って字を塗るまでの確保が書体の大きさに比例しないことで見る。
  */

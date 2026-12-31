@@ -3,7 +3,7 @@ package io.github.bulixengine.core.paint.model;
 import io.github.bulixengine.core.css.LayerPositions;
 
 /**
- * 画像・キャンバス・動画の項目の中身の置き場所（{@code object-position}。CSS Images 3 §5.6）を、余白（箱 − 中身）の一次式に解いた値（M9-3B ②）。
+ * 画像・キャンバス・動画の項目の中身の置き場所（{@code object-position}。CSS Images 3 §5.6）を、余白（箱 − 中身）の一次式に解いた値（BX-323B ②）。
  * 中身の左端 = 横の余白 × {@code fx} + {@code ox}、上端 = 縦の余白 × {@code fy} + {@code oy}（px）。長さの単位（{@code em}・{@code vw} ほか）は
  * 描画がシーンを組むときに要素の字の大きさとビューポートで解いてあり、中身の大きさ（描画器が画像を読んで知る）を待たずに描画器へ渡せる。
  *

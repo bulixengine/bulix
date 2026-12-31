@@ -1,4 +1,4 @@
-// 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（M6a。
+// 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（BX-251。
 // scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
 
 // LWJGL の版とネイティブの分類（lwjglVersion・lwjglNatives）
@@ -29,5 +29,5 @@ tasks.named('test', Test) {
     testLogging { showStandardStreams = true }
 }
 
-// 画面・GPU の有無を試験の入力にする（M6a-8）
+// 画面・GPU の有無を試験の入力にする（BX-372）
 apply from: rootProject.file('gradle/device-tests.gradle')

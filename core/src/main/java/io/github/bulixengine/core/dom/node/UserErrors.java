@@ -7,9 +7,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 利用者のコードが投げた例外の、1 つのビューの受け口（M6f-9。{@code View.Builder#onError}。受け手が無ければログ）。例外を受け止める所は全てここを通す。
+ * 利用者のコードが投げた例外の、1 つのビューの受け口（BX-373。{@code View.Builder#onError}。受け手が無ければログ）。例外を受け止める所は全てここを通す。
  * どのスレッドからも呼べる（描き手の例外は描画の側から届く）。1 つのビューの部品は全て同じ受け口を持ち、ビューを閉じ終えると受け手を手放す
- * （{@link #close}。受け口を持ち続ける文書や部品から、利用者の受け手へは届かない。M6a-10）。
+ * （{@link #close}。受け口を持ち続ける文書や部品から、利用者の受け手へは届かない。BX-382）。
  */
 public final class UserErrors {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserErrors.class);

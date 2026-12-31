@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css.model;
 import java.util.Locale;
 
 /**
- * {@code position-area} の算出の値（M8-5 ④。以前は宣言の文字列のまま持ち、レイアウトが置くたびに語を分け直していた）。2 つの語を、それぞれの
+ * {@code position-area} の算出の値（BX-326 ④。以前は宣言の文字列のまま持ち、レイアウトが置くたびに語を分け直していた）。2 つの語を、それぞれの
  * 軸（物理の x・y か論理のブロック・インライン）と領域（アンカーの前・後・中央・またぐ）に分けて持つ（CSS Anchor Positioning 1 §3.1）。
  * 軸を持たない語（{@code start}・{@code center} など）は相手の語で軸を決める: 2 つとも軸を持たなければ前がブロック・後ろがインライン、
  * 1 語なら両方の軸に同じ語。軸を持つ 1 語なら、もう一方の軸は {@code span-all}。

@@ -17,7 +17,7 @@ import java.util.Map;
 import javax.management.ObjectName;
 
 /**
- * M2c-1（計画書 §3.2）: ビューの保持ヒープを段ごとに分ける診断。ゲート（{@code MemoryAndLatencyGate}）と同じ文書・同じフレームを回してから、
+ * BX-186（計画書 §3.2）: ビューの保持ヒープを段ごとに分ける診断。ゲート（{@code MemoryAndLatencyGate}）と同じ文書・同じフレームを回してから、
  * 出力に近い段から順に参照を外し、そのたびに GC 後の使用量の減りを段の大きさとして出す（後で外す段は、先に外した段と共有していない分だけが
  * 数えられる）。最後にクラスごとの生存オブジェクトの上位（ビューの構築前との差）を出す。
  *
@@ -33,7 +33,7 @@ public final class V3HeapBreakdownMain {
     }
 
     public static void main(String[] args) throws Exception {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         String docs = System.getProperty("heap.doc", "varied-list-2000,large-list-2000");
         String scenario = System.getProperty("heap.scenario", "open");
         try (StandaloneHost warm = new StandaloneHost(MemoryAndLatencyGateAccess.largeList(50), 800, 600, FontResolver.FALLBACK)) {
@@ -42,13 +42,13 @@ public final class V3HeapBreakdownMain {
         for (String doc : docs.split(",")) run(doc.trim(), scenario, true);
     }
 
-    /** M5-4 のゲートが見る段（DOM・ビュー・その他／箱の木と {@code Style}／断片木とレイアウトの記憶）。 */
+    /** BX-221 のゲートが見る段（DOM・ビュー・その他／箱の木と {@code Style}／断片木とレイアウトの記憶）。 */
     static final String STAGE_DOM = "DOM・ビュー・その他";
     static final String STAGE_BOX = "箱の木（BoxNode・BoxChunk と Style）";
     static final String STAGE_FRAGMENT = "断片木とレイアウトの記憶（LayoutFragment・FlowChunk・LayoutCache）";
 
     /**
-     * M5-4 のゲート（計画書 §3.7）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（MB）。{@code MemoryAndLatencyGate} の子 JVM が
+     * BX-221 のゲート（計画書 §3.7）: DOM・ビュー・箱の木・断片木の段の保持ヒープの合計（MB）。{@code MemoryAndLatencyGate} の子 JVM が
      * {@code heap-stages:<文書>:<場面>} の行として判定する。段の外し方は {@link #main} の内訳と同じ（同じ関数を通す）。
      */
     public static double engineStagesMb(String doc, String scenario) throws Exception {
@@ -107,7 +107,7 @@ public final class V3HeapBreakdownMain {
 
     /**
      * 出力に近い段から参照を外して、段ごとの減りを {@code stages} に記録する。ビューと窓が持つ出力は、文書の間だけ要る物 {@code LiveDocument} と
-     * 描画の側の物 {@code DrawSide} に集まっているので（M6a-10）、それぞれ丸ごと空にする。段の中の外す欄は名前で引く（無くなれば落ちる）。
+     * 描画の側の物 {@code DrawSide} に集まっているので（BX-382）、それぞれ丸ごと空にする。段の中の外す欄は名前で引く（無くなれば落ちる）。
      */
     private static long releaseStages(StandaloneHost view, Map<String, Long> stages, long prev) throws Exception {
         EngineView ui = view.ui();
@@ -121,14 +121,14 @@ public final class V3HeapBreakdownMain {
         empty(live.hits);
         empty(live.motion); // 動いている節の姿勢も、作ったシーンの根を覚える
         prev = record(stages, "表示リストと索引（ビュー・窓が持つ分）", prev);
-        // CSSOM の問い（BoxLayoutQuery）はシーンも索引も持たない（M8-21。問いごとにビューの面を読む）
+        // CSSOM の問い（BoxLayoutQuery）はシーンも索引も持たない（BX-352。問いごとにビューの面を読む）
         V3Frame v3 = ui.v3();
         set(v3, "scene", null);
         Object emitter = get(v3, "emitter");
-        // 前回のシーンと、窓の外の組んでいない分の覚え（M3d-1）・前回の箱と断片の索引（どれもシーンの層を引ける）
+        // 前回のシーンと、窓の外の組んでいない分の覚え（BX-271）・前回の箱と断片の索引（どれもシーンの層を引ける）
         for (String f : new String[]{"prevScene", "unbuiltSource", "overflow"}) release(emitter, f);
         release(get(emitter, "layers"), "source"); // 描画命令を作る口（層を作る LayerMaker が持つ）
-        Object latestBoxes = field(emitter.getClass(), "latestBoxes").get(emitter); // 構築の間だけの作業領域（M3d-2）
+        Object latestBoxes = field(emitter.getClass(), "latestBoxes").get(emitter); // 構築の間だけの作業領域（BX-278）
         for (String f : new String[]{"latest", "diverged", "pending", "walked"}) release(latestBoxes, f);
         prev = record(stages, "描画シーン（DisplayScene / SceneLayer / SceneChunk）", prev);
         Object pipeline = get(v3, "pipeline");
@@ -150,7 +150,7 @@ public final class V3HeapBreakdownMain {
     }
 
     /**
-     * 解析しただけの文書（ビュー・スタイル・箱を作らない）の保持量と中身の上位（M5-4 ②③ のスパイク: DOM の節そのものの大きさを、スタイルの
+     * 解析しただけの文書（ビュー・スタイル・箱を作らない）の保持量と中身の上位（BX-221 ②③ のスパイク: DOM の節そのものの大きさを、スタイルの
      * 算出値と分けて見る。ビューの段の「DOM・ビュー・その他」はシートと宣言の解析結果・ビューの状態も含む）。
      */
     private static void domOnly(String doc, String html) throws Exception {
@@ -219,7 +219,7 @@ public final class V3HeapBreakdownMain {
     }
 
     /**
-     * 層の描画命令の中身の調べ（M3b-4c-0 に足し、M3b-4c-1b で詰めた命令〔{@code DrawOps}〕の形に直した）: 命令の種類ごとの数、詰めた語の数、
+     * 層の描画命令の中身の調べ（BX-201 に足し、BX-203 で詰めた命令〔{@code DrawOps}〕の形に直した）: 命令の種類ごとの数、詰めた語の数、
      * 参照の表の欄の数と種類ごとの数（同じ参照・同じ値の文字列は層の中で 1 欄を共有する）、行の値を命令に持つ文字の命令の数。
      */
     private static void opCensus(io.github.bulixengine.core.paint.scene.DisplayScene scene) {
@@ -245,7 +245,7 @@ public final class V3HeapBreakdownMain {
                 }
             }
             c.reset(o);
-            while (c.nextEntry()) { // 錨の記録（描く命令に数えない。M3b-4.30a）も「錨」として数える
+            while (c.nextEntry()) { // 錨の記録（描く命令に数えない。BX-209A）も「錨」として数える
                 ops++;
                 byType.computeIfAbsent(c.isAnchor() ? "錨" : String.valueOf(c.type()), k -> new int[1])[0]++;
                 if (c.hasLine()) lines++;
@@ -260,7 +260,7 @@ public final class V3HeapBreakdownMain {
                 lines);
     }
 
-    /** {@code -Pheap.detail=true}: 段ごとに減ったクラスの上位も出す（段の中身を分ける。M3b-4c-0 で命令を型付きにする見込みを出すのに使った）。 */
+    /** {@code -Pheap.detail=true}: 段ごとに減ったクラスの上位も出す（段の中身を分ける。BX-201 で命令を型付きにする見込みを出すのに使った）。 */
     private static final boolean DETAIL = Boolean.getBoolean("heap.detail");
     private static Map<String, Long> lastHist;
     private static final Map<String, String> STAGE_TOP = new LinkedHashMap<>();

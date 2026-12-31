@@ -8,7 +8,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 
 /**
- * Win32 の窓 1 つの枠（計画書 §3.8 M6c ②）: DPI（Per-Monitor DPI v2）と窓の外の大きさ、枠なしの窓（{@code WM_NCCALCSIZE} で全面を中に
+ * Win32 の窓 1 つの枠（計画書 §3.8 BX-259 ②）: DPI（Per-Monitor DPI v2）と窓の外の大きさ、枠なしの窓（{@code WM_NCCALCSIZE} で全面を中に
  * する）、OS の当たり判定（{@code WM_NCHITTEST}。頁の {@code app-region: drag} を題の棒に、Java から示した最大化のボタンを {@code HTMAXBUTTON}
  * にし、枠なしは縁で大きさを変えさせる）を持つ。
  * 別の DPI の画面へ移ると、{@code WM_GETDPISCALEDSIZE} で窓の中の CSS px が変わらない大きさを答え、{@code WM_DPICHANGED} で OS の勧める

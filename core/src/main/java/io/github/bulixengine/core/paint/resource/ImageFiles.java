@@ -15,7 +15,7 @@ import java.nio.file.Path;
  * （{@link LocalFiles} の線引き）。
  *
  * @param root      ローカルのファイルを読む基準のディレクトリ（実パス）。null なら読まない
- * @param classpath クラスパスの資源を探す範囲（M6f-7H-6）
+ * @param classpath クラスパスの資源を探す範囲（BX-367F）
  */
 public record ImageFiles(Path root, ClasspathResources classpath) {
     /** {@code data:} とエンジンのクラスパスの資源だけを読む。 */
@@ -28,7 +28,7 @@ public record ImageFiles(Path root, ClasspathResources classpath) {
 
     /** {@code src} の中身。無ければ null、パスとして読めない名前は {@link RuntimeException}。 */
     byte[] read(String src) throws IOException {
-        if (DataUri.is(src)) return DataUri.decode(src, ImageFetcher.MAX_BYTES); // 復号の前に長さで断る（M6g ⑤）
+        if (DataUri.is(src)) return DataUri.decode(src, ImageFetcher.MAX_BYTES); // 復号の前に長さで断る（BX-263 ⑤）
         String resource = ResourceUrls.classpathResource(src);
         if (resource != null) {
             byte[] bytes = classpath.read(resource, ImageFetcher.MAX_BYTES);

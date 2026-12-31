@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6: 世界 {@link Scene} と窓 {@link Viewport3D} の対応・寿命。1 つの世界を何枚の窓でも映し、窓は世界の寿命を決めない。 */
+/** BX-213: 世界 {@link Scene} と窓 {@link Viewport3D} の対応・寿命。1 つの世界を何枚の窓でも映し、窓は世界の寿命を決めない。 */
 class ViewportApiTest {
     /** 100 × 100 の窓を横に 2 枚。 */
     private static final String TWO = "<html><body style='margin:0;display:flex'><viewport-3d id='view' style='width:100px;height:100px'></viewport-3d>"

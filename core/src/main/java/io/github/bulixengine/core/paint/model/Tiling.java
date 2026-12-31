@@ -7,7 +7,7 @@ package io.github.bulixengine.core.paint.model;
  *
  * <p>全てのタイルを 1 つの命令にし、描画器が画素の位置を最初のタイルへ畳む（{@link #fold}）。グラデーション（{@link ShaderGradient#tiling()}）
  * と画像の項目（{@code PaintItem#imageTiling()}）が同じ格子を持つ。継ぎ目・隙間の境から半画素の内の画素は、CPU（{@code GradientRamp#colorAtPoint}・
- * {@code ImageOp}）と GPU のシェーダー（{@code tileAxis}）が同じ式で両側の色を被覆率で混ぜる（M9-3B ②）。</p>
+ * {@code ImageOp}）と GPU のシェーダー（{@code tileAxis}）が同じ式で両側の色を被覆率で混ぜる（BX-323B ②）。</p>
  *
  * <p>何が壊れていたか: 以前はタイルごとに 1 項目（画像は隙間なく並ぶ軸を {@code 512 × 512} 画素までの塊）にし、1 層 400 項目で打ち切ったので、
  * 小さなタイルを大きな箱に敷くと下の行が抜け、費用もタイルの数に比例した。</p>

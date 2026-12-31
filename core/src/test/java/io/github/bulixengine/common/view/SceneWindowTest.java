@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * シーンをスクロールの窓と先読みの帯だけ組む段（M3d-1。計画書 §1.12 決定 BI・§3.5a の候補 ⑧）。
+ * シーンをスクロールの窓と先読みの帯だけ組む段（BX-271。計画書 §1.12 決定 BI・§3.5a の候補 ⑧）。
  *
  * <p>正しさは外から見た出力で確かめる: 窓の外を組まない面の画素・位置の問い・フォーカスの巡回・動画の一覧が、同じ文書の流れを全部組む面
  * （リストの {@code ul} に恒等の {@code translate} を置き、子を動かして描く層として窓を外した面。描く絵は同じ）と一致すること。窓を
@@ -65,7 +65,7 @@ class SceneWindowTest {
         return scene.layerByNodeId(v.ui().findNode("list").nodeId());
     }
 
-    /** 窓の外で組んでいないチャンクより前にある層（外側のマーカー・流れの外の子）は、組んだときと同じく前に並ぶ（M8-24。以前は末尾に回った）。 */
+    /** 窓の外で組んでいないチャンクより前にある層（外側のマーカー・流れの外の子）は、組んだときと同じく前に並ぶ（BX-369。以前は末尾に回った）。 */
     @Test
     void layersBeforeAnUnbuiltChunkStayBeforeIt() {
         String rows = "<div>行</div>".repeat(80);
@@ -235,7 +235,7 @@ class SceneWindowTest {
             assertEquals(refTabs.size(), tabs.size(), "窓の外のボタンもフォーカスで巡る");
             assertEquals(ROWS / 100, tabs.size());
             List<SceneVideo> videos = v.ui().videos();
-            // 再生の鍵（要素の再生の状態）は文書ごとの実体なので、別の文書の ref とは指定と属性で比べる（M6f-7H-2）
+            // 再生の鍵（要素の再生の状態）は文書ごとの実体なので、別の文書の ref とは指定と属性で比べる（BX-367B）
             java.util.function.Function<SceneVideo, String> spec = x -> x.src() + " loop=" + x.loop() + " muted=" + x.muted();
             assertEquals(ref.ui().videos().stream().map(spec).toList(), videos.stream().map(spec).toList(), "窓の外の動画も一覧に入る（音を出し続ける）");
             assertEquals(List.of("far.mp4 loop=true muted=false"), videos.stream().map(spec).toList());

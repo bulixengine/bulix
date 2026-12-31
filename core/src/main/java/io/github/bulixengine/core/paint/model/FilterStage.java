@@ -7,7 +7,7 @@ import java.util.List;
  * フィルターの列（{@link FilterOp}）を層へ掛ける段に分けたもの。色の行列と {@code opacity()} の連続は 1 段（{@link #COLOR}）に畳み、ぼかし
  * （{@link #BLUR}）と影（{@link #DROP}）は 1 つずつ段にする（周りの画素を読むので畳めない）。影を挟んだ色の段は影の前後で分かれる。
  *
- * <p>CPU の描画器（{@code LayerFx}）と GPU の描画器（{@code GpuEffects}）が同じ段の列を読む（M6a-7 B4。以前は両方が段の種類・作業用の型・
+ * <p>CPU の描画器（{@code LayerFx}）と GPU の描画器（{@code GpuEffects}）が同じ段の列を読む（BX-357 B4。以前は両方が段の種類・作業用の型・
  * 分け方を 1 つずつ持っていた）。最後の色の段を合成の最終色に回すこと、作業用の層の予算、画素の処理は描画器ごとに持つ。</p>
  */
 public final class FilterStage {

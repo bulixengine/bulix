@@ -9,7 +9,7 @@ import io.github.bulixengine.core.layout.fragment.FlowEntry.Behind;
 import java.util.Arrays;
 
 /**
- * ブロックの流れの子を、1 つの {@link FlowChunk} にまとめる範囲へ分ける（1 回の整形の間だけの作業域。M8-24）。範囲は箱の塊（{@link BoxChunk}）ごとで、
+ * ブロックの流れの子を、1 つの {@link FlowChunk} にまとめる範囲へ分ける（1 回の整形の間だけの作業域。BX-369）。範囲は箱の塊（{@link BoxChunk}）ごとで、
  * インラインの連なりが境をまたぐ所だけ次の塊とつなぐ。中身が 2 塊以上の {@code display: contents} の箱は開いて、中身の塊ごとに分ける。
  *
  * <p>分け方は箱の種類とスタイルだけで決まり、整形の結果を見ない。見るのは境の前後の箱だけなので、費用は塊の数に比例する。連なりの決まりは

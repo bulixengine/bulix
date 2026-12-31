@@ -7,7 +7,7 @@ import io.github.bulixengine.vulkan.VkContext;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
 
 /**
- * Win32 の窓の Vulkan の面（M6c ⑤）: 窓の HWND に VkSurfaceKHR とスワップチェーンを作り、その面をエンジンへ渡す（M6f-7A）。
+ * Win32 の窓の Vulkan の面（BX-259 ⑤）: 窓の HWND に VkSurfaceKHR とスワップチェーンを作り、その面をエンジンへ渡す（BX-365A）。
  * 窓は {@link Win32Window} が消す。
  */
 final class Win32VkTarget implements PresentTarget {

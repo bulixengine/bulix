@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public final class GlyphUnits {
 
-    /** 文脈が差し込む書体の解決（A13。以前は static の差し込み口）。null なら代替の 0.5em。 */
+    /** 文脈が差し込む書体の解決（BX-107。以前は static の差し込み口）。null なら代替の 0.5em。 */
     public interface Source {
         FontResolver glyphFontResolver();
     }
@@ -30,7 +30,7 @@ public final class GlyphUnits {
 
     private final StyleTable declared;
     private final Style parent;
-    /** ビューの書体の解決（ホストが入れた解決が無いときに使う。M8-6 ②）。 */
+    /** ビューの書体の解決（ホストが入れた解決が無いときに使う。BX-308 ②）。 */
     private final FontResolver fonts;
     private final String language;
     private final float fontSizePx;
@@ -56,14 +56,14 @@ public final class GlyphUnits {
     }
 
     /**
-     * {@code viewFonts} はビューが字を測る書体の解決（ホストが {@code ch}・{@code ex} の解決を入れていなければこれで測る。M8-6 ②。以前は
+     * {@code viewFonts} はビューが字を測る書体の解決（ホストが {@code ch}・{@code ex} の解決を入れていなければこれで測る。BX-308 ②。以前は
      * 入れていないホスト〔単体の窓・WPT〕でいつも 0.5em になり、{@code 10ch} の箱が字の 10 個より狭かった）。
      */
     static GlyphUnits of(StyleTable style, Style parent, float fontSizePx, FontResolver viewFonts) {
         return of(style, parent, fontSizePx, viewFonts, parent != null ? parent.inherited.language : null);
     }
 
-    /** {@code language} を書体解決の鍵に載せる版（{@code ch}・{@code ex} が要素の言語の書体で測る。M6f-3H）。 */
+    /** {@code language} を書体解決の鍵に載せる版（{@code ch}・{@code ex} が要素の言語の書体で測る。BX-361H）。 */
     static GlyphUnits of(StyleTable style, Style parent, float fontSizePx, FontResolver viewFonts, String language) {
         FontResolver installed = source.get().glyphFontResolver();
         FontResolver r = installed != null ? installed : viewFonts;

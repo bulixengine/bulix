@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.paint.scene;
 
 /**
- * シーンの補間（{@code @keyframes}・{@code transition}）が描き続けさせる時刻（M3b-4.24b。表示項目の列を組まずに、層の描画命令から読む。
+ * シーンの補間（{@code @keyframes}・{@code transition}）が描き続けさせる時刻（BX-206B。表示項目の列を組まずに、層の描画命令から読む。
  * 以前はホストが描画器の準備した列を走査していた）。長さは層を作るときに補間を宣言した層の命令から求めて子から親へ集めた値
- * （{@link SceneLayer#motionMs}。M3b-4.27b）で、シーンをたどらない（以前は補間を宣言した部分木の命令を全部読んでいた）。
+ * （{@link SceneLayer#motionMs}。BX-237B）で、シーンをたどらない（以前は補間を宣言した部分木の命令を全部読んでいた）。
  */
 public final class SceneAnimations {
     private SceneAnimations() {}

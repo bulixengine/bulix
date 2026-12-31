@@ -29,7 +29,7 @@ import static io.github.bulixengine.core.paint.PaintSupport.addElement;
 import static io.github.bulixengine.core.paint.PaintSupport.isInvisible;
 
 /**
- * 箱 1 つ自身の描画項目（節の錨・背景・枠線・影・部品・文字の行）を作る（M2c ②。旧 {@code DisplayListBuilder} の箱ごとの描画を
+ * 箱 1 つ自身の描画項目（節の錨・背景・枠線・影・部品・文字の行）を作る（BX-176 ②。旧 {@code DisplayListBuilder} の箱ごとの描画を
  * 取り出したもの）。読むのは {@link BoxPaint}（描画用の木の見え方）だけで、描く順・クリップ・記憶は呼び出し側（{@code TreePainter}）が
  * 決める。
  *
@@ -69,7 +69,7 @@ final class BoxItemPainter {
 
     /**
      * 読み取り専用の丸め済み {@link Corners}。縮めない絶対の長さの半径（{@link LengthResolver#unscaledCornerRadii}）ならスタイルごとに
-     * 1 度だけ作った値（スタイルだけで決まる。M3f-3）、それ以外は箱の寸法で解いた半径から作る。
+     * 1 度だけ作った値（スタイルだけで決まる。BX-286）、それ以外は箱の寸法で解いた半径から作る。
      */
     private static Corners cornersShared(ComputedStyle style, float w, float h) {
         if (!LengthResolver.hasNonZeroCornerRadius(style)) return Corners.ZERO;
@@ -80,7 +80,7 @@ final class BoxItemPainter {
         return Corners.ofFloatXY(r);
     }
 
-    /** 段組の列で切り出した断片は、切り口に接する角を直角にする（{@code box-decoration-break: slice}。M8-7）。 */
+    /** 段組の列で切り出した断片は、切り口に接する角を直角にする（{@code box-decoration-break: slice}。BX-309）。 */
     private static Corners sliceCorners(BoxPaint box, Corners c) {
         if (c == Corners.ZERO) return c;
         Corners k = c.keeping(box.sliceKeep());
@@ -121,7 +121,7 @@ final class BoxItemPainter {
     }
 
     /**
-     * {@code background-clip: text} の背景を切るマスクの文字（M9-3B ②）: {@code texts}（子孫の文字の層を描く順に）を白い不透明な文字で出し、
+     * {@code background-clip: text} の背景を切るマスクの文字（BX-323B ②）: {@code texts}（子孫の文字の層を描く順に）を白い不透明な文字で出し、
      * {@link io.github.bulixengine.core.paint.scene.DrawOps#CLIP_TEXT} の印を付ける。座標は {@code ownNode} なら箱の節から、でなければ
      * 原点の節（{@code hasOriginNode}。無ければ絶対）からで、背景の項目と同じ親の錨で描く。文字の影は出さない。
      */
@@ -180,7 +180,7 @@ final class BoxItemPainter {
     }
 
     /**
-     * 箱 1 つ自身の項目（節の錨・背景・枠線・部品・文字）を {@code elements} へ足す（M3b-4c-1a: 読むのは層 {@code box} の値と、明示した
+     * 箱 1 つ自身の項目（節の錨・背景・枠線・部品・文字）を {@code elements} へ足す（BX-202: 読むのは層 {@code box} の値と、明示した
      * 置き場所だけ。層の記憶は層を位置 0・原点の節 0 に置いて作る）。
      *
      * @param x                層の左上（項目の座標の空間）
@@ -204,12 +204,12 @@ final class BoxItemPainter {
     }
 
     /**
-     * キャンバスの背景の画像の層（CSS Backgrounds 3 §2.11.1。M9-3B ②）: 背景を譲った要素 {@code source}（html か body）の画像を、根の要素
+     * キャンバスの背景の画像の層（CSS Backgrounds 3 §2.11.1。BX-323B ②）: 背景を譲った要素 {@code source}（html か body）の画像を、根の要素
      * {@code root}（左上 {@code rootX}・{@code rootY}）の箱を基準に大きさと位置を決め、キャンバスの全面 {@code canvas} に敷く。項目は絶対座標。
      */
     /**
      * 次に描く箱を、キャンバスの背景の画像を自分の背景として描く根の要素にする（{@code source} は背景を譲った要素。null で戻す）。根の要素が合成の
-     * 効果を持つときだけ（根のグループの中に描く。M9-3B ②）。
+     * 効果を持つときだけ（根のグループの中に描く。BX-323B ②）。
      */
     void canvasImages(BoxPaint source, BoxDecorations.Rect canvas) {
         decor.canvasImageSource = source;
@@ -254,7 +254,7 @@ final class BoxItemPainter {
         String id = box.key();
 
         float opacity = Style.num(st.visual.opacity, 1.0f);
-        Transform2D tr = box.transform; // 変形と原点は層を作るときに 1 度だけ解いた値（M9-3B）
+        Transform2D tr = box.transform; // 変形と原点は層を作るときに 1 度だけ解いた値（BX-323B）
         float tx = 0f, ty = 0f, sx = 1f, sy = 1f, rot = 0f, ox = 0.5f, oy = 0.5f;
         if (tr != null) {
             tx = tr.tx();
@@ -299,7 +299,7 @@ final class BoxItemPainter {
 
             ItemProps partsEvents = ItemProps.populateForParts(scratchPartsProps, box, id);
             if (box.def.role() == ElementRole.TEXT) {
-                // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（M3b-4a）
+                // 祖先の文字色のアニメーションは祖先を読むので、組み立てで解く（BX-190）
                 AnimationSpec own = animDef.withChannels(AnimationSpec.CH_COLOR);
                 AnimationSpec textAnim = own.isEmpty() ? OpList.TEXT_COLOR_ANIM_FROM_ANCESTORS : own;
                 text.drawTextNodeElement(elements, box, decor.bounds.runsOriginX(), decor.bounds.runsOriginY(), id, color, bgColor, normalizedClip,
@@ -324,7 +324,7 @@ final class BoxItemPainter {
                     ? baseMeta
                     : meta(normalizedClip, border.innerRadii(), fontHVal, ox, oy);
 
-            switch (box.def.part()) { // 見た目の部品は要素の定義が決める（M9-3C。要素の名前を読まない）
+            switch (box.def.part()) { // 見た目の部品は要素の定義が決める（BX-323C。要素の名前を読まない）
                 case MEDIA -> { // 箱の背景・枠は既定の箱と同じ（背景は枠の箱いっぱい。background-image も）、中身は内容の箱
                     decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
                     controls.drawMediaElement(elements, box, color, fallbackRadius, partsEvents, border, innerMeta, transDur, colorBgAnim);
@@ -346,12 +346,12 @@ final class BoxItemPainter {
                     }
                 }
                 case FIELDSET -> controls.drawFieldsetElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
-                case SCENE -> { // 箱の背景・枠は既定の箱と同じ、中身（場面）は内容の箱（画像と同じ。M6f-5C）
+                case SCENE -> { // 箱の背景・枠は既定の箱と同じ、中身（場面）は内容の箱（画像と同じ。BX-363C）
                     decor.drawDefaultBlockElement(elements, box, id, color, bgColor, fallbackRadius, radii, normalizedClip, fontHVal, ox, oy, partsEvents, passiveBorderEvents, border, baseMeta, rOff, transDur, colorBgAnim, shadows);
                     controls.drawSceneElement(elements, box, id, color, fallbackRadius, partsEvents, border, innerMeta, transDur, colorBgAnim);
                 }
                 case NONE -> {
-                    if (TablePartBackground.cells(box) instanceof float[] cells) { // 行・行グループの背景はセルの中だけ（M8-9 ④）
+                    if (TablePartBackground.cells(box) instanceof float[] cells) { // 行・行グループの背景はセルの中だけ（BX-310 ④）
                         TablePartBackground.draw(decor, elements, box, id, color, bgColor, normalizedClip, radii, border, fontHVal, ox, oy, partsEvents,
                                 passiveBorderEvents, baseMeta, transDur, colorBgAnim, cells);
                     } else {

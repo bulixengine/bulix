@@ -8,7 +8,7 @@ import io.github.bulixengine.host.View;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
-/** 打鍵の {@code input} の受け手が欄の値を直しても、打鍵の処理が上書きしない（M6f-10）。 */
+/** 打鍵の {@code input} の受け手が欄の値を直しても、打鍵の処理が上書きしない（BX-374）。 */
 class InputHandlerValueTest {
 
     private static View view(String html) {

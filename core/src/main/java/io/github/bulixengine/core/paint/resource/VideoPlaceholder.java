@@ -5,7 +5,7 @@ import io.github.bulixengine.core.raster.svg.SvgImage;
 import io.github.bulixengine.core.text.font.SystemFonts;
 
 /**
- * 復号の口が「この環境では再生できない」と答えた {@code <video>} に描く画（計画書 §3.8 M6e）。暗い面の中央に一文を置く。
+ * 復号の口が「この環境では再生できない」と答えた {@code <video>} に描く画（計画書 §3.8 BX-261）。暗い面の中央に一文を置く。
  * 描く大きさごとに作り、最後の大きさの 1 枚だけを覚える（面ごとの実例が持つ。static には置かない）。
  */
 public final class VideoPlaceholder {

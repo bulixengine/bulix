@@ -24,7 +24,7 @@ final class DerivedStyles {
 
     /**
      * UA の {@code ::marker} の規則の、プロパティ {@code property} の値: {@code unicode-bidi: isolate}・{@code font-variant-numeric: tabular-nums}・
-     * {@code text-transform: none}・{@code white-space: pre}（M8-16 ㉑）。{@code font-variant-numeric} は {@code font-variant} の成分として持つので、項目
+     * {@code text-transform: none}・{@code white-space: pre}（BX-345 ㉑）。{@code font-variant-numeric} は {@code font-variant} の成分として持つので、項目
      * {@code item} から継ぐ成分に足す。
      */
     static String markerUa(String property, Style item) {
@@ -46,7 +46,7 @@ final class DerivedStyles {
      * マーカーのスタイル（外側は {@code inline-block}。UA の {@code ::marker} の規則は {@link #markerUa}）。
      * {@code text-align}・{@code text-align-last} は {@code ::marker} に当たらず（CSS Pseudo 4 §3.5 の表に無い）、持ち主から継がずに初期値にする
      * （WPT css-pseudo/marker-text-align-001。複数行のマーカー〈{@code list-style-type: "[m]\A longtext"}〉の行の揃えが項目の揃えに依らない）。
-     * {@code text-indent} も同じく当たらず継がない（css-pseudo/marker-content-023。M8-16 ⑪。以前は項目の字下げをマーカーの行に当てた）。
+     * {@code text-indent} も同じく当たらず継がない（css-pseudo/marker-content-023。BX-345 ⑪。以前は項目の字下げをマーカーの行に当てた）。
      */
     static ComputedStyle markerFromOwner(ComputedStyle parent) {
         StyleTable tbl = CascadeState.start(parent.typed(), null); // 継承する値は ofOwned が親の型付きの群から写す
@@ -60,7 +60,7 @@ final class DerivedStyles {
 
     /**
      * 作者の {@code ::marker} の規則があるときのマーカーのスタイル。UA の {@code white-space: pre}・{@code text-transform: none} は宣言の側
-     * （{@code StyleResolver} の疑似要素の解決）が作者の宣言の無いときだけ足すので、ここでは作者の値を上書きしない（M8-16 ⑯。WPT css-pseudo の
+     * （{@code StyleResolver} の疑似要素の解決）が作者の宣言の無いときだけ足すので、ここでは作者の値を上書きしない（BX-345 ⑯。WPT css-pseudo の
      * marker-text-transform-uppercase・marker-hyphens）。{@code ::marker} に当たらないプロパティ（表示型・揃え・字下げ）は従来どおり決める。
      */
     static ComputedStyle markerFromDeclared(ComputedStyle declared) {

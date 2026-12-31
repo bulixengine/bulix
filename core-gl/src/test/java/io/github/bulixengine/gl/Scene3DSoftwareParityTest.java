@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * X3-2: 同じシーン（{@link Scene3DSamples}）を GL とソフトウェアで描き、画素がほぼ一致する（各チャンネルの差は最大でも数段階。縁と量子化の
- * 差だけを許す）。Vulkan は {@code :core-vulkan} の {@code VkScene3DParityTest}（Java 25。計画書 §3.8 M6c ⑤）。
+ * 差だけを許す）。Vulkan は {@code :core-vulkan} の {@code VkScene3DParityTest}（Java 25。計画書 §3.8 BX-259 ⑤）。
  */
 class Scene3DSoftwareParityTest {
 

@@ -6,7 +6,7 @@ import io.github.bulixengine.common.host.TestScenes;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** P6c: 板の点 ↔ 画面の点（レイ → UV → 板の座標）の対応の不変条件。 */
+/** BX-213J: 板の点 ↔ 画面の点（レイ → UV → 板の座標）の対応の不変条件。 */
 class PanelProjectionTest {
     private static final double W = 320, H = 200;
 

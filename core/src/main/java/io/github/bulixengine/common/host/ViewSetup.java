@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ビュー（{@link EngineSurface}）の組み立ての部品（計画書 §2.5 の M6f-2）: ビューの値から、書体の目録・画像の読み方・文脈の
+ * ビュー（{@link EngineSurface}）の組み立ての部品（計画書 §2.5 の BX-360）: ビューの値から、書体の目録・画像の読み方・文脈の
  * 差し込み口・描画器の作り方を作る。どれもビューごとの値で、プロセスの既定（global の文脈・共有の {@code @font-face} の登録簿）を書き換えない。
  */
 final class ViewSetup {
@@ -76,9 +76,9 @@ final class ViewSetup {
     }
 
     /**
-     * 画像の読み方。拡張が登録したスキームの URL はその口だけが答え（M6f-5B）、ほかはビューの差し込みを先に引き、無ければ既定（HTTP を
-     * 許すなら取得つき。動画だけを許すなら取得なし〈M6f-7G-3〉。動画の復号はエンジンの口、音はビューの出口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
-     * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。画素はエンジンの置き場 {@code store} が持つ（M9-7）。
+     * 画像の読み方。拡張が登録したスキームの URL はその口だけが答え（BX-363B）、ほかはビューの差し込みを先に引き、無ければ既定（HTTP を
+     * 許すなら取得つき。動画だけを許すなら取得なし〈BX-366C〉。動画の復号はエンジンの口、音はビューの出口）。既定はクラスパス・{@code data:}・基準のディレクトリの下のファイル・HTTP だけを読むので、
+     * 登録の無いスキームの URL はどこにも届かない（{@code LocalFiles#hasForeignScheme}）。画素はエンジンの置き場 {@code store} が持つ（BX-396）。
      */
     static ImageProvider images(ViewSpec s, ImageStore store, VideoDecoder videoDecoder, ExtensionInstaller.Installed extensions) {
         boolean videos = s.webImages() || s.videos();
@@ -93,7 +93,7 @@ final class ViewSetup {
             return switch (img) {
                 case null -> null;
                 case SurfaceImage raw -> new OverrideImages.Raw(raw.width(), raw.height(), raw.argb(), raw.cssWidth(), raw.cssHeight());
-                case EncodedImage e -> new OverrideImages.Encoded(e.data()); // エンジンが復号する（M6f-7G）
+                case EncodedImage e -> new OverrideImages.Encoded(e.data()); // エンジンが復号する（BX-366）
             };
         }, path -> {
             ImageSource scheme = extensions.imageFor(path);
@@ -139,7 +139,7 @@ final class ViewSetup {
     }
 
     /**
-     * ビューの差し込み口（M6a-0・M6f-2）: ホストの既定 {@code base}（global）に、ビューの翻訳・資源と {@code @font-face} の登録簿・規則の受け手・
+     * ビューの差し込み口（BX-337・BX-360）: ホストの既定 {@code base}（global）に、ビューの翻訳・資源と {@code @font-face} の登録簿・規則の受け手・
      * 読み手、エンジンの作業スレッドの池を足す。global は書き換えない。読み手はホストのものが無ければ {@code data:} の URL だけ（ファイルと
      * HTTP は読まない）。
      */
@@ -149,12 +149,12 @@ final class ViewSetup {
         if (h.fontFaceRules() == null) h = h.withFontFaceRules(css -> io.github.bulixengine.core.text.font.FontFaceRules.extractAndRegister(css, null));
         if (h.fontReader() == null) h = h.withFontReader(io.github.bulixengine.core.text.font.FontSources.dataUrls());
         if (s.i18n() != null) {
-            // 引数つきの翻訳（{@code {{i18n:key, arg…}}}）も同じ解決で訳し、訳文の書式（{@code %s}・{@code %1$s}）へ引数を入れる（M6f-7F。
+            // 引数つきの翻訳（{@code {{i18n:key, arg…}}}）も同じ解決で訳し、訳文の書式（{@code %s}・{@code %1$s}）へ引数を入れる（BX-365F。
             // 以前は MOD がプロセスに 1 つの文脈の欄へ書式を差し込んでいた）
             var resolver = s.i18n();
             h = h.withI18nResolver(resolver).withI18nFormatter((key, args) -> formatI18n(resolver.apply(key), args));
         }
-        // 資源の本文: ビューの差し込み → ホストの既定 → ビューの資源の範囲の /assets/<ns>/<path>（M6f-7H-6）。ビューごとに 1 つの関数を
+        // 資源の本文: ビューの差し込み → ホストの既定 → ビューの資源の範囲の /assets/<ns>/<path>（BX-367F）。ビューごとに 1 つの関数を
         // 作って文脈に置く（シートの雛形の鍵が関数の参照を含むので、引くたびに作らない）
         var fallback = base.resourceTextResolver() != null ? base.resourceTextResolver()
                 : SheetLoader.defaultResourceTextResolver(h.classpath());
@@ -172,7 +172,7 @@ final class ViewSetup {
 
     /**
      * 描画先の作り方。GPU なら、GPU へ命令する者（{@link HostGpu} の表）を 1 つ選ぶ: ホストが渡した装置、ホストの場所を借りる GL・Vulkan の実装、
-     * 何も渡されなければエンジンの装置（{@code engine.devices()}。ビューの間で分け合う。M6f-4C）。ホストの場所で描けないときに自前の装置へは逃げない。
+     * 何も渡されなければエンジンの装置（{@code engine.devices()}。ビューの間で分け合う。BX-362C）。ホストの場所で描けないときに自前の装置へは逃げない。
      * 使った実装を {@code gpuProvider[0]} に覚え、追加の出力も同じ実装を使う。
      */
     static BackendFactory backends(ViewSpec s, FontResolver fonts, ImageProvider images, GpuBackendProvider[] gpuProvider,

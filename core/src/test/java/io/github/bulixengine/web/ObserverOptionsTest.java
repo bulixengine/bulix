@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 観測者の設定の辞書（{@code MutationObserverInit}・{@code IntersectionObserverInit}）と、観測をやめる口（{@code unobserve}）、
  * 呼び戻しの関数型（{@code MutationCallback}・{@code ResizeObserverCallback}・{@code IntersectionObserverCallback}・
- * {@code FrameRequestCallback}）を利用者の側から包んで使う動作（M6f-3A）。
+ * {@code FrameRequestCallback}）を利用者の側から包んで使う動作（BX-361A）。
  */
 class ObserverOptionsTest {
 

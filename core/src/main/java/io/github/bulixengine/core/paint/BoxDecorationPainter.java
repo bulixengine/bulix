@@ -33,7 +33,7 @@ public final class BoxDecorationPainter {
     /** 背景・マスクの画像の層と枠の画像（{@link LayerImagePainter}）。 */
     final LayerImagePainter layerImages = new LayerImagePainter(this);
 
-    /** 背景をキャンバスに譲った箱を描く間は真（背景の画像の層は走査がキャンバスに描くので、自分の箱には描かない。M9-3B ②）。 */
+    /** 背景をキャンバスに譲った箱を描く間は真（背景の画像の層は走査がキャンバスに描くので、自分の箱には描かない。BX-323B ②）。 */
     boolean canvasOwner;
     /** 背景を譲った要素とキャンバスの全面（次に描く根の要素が自分の背景の代わりにキャンバスの画像を描く。{@link BoxItemPainter#canvasImages}）。 */
     BoxPaint canvasImageSource;
@@ -82,7 +82,7 @@ public final class BoxDecorationPainter {
         return s == BorderStyle.NONE ? BorderStyle.SOLID : s;
     }
 
-    /** 直前の内側の角（円）。値が同じなら同じ {@link Corners} を返し、毎フレームの作り直しを避ける（B9）。 */
+    /** 直前の内側の角（円）。値が同じなら同じ {@link Corners} を返し、毎フレームの作り直しを避ける（BX-091）。 */
     private Corners lastInner = Corners.ZERO;
 
     /** 円の角の {@link Corners}。全部 0 なら {@link Corners#ZERO}、直前と同じ値なら直前のものを返す。 */
@@ -165,7 +165,7 @@ public final class BoxDecorationPainter {
     /**
      * 直角の枠線の角を斜めの継ぎ目で分けるか（CSS Backgrounds 3 §4.3。{@code width: 0} の箱の「枠の三角形」もこれで描く）: 実線だけの枠で、
      * 太さのある隣り合う 2 辺の色が違うか、半透明。辺ごとの帯は角で重なるので、色が違えば片方が角の全体を塗り、半透明なら角が濃くなった
-     * （M9-3B の 5）。同じ不透明な色の枠は帯のまま（角の絵が同じで、1 辺ずつの矩形が速い）。
+     * （BX-323B の 5）。同じ不透明な色の枠は帯のまま（角の絵が同じで、1 辺ずつの矩形が速い）。
      */
     private static boolean mitred(BoxPaint box, BorderStyle[] styles, int[] colors) {
         boolean mitred = false;
@@ -200,14 +200,14 @@ public final class BoxDecorationPainter {
         float opX = bounds.originX(), opY = bounds.originY();
         boolean clipText = BoxDecorations.colorClip(box.style) == LayerBoxes.Box.TEXT;
         long savedBase = elements.saveOrigin();
-        elements.baseOriginParent(); // 断片は原点の節の座標（M3b-4a）
+        elements.baseOriginParent(); // 断片は原点の節の座標（BX-190）
         try {
         io.github.bulixengine.core.paint.scene.DrawOps runs = box.runs;
         for (int ri = 0, rn = runs.runCount(); ri < rn; ri++) {
             if (runs.runIsText(ri)) continue;
             float fx = runs.runX(ri) + opX, fy = runs.runY(ri) + opY, fw = runs.runW(ri), fh = runs.runH(ri);
             boolean startEdge = runs.runStartEdge(ri), endEdge = runs.runEndEdge(ri);
-            // 始まりの辺は行の左（line-left）: 横書きは左、縦書きは上（sideways-lr は下）。M8-2
+            // 始まりの辺は行の左（line-left）: 横書きは左、縦書きは上（sideways-lr は下）。BX-307
             int wm = runs.runWritingMode(ri);
             boolean vertical = io.github.bulixengine.core.css.WritingModes.isVertical(wm);
             boolean fromBottom = io.github.bulixengine.core.css.WritingModes.lineLeftAtBottom(wm);
@@ -217,7 +217,7 @@ public final class BoxDecorationPainter {
             Corners radii = Corners.fromArray(r);
             RenderMeta meta = new RenderMeta(clip, radii, null, fontHVal, ox, oy);
             int fragPart = fragIds.getAndIncrement();
-            elements.clipText = clipText; // 文字の形で切る断片の背景色（DrawOps#CLIP_TEXT。M9-3B ②）
+            elements.clipText = clipText; // 文字の形で切る断片の背景色（DrawOps#CLIP_TEXT。BX-323B ②）
             addElement(elements, ElementType.RECT, fx, fy, fw, fh,
                     "", color, bgColor, partsEvents, r[0], 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim, meta, PaintSupport.partKey(box, PaintParts.fragment(fragPart)));
             elements.clipText = false;
@@ -283,7 +283,7 @@ public final class BoxDecorationPainter {
                 new int[]{c, c, c, c}, 0, events, meta, transDur, false, box);
     }
 
-    /** 段組の列の間の線（{@code column-rule}。M3c）。矩形はレイアウトが列の間の中央に置き（{@link BoxPaint#columnRules}）、色だけをここで読む。 */
+    /** 段組の列の間の線（{@code column-rule}。BX-185）。矩形はレイアウトが列の間の中央に置き（{@link BoxPaint#columnRules}）、色だけをここで読む。 */
     void drawColumnRules(OpList elements, BoxPaint box, String id, int color, ItemProps events, RenderMeta meta, int transDur) {
         float[] r = box.columnRules();
         if (r == null) return;
@@ -404,7 +404,7 @@ public final class BoxDecorationPainter {
             addElement(elements, ElementType.CIRCLE_BORDER, bounds.x(box), bounds.y(box), bounds.w(box), bounds.h(box), bData, 0, 0, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, 0, AnimationSpec.NONE,
                     new RenderMeta(normalizedClip, radii, cbSpec, fontHVal, ox, oy), cbKey);
         } else {
-            // 背景色の四角は 1 つ: background-clip が border-box でなければ、箱の内側の矩形に塗る（動く色も同じ矩形。M9-9C: 以前は動く色を枠の箱の全面に描いた）
+            // 背景色の四角は 1 つ: background-clip が border-box でなければ、箱の内側の矩形に塗る（動く色も同じ矩形。BX-399C: 以前は動く色を枠の箱の全面に描いた）
             LayerBoxes.Box colorClip = BoxDecorations.colorClip(box.style);
             if (colorClip == LayerBoxes.Box.BORDER_BOX) {
                 // 角丸の箱でも背景は枠線ボックスいっぱい（枠線の下まで）に塗り、枠線をその上に重ねる（付録 E）
@@ -414,7 +414,7 @@ public final class BoxDecorationPainter {
                 Corners areaRadii = colorClip == LayerBoxes.Box.PADDING_BOX ? border.innerRadii() : null;
                 int bglCount = BoxDecorations.layersView(box.style, 1.0).size();
                 long bglKey = PaintSupport.partKey(box, PaintParts.backgroundTile(bglCount, 0));
-                elements.clipText = colorClip == LayerBoxes.Box.TEXT; // 文字の形で切る色（DrawOps#CLIP_TEXT。M9-3B ②）
+                elements.clipText = colorClip == LayerBoxes.Box.TEXT; // 文字の形で切る色（DrawOps#CLIP_TEXT。BX-323B ②）
                 addElement(elements, ElementType.RECT,
                         area.x(), area.y(), area.w(), area.h(), "", 0, bgColor, passiveBorderEvents, 0, 1f, 0, 0, 1f, 1f, 0, transDur, colorBgAnim,
                         new RenderMeta(normalizedClip, areaRadii, null, fontHVal, ox, oy), bglKey);
@@ -459,10 +459,10 @@ public final class BoxDecorationPainter {
      * マスクの部品はヒットテストを素通りさせる（子孫のクリックを覆わない）。
      *
      * {@code mask-composite} が {@code add} でない層は、走査がマスクの層の中の層にまとめ、描画器が層の全体を演算で下の層の結果へ重ねる
-     * （{@code LayerSpec#maskComposites}。M9-3B ②）。
+     * （{@code LayerSpec#maskComposites}。BX-323B ②）。
      *
      * LIMITATION(制約): {@code mask-border} は読まない。{@code mask-type} は文書の中の {@code <mask>} の参照の層だけが読む
-     * （{@link LayerImagePainter}。M9-3B ②）。
+     * （{@link LayerImagePainter}。BX-323B ②）。
      */
     void drawMaskLayers(OpList elements, BoxPaint box, String id, ClipRect clip, Corners radii,
                                 BorderSpec border, float fontHVal, float ox, float oy) {
@@ -500,7 +500,7 @@ public final class BoxDecorationPainter {
         for (int i = 0; i < regions.length; i++) {
             if (regions[i][2] <= regions[i][0] || regions[i][3] <= regions[i][1]) continue;
             ClipRect clip = PaintSupport.intersectClip(elements, meta.clipRect(), new BoxDecorations.Rect(regions[i][0], regions[i][1], // 連鎖に fieldset の空間の
-                    regions[i][2] - regions[i][0], regions[i][3] - regions[i][1]), null, PaintSupport.partKey(box, PaintKeys.PART_NODE)); // 矩形を足す（連鎖の無い矩形はフレームに固定され、スクロールの節が動くと上の枠線が切れた。T2）
+                    regions[i][2] - regions[i][0], regions[i][3] - regions[i][1]), null, PaintSupport.partKey(box, PaintKeys.PART_NODE)); // 矩形を足す（連鎖の無い矩形はフレームに固定され、スクロールの節が動くと上の枠線が切れた。BX-133）
             if (b.useRoundedBorder()) {
                 RoundedBorderSpec spec = new RoundedBorderSpec(widths[0], widths[1], widths[2], widths[3],
                         colors[0], colors[1], colors[2], colors[3], b.dashKind());

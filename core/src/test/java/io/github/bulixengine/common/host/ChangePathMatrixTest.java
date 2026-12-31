@@ -32,7 +32,7 @@ import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
 /**
- * DOM を変える全ての経路と、要素の持つ全ての状態の組み合わせ（M6a-15）。{@link TouchedScenes} の場面で触った要素を、下の経路の 1 つで変え、
+ * DOM を変える全ての経路と、要素の持つ全ての状態の組み合わせ（BX-390）。{@link TouchedScenes} の場面で触った要素を、下の経路の 1 つで変え、
  * どの組でも守る約束を確かめる。経路か場面を足せば、組み合わせは自動で増える。
  *
  * <ul>

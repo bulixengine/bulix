@@ -42,7 +42,7 @@ public class ToggleAppearanceTest {
     void uncheckedIsAWhiteCircleWithAGreyRing() {
         List<TestItem> items = render("<input id=\"r\" type=\"radio\">");
         TestItem mark = part(items, "r_input");
-        assertEquals(ElementType.RECT, mark.type(), "部品は原始的な矩形（M9-3C ②）");
+        assertEquals(ElementType.RECT, mark.type(), "部品は原始的な矩形（BX-323C ②）");
         assertNull(mark.figure(), "未選択は点を描かない");
         assertEquals(13, mark.width(), "印は箱いっぱい（点の大きさは箱の直径から決まる）");
         assertEquals(13, mark.height());
@@ -78,7 +78,7 @@ public class ToggleAppearanceTest {
     void uncheckedCheckboxIsAWhiteBoxWithAGreyBorder() {
         List<TestItem> items = render("<input id=\"c\" type=\"checkbox\">");
         TestItem box = part(items, "c_input");
-        assertEquals(ElementType.RECT, box.type(), "部品は原始的な矩形（M9-3C ②）");
+        assertEquals(ElementType.RECT, box.type(), "部品は原始的な矩形（BX-323C ②）");
         assertNull(box.figure(), "未選択は印を描かない");
         assertEquals(13, box.width());
         assertEquals(0xFFFFFFFF, box.bgColor());

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.paint.gpu.SceneMaterialCheck;
 import io.github.bulixengine.core.paint.gpu.SceneMaterialCheck.Target;
 import org.junit.jupiter.api.Test;
 
-/** P6g: 色を計算するときの値と光の表を CPU で描く（{@link SceneColorCheck}）。 */
+/** BX-213N: 色を計算するときの値と光の表を CPU で描く（{@link SceneColorCheck}）。 */
 class SceneColorTest {
     private final SoftwareRenderBackend cpu = new SoftwareRenderBackend(SceneMaterialCheck.SIZE, SceneMaterialCheck.SIZE);
     private final Target target = new Target(cpu, cpu::pixmap);

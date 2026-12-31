@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * M2b-1: 断片の到達範囲（{@link ScrollableOverflow}。旧 {@code ScrollExtentCalc.updateScrollExtent} の移植）。
+ * BX-181: 断片の到達範囲（{@link ScrollableOverflow}。旧 {@code ScrollExtentCalc.updateScrollExtent} の移植）。
  * 結果は {@code {scrollWidth, scrollHeight, 子孫のはみ出しの右端, 下端}}。期待値は固定の大きさの箱から手で求めた数。
  */
 class ScrollableOverflowTest {
@@ -23,7 +23,7 @@ class ScrollableOverflowTest {
         return new float[]{r.scrollW(), r.scrollH(), r.right(), r.bottom()};
     }
 
-    /** 行末にぶら下がる {@code pre-wrap} の空白はスクロールの幅を広げない（CSS Text 3 §4.1.3。M8-16 ⑬。以前は横のスクロールバーができた）。 */
+    /** 行末にぶら下がる {@code pre-wrap} の空白はスクロールの幅を広げない（CSS Text 3 §4.1.3。BX-345 ⑬。以前は横のスクロールバーができた）。 */
     @Test
     void hangingSpacesDoNotWidenTheScrollableOverflow() {
         float w = io.github.bulixengine.core.text.model.FontFace.FALLBACK.advance("XX",
@@ -60,7 +60,7 @@ class ScrollableOverflowTest {
     @Test
     void manyChunkFlowFoldsTheChunksAndDropsOnlyTheLastEscapingMargin() {
         // 100 子（チャンク 4 つ）を高さ 10 で積む。70 番目の子だけ幅 300（3 つ目のチャンクの中のはみ出し）、最後の子の下の余白 40 は突き抜けるので
-        // 数えない（M3b-4c-2b-3a: 一様なチャンクはチャンクの原点からの到達範囲を足し、最後の流れのブロックの子を含むチャンクだけ余白を除いた値）
+        // 数えない（BX-228: 一様なチャンクはチャンクの原点からの到達範囲を足し、最後の流れのブロックの子を含むチャンクだけ余白を除いた値）
         StringBuilder sb = new StringBuilder("<div id=s style='width:100px'>");
         for (int i = 1; i <= 100; i++) {
             sb.append("<div style='height:10px").append(i == 70 ? ";width:300px" : "").append(i == 100 ? ";margin-bottom:40px" : "").append("'></div>");
@@ -78,7 +78,7 @@ class ScrollableOverflowTest {
 
     @Test
     void bottomPaddingBorderOrDefiniteHeightKeepTheLastMarginInside() {
-        // 下の padding・下の border・確定した高さのどれかがあると、最後の子の下の余白は突き抜けず到達範囲に入る（M3d-9: 縁を
+        // 下の padding・下の border・確定した高さのどれかがあると、最後の子の下の余白は突き抜けず到達範囲に入る（BX-292: 縁を
         // BoxGeometry を作らずに読むようにしたので、突き抜けの判定の 3 つの条件を 1 つずつ確かめる）。padding と border の箱は高さ auto で
         // 余白を含んで 20 + 40 + 縁 になり、高さ 30 の箱は中身の到達範囲 20 + 40 = 60 が箱からはみ出す
         String child = "<div style='height:20px;margin-bottom:40px'></div>";

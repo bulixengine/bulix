@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * 1 行の双方向の並べ替え（UAX #9 の L2。CSS Writing Modes 3 §2.4。M8-6 ①）。{@link InlineLineBuilder} の作業域で、行に置いた項目
+ * 1 行の双方向の並べ替え（UAX #9 の L2。CSS Writing Modes 3 §2.4。BX-308 ①）。{@link InlineLineBuilder} の作業域で、行に置いた項目
  * （文字の片・原子・畳まれた空白・字下げとタブ）を論理の順に段つきで覚え、行を閉じるときに視覚の順へ並べ直して左から置き直す。
  *
  * <p>インライン要素の箱は並べ替えの単位にしない（Chrome の LayoutNG と同じ）: 並べ替えた後、箱の中身の項目が視覚の順で続く範囲ごとに
@@ -70,7 +70,7 @@ final class BidiLine {
 
     /**
      * 次に足す項目の前にある分離の境目（囲む側の段 {@code lv}。無ければ -1 で、何もしない）。分離の書式文字は囲む側の中立の字なので、中と外の項目が
-     * 同じ高さの段でも 1 続きに裏返さない（UAX #9 の X5a・L2。M8-16 ㉑）。並べ替えにだけ使い、行には残さない。
+     * 同じ高さの段でも 1 続きに裏返さない（UAX #9 の X5a・L2。BX-345 ㉑）。並べ替えにだけ使い、行には残さない。
      */
     void cut(byte lv) {
         if (lv >= 0 && n > 0) add(CUT, -1, 0, 0, lv, null, false);
@@ -95,7 +95,7 @@ final class BidiLine {
     }
 
     /**
-     * 行の終わりの空白・タブ（それを囲む・後ろに続く、中身の無い箱の印も）を段落の段へ戻す（UAX #9 の L1。M8-16 ⑲）。文字の片の末の空白は
+     * 行の終わりの空白・タブ（それを囲む・後ろに続く、中身の無い箱の印も）を段落の段へ戻す（UAX #9 の L1。BX-345 ⑲）。文字の片の末の空白は
      * 別の片に割る（{@code metrics} はその節の書式）。以前は空白が前の語の段のままで、右から左の段落の行末の空白が語の右に出た。
      */
     void settleTail(LinePieces pc, Function<BoxNode, TextRun.Metrics> metrics) {

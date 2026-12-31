@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 表示の照合（計画書 M6g-1）を本エンジンどうしで確かめる: 同じ文書・同じ入力の 2 回は一致し、位置・画素・補間の途中の位置・倍率を
- * わざとずらした側は外れる（M6g-1 の完了条件「DPR・位置・画素をわざとずらした組が外れる」）。Chrome 側の記録は同じ形なので、
+ * 表示の照合（計画書 BX-353）を本エンジンどうしで確かめる: 同じ文書・同じ入力の 2 回は一致し、位置・画素・補間の途中の位置・倍率を
+ * わざとずらした側は外れる（BX-353 の完了条件「DPR・位置・画素をわざとずらした組が外れる」）。Chrome 側の記録は同じ形なので、
  * ここで外れる差は Chrome との組でも外れる。
  */
 class DisplayCheckTest {
@@ -89,7 +89,7 @@ class DisplayCheckTest {
     }
 
     /**
-     * 倍率: ページへ倍率を渡さない（M6g-0 の {@code CoreTrial} の誤り。描画器だけが倍率 2）側は、定義の倍率と照らして外れる。升は CSS px で
+     * 倍率: ページへ倍率を渡さない（BX-331 の {@code CoreTrial} の誤り。描画器だけが倍率 2）側は、定義の倍率と照らして外れる。升は CSS px で
      * 取るので、倍率が正しく渡っていれば倍率 2 の面でも升の数は同じ。
      */
     @Test

@@ -29,8 +29,8 @@ import io.github.bulixengine.core.text.model.FontStyle;
 import java.util.Map;
 
 /**
- * ソフトウェア描画の文字（{@link SceneRasterizer} の TEXT・入力欄の項目）: 書体の選択・下ごしらえ（{@code TextSetup}。P9b）・
- * 字形の塗り（揃った位置の高速経路・変形・縁取り・色付きの字形）。A8 で {@code SoftwareRenderBackend} から切り出した。
+ * ソフトウェア描画の文字（{@link SceneRasterizer} の TEXT・入力欄の項目）: 書体の選択・下ごしらえ（{@code TextSetup}。BX-122A）・
+ * 字形の塗り（揃った位置の高速経路・変形・縁取り・色付きの字形）。BX-102 で {@code SoftwareRenderBackend} から切り出した。
  *
  * <p>画素はすべて持ち主の {@code CpuRaster} とタイル実行（{@code paint}）を通して書く。このクラスは 1 フレームの間の作業表と、
  * 項目の実体ごとの下ごしらえの記憶だけを持つ。</p>
@@ -60,7 +60,7 @@ final class TextRaster {
 
     /**
      * 文字項目の「項目だけで決まる」下ごしらえ（書体・スタイル・見た目の順の文字列・送り位置・基線・縁取り・影・下線）。
-     * 描くたびに作る（以前は項目の実体で覚えたが、項目は描くたびに組む読み口なので実体で引けない。M3b-4.24b から当たっていなかった。M3b-4.29 で消した）。
+     * 描くたびに作る（以前は項目の実体で覚えたが、項目は描くたびに組む読み口なので実体で引けない。BX-206B から当たっていなかった。BX-208 で消した）。
      */
     static final class TextSetup {
         OutlineFontFace face;
@@ -82,7 +82,7 @@ final class TextRaster {
         float fontPx = el.fontHeight() > 0f ? el.fontHeight() : Math.max(1f, el.height());
         s.style = styleFor(el, fontPx);
         s.baseline = el.y() + recordedBaseline(el, face, s.style);
-        // 文書の文字は丸める前の測った位置から横に置く（片に分けても 1 つの並びと同じ字の位置。M8-6 ③）。入力欄は箱の画素から
+        // 文書の文字は丸める前の測った位置から横に置く（片に分けても 1 つの並びと同じ字の位置。BX-308 ③）。入力欄は箱の画素から
         s.textX = el.x() + (field ? 4f : el.subpixelX());
         s.stroke = textStroke(el);
         String shown = text;
@@ -91,7 +91,7 @@ final class TextRaster {
             float available = Math.max(0f, el.width() - 8f);
             int fits = face.fitChars(text, s.style, available);
             shown = text.substring(0, fits);
-            if (fits < text.length() && tp.overflow() != null) { // 代わりの文字列と一緒に入る所まで（最初の字は入らなくても見せる。M8-16 ㉒）
+            if (fits < text.length() && tp.overflow() != null) { // 代わりの文字列と一緒に入る所まで（最初の字は入らなくても見せる。BX-345 ㉒）
                 fits = face.fitChars(text, s.style, available - face.advance(tp.overflow(), s.style));
                 shown = text.substring(0, Math.max(fits, Character.charCount(text.codePointAt(0)))) + tp.overflow();
             }
@@ -102,7 +102,7 @@ final class TextRaster {
         s.lineThrough = decorated && tp.lineThrough();
         s.width = el.width();
         if (!shown.isEmpty()) {
-            // 文書の文字はレイアウトが行ごとに並べ替えた描く順のまま（M8-6 ①）。入力欄と placeholder は 1 つの文字列で閉じて並べ替える
+            // 文書の文字はレイアウトが行ごとに並べ替えた描く順のまま（BX-308 ①）。入力欄と placeholder は 1 つの文字列で閉じて並べ替える
             s.visual = field || el.isPart("_ph") ? BidiText.toVisual(shown, null) : shown;
             s.positions = face.positions(s.visual, s.style);
         }
@@ -110,7 +110,7 @@ final class TextRaster {
     }
 
     void drawText(PaintItem el, AnimatedValues anim, Resolved res, Clip clip, float opacity) {
-        boolean field = TextProps.blockOf(el.textProps()) == TextBlock.FIELD; // 1 行の欄（M9-3C ②。以前は項目の種類で分けた）
+        boolean field = TextProps.blockOf(el.textProps()) == TextBlock.FIELD; // 1 行の欄（BX-323C ②。以前は項目の種類で分けた）
         OutlineFontFace face = faceFor(el);
         if (face == null) return;
         TextSetup s = buildTextSetup(el, face, field);
@@ -151,7 +151,7 @@ final class TextRaster {
     }
 
     /**
-     * 項目の上端から文字のベースラインまで: レイアウトが記録した値（文書の文字は行の片、部品は断片の {@code Baselines#controlText}。M8-8 ⑤）。
+     * 項目の上端から文字のベースラインまで: レイアウトが記録した値（文書の文字は行の片、部品は断片の {@code Baselines#controlText}。BX-330 ⑤）。
      * 記録の無い項目（ホストの重ね描き・縦書きの流れの部品）は字の上端を項目の上端に置く（描画は書体の指標から縦の位置を決め直さない）。
      */
     static float recordedBaseline(PaintItem el, OutlineFontFace face, FontStyle style) {
@@ -280,7 +280,7 @@ final class TextRaster {
         if (pixelSize < 0.5f) return;
         boolean light = GlyphCache.isLight(argb);
         int pm = Pixmap.premultiply(argb);
-        // 成形した並びは字形の番号で描く（合字・置き換え・マークのずれ。M8-6 ③）。成形しない並びは字ごとに cmap の字形
+        // 成形した並びは字形の番号で描く（合字・置き換え・マークのずれ。BX-308 ③）。成形しない並びは字ごとに cmap の字形
         ShapedText shaped = face.shaped(text, style);
         int count = shaped != null ? shaped.length() : text.length();
         for (int i = 0; i < count; ) {
@@ -427,7 +427,7 @@ final class TextRaster {
     int[] covLut;
     int covLutColor;
     /**
-     * 色の表の置き場（M3b-4.30f。以前は字の色が変わるたびに 256 項の表を作り、文字の多い描くフレームの確保の約 2 割だった）。溜めた画素命令
+     * 色の表の置き場（BX-209F。以前は字の色が変わるたびに 256 項の表を作り、文字の多い描くフレームの確保の約 2 割だった）。溜めた画素命令
      * （{@code PixelOps.GlyphOp}）が表を参照するので、溜めた命令がある間は使った表を書き換えず次の表を使い、溜めた命令が無くなった（実行し終えた）ら
      * 初めから使う。溜めた命令の間に同じ色が戻れば、その表を引く（覚えるのは溜めた命令の間だけで、フレームをまたいで引く記憶ではない）。
      */

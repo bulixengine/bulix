@@ -8,7 +8,7 @@ import io.github.bulixengine.core.dom.node.HtmlNode;
 import io.github.bulixengine.core.dom.node.NodeType;
 
 /**
- * {@code overflow} のビューポートへの伝播（CSS Overflow 3 §3.3。M8-23）: ルート要素の値を、ルート要素が両軸 visible なら最初の body の子の値を
+ * {@code overflow} のビューポートへの伝播（CSS Overflow 3 §3.3。BX-356）: ルート要素の値を、ルート要素が両軸 visible なら最初の body の子の値を
  * ビューポート（文書の根の箱。{@link BoxRole#DOCUMENT}）へ伝え、伝えた要素の使用値は visible にする（{@link Style#overflowToViewport}）。
  * ビューポートの visible は auto、clip は hidden として扱う。文書の根の箱は伝えた値を持つスクロールコンテナになり、内側のスクロールの箱と同じ
  * 保持層・当たり判定・ホイールの道に乗る（ビューポートだけの経路は持たない）。

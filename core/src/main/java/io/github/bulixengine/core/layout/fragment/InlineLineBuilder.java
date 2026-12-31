@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 行を組む（Engine v3 M2a・M2b-1）。1 回の整形の間だけの可変の作業域で、結果は不変の {@link LineFragment} の列。
+ * 行を組む（Engine v3 BX-170・BX-181）。1 回の整形の間だけの可変の作業域で、結果は不変の {@link LineFragment} の列。
  * 行の高さはベースラインより上の最大 ＋ 下の最大（文字片も原子もベースラインへ揃える）。
  *
  * <p>文字は {@link TextRun} が割った単位で受け取り、折り返しの機会（{@link InlineFlow} の規則）で貪欲に折り返す。
@@ -37,14 +37,14 @@ final class InlineLineBuilder implements TextRun.Sink {
     /** 同じ箱の並びを前にも組んだか（文字の測定を覚える。{@link #keep}）。 */
     private final boolean again;
     private final List<LineFragment> lines = new ArrayList<>();
-    /** 流れの外の箱の静的位置（{@link LineOof}。M8-15）。 */
+    /** 流れの外の箱の静的位置（{@link LineOof}。BX-344）。 */
     private final LineOof oof = new LineOof();
     /** 今の行の原子（最初の原子まで null）。 */
     private LineAtoms atoms;
-    /** 今の行の文字片（M8-6 ② で分けた作業域）と、行の高さ・項目の縦の揃え。 */
+    /** 今の行の文字片（BX-308 ② で分けた作業域）と、行の高さ・項目の縦の揃え。 */
     private final LinePieces pc;
     private final LineExtent ext;
-    /** 行の最後に置いたのが文字の片か（ハイフンを描く条件。M8-6 ②）。 */
+    /** 行の最後に置いたのが文字の片か（ハイフンを描く条件。BX-308 ②）。 */
     private boolean textLast;
     private final Style container;
     // 開いているインライン要素の箱（外側が先）と、今の行に出したその分（行を閉じるときに縦の位置を決めて Span にする）
@@ -53,12 +53,12 @@ final class InlineLineBuilder implements TextRun.Sink {
     private final InlineRelative relative = new InlineRelative();
     /**
      * 今の項目の直後に閉じるインライン要素の終了端の幅（右の padding・border・margin）と、後ろの項目へ割れずに続く分
-     * （M8-16。後ろに項目の無い段落は null）。どちらも最後の語と一緒に行に入る。続く分は語の中で割る位置（overflow-wrap）には数えない。
+     * （BX-345。後ろに項目の無い段落は null）。どちらも最後の語と一緒に行に入る。続く分は語の中で割る位置（overflow-wrap）には数えない。
      */
     private float trail;
     private LineContinuation ahead;
     /**
-     * 最後に置いた語の末の、行末にぶら下がる空白の幅と、その語を置き終えた x（CSS Text 3 §4.1.3 の段階 II。M8-16）。行の終わりが
+     * 最後に置いた語の末の、行末にぶら下がる空白の幅と、その語を置き終えた x（CSS Text 3 §4.1.3 の段階 II。BX-345）。行の終わりが
      * その x のままなら、揃えと両端揃えの幅に数えない（折り返した行と畳む空白では無条件、保つ空白の強制の改行の前では入らない分だけ）。
      */
     private float tailHang, tailHangX = Float.NaN;
@@ -82,7 +82,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     /** IFC の項目の列と、組む区間（インラインの中のブロックで割った内容のどこか。{@link InlineItems}。0 が最初）。 */
     private final InlineItems items;
     private final int segment;
-    /** 段落の双方向の段と、今の行の項目の記録（並べ替えの要らない内容は両方 null。M8-6 ①）。 */
+    /** 段落の双方向の段と、今の行の項目の記録（並べ替えの要らない内容は両方 null。BX-308 ①）。 */
     private final InlineBidi bidi;
     private final BidiLine bline;
 
@@ -243,13 +243,13 @@ final class InlineLineBuilder implements TextRun.Sink {
     /** 箱を閉じる: 終了端（右の padding・border）までをこの行の分として出し、右の margin だけ進める。 */
     private void closeBox(Open ob) {
         if (!ob.hasContent) ext.strut(ob);
-        carryGap(); // 箱の末の空白は箱の中（終了端の前）にある（M8-16 ⑲。以前は端の後ろへ出て、下線・背景が空白を覆わなかった）
+        carryGap(); // 箱の末の空白は箱の中（終了端の前）にある（BX-345 ⑲。以前は端の後ろへ出て、下線・背景が空白を覆わなかった）
         open.remove(open.size() - 1);
         boolean tail = x == tailHangX;
         x += ob.g.pR + ob.g.bR;
         spanAt.add(new SpanAt(ob, ob.start, x, ob.startEdge, true));
         x += ob.g.mR;
-        if (tail) tailHangX = x; // 後ろに箱の終わりの端だけがある空白もぶら下がる（端の幅は行の幅に数える。M8-16 ㉓）
+        if (tail) tailHangX = x; // 後ろに箱の終わりの端だけがある空白もぶら下がる（端の幅は行の幅に数える。BX-345 ㉓）
         markContent();
     }
 
@@ -365,13 +365,13 @@ final class InlineLineBuilder implements TextRun.Sink {
         // 項目の最後の語（折り返さない項目なら末の空白の前の語も）には、閉じる箱の終了端と続く分が一緒に行に入る
         boolean last = end == t.length() || !run.ws().wraps() && end == t.length() - 1 && t.charAt(end) == ' ';
         float closing = last ? trail : 0;
-        float hy = run.hyphenAfter(start, end) ? run.hyphenWidth() : 0; // ハイフンで割るなら行の末にハイフンも入る（M8-6 ②）
+        float hy = run.hyphenAfter(start, end) ? run.hyphenWidth() : 0; // ハイフンで割るなら行の末にハイフンも入る（BX-308 ②）
         // ぶら下がる空白だけの語（U+3000 ほか）は行末にぶら下がるので、前で折り返さない。前の語のぶら下がる空白と間の畳む空白に続くなら
-        // 一緒にぶら下がる（CSS Text 3 §4.1.3。M8-16 ⑬。以前は前の空白の幅を数えて、空白だけの語を次の行へ送った）
+        // 一緒にぶら下がる（CSS Text 3 §4.1.3。BX-345 ⑬。以前は前の空白の幅を数えて、空白だけの語を次の行へ送った）
         boolean allHang = hang > 0 && w - hang <= EPS;
         float carried = hasContent && allHang && x == tailHangX ? tailHang + gap : 0;
         float to = x + gap + w - hang + closing + hy;
-        // ぶら下がらないタブ（break-spaces・折り返さない箱）が続くなら、手前は（line-break: anywhere でなければ）機会でない: 語と一緒に行に入る（M8-16 ⑲）
+        // ぶら下がらないタブ（break-spaces・折り返さない箱）が続くなら、手前は（line-break: anywhere でなければ）機会でない: 語と一緒に行に入る（BX-345 ⑲）
         if (!last && t.charAt(end) == '\t' && !hangingTabs() && run.style().facts.lineBreak != LineBreak.ANYWHERE) to = floats.tabs(run, end, to, container);
         if (breakable && hasContent && !allHang && !fitsLine(to, ext.with(run.ascent(), run.descent()), last)) {
             boolean onFirst = firstLine != null;
@@ -441,15 +441,15 @@ final class InlineLineBuilder implements TextRun.Sink {
     }
 
     /**
-     * {@code overflow-wrap: anywhere | break-word}（CSS Text 3 §5.5。M8-6 ②）: 他に割れる所の無い語 {@code [start, end)} が行に入らない。
+     * {@code overflow-wrap: anywhere | break-word}（CSS Text 3 §5.5。BX-308 ②）: 他に割れる所の無い語 {@code [start, end)} が行に入らない。
      * 書記素クラスタの境目（{@link Graphemes}）で、行に入るだけの頭を置いて行を閉じる（空の行なら少なくとも 1 つ。前に内容があって何も
      * 入らなければ、その内容の後ろで割る）ことを、残りが入るまで繰り返す。残り（行に入るか、1 つの書記素クラスタ）の始まりを返す。
      * {@code tail} は残りと一緒に行に入る幅（閉じる箱の終了端・ハイフン）。入るかは本来の行の幅で測る（{@code text-wrap: balance} の狭めは使わない）。
-     * 境目は語で 1 度だけ求め、測るのは行に入る長さの 2 倍まで（M8-24。以前は行ごとに残りの全体を測り、語の長さの二乗で増えた）。
+     * 境目は語で 1 度だけ求め、測るのは行に入る長さの 2 倍まで（BX-369。以前は行ごとに残りの全体を測り、語の長さの二乗で増えた）。
      */
     private int breakWithin(int start, int end, float tail) {
         String t = run.box().text;
-        int core = TextRun.hangStart(run, start, end); // ぶら下がる空白は最後の字と一緒に残り、手前で割らない（M8-16 ⑲）
+        int core = TextRun.hangStart(run, start, end); // ぶら下がる空白は最後の字と一緒に残り、手前で割らない（BX-345 ⑲）
         int[] b = Graphemes.boundaries(t, start, core);
         for (int from = 0, probe = 15; start < core; ) {
             float gap = hasContent ? pending : 0;
@@ -481,7 +481,7 @@ final class InlineLineBuilder implements TextRun.Sink {
     @Override
     public void tab(int at, boolean first) {
         // ぶら下がらないタブ（break-spaces と、折り返しを許さない pre）は、前が機会（保った空白・タブの後ろ、折り返せる空白）で入らなければ
-        // 次の行へ（CSS Text 3 §3。M8-16 ⑬⑲。以前はタブの前で割らず、続くタブが全て 1 行目からはみ出した）
+        // 次の行へ（CSS Text 3 §3。BX-345 ⑬⑲。以前はタブの前で割らず、続くタブが全て 1 行目からはみ出した）
         // overflow-wrap の break-spaces は、機会が無くても入らないタブの前で割る
         boolean hangs = hangingTabs();
         boolean breakable = !hangs && (boundary('\t') || hasContent && run.ws().wraps() && run.style().facts.overflowWrapBreaks);
@@ -489,7 +489,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         float gap = hasContent ? pending : 0, from = x + gap, carried = x == tailHangX ? tailHang + gap : 0;
         clearPending();
         x = floats.tabStop(from, InlineFlow.tabWidth(run, container, s), run.spaceW());
-        if (hangs) { // pre-wrap の行末のタブは空白と同じくぶら下がる（CSS Text 3 §4.1.3。M8-16 ⑲）
+        if (hangs) { // pre-wrap の行末のタブは空白と同じくぶら下がる（CSS Text 3 §4.1.3。BX-345 ⑲）
             tailHang = carried + x - from;
             tailHangX = x;
             tailCollapses = false;
@@ -512,7 +512,7 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     /**
      * 項目 {@code item} の改行（{@code <br>} か、改行を保った文字の {@code at} 番目）で行を終える。直後に閉じる箱があれば、その終了端まで同じ行に
-     * 入れてから終える（M8-16 ⑲。以前は次の行の頭で閉じ、{@code <span>…<br></span>} の右の padding が次の行に出た）。
+     * 入れてから終える（BX-345 ⑲。以前は次の行の頭で閉じ、{@code <span>…<br></span>} の右の padding が次の行に出た）。
      */
     private void breakLine(int item, int at) {
         pc.endsAt(items.box(item), at);
@@ -589,7 +589,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         BoxGeometry g = new BoxGeometry(cs, availW, s);
         float avail = availW - g.mL - g.mR;
         // 幅が auto の 3D の場面と比だけの SVG は使える幅いっぱい（幅は置換要素の整形が決める: 指定の高さ・min/max-height を比で幅へ移す分も
-        // 含めて。M9-3B ②）、それ以外は縮小して合わせる
+        // 含めて。BX-323B ②）、それ以外は縮小して合わせる
         float w = ReplacedFlow.fillsWidth(n) && Float.isNaN(g.specifiedWidth(n, availW, avail, MinMaxContext.of(pctH), s))
                 ? Float.NaN
                 : BoxSizing.fitContentWidth(n, g, availW, avail, MinMaxContext.of(pctH), s);
@@ -597,7 +597,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         LayoutFragment f = s.cache().layout(n, space, priorAtoms == null ? null : priorAtoms.of(n), s);
         float outerW = g.mL + f.width + g.mR;
         // inline-block は最後の行・inline-flex は最初の行のベースライン。無い原子（スクロールコンテナの inline-block・直交する原子・種類が
-        // 行と違う原子を含む）は余白の箱の下の端、中央のベースラインの行（M8-2b）なら真ん中で合成する（CSS Inline 3 §4.1.3・Baselines）。
+        // 行と違う原子を含む）は余白の箱の下の端、中央のベースラインの行（BX-307B）なら真ん中で合成する（CSS Inline 3 §4.1.3・Baselines）。
         // 切り抜くだけの箱（overflow: clip・contain: paint）はベースラインを持ち続ける（CSS Overflow 3 §3・CSS Contain 2 §3.3）
         boolean central = Baselines.central(ext.parent(owner()), s.writingMode());
         float b = n.kind == BoxKind.INLINE_BLOCK && cs.facts.scrollContainer ? Float.NaN
@@ -645,7 +645,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         }
         float end = (carried < openCount ? open.get(carried).marginStart : x) - trailingSpace;
         boolean tail = Math.abs(x - trailingSpace - tailHangX) <= EPS; // 空の箱を次の行へ移しても、前の空白が行末
-        if (trailingSpace > 0) { // 行末の畳まれる空白は、後ろに箱の端だけがあっても除く（CSS Text 3 §4.1.3。M8-16 ⑲）: 端を空白の分だけ前へ
+        if (trailingSpace > 0) { // 行末の畳まれる空白は、後ろに箱の端だけがあっても除く（CSS Text 3 §4.1.3。BX-345 ⑲）: 端を空白の分だけ前へ
             float after = gapCarryAt + trailingSpace;
             for (int i = 0; i < spanAt.size(); i++) spanAt.set(i, spanAt.get(i).back(after, trailingSpace));
             for (int i = 0; i < carried; i++) if (open.get(i).start >= after) open.get(i).start -= trailingSpace;
@@ -664,7 +664,7 @@ final class InlineLineBuilder implements TextRun.Sink {
         int[] order = null;
         boolean[] rtl = null, atomRtl = null;
         List<float[]> at = atoms == null ? List.of() : atoms.at;
-        if (bline != null) { // 双方向の並べ替え: 片・原子・箱の分を視覚の順に置き直す（M8-6 ①）
+        if (bline != null) { // 双方向の並べ替え: 片・原子・箱の分を視覚の順に置き直す（BX-308 ①）
             if (trailingSpace > 0) bline.dropTrailingCarry();
             bline.settleTail(pc, this::metricsOf);
             if (bline.reorders()) {
@@ -705,9 +705,9 @@ final class InlineLineBuilder implements TextRun.Sink {
             off += align.offset(soft, lineW, width);
         }
         // 右から左の段落の行末の空白は行の左の端にある（BidiLine#settleTail）: 揃えは空白を除いた幅で決め、空白は左の外へぶら下げる
-        // （CSS Text 3 §4.1.3。M8-16 ⑬。以前は中身が空白の幅だけ右へずれた）
+        // （CSS Text 3 §4.1.3。BX-345 ⑬。以前は中身が空白の幅だけ右へずれた）
         if (hangs > 0 && end > content && bline != null && (bidi.base & 1) != 0) off -= end - content;
-        LineCut cut = content > lineW + InlineFlow.EPS // あふれた行の切り方（text-overflow。M8-16 ㉒）
+        LineCut cut = content > lineW + InlineFlow.EPS // あふれた行の切り方（text-overflow。BX-345 ㉒）
                 ? LineEllipsis.cut(container, firstLine, pieces, mask, pc, order, at, floats.left - off, lineW, lineBase, s) : null;
         pieces = relative.move(pieces);
         PlacedFragment[] placed = na == 0 ? LineFragment.NO_ATOMS : InlineSpans.atoms(atoms, atomX, lineH, asc, trees);
@@ -750,7 +750,7 @@ final class InlineLineBuilder implements TextRun.Sink {
 
     /**
      * 折り返した行が {@code &shy;} の後ろで終わる（最後に置いたのがその文字の片）なら、ハイフン（{@code hyphenate-character}）を片の末に足す
-     * （CSS Text 3 §5.4。幅は行の幅に入る。M8-6 ②）。書式は節の全文を読むので、その文字で終わる行だけで作る（行ごとに作ると二乗になる）。
+     * （CSS Text 3 §5.4。幅は行の幅に入る。BX-308 ②）。書式は節の全文を読むので、その文字で終わる行だけで作る（行ごとに作ると二乗になる）。
      */
     private void hyphenate() {
         int k = pc.size() - 1;

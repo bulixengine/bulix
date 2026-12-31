@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.layout.fragment;
 
 /**
- * 上から組む歩き手（{@link Fragmenter}）が子の流れを列の中身の分だけ歩くための補助（M8-7 ⑧。計画書 §1.4 決定 Y: 列 1 本の費用を列の中身に
+ * 上から組む歩き手（{@link Fragmenter}）が子の流れを列の中身の分だけ歩くための補助（BX-309 ⑧。計画書 §1.4 決定 Y: 列 1 本の費用を列の中身に
  * 比例させる）。前の列で終わった子の前置きは {@link BlockBreakToken#from} から飛ばし、列の下端より下の後ろの子はチャンクの上端（{@link FlowChunk#top}）
  * で歩かずに済むかを決める。
  */

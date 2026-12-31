@@ -5,7 +5,7 @@ import java.nio.ByteOrder;
 import java.util.Arrays;
 
 /**
- * OpenType の配置の表（GSUB・GPOS）に共通の読み口（OpenType 1.9 の「Common Table Formats」。M8-6 ③）: 文字体系と言語から機能の
+ * OpenType の配置の表（GSUB・GPOS）に共通の読み口（OpenType 1.9 の「Common Table Formats」。BX-308 ③）: 文字体系と言語から機能の
  * lookup を選び、Coverage・ClassDef を引き、GDEF の字形の種類で lookup が飛ばす字を決める。表は書体の写しの {@link ByteBuffer} を
  * 読むだけで写さない。壊れた表は読む側が {@link RuntimeException} を受けて「無い」として扱う。
  */
@@ -95,7 +95,7 @@ final class OtLayout {
     }
 
     /**
-     * lookup {@code li} が当たるときに、最初の字のほかに並びに必ずある字形（M8-13）。2 字以上を照らす副表（合字・文脈の形式 3・前後を
+     * lookup {@code li} が当たるときに、最初の字のほかに並びに必ずある字形（BX-336）。2 字以上を照らす副表（合字・文脈の形式 3・前後を
      * 見る文脈の形式 3・逆向きの文脈）は 2 つ目に照らす字（合字の 2 つ目の部品・前の最初の字・入力の 2 字目・後ろの最初の字のどれか 1 つ）
      * を足す。1 字で当たりうる副表・知らない形式・読めない表があれば全ての字形にする。成形は、最初の字の集合と、この集合の両方に当たる字が
      * 並びに無い lookup を当たらないとして扱う。

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 保つ層の錨への根からの道（M9-2K）: 層割り（{@link Layerization}）が層を選ぶときに引いた、曲線を持たない層（スクロールの中身の層のコンテナ・
+ * 保つ層の錨への根からの道（BX-313K）: 層割り（{@link Layerization}）が層を選ぶときに引いた、曲線を持たない層（スクロールの中身の層のコンテナ・
  * {@code will-change} の印の層）の根からの層と、それを含む親のチャンク。走査器は描く範囲の外でもこの道を飛ばさず、保つ層の錨へ毎フレーム届く。
  * 曲線の節の層の道は変形の木の値（{@link MovingLayers}）が持つので持たない（曲線が動いている間だけ層になる）。
  *
@@ -52,7 +52,7 @@ public final class LayerPaths {
      * 切る（費用は道の長さ。{@link SceneNodeSearch}）。
      */
     static Path pathTo(SceneLayer root, SceneLayer layer) {
-        if (layer == root) return new Path(new SceneLayer[]{root}, new SceneChunk[1]); // ビューポートの中身の層のコンテナ（M8-23 ④）
+        if (layer == root) return new Path(new SceneLayer[]{root}, new SceneChunk[1]); // ビューポートの中身の層のコンテナ（BX-356 ④）
         List<SceneLayer> up = new ArrayList<>();
         List<SceneChunk> in = new ArrayList<>();
         SceneNodeSearch.forEachToRoot(root, layer.nodeId(), false, null, (l, c) -> {

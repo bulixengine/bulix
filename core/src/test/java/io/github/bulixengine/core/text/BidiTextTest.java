@@ -59,7 +59,7 @@ public class BidiTextTest {
     }
 
     /**
-     * M5-5: {@link BidiText#hasRtl} は文字列を作業用の配列（以前は {@code ThreadLocal}）へ写さずに字ごとに判定する。
+     * BX-223: {@link BidiText#hasRtl} は文字列を作業用の配列（以前は {@code ThreadLocal}）へ写さずに字ごとに判定する。
      * 全ての字（未割り当て・代用対の片方だけを含む）で {@link java.text.Bidi#requiresBidi} と同じ答えになること。
      */
     @Test
@@ -94,7 +94,7 @@ public class BidiTextTest {
         }
     }
 
-    // ---- M8-6: 双方向の書式文字は並べ替えの入力で、出力からは除く ----
+    // ---- BX-308: 双方向の書式文字は並べ替えの入力で、出力からは除く ----
 
     @Test
     void formattingCharactersAreRemovedFromTheVisualOutput() {
@@ -139,7 +139,7 @@ public class BidiTextTest {
         assertTrue(visual.startsWith("!"), visual);
     }
 
-    // ---- M8-6: CSS の unicode-bidi の値の書式文字・段落の段・片の描く順 ----
+    // ---- BX-308: CSS の unicode-bidi の値の書式文字・段落の段・片の描く順 ----
 
     private static String wrap(String text, String mode, boolean rtl) {
         return BidiText.opening(mode, rtl) + text + BidiText.closing(mode);
@@ -187,7 +187,7 @@ public class BidiTextTest {
         assertEquals(plain, BidiText.visualRun(plain, false));
     }
 
-    /** 右から左の片を逆順にしても、結合の字（マーク）は基の字の後ろのまま（UAX #9 L3。成形がマークを前の基の字に付ける。M8-6 ③）。 */
+    /** 右から左の片を逆順にしても、結合の字（マーク）は基の字の後ろのまま（UAX #9 L3。成形がマークを前の基の字に付ける。BX-308 ③）。 */
     @Test
     void visualRunKeepsCombiningMarksAfterTheirBase() {
         assertEquals("ב́א́̂", BidiText.visualRun("א́̂ב́", true));

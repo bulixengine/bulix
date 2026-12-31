@@ -10,23 +10,23 @@ import java.util.function.UnaryOperator;
 
 /**
  * 子の並び。外（{@link HtmlNode#children()}）へは読み取り専用で渡し、{@code List} の変える操作は
- * {@link UnsupportedOperationException} にする（M5-4 ①。表現を替えられるよう、変更の入口をこのパッケージに閉じる）。
+ * {@link UnsupportedOperationException} にする（BX-221 ①。表現を替えられるよう、変更の入口をこのパッケージに閉じる）。
  * 変更は DOM の木の操作（{@link TreeOps}）と知らせない構築の口（{@link NodeBuild}）が下の
  * パッケージの中の操作で行い、id 索引・番号・セレクタの索引へ反映する。
  *
  * <p>子の並びが木の形の唯一の正本で、各子の位置（{@link HtmlNode#siblingIndex}）も変更のたびにここで保つ
- * （M5-1。前後の兄弟・{@link #indexOf} が O(1) になる）。変更は {@link CompactList} の基本の操作へ直接降ろし、
+ * （BX-198。前後の兄弟・{@link #indexOf} が O(1) になる）。変更は {@link CompactList} の基本の操作へ直接降ろし、
  * 自分の上書きを二重に通らないようにする（以前は {@code remove(Object)}・{@code removeIf} が節を 2 回外していた）。</p>
  *
  * <p>外す子が既に別の親へ結ばれていれば（パーサの adoption agency は子を新しい親へ足してから古い並びを空にする）、
- * この並びから抜くだけにする。位置・並びに載っている印・id 索引・番号は新しい親の側のもの（M5-2）。</p>
+ * この並びから抜くだけにする。位置・並びに載っている印・id 索引・番号は新しい親の側のもの（BX-199）。</p>
  */
 final class ChildList extends CompactList<HtmlNode> {
 
-    /** 子の並びの持ち主（A8 で {@code HtmlNode} の内部クラスから分けた。以前の暗黙の外側参照と同じ 1 欄）。 */
+    /** 子の並びの持ち主（BX-102 で {@code HtmlNode} の内部クラスから分けた。以前の暗黙の外側参照と同じ 1 欄）。 */
     private final HtmlNode owner;
     /**
-     * 先頭から何個の子の {@link HtmlNode#elementIndex} が正しいか（M5-11）。変更は位置を付け直す代わりにこれを下げるだけにし、
+     * 先頭から何個の子の {@link HtmlNode#elementIndex} が正しいか（BX-265）。変更は位置を付け直す代わりにこれを下げるだけにし、
      * 読むときに下げた所から読む子まで数え直す（1 個ずつ外す・足すたびに残り全部を数え直すと、千個の子を外す手が数を数える分だけ遅くなった）。
      */
     private int elementsValid;

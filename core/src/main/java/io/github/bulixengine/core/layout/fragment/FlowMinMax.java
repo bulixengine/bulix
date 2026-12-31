@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ブロック水準の子や float を含むブロックコンテナの内容の内在サイズ（{@link BlockFlow#computeMinMaxSizes} の作業域。M8-16 ⑱。以前は float も
+ * ブロック水準の子や float を含むブロックコンテナの内容の内在サイズ（{@link BlockFlow#computeMinMaxSizes} の作業域。BX-345 ⑱。以前は float も
  * 前後の内容も 1 つずつ別の行として最大を取り、float の横に文字が並ぶ縮小して合わせる箱が狭すぎた）。規則は Chrome と同じ:
  *
  * <ul>

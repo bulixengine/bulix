@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-5 ③: 視口に依る箱（直交する書字方向の根・絶対位置の箱の {@code vw}/{@code vh}）はリサイズで前回の断片を使い回さない。
- * M8-14: ホストのリサイズ（{@link StandaloneHost#resize}）は視口に依る要素だけを解き直す。
+ * BX-326 ③: 視口に依る箱（直交する書字方向の根・絶対位置の箱の {@code vw}/{@code vh}）はリサイズで前回の断片を使い回さない。
+ * BX-349: ホストのリサイズ（{@link StandaloneHost#resize}）は視口に依る要素だけを解き直す。
  */
 class ResizeContractTest {
     // ---- リサイズ: 視口に依る箱は、前回の断片を使い回さずに解き直す
@@ -72,7 +72,7 @@ class ResizeContractTest {
                 + "<div style='position:absolute;left:10px;top:10px;width:40vw;height:20vh;background:red'></div></div>");
     }
 
-    // ---- リサイズで解き直す要素（M8-14）
+    // ---- リサイズで解き直す要素（BX-349）
 
     private static final String LIST = "<style>body{margin:0;font:14px sans-serif} .vw{font-size:3vw} .half{width:50%}"
             + " @media (max-width:300px){li{color:red;padding-left:4px}}</style>"

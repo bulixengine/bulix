@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 長さの単位（CSS Values 4 §6）を px に換算する、ただ 1 つの所（M9-9A）。単位の名前と性質の表は {@link CssUnits}、換算の基準は
+ * 長さの単位（CSS Values 4 §6）を px に換算する、ただ 1 つの所（BX-399A）。単位の名前と性質の表は {@link CssUnits}、換算の基準は
  * {@link UnitBasis} が持つ。
  *
  * <p>算出の段（{@link ValueComputer}）が、要素の宣言の全ての単位をここで px にする。後の段（箱・配置・描画）へ渡る長さは、px・{@code %}・

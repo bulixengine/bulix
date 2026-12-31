@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * デモの {@link CatalogApp} を窓なしで回し、段ごとの時間を出す（計画書 §3.4 の M3b-4.27）。デモと同じ文書・{@link CatalogApp#wire}・
+ * デモの {@link CatalogApp} を窓なしで回し、段ごとの時間を出す（計画書 §3.4 の BX-237）。デモと同じ文書・{@link CatalogApp#wire}・
  * 1280×800・実書体で、時刻はビューの時計（{@link Clock.Manual}）で 1 フレーム 16 ms ずつ進める（毎秒のタイマーも同じ時計で回る）。
  *
  * <pre>
@@ -30,7 +30,7 @@ import java.util.Locale;
  */
 public final class CatalogProfileMain {
 
-    /** 測るビューに渡す計測器（M6f-4C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
+    /** 測るビューに渡す計測器（BX-362C で計測器がビューごとになった。描画の段はビューが StandaloneHost#drawFrame で測るので、包みは記録しない）。 */
     static final StageProfiler PROFILER = new StageProfiler();
     private CatalogProfileMain() { }
 
@@ -40,7 +40,7 @@ public final class CatalogProfileMain {
     private static final boolean HOVER_MOVE = Boolean.getBoolean("catalog.hovermove");
 
     public static void main(String[] args) throws Exception {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。M3b-4.31）
+        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         String scenario = args.length > 0 ? args[0] : "scroll";
         int frames = args.length > 1 ? Integer.parseInt(args[1]) : 600;
         boolean gl = args.length > 2 && args[2].equals("gl");
@@ -59,7 +59,7 @@ public final class CatalogProfileMain {
         for (int i = 0; i < rounds; i++) {
             long t0 = System.nanoTime();
             StandaloneHost view = new StandaloneHost(html, W, H);
-            view.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）
+            view.ui().useProfiler(PROFILER); // 計測器はビューごと（BX-362C）
             CatalogApp.wire(view);
             try (SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f);
                  RenderBackend backend = new ProfilingRenderBackend(cpu, StageProfiler.OFF)) {
@@ -79,7 +79,7 @@ public final class CatalogProfileMain {
 
     private static void frames(String html, String scenario, int frames, boolean gl) {
         StandaloneHost view = new StandaloneHost(html, W, H);
-        view.ui().useProfiler(PROFILER); // 計測器はビューごと（M6f-4C）
+        view.ui().useProfiler(PROFILER); // 計測器はビューごと（BX-362C）
         CatalogApp.wire(view);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);

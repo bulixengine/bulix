@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * 背景を読む効果（{@code backdrop-filter}）の依存範囲を使った部分描画（M9-2I。計画書 §3.5）。以前は {@code backdrop-filter} がシーンのどこかに
+ * 背景を読む効果（{@code backdrop-filter}）の依存範囲を使った部分描画（BX-313I。計画書 §3.5）。以前は {@code backdrop-filter} がシーンのどこかに
  * あれば、シーンが変わるフレームを全面に描いた（{@code SceneDamage} の {@code "backdrop-filter"}）。今は変わった効果の新旧の読む範囲と、それに
  * 掛かる変わらない効果の読む範囲だけを描き直す。
  *

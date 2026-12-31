@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-4 ④: キーワードだけを値に取るロングハンドは算出の値を列挙で持ち（以前は 22 件を {@code String} で持ち、読み手が文字列を比べ直して
+ * BX-325 ④: キーワードだけを値に取るロングハンドは算出の値を列挙で持ち（以前は 22 件を {@code String} で持ち、読み手が文字列を比べ直して
  * いた）、群の {@code hashCode} は {@code equals} と同じ欄を混ぜる。
  */
 class TypedKeywordsTest {
@@ -62,7 +62,7 @@ class TypedKeywordsTest {
 
     /**
      * {@code white-space} と {@code text-wrap} は {@code text-wrap-mode} を分け合い、後に書いたほうが勝つ（CSS Text 4 §3・§6。値は Chrome で測った。
-     * M8-16 ⑲。以前は 2 つを別の値で持ち、{@code text-wrap: nowrap} が折り返しを止めなかった）。
+     * BX-345 ⑲。以前は 2 つを別の値で持ち、{@code text-wrap: nowrap} が折り返しを止めなかった）。
      */
     @Test
     void whiteSpaceAndTextWrapShareTheWrapMode() {

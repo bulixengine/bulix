@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * 文書全体（ビューポート）のスクロールの場面（M8-23。計画書 §3.6）。CPU（{@code ViewportScrollTest}）・GL（{@code GlViewportScrollTest}）・
+ * 文書全体（ビューポート）のスクロールの場面（BX-356。計画書 §3.6）。CPU（{@code ViewportScrollTest}）・GL（{@code GlViewportScrollTest}）・
  * Vulkan（{@code :core-vulkan} の {@code VkViewportScrollTest}）が、差分で描いた画素を毎フレーム全面で描いた画素と比べる
  * （{@link PartialRepaintCheck#script}）。
  *
@@ -41,7 +41,7 @@ public final class ViewportScrollScenes {
     }
 
     /**
-     * 中身をビューポートの中身の層にできる長い文書（M8-23 ④）: {@link #html} から sticky の見出しを外し、fixed の帯に z-index を付け（中身の
+     * 中身をビューポートの中身の層にできる長い文書（BX-356 ④）: {@link #html} から sticky の見出しを外し、fixed の帯に z-index を付け（中身の
      * 位置指定の項目より後に描く）、内側のスクロールの箱を重ねの文脈にした（スクロールバーを根の後の段に描かない）。
      */
     public static String retainedHtml() {

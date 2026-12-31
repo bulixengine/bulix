@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Xvfb（画面の無い X サーバー）を立て、その中でコマンドを回す（計画書 M6a-8）。GPU も画面も無い CI で、GL の描画器の試験を Mesa の
+# Xvfb（画面の無い X サーバー）を立て、その中でコマンドを回す（計画書 BX-372）。GPU も画面も無い CI で、GL の描画器の試験を Mesa の
 # llvmpipe（CPU の GL）に描かせるために使う。無いと GLFW を初期化できず、:core-gl の試験の殆どが中断して緑になる。
 #
 # 使い方: scripts/x11-headless.sh ./gradlew :core-gl:test

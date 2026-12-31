@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Wayland の窓をコンポジタ（CI と ci-linux はヘッドレスの Weston。{@code scripts/wayland-headless.sh}）に開き、窓の口の出来事への写し方を
- * 確かめる（M6j ①）。ヘッドレスの Weston には入力の機器が無い（席が無い）ので、ポインタとキーボードの出来事は引数の配列を組み立てて
+ * 確かめる（BX-258 ①）。ヘッドレスの Weston には入力の機器が無い（席が無い）ので、ポインタとキーボードの出来事は引数の配列を組み立てて
  * 席の受け手へ渡す（キーボードの配列は名前 {@code us} から作る）。押しっぱなしの繰り返しは {@link Clock.Manual} で進める。
  */
 @EnabledOnOs(OS.LINUX)
@@ -166,7 +166,7 @@ class WaylandWindowTest {
         assertEquals(8, r.log.size(), "窓の外へ出た後の移動は送らない");
     }
 
-    /** ポインタの出来事は、その時に押している修飾キーを運ぶ（M6f-9。Ctrl＋クリック・Ctrl＋ホイール）。 */
+    /** ポインタの出来事は、その時に押している修飾キーを運ぶ（BX-373。Ctrl＋クリック・Ctrl＋ホイール）。 */
     @Test
     void pointerEventsCarryTheHeldModifiers() throws Throwable {
         Recorder r = new Recorder();
@@ -299,7 +299,7 @@ class WaylandWindowTest {
         assertTrue(done.getAsBoolean(), "コンポジタが答えない: " + lastLog);
     }
 
-    /** M6a-1: {@code wakeUp}（{@code eventfd}）はほかのスレッドから待ちを終わらせ、待つ前に呼んだ知らせも失わない。 */
+    /** BX-338: {@code wakeUp}（{@code eventfd}）はほかのスレッドから待ちを終わらせ、待つ前に呼んだ知らせも失わない。 */
     @Test
     void wakeUpEndsTheWaitFromAnotherThreadAndAnEarlyWakeIsNotLost() throws Exception {
         WaylandWindow w = (WaylandWindow) system.open(spec(), new Recorder());

@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * 失敗を注入できる OS の口（M6a-14）。ネイティブのメモリは塊ごとの配列で持ち、確保と解放を {@link Faults} で数える。塊の外・返した後の番地を
+ * 失敗を注入できる OS の口（BX-389）。ネイティブのメモリは塊ごとの配列で持ち、確保と解放を {@link Faults} で数える。塊の外・返した後の番地を
  * 読み書きしたら使い方の誤りにする。関数の中身は OS ごとの偽物（{@link FaultyMediaFoundation}・{@link FaultyGStreamer}）が書く。
  */
 abstract class FaultyNative implements NativeCall {

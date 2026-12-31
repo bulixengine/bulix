@@ -8,7 +8,7 @@ import java.util.Locale;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ドラッグデータストア（HTML §6.11.2。M6f-3F）。
+ * ドラッグデータストア（HTML §6.11.2。BX-361F）。
  * 1 つのドラッグ操作（または合成 {@code DataTransfer}）が保持する項目・モード・許可効果・ドラッグ像を持つ。
  */
 public final class DragDataStore {

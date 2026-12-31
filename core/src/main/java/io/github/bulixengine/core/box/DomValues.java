@@ -15,11 +15,11 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 描画が読む DOM の値の写し（M3b-1・決定 F。計画書 §3.4「描画は DOM を読まない」）。不変の値で、{@link BoxNode#values} に載る。
+ * 描画が読む DOM の値の写し（BX-195・決定 F。計画書 §3.4「描画は DOM を読まない」）。不変の値で、{@link BoxNode#values} に載る。
  *
  * <p>描画（{@code core.paint}）は属性（{@code title}・{@code on*}・入力の {@code value}・{@code checked}・画像の {@code src} ほか）・
  * textarea の中身・状態の擬似クラスの規則が掛かるかを読む。生きた DOM を読むと、スタイルも寸法も変えない属性だけの変化で箱が前回と
- * 同じ参照のまま（{@code ==}）になり、描画の記憶が古い値を返す（M2c までは台帳に載った節の祖先を使い回さないことで避けていた）。
+ * 同じ参照のまま（{@code ==}）になり、描画の記憶が古い値を返す（BX-176 までは台帳に載った節の祖先を使い回さないことで避けていた）。
  * そこで入力側（{@link BoxTreeCompiler}）が箱を作るときに写しを作り、値が前回と同じなら前回の参照を使う。値が変われば最新の箱が
  * 変わる（レイアウトの入力の照合には入れないので、レイアウトの入力の箱は前回のまま）。</p>
  *
@@ -27,7 +27,7 @@ import java.util.Objects;
  * 写すと要素ごとに表を作ることになる）。</p>
  *
  * @param attrs       写した属性（挿入順・変更不可。無ければ空）
- * <p>子孫の中身で決まる値（select の表示の文字・inline の svg の写し）も写す（M8-8 ②: 以前は描画が箱の DOM の節から
+ * <p>子孫の中身で決まる値（select の表示の文字・inline の svg の写し）も写す（BX-330 ②: 以前は描画が箱の DOM の節から
  * select の選択肢と svg の部分木を辿り、svg は文書の {@code authorSheet} を読んでいた。計画書 §1.5 ⑤）。子孫の変化は台帳が祖先を
  * 触れたことにするので、この要素の写しも作り直される。</p>
  *
@@ -35,10 +35,10 @@ import java.util.Objects;
  * @param interactive 状態の擬似クラス（{@code :hover} など）の規則が掛かり得る要素か（項目に印を付け、背景が透明でも当たり判定の項目を出す）
  * @param svg         inline の {@code svg} 要素の描く写し（部分木と規則の宣言。他の要素は null）
  * @param fraction    数を値に持つ部品（range・progress・meter）の値の位置（0〜1。属性を HTML の数の規則で解いたもの。{@link ControlNumbers}）。
- *                    他の要素は NaN。描画は属性の文字を数へ読み直さない（M9-3B ②）
+ *                    他の要素は NaN。描画は属性の文字を数へ読み直さない（BX-323B ②）
  * @param color       色の入力（{@code input type=color}）の値の色（不透明の ARGB。HTML の規則で解いたもの。{@link ControlNumbers#color}）。他の要素は 0
  * @param media       {@code <video>}・{@code <audio>} の今の {@code src} の再生の状態（要素が持つ実体の参照。ホストの再生・音の出口・保持の鍵で、
- *                    同じ URL の要素どうし・文書どうしを分ける。M6f-7H-2）。他の要素・{@code src} の無い要素は null
+ *                    同じ URL の要素どうし・文書どうしを分ける。BX-367B）。他の要素・{@code src} の無い要素は null
  */
 public record DomValues(Map<String, String> attrs, String text, boolean interactive, SvgSnapshot svg, float fraction, int color,
                         MediaPlayback media) {
@@ -76,9 +76,9 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
     /**
      * 要素 {@code n} の写し。{@code matched} はこのコンパイルで要素に掛かる規則を引き直したか（状態の規則が掛かるかはセレクタの照合で
      * 決まるので、引き直したときだけ照合し直し、それ以外は前回の値。親の継承する値だけが変わって継承し直した要素は規則を引き直さない。
-     * M3d-2）。値が {@code prev} と同じなら {@code prev} を返す（確保しない）。{@code images} はビューの画像の読み方（inline の SVG の要素の
+     * BX-278）。値が {@code prev} と同じなら {@code prev} を返す（確保しない）。{@code images} はビューの画像の読み方（inline の SVG の要素の
      * マスクの層と {@code <image>} が引く文書の外の画像。{@link ViewImages#externalImage}。null なら {@code data:} の SVG だけ）。{@code sheet} は文書の
-     * 規則（inline の SVG の部分木にも当てる）、{@code svgContext} は {@code <svg>} の木が文書から受け取る値（木が使うときだけ聞く。M9-9B）。
+     * 規則（inline の SVG の部分木にも当てる）、{@code svgContext} は {@code <svg>} の木が文書から受け取る値（木が使うときだけ聞く。BX-399B）。
      */
     static DomValues of(HtmlNode n, StyleSheet sheet, boolean matched, ViewImages images, java.util.function.Supplier<SvgContext> svgContext, DomValues prev) {
         if (n.nodeType != NodeType.ELEMENT) return NONE;
@@ -86,7 +86,7 @@ public record DomValues(Map<String, String> attrs, String text, boolean interact
         String text = n.is(io.github.bulixengine.core.dom.element.ElementRole.SELECT) ? SelectOptions.shownLabel(n) : null;
         SvgSnapshot svg = n.is(io.github.bulixengine.core.dom.element.ElementRole.SVG) ? SvgSnapshot.copyOf(n, sheet, svgContext,
                 src -> ViewImages.externalImage(images, src), prev != null ? prev.svg : null) : null;
-        // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。M6f-7H-2）
+        // 再生の状態は要素が src ごとに持つ実体（無ければここで作る。論理の側の箱の組み立て。BX-367B）
         MediaPlayback media = n.definition().mediaPlayer() && n instanceof io.github.bulixengine.core.dom.node.HtmlElement el ? el.mediaPlayback() : null;
         float fraction = ControlNumbers.fraction(n, n.definition()); // range は、書き換える前の value（刻みの始まり）でも決まる
         if (prev != null && prev.interactive == interactive && Objects.equals(prev.text, text) && prev.svg == svg && prev.media == media

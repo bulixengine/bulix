@@ -7,8 +7,8 @@ import io.github.bulixengine.core.css.Style;
 
 
 /**
- * グリッドの項目の配置（Engine v3 M2b-3。CSS Grid §8）: 型付きの線の指定 {@link GridLines} の解決（番号・名前・{@code span}・
- * {@code grid-area}・{@code grid-template-areas} の暗黙の名前の線。字句はスタイルを組むときに読む。M8-9 ①）・自動配置（{@code grid-auto-flow} の
+ * グリッドの項目の配置（Engine v3 BX-178。CSS Grid §8）: 型付きの線の指定 {@link GridLines} の解決（番号・名前・{@code span}・
+ * {@code grid-area}・{@code grid-template-areas} の暗黙の名前の線。字句はスタイルを組むときに読む。BX-310 ①）・自動配置（{@code grid-auto-flow} の
  * row / column / dense）・空の {@code repeat(auto-fit)} のトラックを潰す。純粋な static 関数。
  */
 final class GridPlacement {

@@ -26,7 +26,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 文書から外した要素を、文書とビューが忘れること（M6a-11）: 触ってから外した要素は残らず、外している間に変えたことと食い違う状態も残らない。
+ * 文書から外した要素を、文書とビューが忘れること（BX-386）: 触ってから外した要素は残らず、外している間に変えたことと食い違う状態も残らない。
  */
 class RemovedElementsTest {
     private static final int EACH = 5;

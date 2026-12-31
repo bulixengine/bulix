@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# M6i ② の分離器のテストの見本と、ffmpeg が書いた包みの一覧（独立の神託）を作る（計画書 §3.8 M6i ②。dev だけ）。
+# BX-216 ② の分離器のテストの見本と、ffmpeg が書いた包みの一覧（独立の神託）を作る（計画書 §3.8 BX-216 ②。dev だけ）。
 # 出力は core/src/test/resources/media/。ffmpeg 9 系（libx264・libvpx・libopus・libvorbis・libmp3lame を含むもの）で作った。
 # 使い方: FFMPEG=/path/to/ffmpeg scripts/make-demux-fixtures.sh
 set -eu
@@ -21,5 +21,5 @@ q="-hide_banner -loglevel error -y"
 "$FF" $q -f lavfi -i "sine=frequency=330:duration=2:sample_rate=44100" -ac 1 -c:a libvorbis -q:a 2 -fflags +bitexact -map_metadata -1 vorbis.ogg
 for f in *.mp4 *.webm *.mp3 *.ogg; do "$FF" $q -i "$f" -map 0 -c copy -f framemd5 "$f.framemd5"; done
 "$FF" $q -i h264_aac.mp4 -map 0:v -c copy -bsf:v h264_mp4toannexb -f framemd5 h264_aac.annexb.framemd5
-# 復号した映像（yuv420p）のフレームごとの MD5（OS のデコーダの神託。M6i ③ の OsDecoderTest）
+# 復号した映像（yuv420p）のフレームごとの MD5（OS のデコーダの神託。BX-216 ③ の OsDecoderTest）
 for f in h264_aac.mp4 vp9_opus.webm vp8_vorbis.webm; do "$FF" $q -i "$f" -map 0:v -pix_fmt yuv420p -f framemd5 "$f.decoded.framemd5"; done

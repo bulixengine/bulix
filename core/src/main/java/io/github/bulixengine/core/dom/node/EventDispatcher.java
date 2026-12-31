@@ -22,7 +22,7 @@ import java.util.Objects;
  * 2. ターゲットフェーズ (AT_TARGET): target (capture のリスナーを登録順に、続けてほかのリスナーを登録順に実行)
  * 3. バブリングフェーズ (BUBBLING_PHASE): target の親 -> root (bubbles == true の場合)
  *
- * <p>行うのは伝播だけ。{@code on*} 属性の動作と既定の動作は {@link EventScope} が行う（M6a-16）。</p>
+ * <p>行うのは伝播だけ。{@code on*} 属性の動作と既定の動作は {@link EventScope} が行う（BX-391）。</p>
  */
 public class EventDispatcher {
 
@@ -31,7 +31,7 @@ public class EventDispatcher {
      * {@code on*} 属性の動作を集めて返す（無ければ null で、何も作らない）。節へ送れるのは {@link EventScope} だけ。
      */
     static EventScope.@Nullable InlineActions propagate(ListenerTarget target, Event event, boolean inline) {
-        // 配る文書は始めに 1 度だけ決める（受け手が的を別の文書へ移しても、マイクロタスクと例外の報告は、始めた文書のもの。M6a-16）
+        // 配る文書は始めに 1 度だけ決める（受け手が的を別の文書へ移しても、マイクロタスクと例外の報告は、始めた文書のもの。BX-391）
         HtmlDocument document = target instanceof DomWindow w ? w.document() : target instanceof HtmlNode node ? DocumentLink.find(node) : null;
         if (!(event instanceof CoreEvent coreEvent)) return walk(target, event, inline, document);
         coreEvent.begin(target);
@@ -144,7 +144,7 @@ public class EventDispatcher {
 
     /**
      * @param microtasks 配る文書の Window のマイクロタスクの列（外側に利用者のコードが無ければ、リスナーの終わりに checkpoint。HTML §8.1.4.4。
-     *                   M6f-3B）。文書に属さない相手（利用者が作った信号など）は null
+     *                   BX-361B）。文書に属さない相手（利用者が作った信号など）は null
      */
     private static void dispatchToListener(ListenerTarget node, EventListenerEntry entry, Event event, @Nullable Microtasks microtasks) {
         if (entry.removed()) return; // 配送の途中で外した（先のリスナーの removeEventListener・信号の中止・once）
@@ -198,7 +198,7 @@ public class EventDispatcher {
 
     /**
      * 登録されたイベントリスナーのエントリ。表から外すと {@link #removed} が立ち（DOM §2.7 remove an event listener）、配送の途中で取った
-     * 写しに残っていても呼ばない（DOM §2.9 inner invoke の 2.1。M6f-3B）。
+     * 写しに残っていても呼ばない（DOM §2.9 inner invoke の 2.1。BX-361B）。
      */
     public static final class EventListenerEntry {
         private final String type;

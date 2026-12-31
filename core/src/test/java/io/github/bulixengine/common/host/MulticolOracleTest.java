@@ -15,14 +15,14 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3c: 段組（multicol）は中身を列の幅で組み、行と分けない箱を列に詰め、列をまたぐ箱を列ごとの断片に切り出す（{@code Multicol}）。
+ * BX-185: 段組（multicol）は中身を列の幅で組み、行と分けない箱を列に詰め、列をまたぐ箱を列ごとの断片に切り出す（{@code Multicol}）。
  * 切り出した断片は同じ箱の断片が列の数だけあり、制約に印を持つので、次のフレームの照合で箱の全体の断片として使われない。
  *
  * <ul>
  *   <li>増分と全再計算の一致: 乱数の段組の文書（列の数・幅・間隔・{@code column-fill}・{@code column-span: all}〔入れ子の箱の中も。余白つき・
  *       子をスパナーにする手も〕・入れ子の
- *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・入れ子の段組〔M8-7 ①。⑤ で中の高さ auto の column-fill: auto・min-height・字を持つスパナー〕・float・位置指定の子を持つ箱・外側の
- *       マーカー〔M8-7 ②〕・flex〔行・列・折り返し〕・grid・表〔M8-7 ③〕・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
+ *       分けられる箱・枠線とパディングを持つ箱・{@code min-height} の箱・入れ子の段組〔BX-309 ①。⑤ で中の高さ auto の column-fill: auto・min-height・字を持つスパナー〕・float・位置指定の子を持つ箱・外側の
+ *       マーカー〔BX-309 ②〕・flex〔行・列・折り返し〕・grid・表〔BX-309 ③〕・容器自身の行）に、1 フレーム 1〜3 手の変更（子の挿入・削除・文字の行の増減・容器の段組を外す / 戻す・列の数）を
  *       重ねて、毎フレーム最初から作った面（{@link FrameOracle}）と比べる。段組を外すフレームは、前のフレームの切り出した断片を箱の全体の断片として
  *       使い回すと割れる。</li>
  *   <li>行の保存: 列に分けても、文字の行は失われも重なりもしない（同じ文書を段組なしで列の幅で組んだ行の数と、段組の断片の行の数が一致し、
@@ -107,21 +107,21 @@ class MulticolOracleTest {
         return switch (kind) {
             case 0 -> "<div class=b></div>";
             case 1 -> "<p>" + words(rnd, 1 + rnd.nextInt(6)) + "</p>";
-            case 2 -> "<div class=d>" + words(rnd, 1 + rnd.nextInt(3)) + "</div>"; // 枠線とパディング（行の間で分ける。M8-7）
-            case 3 -> "<div class=s" + spannerMargins(rnd) + "></div>"; // 余白はスパナーどうしだけで相殺する（M8-7 ④）
+            case 2 -> "<div class=d>" + words(rnd, 1 + rnd.nextInt(3)) + "</div>"; // 枠線とパディング（行の間で分ける。BX-309）
+            case 3 -> "<div class=s" + spannerMargins(rnd) + "></div>"; // 余白はスパナーどうしだけで相殺する（BX-309 ④）
             case 4 -> {
                 StringBuilder sb = new StringBuilder("<div class=n>");
                 for (int i = 0, k = 1 + rnd.nextInt(3); i < k; i++) sb.append(child(rnd, depth - 1));
                 yield sb.append("</div>").toString();
             }
-            case 6 -> { // 枠線とパディングを持つ入れ子の箱（列でまたいで分ける。中のスパナーで前後に分かれる。M8-7）
+            case 6 -> { // 枠線とパディングを持つ入れ子の箱（列でまたいで分ける。中のスパナーで前後に分かれる。BX-309）
                 StringBuilder sb = new StringBuilder("<div style='border:").append(1 + rnd.nextInt(3)).append("px solid #000;padding:")
                         .append(rnd.nextInt(5)).append("px'>");
                 for (int i = 0, k = 1 + rnd.nextInt(3); i < k; i++) sb.append(child(rnd, depth - 1));
                 yield sb.append("</div>").toString();
             }
-            case 5 -> { // 入れ子の段組（外側の列の高さで列の並びに分かれ、外側の列をまたぐ。M8-7 ①）。中の列が字より狭くならないよう 1 段だけ
-                // M8-7 ⑤: 高さ auto の column-fill: auto・min-height の余り・器の切れ目で分かれる字を持つスパナー
+            case 5 -> { // 入れ子の段組（外側の列の高さで列の並びに分かれ、外側の列をまたぐ。BX-309 ①）。中の列が字より狭くならないよう 1 段だけ
+                // BX-309 ⑤: 高さ auto の column-fill: auto・min-height の余り・器の切れ目で分かれる字を持つスパナー
                 StringBuilder sb = new StringBuilder("<div style='columns:2;column-gap:4px")
                         .append(rnd.nextBoolean() ? ";border-top:3px solid #000" : "")
                         .append(rnd.nextInt(3) == 0 ? ";column-fill:auto" : "")
@@ -137,8 +137,8 @@ class MulticolOracleTest {
     }
 
     /**
-     * M8-7 ②: 列でまたいで分ける float（中身は外の流れと並ぶ）・位置指定の子を持つ相対位置の箱（子は上端の入る列の断片へ）・外側のマーカーを
-     * 持つ項目（マーカーは最初の断片へ）。M8-7 ③: flex（行の項目は平行の流れ・列の項目は縦に並ぶ）・grid・表（行とセル）も列でまたいで分ける。
+     * BX-309 ②: 列でまたいで分ける float（中身は外の流れと並ぶ）・位置指定の子を持つ相対位置の箱（子は上端の入る列の断片へ）・外側のマーカーを
+     * 持つ項目（マーカーは最初の断片へ）。BX-309 ③: flex（行の項目は平行の流れ・列の項目は縦に並ぶ）・grid・表（行とセル）も列でまたいで分ける。
      */
     private static String parallel(Random rnd, int kind) {
         return switch (kind) {
@@ -169,7 +169,7 @@ class MulticolOracleTest {
         return sb.toString();
     }
 
-    /** スパナーの上下の余白（無し・正・負を混ぜる。M8-7 ④）。 */
+    /** スパナーの上下の余白（無し・正・負を混ぜる。BX-309 ④）。 */
     private static String spannerMargins(Random rnd) {
         return rnd.nextBoolean() ? "" : " style='margin:" + rnd.nextInt(16) + "px 0 " + (rnd.nextInt(20) - 4) + "px'";
     }
@@ -226,7 +226,7 @@ class MulticolOracleTest {
                 p.appendChild(new HtmlText("x"));
                 return "lines+";
             }
-            case 5 -> { // 子をスパナーにする・戻す（列の幅で組む流れへ余白を出すかが変わる。前のフレームの断片の余白を持ち越さない。M8-7 ④）
+            case 5 -> { // 子をスパナーにする・戻す（列の幅で組む流れへ余白を出すかが変わる。前のフレームの断片の余白を持ち越さない。BX-309 ④）
                 if (n == 0) return "span-none";
                 HtmlNode c = kids.get(rnd.nextInt(n));
                 if (!(c instanceof HtmlElement e)) return "span-text";

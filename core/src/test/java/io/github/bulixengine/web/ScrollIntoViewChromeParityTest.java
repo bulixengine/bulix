@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * {@code scrollIntoView} の引数ごとの着く所を、実機の Chrome の表（{@code activation/chrome-scroll-into-view.txt}。{@code scripts/scroll-into-view.mjs}）と突き合わせる
- * （M6f-12）。頁の形は表の {@code page} の行にある。
+ * （BX-376）。頁の形は表の {@code page} の行にある。
  */
 class ScrollIntoViewChromeParityTest {
     private static final Path TABLE = Path.of("core/src/test/resources/activation/chrome-scroll-into-view.txt");

@@ -7,7 +7,7 @@ import io.github.bulixengine.core.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
 /**
- * B1③（§1.4 条件 c-②）: 入力を受けたフレームで表示する（遅延 0 フレーム）。
+ * BX-090③（§1.4 条件 c-②）: 入力を受けたフレームで表示する（遅延 0 フレーム）。
  * Chrome は入力 → 次の vsync の提示（実測 約 1 フレーム・約 15 ms）だが、`:core` は入力を渡した直後の同じ {@code frame()} 呼び出しで
  * 描き終える。ホバー・スクロール・フォーカスのどれも、1 回目の {@code frame()} で画素に反映され、2 回目は描くものが残らない。
  */

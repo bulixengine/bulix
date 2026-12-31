@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Media Foundation と COM の呼び出しの補助（計画書 §3.8 M6i ③。Windows）。1 つのデコーダが 1 つ持ち、GUID と出力の引数の置き場を
+ * Media Foundation と COM の呼び出しの補助（計画書 §3.8 BX-216 ③。Windows）。1 つのデコーダが 1 つ持ち、GUID と出力の引数の置き場を
  * ネイティブのメモリに持つ（プロセスで共有しない）。COM の関数は vtable の番号で呼ぶ（先頭の引数は this）。
  *
  * <p>始めるのと終えるのは同じスレッド。始めた物（COM・Media Foundation・確保したメモリ）は {@link #mine} が持つ。</p>
@@ -246,7 +246,7 @@ final class MfCom implements AutoCloseable {
         }
     }
 
-    /** 使い回す出力の標本の長さを 0 に戻す（戻さないと 2 枚目で E_FAIL。M6i ① の知見）。 */
+    /** 使い回す出力の標本の長さを 0 に戻す（戻さないと 2 枚目で E_FAIL。BX-216 ① の知見）。 */
     void resetLength(long sample) throws IOException {
         ok(com(sample, S_CONTIGUOUS, "p", out), "ConvertToContiguousBuffer");
         long mb = n.getAddress(out);

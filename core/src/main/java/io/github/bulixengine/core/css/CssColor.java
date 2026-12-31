@@ -3,7 +3,7 @@ package io.github.bulixengine.core.css;
 import java.util.Locale;
 
 /**
- * 色の算出値のうち {@code rgb()} の形で書けないもの（CSS Color 4 §4.6・§15、CSS Color 5 §2・§4。M7-2b）。
+ * 色の算出値のうち {@code rgb()} の形で書けないもの（CSS Color 4 §4.6・§15、CSS Color 5 §2・§4。BX-317B）。
  *
  * <p>描画は従来どおり ARGB（sRGB へ写した値）を読む。この型は算出値の書き出し（{@code getComputedStyle}）のために、色空間・
  * 範囲外の成分・欠けた成分（{@code none}）・アルファの欠けを保つ。{@code rgb()}・{@code hsl()}・{@code hwb()}・名前・16 進
@@ -15,7 +15,7 @@ import java.util.Locale;
  *   <li>相対色の {@code rgb(from …)}・{@code hsl(from …)}・{@code hwb(from …)} と、補間空間が {@code hsl}・{@code hwb} の
  *       {@code color-mix()} は {@code color(srgb …)} で書く。ほかの {@code color-mix()} は補間空間で書く。</li>
  *   <li>素の {@code currentcolor} は算出値でも語のまま（群の {@code currentColors} の印。CSS Color 4 §4.3）で、ここでは扱わない
- *       （null）。色の関数の中の {@code currentcolor} は算出で要素の色に置き換えてから来る（M7-6）。</li>
+ *       （null）。色の関数の中の {@code currentcolor} は算出で要素の色に置き換えてから来る（BX-328）。</li>
  * </ul>
  */
 final class CssColor {

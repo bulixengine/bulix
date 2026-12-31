@@ -6,7 +6,7 @@ import io.github.bulixengine.core.text.font.sfnt.ColrPaint;
 /**
  * COLR v1（グラデーション・変形・合成を持つカラー字形）のペイントを、色付きのビットマップにする実装の口。
  * 実装は 2D キャンバスを持つ上のパッケージ（{@code core.raster.canvas}）にあり、{@link java.util.ServiceLoader} で見つける
- * （書体のパッケージが、キャンバスを持つパッケージを参照しないため。S5: {@code raster} ↔ {@code text.font} の循環の解体）。
+ * （書体のパッケージが、キャンバスを持つパッケージを参照しないため。BX-137: {@code raster} ↔ {@code text.font} の循環の解体）。
  * 実装が見つからなければ v1 のペイントは描かず、呼び出し側が v0 / 単色へ戻す。
  */
 public interface ColrV1Renderer {

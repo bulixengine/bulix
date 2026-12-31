@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * 単体アプリの動画の再生を通しで確かめる（計画書 §3.8 M6i。決定 CF）: クラスパスのデスクトップのモジュールが復号の口として見つかり、
+ * 単体アプリの動画の再生を通しで確かめる（計画書 §3.8 BX-216。決定 CF）: クラスパスのデスクトップのモジュールが復号の口として見つかり、
  * 開いた HTML のディレクトリの下のローカルの {@code <video>} が、Java の分離器 → FFM で呼ぶ OS のデコーダ → 窓の画像
  * （{@link ImageProvider.Web}）→ 公開の音の出口（{@link AudioOutput}）と流れて、全てのフレームと時刻 0 からの音が届く。ページの一時停止と
  * 位置の移動が音の出口の停止と捨てに写る。時計は手で進める（{@link Clock.Manual}）。
@@ -82,7 +82,7 @@ class DesktopVideoPlaybackTest {
 
     @Test
     void theDesktopModuleOffersADecoderAndNotTheNativeCall() {
-        // M6f-10: OS の関数を呼ぶ口（番地の読み書き）はサービスに出さず、その上に組んだ復号の口だけを出す
+        // BX-374: OS の関数を呼ぶ口（番地の読み書き）はサービスに出さず、その上に組んだ復号の口だけを出す
         VideoDecoder installed = VideoDecoderBridge.installed();
         assertInstanceOf(SystemVideoDecoder.class, installed, "デスクトップのモジュールの動画の口");
         assertEquals(VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), new Clock.Manual(),
@@ -145,7 +145,7 @@ class DesktopVideoPlaybackTest {
         ImageProvider.Web web = ImageProvider.web(dir).videoSource(VideoDecoderBridge.adapt(decoder), Runnable::run)
                 .audio(video -> () -> sink);
         try {
-            TestItem item = video("clip.webm", controls); // 要素の再生の状態が描画の命令に載って届く（M6f-7H-2）
+            TestItem item = video("clip.webm", controls); // 要素の再生の状態が描画の命令に載って届く（BX-367B）
             ImageProvider.Image first = awaitNewFrame(web, item, -1);
             assumeTrue(first != null && web.hasAnimation(), "この環境に VP9 のデコーダが無い（「再生できない」の画）");
             controls.setPaused(true);
@@ -165,7 +165,7 @@ class DesktopVideoPlaybackTest {
         }
     }
 
-    /** ビューの 1 拍: 箱を描き、開いている再生の音を出口へ送る（音は箱を描く拍ではなくビューの拍に送る。7H-7D の V-7）。 */
+    /** ビューの 1 拍: 箱を描き、開いている再生の音を出口へ送る（音は箱を描く拍ではなくビューの拍に送る。BX-368 の実機の操作の V-7）。 */
     private static ImageProvider.Image frame(ImageProvider.Web web, TestItem item) {
         ImageProvider.Image img = web.load(item, 160, 90);
         web.pumpMedia();

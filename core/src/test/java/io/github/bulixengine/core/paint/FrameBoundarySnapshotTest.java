@@ -22,8 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /**
- * S7 ③: {@link PaintOffsets} のフレーム境界スナップショット契約と、フレームの値 {@link RenderFrame} の写し（{@link RenderFrame#snapshot}）の
- * 凍結・並行描画（B7 前提）を検証する（M3b-4c-2a で旧 {@code PaintFrame} を置き換えた）。
+ * BX-139 ③: {@link PaintOffsets} のフレーム境界スナップショット契約と、フレームの値 {@link RenderFrame} の写し（{@link RenderFrame#snapshot}）の
+ * 凍結・並行描画（BX-113 前提）を検証する（BX-205 で旧 {@code PaintFrame} を置き換えた）。
  */
 class FrameBoundarySnapshotTest {
 

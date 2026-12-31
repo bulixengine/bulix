@@ -17,7 +17,7 @@ import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
-/** P6c: 3D の板の絵 — 変わらない板は画素に触れず、変わった板は変わった範囲だけを描く。 */
+/** BX-213J: 3D の板の絵 — 変わらない板は画素に触れず、変わった板は変わった範囲だけを描く。 */
 class PanelSurfaceTest {
     private final SoftwareRenderBackend canvas = new SoftwareRenderBackend(400, 300);
     private double now;

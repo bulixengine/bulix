@@ -21,7 +21,7 @@ import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 状態の値（{@link BoundValues}）を文書へ写す（M6a-10 で作り直した）。写す先と写した値は節の束縛（{@link NodeBinding}）が持ち、ここは 1 回の仕事の間だけの
+ * 状態の値（{@link BoundValues}）を文書へ写す（BX-382 で作り直した）。写す先と写した値は節の束縛（{@link NodeBinding}）が持ち、ここは 1 回の仕事の間だけの
  * 物で、フレームをまたいで何も覚えない。
  *
  * <ul>

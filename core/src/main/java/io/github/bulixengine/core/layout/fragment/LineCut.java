@@ -3,7 +3,7 @@ package io.github.bulixengine.core.layout.fragment;
 import java.util.Arrays;
 
 /**
- * あふれた行の切り方（{@code text-overflow}。{@link LineEllipsis}。M8-16 ㉒）。描く側だけが読み、行の片・原子・箱の分は元のまま（編集・当たり・
+ * あふれた行の切り方（{@code text-overflow}。{@link LineEllipsis}。BX-345 ㉒）。描く側だけが読み、行の片・原子・箱の分は元のまま（編集・当たり・
  * スクロールの範囲は切る前の並びを読む）。
  *
  * @param text    あふれた中身の代わりに描く文字列（描く順。空なら描かない）

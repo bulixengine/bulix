@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.window.KeyCodes;
 
 /**
  * Wayland のキー（Linux の evdev の番号。{@code wl_keyboard.key}）→ エンジンのキー（{@link Keys}。GLFW と同じ番号）の表
- * （計画書 §3.8 M6j）。物理の位置で写す（配列に依る文字は xkb の {@link Xkb} が出す）。表は GLFW の Wayland の窓と同じ対応。
+ * （計画書 §3.8 BX-258）。物理の位置で写す（配列に依る文字は xkb の {@link Xkb} が出す）。表は GLFW の Wayland の窓と同じ対応。
  */
 final class WaylandKeys {
     private WaylandKeys() {}

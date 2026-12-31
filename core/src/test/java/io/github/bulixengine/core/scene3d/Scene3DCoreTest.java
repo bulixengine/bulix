@@ -125,7 +125,7 @@ class Scene3DCoreTest {
         world.arena().setMesh(behind, cube.meshId());
         world.arena().setMaterial(behind, matOpaque.materialId());
 
-        ViewportSnapshot snap = worldView.snapshot(); // 論理の側の写し（M4-5b）。描画の側はこれをカリングしてまとめる
+        ViewportSnapshot snap = worldView.snapshot(); // 論理の側の写し（BX-248B）。描画の側はこれをカリングしてまとめる
         Scene3DUploadPlan plan = new Scene3DUploadPlan();
         InstancedBatcher batcher = new InstancedBatcher();
         batcher.preparePlan(snap.world(), snap.cameraInto(new CameraSpec(), 800, 800), plan);
@@ -162,7 +162,7 @@ class Scene3DCoreTest {
         assertEquals(0x80FF0000, vram.getInt(1200, 112), "最後のスロットは透ける物");
     }
 
-    /** 透けない物は、同じシェーダーの物を続けて描く（M9-13C。シェーダーの切り替えは、描く命令の費用の数倍かかる）。 */
+    /** 透けない物は、同じシェーダーの物を続けて描く（BX-405C。シェーダーの切り替えは、描く命令の費用の数倍かかる）。 */
     @Test
     void opaqueThingsOfOneShaderAreDrawnTogether() {
         Scene3DWorld world = new Scene3DWorld(42L);
@@ -213,7 +213,7 @@ class Scene3DCoreTest {
         return changes;
     }
 
-    /** 直射の光が無いとき、軽いシェーダーで描けるのは、面の向きに色が依らない材質だけ（M9-13D）。 */
+    /** 直射の光が無いとき、軽いシェーダーで描けるのは、面の向きに色が依らない材質だけ（BX-405D）。 */
     @Test
     void theShaderOfAMaterialDependsOnTheLightsOfTheWorld() {
         for (BlendMode3D mode : new BlendMode3D[] {BlendMode3D.OPAQUE, BlendMode3D.MASK, BlendMode3D.TRANSPARENT}) {

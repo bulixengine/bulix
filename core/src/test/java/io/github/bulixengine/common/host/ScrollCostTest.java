@@ -94,7 +94,7 @@ class ScrollCostTest {
         assertTrue(cpuMs[1] < cpuMs[0] * 3 + 2.0, "新経路の CPU が従来経路に比べて大きく悪化している: 従来 " + cpuMs[0] + " ms / 新 " + cpuMs[1] + " ms");
     }
 
-    /** 画面の中に収まるスクロールコンテナで、中身の層（M9-2F）を保つと、GPU へ出す量が減り、時間が大きく悪くならない（フレームの描画まで）。 */
+    /** 画面の中に収まるスクロールコンテナで、中身の層（BX-313F）を保つと、GPU へ出す量が減り、時間が大きく悪くならない（フレームの描画まで）。 */
     @Test
     @Tag("timing")
     void measureScrollWithRetainedLayers() {

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@code @starting-style}（CSS Transitions 2 §3.2）の基盤と、補間のチャネルの表の一本化（M7-3b）を、時刻を注入した描画
+ * {@code @starting-style}（CSS Transitions 2 §3.2）の基盤と、補間のチャネルの表の一本化（BX-318B）を、時刻を注入した描画
  * （{@code manualTime}・{@code frame(nowMs)}）と {@code getComputedStyle} で確かめる。
  */
 class StartingStyleAndMotionChannelTest {
@@ -90,7 +90,7 @@ class StartingStyleAndMotionChannelTest {
         assertEquals(AnimationSpec.CH_BG_COLOR, PropertyRegistry.motionChannel("background"), "ショートハンドはロングハンドの和");
         assertEquals(AnimationSpec.CH_TRANSFORM, PropertyRegistry.motionChannel("TRANSLATE"), "大文字小文字を区別しない");
         assertEquals(0, PropertyRegistry.motionChannel("border-top-color"), "枠線の色は論理の側");
-        // 遷移の組はプロパティごと（論理の側と描画の側の 1 か所。M9-4 ①）: ショートハンドはロングハンドを挙げ、none は何も始めない
+        // 遷移の組はプロパティごと（論理の側と描画の側の 1 か所。BX-329 ①）: ショートハンドはロングハンドを挙げ、none は何も始めない
         java.util.List<TransitionTiming> specs = java.util.List.of(new TransitionTiming("opacity", 100, 0, io.github.bulixengine.core.css.Easings.of("linear")),
                 new TransitionTiming("background", 200, 0, io.github.bulixengine.core.css.Easings.of("linear")));
         assertEquals(100, TransitionStarts.starting(specs, "opacity").durationMs());

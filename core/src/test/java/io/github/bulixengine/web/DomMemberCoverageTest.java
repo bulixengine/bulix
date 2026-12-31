@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 他の試験が触れない Web IDL のメンバーの期待値（DOM §4.9 の属性の操作・§4.2.10 の HTMLCollection・§7.1 の DOMTokenList・§5 の Range、
  * Selection API §3、HTML §3.1.3 の document.title・head、§4.10.21.6 の FormData の項目、DOM §2.2 の EventInit・CustomEventInit）。
- * {@code web-idl-mapping.txt} の行がこの試験を指す（M6f-3A）。
+ * {@code web-idl-mapping.txt} の行がこの試験を指す（BX-361A）。
  */
 class DomMemberCoverageTest {
 

@@ -20,7 +20,7 @@ import java.util.concurrent.RejectedExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 窓の口と、ビューを窓に出す部品（計画書 §3.8 M6c ①）を、OS の窓なしで確かめる: 試験の窓の系 {@link FakeWindowSystem} と
+ * 窓の口と、ビューを窓に出す部品（計画書 §3.8 BX-259 ①）を、OS の窓なしで確かめる: 試験の窓の系 {@link FakeWindowSystem} と
  * {@link Clock.Manual} で、入力・大きさ・倍率（DPI）の変化・OS の描き直しの求め・OS がループを握る間の拍・複数の窓・眠り方を決定的に回す。論理は呼び出し元の
  * スレッドで動かす（{@link StandaloneHost} の既定）。
  */
@@ -65,7 +65,7 @@ class WindowedViewTest {
         }
     }
 
-    /** 窓の系が渡した修飾キーが、移動・押下・クリック・ホイールのイベントまで届く（M6f-9）。 */
+    /** 窓の系が渡した修飾キーが、移動・押下・クリック・ホイールのイベントまで届く（BX-373）。 */
     @Test
     void theModifiersOfTheWindowReachTheMouseEvents() {
         try (WindowApp app = app()) {
@@ -241,7 +241,7 @@ class WindowedViewTest {
             app.run(); // 最後の窓が閉じたら戻る
             assertTrue(w.closed);
             assertEquals(List.of(WindowApp.IDLE_CAP_MS, WindowApp.IDLE_CAP_MS, WindowApp.IDLE_CAP_MS), system.waits,
-                    "描くものもタイマーも無いときは回し続けず、出来事か知らせが来るまで窓の系で眠る（M6a-1。上限は保険）");
+                    "描くものもタイマーも無いときは回し続けず、出来事か知らせが来るまで窓の系で眠る（BX-338。上限は保険）");
             assertEquals(3 * WindowApp.IDLE_CAP_MS, clock.millis(), "時刻は注入した時計から（実時間を待たない）");
         }
     }
@@ -262,7 +262,7 @@ class WindowedViewTest {
             v.view().post(() -> v.view().timers().setTimeout(() -> fired.add(clock.millis()), 250));
             long start = clock.millis();
             assertFalse(app.step(), "期限の前は描かない");
-            assertEquals(250, app.idleWaitMs(), "タイマーの期限まで眠る（M6a-1。次のフレームの頃ごとに起きない）");
+            assertEquals(250, app.idleWaitMs(), "タイマーの期限まで眠る（BX-338。次のフレームの頃ごとに起きない）");
             clock.advanceMillis(249);
             app.step();
             assertEquals(List.of(), fired, "期限の前に動かない");

@@ -10,11 +10,11 @@ import java.util.List;
 
 /**
  * スクロール位置（px。小数を持つ。丸めは描画の 1 箇所）。量は節そのものに置く（{@link NodeSlot}）ので、同じ id を持つ別の節とは混ざらず、文書から外れた節は
- * 量を失う（戻すと 0 から。Chrome と同じ。M6a-11）。
+ * 量を失う（戻すと 0 から。Chrome と同じ。BX-386）。
  *
- * <p>論理の側（ビュー・レイアウト・入力）が書いて読む。描画の側へは {@link #offsets()} の不変の写しだけを渡す（M4-5a。論理と描画の境界）。
- * 写しは量が変わったときだけ作り直す。写しは節の番号（{@code HtmlNode#paintHandle}）も写しを作るときに写す（M9-3D・決定 DN: 描画の側は
- * 節の番号を読まずにシーンの層を引く）。論理の側の状態なので {@code common} に置く（M9-3D で {@code core.layout.model} から移した。描画と
+ * <p>論理の側（ビュー・レイアウト・入力）が書いて読む。描画の側へは {@link #offsets()} の不変の写しだけを渡す（BX-248A。論理と描画の境界）。
+ * 写しは量が変わったときだけ作り直す。写しは節の番号（{@code HtmlNode#paintHandle}）も写しを作るときに写す（BX-323D・決定 DN: 描画の側は
+ * 節の番号を読まずにシーンの層を引く）。論理の側の状態なので {@code common} に置く（BX-323D で {@code core.layout.model} から移した。描画と
  * レイアウトの境界の番人は {@code core.layout} の DOM の読みを数える）。</p>
  */
 public class ScrollState implements ScrollPositions {
@@ -25,7 +25,7 @@ public class ScrollState implements ScrollPositions {
     private int version;
     private int offsetsVersion;
     private ScrollOffsets offsets = ScrollOffsets.EMPTY;
-    /** 前の {@link #takeScrolled} から量が変わった節（{@code scroll} イベントを送る相手。書いた順。M8-23）。 */
+    /** 前の {@link #takeScrolled} から量が変わった節（{@code scroll} イベントを送る相手。書いた順。BX-356）。 */
     private final ArrayList<HtmlNode> scrolled = new ArrayList<>(2);
 
     @Override
@@ -101,7 +101,7 @@ public class ScrollState implements ScrollPositions {
 
     /**
      * 前の呼び出しから量が変わった節を {@code into}（呼び手が使い回す列）の末尾へ移して空にする（書いた順）。ビューがフレームの初めに
-     * {@code scroll} イベントを送る（CSSOM View §13.1 の scroll の手順。M8-23）。確保しない。
+     * {@code scroll} イベントを送る（CSSOM View §13.1 の scroll の手順。BX-356）。確保しない。
      */
     public void takeScrolled(List<HtmlNode> into) {
         if (scrolled.isEmpty()) return;

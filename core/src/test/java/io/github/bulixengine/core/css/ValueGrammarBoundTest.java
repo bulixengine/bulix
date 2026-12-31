@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 値の文法の照合の手数に上限がある（M7-5。値の大きさに比例する上限 {@link ValueGrammar.Run#limitFor}）。{@code ||} と {@code #} を重ねた文法
+ * 値の文法の照合の手数に上限がある（BX-327。値の大きさに比例する上限 {@link ValueGrammar.Run#limitFor}）。{@code ||} と {@code #} を重ねた文法
  * （{@code <bg-layer>}・{@code <final-bg-layer>}・{@code <mask-layer>}）は、層ごとに 2 通りに読める値の末尾を壊すと、読み方の組み合わせが
  * 層の数の指数で増える。以前は上限が無く、40 層の不正な値 1 つで照合が終わらなかった（解析のときに宣言ごとに照合するので、悪意のある
  * シートで止まる）。

@@ -4,7 +4,7 @@ import io.github.bulixengine.platform.GpuApi;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * GPU の装置の実装（OpenGL・Vulkan など）を {@link java.util.ServiceLoader} で見つける口（M6f-7A で装置の契約にした）。エンジンは実装の
+ * GPU の装置の実装（OpenGL・Vulkan など）を {@link java.util.ServiceLoader} で見つける口（BX-365A で装置の契約にした）。エンジンは実装の
  * クラスを持たず、実装のモジュール（{@code bulix-lwjgl}・{@code bulix-vulkan}）が自分を登録する。実装は装置（{@link GpuDevice}）と面
  * （{@link GpuSurface}）だけを作り、その上の描画器はエンジンが組む。
  */

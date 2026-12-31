@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 包含ブロックの中のアンカー（Engine v3 M2b-5。CSS Anchor Positioning 1 §2）。流れの外の子を置く包含ブロックが、自分の中身（流れの
+ * 包含ブロックの中のアンカー（Engine v3 BX-179。CSS Anchor Positioning 1 §2）。流れの外の子を置く包含ブロックが、自分の中身（流れの
  * 塊・行・同じ回に先に置いた流れの外の断片）から {@code anchor-name} の要素と、ポップオーバーの呼び出し元（{@code popovertarget}）を
  * 探し、矩形を包含ブロックの border-box 基準で返す。
  *
@@ -18,7 +18,7 @@ import java.util.Map;
  * <p>アンカーごとに、包含ブロックから降りる途中で通ったスクロールコンテナ（包含ブロック自身は含まない）を覚える（{@link Hit#scrollers}。
  * G8）。矩形は全てのスクロールコンテナが初期位置にあるときの位置で、覚えたスクロール量でずらすのは {@link AnchorPlacement}。</p>
  *
- * <p>矩形は包含ブロックの書字方向の論理の枠（M8-5 ④）。書字方向の根（{@link OrthogonalFlow}）の中の断片は根の軸で並ぶので、根を
+ * <p>矩形は包含ブロックの書字方向の論理の枠（BX-326 ④）。書字方向の根（{@link OrthogonalFlow}）の中の断片は根の軸で並ぶので、根を
  * 通るたびに根の軸から外の軸へ写す枠（{@link Frame}）を重ねる（旧は根の中の位置をそのまま足し、縦書きの根の中のアンカーの矩形が
  * 軸の入れ替わったままだった）。</p>
  */

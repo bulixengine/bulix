@@ -67,7 +67,7 @@ public final class CameraSpec {
     }
 
     /**
-     * {@code o} の視点・注視点・上方向・画角・縦横比・近遠の面を写す（M4-5b。描画の側が、論理の側の写し {@link Scene3DSnapshot} のカメラを
+     * {@code o} の視点・注視点・上方向・画角・縦横比・近遠の面を写す（BX-248B。描画の側が、論理の側の写し {@link Scene3DSnapshot} のカメラを
      * 自分の作業用のカメラへ写し、自分の描く範囲の縦横比を入れて使う）。
      */
     public void copyFrom(CameraSpec o) {

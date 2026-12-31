@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * {@code font-variant} の算出の値（M8-4 ④。以前は宣言の文字列のまま持っていた）。成分は CSS Fonts 4 §6.11 の順（合字・大文字・
+ * {@code font-variant} の算出の値（BX-325 ④。以前は宣言の文字列のまま持っていた）。成分は CSS Fonts 4 §6.11 の順（合字・大文字・
  * 異体字・数字・東アジア・位置・絵文字）に並べ直して持つ。{@code normal}・{@code none} は成分 1 つ。
  *
  * @param parts 成分（キーワードか、{@code stylistic(…)} などの関数の書き方。上の順）

@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 /**
- * 変換の途中の頁の割り込みの組を全て、由来を実体で追う写し（{@link CompositionModel}）と 1 手ずつ照らす（M6a-18）: 文字・選択・変換中か・イベントの順と中身。乱数の並びは
+ * 変換の途中の頁の割り込みの組を全て、由来を実体で追う写し（{@link CompositionModel}）と 1 手ずつ照らす（BX-393）: 文字・選択・変換中か・イベントの順と中身。乱数の並びは
  * {@link CompositionWalkTest}。
  */
 class CompositionModelTest {

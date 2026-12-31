@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * カスケード・算出の作業用の宣言表（M5-8b で {@code Map<String, String>} をやめた）。登録済みプロパティの値は、解析のときに型付きに
+ * カスケード・算出の作業用の宣言表（BX-240B で {@code Map<String, String>} をやめた）。登録済みプロパティの値は、解析のときに型付きに
  * した {@link SpecifiedValue} を {@link ComputedStyle} と同じ固定の添字（{@code CssPropertyId}）の配列に持つ。
  * {@code --*} と未登録の名前だけは、文字列のまま小さなマップ（{@link #extras}）に持つ（無ければ確保しない）。
  *
@@ -17,8 +17,8 @@ public final class StyleTable {
     /** 物理のプロパティ（添字 {@code CssPropertyIndex.LOGICAL_FIRST} の手前まで）の宣言。 */
     SpecifiedValue[] values;
     /**
-     * 論理プロパティ（添字 {@code LOGICAL_FIRST} 以降。M7-3a）の宣言と、論理の宣言があるときだけ物理と論理の宣言を書いた順（{@link #seq}
-     * の通し番号。論理の宣言より前に書いた物理の宣言は 0。疎な列 {@link LogicalDecls}。M8-15）。算出の前に {@link LogicalProperties#resolve}
+     * 論理プロパティ（添字 {@code LOGICAL_FIRST} 以降。BX-318A）の宣言と、論理の宣言があるときだけ物理と論理の宣言を書いた順（{@link #seq}
+     * の通し番号。論理の宣言より前に書いた物理の宣言は 0。疎な列 {@link LogicalDecls}。BX-344）。算出の前に {@link LogicalProperties#resolve}
      * が物理へ写して外す。同じ物理のプロパティへ写る論理と物理の宣言は、後に書いた方が勝つ（CSS Logical 1 §4・CSS Cascade 5 §6.4）。
      * 物理の側は論理から写りうるプロパティだけ（{@link LogicalProperties#targetSlot}）を覚える。宣言が無ければ確保しない。
      */
@@ -38,7 +38,7 @@ public final class StyleTable {
     boolean pendingShorthand;
     /**
      * 保留したショートハンドを書いた順（{@link Shorthands#position} ごとの通し番号。保留が無ければ確保しない）。重なるショートハンド
-     * （{@code border-width} と {@code border-top}）は後に書いた方が勝つ（M8-4 ②。以前は展開の表の固定の順だった）。
+     * （{@code border-width} と {@code border-top}）は後に書いた方が勝つ（BX-325 ②。以前は展開の表の固定の順だった）。
      */
     int[] pendingOrder;
     private int pendingSeq;
@@ -46,10 +46,10 @@ public final class StyleTable {
     boolean mayHaveWideKeyword;
     /**
      * {@link #extras} が、親の算出スタイルの {@code --*} を共有したまま 1 度も書き換えていない表か（{@link #shareExtrasFrom}）。真なら
-     * 値は親が解き終えた算出値なので、{@code var()} の置換・全域キーワード・単位の算出で見回らない（M5-8a）。
+     * 値は親が解き終えた算出値なので、{@code var()} の置換・全域キーワード・単位の算出で見回らない（BX-240A）。
      */
     boolean extrasFromParent;
-    /** 算出で親から受け取った、継承しない値の添字（無ければ null。{@link InheritanceRecipe} が持つ。M8-24）。 */
+    /** 算出で親から受け取った、継承しない値の添字（無ければ null。{@link InheritanceRecipe} が持つ。BX-369）。 */
     java.util.BitSet taken;
 
     StyleTable() {
@@ -111,7 +111,7 @@ public final class StyleTable {
     }
 
     /**
-     * 添字の宣言のどれかの値がビューポート基準か。{@code --*} の値は数えない: 使った宣言は {@code var()} を置き換えた後の値で数える（M8-24。以前は
+     * 添字の宣言のどれかの値がビューポート基準か。{@code --*} の値は数えない: 使った宣言は {@code var()} を置き換えた後の値で数える（BX-369。以前は
      * 単位を値に持つ {@code --*} を継いだだけの要素も、大きさの変更のたびに解き直した）。
      */
     boolean anyValueDependsOnViewport() { return viewportCount > 0; }
@@ -252,7 +252,7 @@ public final class StyleTable {
 
     /**
      * {@code all: revert}・{@code all: revert-layer}: {@link #clearForAll} の後に、巻き戻し先 {@code source} の宣言を、論理と物理の宣言を
-     * 書いた順の前後を {@code source} のまま写す（M8-4 ③。以前は物理を全部書いてから論理を書いたので、写した論理がいつも後になり、
+     * 書いた順の前後を {@code source} のまま写す（BX-325 ③。以前は物理を全部書いてから論理を書いたので、写した論理がいつも後になり、
      * 巻き戻し先で後に書いた物理の宣言に勝っていた）。
      */
     void restoreAllFrom(StyleTable source) {

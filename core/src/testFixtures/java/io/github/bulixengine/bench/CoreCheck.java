@@ -11,7 +11,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 
 /**
- * 本エンジン側の表示の照合の 1 回の走り（計画書 M6g-1）。時間の試行（{@link CoreTrial}）とは別に、同じ文書と同じ入力の列を窓の始めから
+ * 本エンジン側の表示の照合の 1 回の走り（計画書 BX-353）。時間の試行（{@link CoreTrial}）とは別に、同じ文書と同じ入力の列を窓の始めから
  * {@link BenchScenario.Check#frames} 回当て、{@link BenchScenario.Check#at} のフレームの後の矩形と升の色を {@link CheckRecord} にする。
  *
  * <p>時刻: 読み込みのフレームを時刻 0（アニメーションの始まり）とし、入力 {@code k} のフレームはビューの時計で {@code 16 × (k + 1)} ms 後に描く。

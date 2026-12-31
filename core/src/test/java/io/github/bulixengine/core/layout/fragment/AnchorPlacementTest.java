@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-5: アンカー位置指定（{@link AnchorPlacement}・{@link AnchorTry}・{@link Anchors}。CSS Anchor Positioning 1）。旧経路の
+ * BX-179: アンカー位置指定（{@link AnchorPlacement}・{@link AnchorTry}・{@link Anchors}。CSS Anchor Positioning 1）。旧経路の
  * {@code AnchorPositioningTest} と同じ文書・同じ期待値（スクロールに追従する fixed の選び直しは描画の側なので除く）。
  */
 class AnchorPlacementTest {

@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * {@code getComputedStyle(element)} の戻り（CSSOM §9: 要素の算出値の、生きた読み取り専用の宣言の塊）。要素と文書だけを持ち、読むたびに
  * その時点の算出値（未反映の変更を解いた値。決定 DP）を引く。前は取った時点の写しを返し、後の変更（インラインのスタイル・クラス・配置）が
- * 見えなかった（M6f-3C の WPT {@code css/cssom/getComputedStyle-live.html} で見つけた）。書き込みは写しと同じく
+ * 見えなかった（BX-361C の WPT {@code css/cssom/getComputedStyle-live.html} で見つけた）。書き込みは写しと同じく
  * {@code NoModificationAllowedError}。
  */
 final class LiveComputedStyle implements CSSStyleDeclaration {

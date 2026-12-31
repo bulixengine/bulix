@@ -96,7 +96,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
         if (property == null) return "";
         String name = property.startsWith("--") ? property : property.toLowerCase(Locale.ROOT);
         if (style != null && !name.startsWith("--")) {
-            // 論理プロパティは要素の向きで写した物理のプロパティの値（CSS Logical 1 §4。M7-3a）。ショートハンドはロングハンドから組む
+            // 論理プロパティは要素の向きで写した物理のプロパティの値（CSS Logical 1 §4。BX-318A）。ショートハンドはロングハンドから組む
             name = io.github.bulixengine.core.css.LogicalProperties.physicalName(name, style);
             String shorthand = io.github.bulixengine.core.css.ComputedShorthands.value(name, this::getPropertyValue);
             if (shorthand != null) return shorthand;
@@ -173,7 +173,7 @@ final class ComputedStyleDeclaration implements CSSStyleDeclaration {
         if (!name.equals("width") && !name.equals("height") && !name.startsWith("margin-") && !name.startsWith("padding-")) return null;
         LayoutQuery.BoxMetrics box = query.metrics(node);
         if (box == null) return null;
-        // 行に出なかったインラインの箱は使った縁を持たないので、スタイルの算出値を返す（M9-9A）
+        // 行に出なかったインラインの箱は使った縁を持たないので、スタイルの算出値を返す（BX-399A）
         if (!box.usedEdges() && (name.startsWith("margin-") || name.startsWith("padding-"))) return null;
         float v;
         switch (name) {

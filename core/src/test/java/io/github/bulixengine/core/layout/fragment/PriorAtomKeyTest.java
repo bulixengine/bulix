@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * 行の組み直しで前回の原子を引く鍵（{@code InlineLineBuilder#priorAtom}。M8-8 ⑤・§1.5 ⑩）。同じ要素の {@code ::before}・{@code ::after} の
+ * 行の組み直しで前回の原子を引く鍵（{@code InlineLineBuilder#priorAtom}。BX-330 ⑤・§1.5 ⑩）。同じ要素の {@code ::before}・{@code ::after} の
  * 原子は持ち主の節が同じなので、節だけを鍵にすると互いの前回の断片を引き、変わっていない側まで組み直す。
  */
 class PriorAtomKeyTest {

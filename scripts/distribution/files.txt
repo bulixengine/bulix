@@ -1,4 +1,4 @@
-# 配布用の枝 main に入れるファイルの許す一覧（決定 CC・M6a）。scripts/MakeDistribution.java が読む。
+# 配布用の枝 main に入れるファイルの許す一覧（決定 CC・BX-251）。scripts/MakeDistribution.java が読む。
 # 末尾が / の行はその下の全部、それ以外は 1 つのファイル。1 つも当たらない行があれば生成を止める（名前を変えたときの写し忘れ）。
 # 試験・計測・デモ・検査の道具・計画書は書かない。main だけのファイルは scripts/distribution/main/ に、main での道のまま置く。
 

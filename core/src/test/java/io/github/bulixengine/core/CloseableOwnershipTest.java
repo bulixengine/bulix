@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 閉じられる物の表（{@code closeable-types.txt}。M6a-14）の番人: 全モジュールの本体の、閉じられる型とスレッドを始める型は、表に行を持つ
+ * 閉じられる物の表（{@code closeable-types.txt}。BX-389）の番人: 全モジュールの本体の、閉じられる型とスレッドを始める型は、表に行を持つ
  * （持ち主・閉じる順・閉じた後の呼び出し・試験）。型を足したのに持ち主と試験を決めていない・消した型の行が残る・試験が無くなったときに落ちる。
  */
 class CloseableOwnershipTest {

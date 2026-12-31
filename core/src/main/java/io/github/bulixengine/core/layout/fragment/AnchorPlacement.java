@@ -11,7 +11,7 @@ import io.github.bulixengine.core.kernel.LayoutUnit;
 import java.util.List;
 
 /**
- * アンカー位置指定（Engine v3 M2b-5。旧 {@code AnchorPositioning.placeAbsolute} の移植。CSS Anchor Positioning 1）。{@code anchor()}・
+ * アンカー位置指定（Engine v3 BX-179。旧 {@code AnchorPositioning.placeAbsolute} の移植。CSS Anchor Positioning 1）。{@code anchor()}・
  * {@code anchor-size()}・{@code position-area}・{@code position-try-fallbacks}（{@code @position-try}・反転・{@code position-try-order}）を
  * 使う流れの外の箱を、包含ブロックの中のアンカー（{@link Anchors}）に合わせて置く。
  *
@@ -52,7 +52,7 @@ final class AnchorPlacement {
 
     /**
      * 流れの外の箱 {@code p} を、包含ブロック（border-box 基準の {@code (cbX, cbY)} から {@code cbW} × {@code cbH}）に置く。座標と寸法は
-     * 包含ブロックの書字方向の論理の枠（M8-2b。物理の名前の入力は {@link AnchorLogical} が写す）。{@code prior} はこの箱の前回の断片
+     * 包含ブロックの書字方向の論理の枠（BX-307B。物理の名前の入力は {@link AnchorLogical} が写す）。{@code prior} はこの箱の前回の断片
      * （包含ブロックが {@link PriorChildren} で引いたもの。無ければ null）。
      */
     static PlacedFragment place(OutOfFlow.Pending p, float cbX, float cbY, float cbW, float cbH, LayoutFragment prior, Anchors anchors,
@@ -105,7 +105,7 @@ final class AnchorPlacement {
 
     /**
      * スクロールへの追従の入力（G8。参照したアンカーがどれもスクロールコンテナの中に無ければ null）。{@code x}, {@code y}, {@code w},
-     * {@code h} は置いた border-box（論理の枠）。軸と矩形は論理の枠のまま出し、物理へは描画の出口が写す（M8-8 ⑤）。
+     * {@code h} は置いた border-box（論理の枠）。軸と矩形は論理の枠のまま出し、物理へは描画の出口が写す（BX-330 ⑤）。
      */
     private static AnchorScrollInput follow(Ctx c, AnchorSpec sp, float x, float y, float w, float h, boolean retries) {
         if (c.seen.isEmpty()) return null;

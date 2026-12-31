@@ -29,7 +29,7 @@ import java.util.zip.CRC32;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link DragDropApp}（並べ替えリスト＋ファイル置き場）を {@link InputScript} で操作した DOM と画素ゴールデン（M6f-3F）。
+ * {@link DragDropApp}（並べ替えリスト＋ファイル置き場）を {@link InputScript} で操作した DOM と画素ゴールデン（BX-361F）。
  */
 class DragDropDemoGoldenTest {
     private static final String ITEMS_RESOURCE = "/golden/dnd-demo.txt";

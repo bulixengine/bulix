@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * エンジンのモジュール（{@code :core} 系）の試験・道具・ビルドは MOD のファイルを読まない（計画書 M6a-2・決定 DL）。MOD の文書を直しても
+ * エンジンのモジュール（{@code :core} 系）の試験・道具・ビルドは MOD のファイルを読まない（計画書 BX-339・決定 DL）。MOD の文書を直しても
  * :core のゴールデンと計測が動かず、MOD の構造の番人は MOD の側（{@code ModHealthRatchetTest}）にある。試験が使う実文書は
  * {@link TestDocuments}、WPT の manifest は testFixtures の資料。逆向き（MOD が :core のファイルを道で読まない）は MOD の側が見る。
  */
@@ -49,13 +49,13 @@ class ModIsolationTest {
             }
         }
         assertTrue(scanned > 1000, "走査したファイルが少なすぎる（作業ディレクトリはリポジトリ直下か）: " + scanned);
-        assertEquals(List.of(), bad, "エンジンのモジュールが MOD のファイルを指している（実文書は TestDocuments、MOD の番人は MOD の試験へ。M6a-2）");
+        assertEquals(List.of(), bad, "エンジンのモジュールが MOD のファイルを指している（実文書は TestDocuments、MOD の番人は MOD の試験へ。BX-339）");
     }
 
     /** 道具と CI が MOD の木か、分割の前のつなぎの道具を使う形（説明の注釈は見ない）。 */
     private static final Pattern MOD_USE = Pattern.compile("(?<![\\w./-])mod/|mod-standalone|mod-manual|efl-mod|EFL_MOD");
 
-    /** エンジンの道具と CI は、MOD のソースが隣に無くても動く（M6a-5B）。 */
+    /** エンジンの道具と CI は、MOD のソースが隣に無くても動く（BX-342B）。 */
     @Test
     void engineToolsAndCiDoNotNeedTheMod() throws IOException {
         List<String> bad = new ArrayList<>();
@@ -88,7 +88,7 @@ class ModIsolationTest {
         return dot >= 0 && TEXT_EXTENSIONS.contains(name.substring(dot));
     }
 
-    /** MOD は単独のビルド（M6f-7H-5）: エンジンのビルドは MOD をプロジェクトにも合成ビルドにも含めない。 */
+    /** MOD は単独のビルド（BX-367E）: エンジンのビルドは MOD をプロジェクトにも合成ビルドにも含めない。 */
     @Test
     void theEngineBuildDoesNotIncludeTheMod() throws IOException {
         String settings = Files.readString(Path.of("settings.gradle"), StandardCharsets.UTF_8).replaceAll("//[^\n]*", "");

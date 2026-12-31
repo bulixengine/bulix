@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 共通のサイジング核（{@link BoxSizing}）・内在サイズの文脈（{@link MinMaxContext}）・箱の役割（{@link BoxRole}）の M8-1 の振る舞い。
+ * 共通のサイジング核（{@link BoxSizing}）・内在サイズの文脈（{@link MinMaxContext}）・箱の役割（{@link BoxRole}）の BX-320 の振る舞い。
  *
  * <ul>
  *   <li>flex・グリッド・表の容器は、ブロックの容器と同じ式で幅・余白・高さを決める（以前は写しごとに違い、flex・グリッドは
@@ -102,18 +102,18 @@ class CommonSizingCoreTest {
         BoxNode h = find(v.boxRoot, "h"), o = find(v.boxRoot, "o"), p = find(v.boxRoot, "p"), q = find(v.boxRoot, "q");
         MinMaxContext ctx = MinMaxContext.of(100, 50);
         assertSame(MinMaxContext.NONE, ctx.forBox(h, 0), "高さが auto の箱は文脈を捨てて記憶を共有する");
-        // M8-5 ②: 直交フローの根を含む部分木でも、子へ渡す文脈は自分の確定した高さだけで決まる（MinMaxContext#forChildren）。使える
+        // BX-326 ②: 直交フローの根を含む部分木でも、子へ渡す文脈は自分の確定した高さだけで決まる（MinMaxContext#forChildren）。使える
         // ブロック寸法を読むのは自分の高さが % のときだけ
         assertSame(MinMaxContext.NONE, ctx.forBox(o, 0), "高さが auto の箱は文脈を読まない");
         assertEquals(MinMaxContext.of(100), ctx.forBox(p, 0), "高さが % の箱は使えるブロック寸法を鍵に持つ（確定したブロック寸法は捨てる）");
-        // M8-8 ③: 部分木に直交フローの根があるかの印（子から親へ伝える述語）で鍵を粗くしない。決めるのは箱自身の宣言だけ
+        // BX-330 ③: 部分木に直交フローの根があるかの印（子から親へ伝える述語）で鍵を粗くしない。決めるのは箱自身の宣言だけ
         assertEquals(MinMaxContext.of(100), ctx.forBox(q, 0), "横書きだけの部分木でも、高さが % の箱は自分の宣言で鍵を決める");
         assertSame(MinMaxContext.NONE, MinMaxContext.of(Float.NaN, Float.NaN));
     }
 
     @Test
     void percentHeightsInsideADefiniteHeightResolveForIntrinsicSizes() {
-        // M8-8 ③ の前は、部分木に直交フローの根が無い箱は子へ文脈を渡さず（forChildren が NONE）、確定した高さの縮小して合わせる箱の
+        // BX-330 ③ の前は、部分木に直交フローの根が無い箱は子へ文脈を渡さず（forChildren が NONE）、確定した高さの縮小して合わせる箱の
         // 中の % の高さの置換要素が比で幅を移さなかった（WPT css-sizing/intrinsic-percent-replaced-001 ほか 8 本）
         SpikeView v = new SpikeView("<style>body{margin:0} canvas{height:100%;display:block}</style>"
                 + "<div id=f style='float:left;height:100px'><canvas id=c width=10 height=10></canvas></div>"

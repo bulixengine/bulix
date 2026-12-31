@@ -9,8 +9,8 @@ package io.github.bulixengine.core.layout.fragment;
  * （{@link AnchorScrollInput}。G8）。それ以外は null。</p>
  *
  * <p>{@code path} は包含ブロックの流れの子からこの箱までの道（{@link OofPath}。流れの外の箱だけが持ち、{@code <legend>}・外側のマーカー・行の中の
- * 原子は null）。描画は流れの外の層を子の並びの文書の順の位置（道の先頭 {@link #via}）へ差し込み（DOM の順を引かない。M8-8 ②）、道の上の
- * 重ねの文脈の層の子に置く（M9-2 ①）。</p>
+ * 原子は null）。描画は流れの外の層を子の並びの文書の順の位置（道の先頭 {@link #via}）へ差し込み（DOM の順を引かない。BX-330 ②）、道の上の
+ * 重ねの文脈の層の子に置く（BX-313 ①）。</p>
  */
 public record PlacedFragment(LayoutFragment frag, float x, float y, Edges margins, AnchorScrollInput follow, OofPath path) {
     public PlacedFragment(LayoutFragment frag, float x, float y) {

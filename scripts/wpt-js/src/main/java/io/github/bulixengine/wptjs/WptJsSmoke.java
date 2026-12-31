@@ -21,8 +21,8 @@ import java.util.function.Function;
 import org.graalvm.polyglot.proxy.ProxyExecutable;
 
 /**
- * M6f-3C: 固定した WPT の原文を、利用者と同じ公開 Java API（{@code host}・{@code web}）の上で GraalJS から動かす（計画書 §2.5 の
- * M6f-3C。開発用の試験）。一覧は {@code wpt-js/selection.tsv}、WPT の版は夜間の検査と同じ {@code denominator.tsv} の先頭の SHA。
+ * BX-361C: 固定した WPT の原文を、利用者と同じ公開 Java API（{@code host}・{@code web}）の上で GraalJS から動かす（計画書 §2.5 の
+ * BX-361C。開発用の試験）。一覧は {@code wpt-js/selection.tsv}、WPT の版は夜間の検査と同じ {@code denominator.tsv} の先頭の SHA。
  *
  * <ul>
  *   <li>testharness: 文書を読み込む（{@code <script>} は解析の途中で動く）。{@code testharnessreport.js} は wptrunner と同じく実行環境の
@@ -33,7 +33,7 @@ import org.graalvm.polyglot.proxy.ProxyExecutable;
  *
  * <p>失敗は「実行環境・接続層・公開 API 不足・動作差」に分ける。対象を外して合格扱いにしない。</p>
  *
- * <p>エンジンは公開物（Maven の置き場所の JAR。M6f-7H-6）から読み、エンジンのソース・試験の補助を見ない。作業ディレクトリは
+ * <p>エンジンは公開物（Maven の置き場所の JAR。BX-367F）から読み、エンジンのソース・試験の補助を見ない。作業ディレクトリは
  * {@code scripts/wpt-js}。分母の版と IDL の対応表はビルドが資源（{@code /wpt-js/denominator.tsv}・{@code /wpt-js/web-idl-mapping.txt}）に写す。</p>
  *
  * <pre>./gradlew :core:wptJsSmoke [-Pwpt.root=&lt;WPT の木&gt;] [-Pwpt.update]   （開発版。既定の木は scripts/wpt-js/tree）
@@ -152,7 +152,7 @@ public final class WptJsSmoke {
     private static final String[] STATUS = {"PASS", "FAIL", "TIMEOUT", "NOTRUN", "PRECONDITION_FAILED"};
     private static final String[] HARNESS = {"OK", "ERROR", "TIMEOUT", "PRECONDITION_FAILED"};
 
-    /** 失敗の分類（計画書 §2.5 の M6f-3C の完了条件の 4 つ）。 */
+    /** 失敗の分類（計画書 §2.5 の BX-361C の完了条件の 4 つ）。 */
     static String classify(String text) {
         if (text.contains("Illegal invocation") || text.contains("is not of type") || text.contains("dictionary") || text.contains("公開 API の型でない")) return "接続層";
         if (text.contains("is not a function") || text.contains("undefined") && text.contains("TypeError") || text.contains("is not defined")) return "公開 API 不足";

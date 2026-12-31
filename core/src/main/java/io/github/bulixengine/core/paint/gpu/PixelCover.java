@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.port.GpuClip;
 import io.github.bulixengine.core.raster.Matrix2D;
 
 /**
- * 画像 1 枚が欠けずに塗る画素の矩形（M9-13F）: 形の縁・切り抜き・画像の端のどれにも掛からず、矩形のシェーダー（{@code ShaderSources.RECT_FRAGMENT} の
+ * 画像 1 枚が欠けずに塗る画素の矩形（BX-405F）: 形の縁・切り抜き・画像の端のどれにも掛からず、矩形のシェーダー（{@code ShaderSources.RECT_FRAGMENT} の
  * op 7）の被覆率が 1 になる画素。不透明な画像なら、この中の画素は下に何があっても画像の色になる。
  *
  * <p>どの画素かはシェーダーと同じ式で決める: 画素の中心が形の縁から内へ {@code 0.5 / 平均の拡大率}（局所の単位）離れていれば被覆率は 1、外へ同じだけ

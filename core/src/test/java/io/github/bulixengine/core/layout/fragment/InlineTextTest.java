@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M2b-1 のインライン・文字の完成（計画書 §3.4.1）: 新経路の行組み（{@link InlineLineBuilder}）と内在サイズ（{@link InlineMeasure}）が、
+ * BX-181 のインライン・文字の完成（計画書 §3.4.1）: 新経路の行組み（{@link InlineLineBuilder}）と内在サイズ（{@link InlineMeasure}）が、
  * 文字の規則（タブ・節ごとの {@code white-space}・{@code pre-wrap} / {@code break-spaces}・{@code letter-spacing}・両端揃え・
  * {@code direction}・{@code text-transform}・内在サイズの語・{@code keep-all} と {@code <wbr>}・ぶら下がる空白）を守ること。
  * 期待値は同じ書体の {@code advance} から求める（書体はヘッドレスの {@link FontFace#FALLBACK}）。
@@ -78,7 +78,7 @@ class InlineTextTest {
     }
 
     /**
-     * 保たれた空白だけの行は空の行ではない（CSS Text 3 §4.1.2・CSS 2.2 §9.4.2）。M6g-1 の Chrome との表示の照合で見つけた（voidwave.html の
+     * 保たれた空白だけの行は空の行ではない（CSS Text 3 §4.1.2・CSS 2.2 §9.4.2）。BX-353 の Chrome との表示の照合で見つけた（voidwave.html の
      * コードの空行 {@code <span class="ln"> </span>} が高さ 0 になり、下の要素が 68px 上にずれた。原因はパーサが要素の先頭の空白だけの文字を
      * 捨てていたこと）。期待の値は Chrome 159 の実測（line-height 20px）: 空白 1 つは pre・pre-wrap・break-spaces で 1 行、pre-line と normal
      * では畳まれて 0。改行 1 つは 1 行、2 つは 2 行。
@@ -147,7 +147,7 @@ class InlineTextTest {
     }
 
     @Test
-    void letterSpacingIsAddedAfterEveryCharacterOfAnElement() { // Chrome・Firefox と同じ（節の割り方で幅が変わらない。M8-6 ②）
+    void letterSpacingIsAddedAfterEveryCharacterOfAnElement() { // Chrome・Firefox と同じ（節の割り方で幅が変わらない。BX-308 ②）
         LayoutFragment f = layout("<div id=t>a<span style=\"letter-spacing:10px\">aa</span>a</div>", "t");
         LinePiece[] p = f.lines[0].pieces();
         assertEquals(3, p.length);
@@ -185,7 +185,7 @@ class InlineTextTest {
 
     /**
      * {@code &nbsp;} は折り返しの機会ではないが両端揃えの語の区切り（CSS Text 3 §7.3.1）。以前は機会の判定だけが数えて片を割らなかったので、
-     * {@code &nbsp;} だけで語を繋いだ行は揃わなかった（M8-16 ⑫。WPT css-text/text-align の {@code *-last-*}）。
+     * {@code &nbsp;} だけで語を繋いだ行は揃わなかった（BX-345 ⑫。WPT css-text/text-align の {@code *-last-*}）。
      */
     @Test
     void justifySpreadsAtNoBreakSpaces() {
@@ -205,7 +205,7 @@ class InlineTextTest {
         }
     }
 
-    /** 行末にぶら下がる {@code pre-wrap} の空白は揃えの機会にならず、最後の語の右端が行の右端に揃う（M8-16 ⑫）。 */
+    /** 行末にぶら下がる {@code pre-wrap} の空白は揃えの機会にならず、最後の語の右端が行の右端に揃う（BX-345 ⑫）。 */
     @Test
     void justifyDoesNotSpreadIntoHangingSpaces() {
         String words = "alpha  beta  gamma  delta  epsilon  zeta  eta  theta  iota  kappa  lambda  mu";
@@ -258,7 +258,7 @@ class InlineTextTest {
         LinePiece[] p = f.lines[0].pieces();
         assertEquals(List.of("ABC", "Hello World", "xyz"), List.of(p[0].string(), p[1].string(), p[2].string()),
                 "uppercase・capitalize・lowercase");
-        // ゼロ幅の空白は折り返しの機会として中身に残し、幅 0 の片になる（M8-16 ⑰。以前は箱の中身から除いた）
+        // ゼロ幅の空白は折り返しの機会として中身に残し、幅 0 の片になる（BX-345 ⑰。以前は箱の中身から除いた）
         assertEquals(4, p.length);
         assertEquals("\u200B", p[3].string());
         assertEquals(0f, p[3].width(), 0.001f);

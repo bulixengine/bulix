@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** P6a: 3D の物のイベント（当たり・泡立ち・文書への続き・停止・出入り・カメラを回すドラッグ）。 */
+/** BX-213A: 3D の物のイベント（当たり・泡立ち・文書への続き・停止・出入り・カメラを回すドラッグ）。 */
 class SceneEventsTest {
     private final List<String> log = new ArrayList<>();
 

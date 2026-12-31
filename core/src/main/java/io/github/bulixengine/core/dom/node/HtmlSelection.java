@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * Selection API の {@link Selection}。範囲を 1 つだけ持ち（Chrome と同じ）、その範囲は生きた {@link HtmlRange}。
  * {@code anchor} が範囲の終点側にあるとき（後ろ向きに選んだとき）は {@link #backward}。
  * 範囲が変わると、今の仕事が終わった所（マイクロタスク）で文書へ {@code selectionchange} を送る（続けて変えても 1 回。文字の欄の選択と同じ。{@link TextControls}）。
- * その場では送らないので、選択を置く編集の途中で頁のコードは動かない（M6a-12）。
+ * その場では送らないので、選択を置く編集の途中で頁のコードは動かない（BX-387）。
  */
 public final class HtmlSelection implements Selection {
 

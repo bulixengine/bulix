@@ -1,4 +1,4 @@
-// OpenGL 3.2 Core の GPU の描画器（GlDevice ほか）。GL は口 GlApi だけで呼び、LWJGL にも FFM にも依らない（計画書 §3.8 M6c ③）。
+// OpenGL 3.2 Core の GPU の描画器（GlDevice ほか）。GL は口 GlApi だけで呼び、LWJGL にも FFM にも依らない（計画書 §3.8 BX-259 ③）。
 // 口の実装とコンテキスト・窓は LWJGL のモジュール（:core-lwjgl）とデスクトップのモジュール（FFM。後の段）が持つ。
 plugins {
     id 'java-library'
@@ -30,8 +30,8 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// 公開設定（A10）は archivesName の後で読む
+// 公開設定（BX-104）は archivesName の後で読む
 apply from: rootProject.file('gradle/publish-core-module.gradle')
 
-// 試験・計測・デモの設定。配布用の枝 main には無い（M6a）
+// 試験・計測・デモの設定。配布用の枝 main には無い（BX-251）
 if (file('dev.gradle').exists()) apply from: file('dev.gradle')

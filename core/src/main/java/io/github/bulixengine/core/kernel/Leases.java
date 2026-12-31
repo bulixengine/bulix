@@ -7,7 +7,7 @@ import java.util.Objects;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 寿命のある持ち主（3D の世界・文書）が貸した中身の控え（M6a-10）。貸した券 {@link Lease} を弱く覚えるだけなので、手放された券の中身を引き止めない。
+ * 寿命のある持ち主（3D の世界・文書）が貸した中身の控え（BX-382）。貸した券 {@link Lease} を弱く覚えるだけなので、手放された券の中身を引き止めない。
  * {@link #close} が残っている券を全て切る。閉じる要る資源（GPU・ネイティブのメモリ・スレッド・購読）は {@code OwnedResources} が持つ。
  *
  * <p>貸す・終えるのは持ち主のスレッドだけ。券の中身はどのスレッドからも読める。</p>

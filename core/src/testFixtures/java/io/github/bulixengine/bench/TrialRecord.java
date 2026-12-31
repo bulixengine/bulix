@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 1 回の試行の記録（計画書 M6g-0）。本エンジン（{@link CoreTrial}）と Chrome（{@code chrome-trial.js}）が同じ形の JSON を 1 行で書き、
+ * 1 回の試行の記録（計画書 BX-331）。本エンジン（{@link CoreTrial}）と Chrome（{@code chrome-trial.js}）が同じ形の JSON を 1 行で書き、
  * {@link PairSummary} が読む。欄を足すときは両側を同時に直す（{@code BenchScenariosTest} が欄の名前を照合する）。
  *
  * <p>時間の区間（{@link Segment}）は名前と「何から何まで」を表す {@link Segment#kind} を持つ。比は両側で名前と kind が同じ区間だけで取る。
@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public final class TrialRecord {
     /**
-     * 記録の版。2（M6g-1）: 寸法と倍率はページから見える値（{@code innerWidth}・{@code innerHeight}・{@code devicePixelRatio}）、
+     * 記録の版。2（BX-353）: 寸法と倍率はページから見える値（{@code innerWidth}・{@code innerHeight}・{@code devicePixelRatio}）、
      * 反映された入力の数（{@link Work#reflected}）、問いの区間、Chrome の重ねるスクロールバー。版 1 の記録とは混ぜない（{@link PairSummary} が外す）。
      */
     public static final int SCHEMA = 2;
@@ -75,7 +75,7 @@ public final class TrialRecord {
         /** 窓の中で当てた入力の数。 */
         public int inputs;
         /**
-         * 反映された入力の数（M6g-1）: 窓の各フレームの後に読んだ入力の結果（hover の対象・位置・文字・属性・子の数・幅）が、前のフレームの後と
+         * 反映された入力の数（BX-353）: 窓の各フレームの後に読んだ入力の結果（hover の対象・位置・文字・属性・子の数・幅）が、前のフレームの後と
          * 違った回数。入力がまとめられたり届かなかったりすると減る。数えない場面（何もしない）は -1。
          */
         public int reflected = -1;
@@ -91,12 +91,12 @@ public final class TrialRecord {
         /** 終わりに読んだ見本の要素の矩形 {x, y, w, h}（CSS px）。 */
         public float[] probe = new float[0];
         /**
-         * 描いたフレームあたりの解き直した数の中央値（M8-14。照合には使わず、両側の仕事の量を照らす）。本エンジンは解き直した節（要素と
+         * 描いたフレームあたりの解き直した数の中央値（BX-349。照合には使わず、両側の仕事の量を照らす）。本エンジンは解き直した節（要素と
          * 文字の節）、Chrome は {@code UpdateLayoutTree} の {@code elementCount} の和。取れなければ NaN。
          */
         public double styleNodes = Double.NaN;
         /**
-         * 描いたフレームあたりの組み直した数の中央値（M8-14）。本エンジンは整形の記憶が外れて組んだ箱、Chrome は {@code Layout} の
+         * 描いたフレームあたりの組み直した数の中央値（BX-349）。本エンジンは整形の記憶が外れて組んだ箱、Chrome は {@code Layout} の
          * {@code dirtyObjects}（組み直しの印が付いた LayoutObject。印の無い子を制約の変化で組み直した分は数えないので、本エンジンの数より狭い）の和。
          * 取れなければ NaN。
          */

@@ -6,7 +6,7 @@ import io.github.bulixengine.core.paint.model.BlendMode;
 import io.github.bulixengine.core.paint.gpu.GpuRenderBackend.Entry;
 
 /**
- * 重ならない兄弟の不透明度の層を 1 枚の描く先にまとめる（M9-1 ⑦）。GPU の不透明度の層の費用は面積でなく層の数に比例する（層ごとに消す・描く・
+ * 重ならない兄弟の不透明度の層を 1 枚の描く先にまとめる（BX-322 ⑦）。GPU の不透明度の層の費用は面積でなく層の数に比例する（層ごとに消す・描く・
  * 重ねるパスを替える）ので、同じ親の上で続けて開く効果の無いグループ（不透明度だけ）は、前に閉じた兄弟の層のテクスチャへそのまま描き、親へは
  * まとめて 1 つのパスで重ねる（兄弟ごとの矩形を、その不透明度で）。
  *
@@ -17,7 +17,7 @@ import io.github.bulixengine.core.paint.gpu.GpuRenderBackend.Entry;
  * <p><b>描く命令もまとめる</b>: 加わった層を閉じるとき、溜めた図形を吐かずに流れに残す（{@link #owes}。描く先が同じなので、兄弟の図形は
  * 1 つの描く命令になる）。残した図形は、まとめを親へ重ねる前（{@link #settle}。親へ描く前の {@code GpuRenderBackend#ensurePass} と、親へ
  * 図形を足す前の {@code GpuCanvas#beforeShape} が呼ぶ）に、まとめのテクスチャへ吐く（{@link #drainOwed}）。GPU の時計は層ごとの描く命令に
- * 比例していた（M9-1 ⑦ の計測）。</p>
+ * 比例していた（BX-322 ⑦ の計測）。</p>
  *
  * <p><b>重ならないこと</b>: 兄弟の画素が 1 枚に混ざらないよう、加わった層の描いた範囲（{@link Entry#bounds}。描く前に足す）の外接矩形が、前の
  * 兄弟の矩形と交わる図形が来たら、前の兄弟を親へ重ね、加わった層を新しいテクスチャへ移して続ける（{@link #reserve}）。加わった層の上に別の層・

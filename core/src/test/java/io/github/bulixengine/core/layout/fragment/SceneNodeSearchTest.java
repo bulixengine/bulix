@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 節から層を引く問い（M3b-4.27b。{@code SceneNodeSearch}）: シーンは索引を持たず、根から番号の範囲（{@link SceneLayer#nodeLo}・
+ * 節から層を引く問い（BX-237B。{@code SceneNodeSearch}）: シーンは索引を持たず、根から番号の範囲（{@link SceneLayer#nodeLo}・
  * {@link SceneLayer#nodeHi}）が番号を含む部分木へ下りる。その答え（最初の層・全部の層・有無・根までの道・まとめて問う有無）と、層・チャンク・
  * 子の並びの範囲、補間を描き続ける時刻（{@link SceneLayer#motionMs}）が、シーンを全部たどって求めた答えと同じであること。増分で組んだ
  * シーン（前回の層・チャンクを使い回す）で、節の出し入れで番号が使い回され範囲が重なる場合も確かめる。
@@ -209,14 +209,14 @@ class SceneNodeSearchTest {
         return new int[]{lo, hi};
     }
 
-    /** M3b-4.27b の前の {@code SceneAnimations.until}（補間を宣言した部分木の命令を全部読む）。 */
+    /** BX-237B の前の {@code SceneAnimations.until}（補間を宣言した部分木の命令を全部読む）。 */
     private static double untilByWalking(DisplayScene scene, double nowMs) {
         return untilByWalking(scene.root, nowMs, nowMs, new DrawOps.Cursor());
     }
 
     private static double untilByWalking(SceneLayer layer, double nowMs, double until, DrawOps.Cursor c) {
         if (!layer.ops().isEmpty()) {
-            for (c.reset(layer.ops()); c.nextEntry(); ) { // 箱の変形・不透明度の補間は錨の記録が持つ（M3b-4.30a）
+            for (c.reset(layer.ops()); c.nextEntry(); ) { // 箱の変形・不透明度の補間は錨の記録が持つ（BX-209A）
                 AnimationSpec spec = c.animDef();
                 if (spec != null && spec.durationMs() > 0 && !spec.frames().isEmpty()) {
                     if (spec.infinite()) return Double.POSITIVE_INFINITY;
@@ -237,7 +237,7 @@ class SceneNodeSearchTest {
 
     /**
      * 神託が何かを確かめている（文書に補間・根でないスクロールコンテナ・分けたチャンクがある）。1 つの節が複数の層になるのは multicol の列ごとの
-     * 断片で（G3。M3c で戻す）、今の文書には無い（問いは複数の層をたどり続ける形で答える）。
+     * 断片で（G3。BX-185 で戻す）、今の文書には無い（問いは複数の層をたどり続ける形で答える）。
      */
     @Test
     void theDocumentsExerciseTheInterestingCases() {

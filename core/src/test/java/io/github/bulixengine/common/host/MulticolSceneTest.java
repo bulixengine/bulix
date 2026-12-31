@@ -13,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * M3c: 段組の列で切り出した断片はシーンでは同じ要素の層が列の数だけあり、節から層を引く問いは 1 対多で答える。
+ * BX-185: 段組の列で切り出した断片はシーンでは同じ要素の層が列の数だけあり、節から層を引く問いは 1 対多で答える。
  * 列の間の線（{@code column-rule}）はレイアウトが置いた矩形を、容器の層が自分の背景の上・子の下に描く。
  */
 class MulticolSceneTest {
