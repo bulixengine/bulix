@@ -5,7 +5,7 @@
 
 Bulix (`:core`) is an independent, lightweight HTML/CSS UI rendering engine written in pure Java 21, built for the per-frame budgets of in-process UIs (game HUDs, tool panels).
 
-It combines off-heap columns on direct `ByteBuffer` + `VarHandle` (standard JDK 21 only: no preview APIs, no JVM flags, no `java.lang.foreign`), Bloom-filter selector rejection, retained incremental patching, an instanced SDF GPU shader behind a thin API-neutral device layer (RHI), and a strip-parallel CPU software rasterizer that shades whole rows at a time. It has **zero dependencies on Minecraft or game frameworks** and can be embedded into desktop apps, game engines, tools, or run headlessly for automated image generation.
+It packs drawing commands into immutable arrays, rejects selectors early with Bloom filters, reuses unchanged layout fragments and scene layers between frames, and draws through an instanced SDF GPU shader behind a thin API-neutral device layer (RHI) or a strip-parallel CPU software rasterizer that shades whole rows at a time. It needs only the standard JDK 21: no preview APIs, no JVM flags, no `java.lang.foreign`. It has **zero dependencies on Minecraft or game frameworks** and can be embedded into desktop apps, game engines, tools, or run headlessly for automated image generation.
 
 ---
 
