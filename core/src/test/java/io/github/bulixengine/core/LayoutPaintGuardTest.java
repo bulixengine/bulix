@@ -253,7 +253,7 @@ class LayoutPaintGuardTest {
                 + " return a + (lh - (face.ascent(1) + face.descent(1))) * 0.5f; }\n float z(float ascent, float descent) { return ascent - descent; } }";
         String exit = "class G { float[] f(int wm) { return WritingModeConverter.rect(wm, 0, 0, 1, 1, 2, 2); }\n"
                 + " float g(int wm) { return WritingModeConverter.logicalX(wm, 0, 0, 0, 0, 0, 0); } }";
-        RatchetSupport.withTempSources(Map.of("core/l3_layout/fragment/A.java", physical, "core/l3_layout/fragment/G.java", exit, "core/l3_layout/fragment/LogicalBox.java", physical,
+        RatchetSupport.withTempSources(Map.of("core/l3_layout/fragment/A.java", physical, "core/l3_layout/fragment/G.java", exit, "core/l3_layout/space/LogicalBox.java", physical,
                 "core/l2_document/box/B.java", overflow, "core/l3_layout/fragment/C.java", prior, "core/l4_paint/D.java", parse, "core/l1_base/media/E.java", units,
                 "core/l4_paint/F.java", baseline, "core/l1_base/kernel/style/CssUnits.java", units), dir -> {
             assertEquals(Map.of("core/l3_layout/fragment/A.java", 3), BoundaryGuards.measure(BoundaryGuards.Guard.PHYSICAL_STYLE, dir),

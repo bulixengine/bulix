@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l2_document.box.DomValues;
 import io.github.bulixengine.core.l2_document.box.ReplacedInput;
 import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
-import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 import io.github.bulixengine.core.l4_paint.model.ClipShape;
 import io.github.bulixengine.core.l4_paint.scene.ops.DrawOps;
 

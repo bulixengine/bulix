@@ -1,5 +1,9 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
+import io.github.bulixengine.core.l3_layout.FormattingEngines;
+import io.github.bulixengine.core.l3_layout.FragmentLayout;
+import io.github.bulixengine.core.l3_layout.FragmentPipeline;
+import io.github.bulixengine.core.l3_layout.table.ScrollableOverflow;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
@@ -19,21 +23,23 @@ import java.util.Locale;
  * BX-170 の縦割りスパイクのハーネス（テスト用）。実 DOM（{@code HtmlDocument}）＋ BX-160 の実 {@code Style} を、旧 {@code LayoutBox} の経路を
  * 通さずに {@link BoxTreeCompiler} → {@link FragmentLayout} へ直接つなぐ。1 フレーム = 台帳の凍結 → コンパイル → 整形。
  */
-final class SpikeView {
-    final Document doc;
-    final InteractionState state = new InteractionState();
+public final class SpikeView {
+    public final Document doc;
+    public final InteractionState state = new InteractionState();
     final StyleSource styles;
     final FragmentPipeline pipeline;
-    final BoxTreeCompiler compiler;
-    final FragmentLayout layout;
-    final int vw, vh;
+    public final BoxTreeCompiler compiler;
+    public final FragmentLayout layout;
+    public final int vw, vh;
     BoxNode boxRoot;
+
+    public BoxNode boxRoot() { return boxRoot; }
     private final FontResolver fonts;
 
     /** 読み込んだ HTML。 */
     final String html;
 
-    SpikeView(String html, int vw, int vh) {
+    public SpikeView(String html, int vw, int vh) {
         this(html, vw, vh, FontResolver.FALLBACK);
     }
 
@@ -45,7 +51,7 @@ final class SpikeView {
         this.doc = DocumentLoader.parseDocument(html, null, vw, vh);
         ((HtmlDocument) doc.root).setInteractionState(state);
         this.styles = new StyleSource(doc.sheet, state, null, vw, vh, fonts);
-        this.pipeline = new FragmentPipeline(styles, new LayoutSession(fonts));
+        this.pipeline = new FragmentPipeline(styles, FormattingEngines.session(fonts));
         this.compiler = pipeline.compiler();
         this.layout = pipeline.layout();
     }
@@ -55,7 +61,7 @@ final class SpikeView {
     }
 
     /** 1 フレーム: 動いている節を台帳へ足し、台帳を凍結し、箱の木を増分で作り、整形する。 */
-    LayoutFragment frame() {
+    public LayoutFragment frame() {
         styles.appendAnimating(ledger());
         ledger().freeze();
         LayoutFragment f = pipeline.frame(doc.root, ledger(), vw, vh);
@@ -64,23 +70,23 @@ final class SpikeView {
     }
 
     /** 箱の木だけを作る（計測用）。 */
-    BoxNode compileOnly() {
+    public BoxNode compileOnly() {
         ledger().freeze();
         boxRoot = compiler.compile(doc.root, ledger());
         return boxRoot;
     }
 
-    HtmlNode byId(String id) {
+    public HtmlNode byId(String id) {
         return doc.root.getNodeById(id);
     }
 
-    LayoutCache.Stats cacheStats() {
+    public LayoutCache.Stats cacheStats() {
         return layout.session().cache().stats();
     }
 
     /** 同じ DOM をゼロから（前回の木もキャッシュも無しで）作った結果（FrameOracle 相当の独立の面）。 */
-    LayoutFragment scratch() {
-        return new FragmentPipeline(new StyleSource(doc.sheet, state, null, vw, vh, fonts), new LayoutSession(fonts))
+    public LayoutFragment scratch() {
+        return new FragmentPipeline(new StyleSource(doc.sheet, state, null, vw, vh, fonts), FormattingEngines.session(fonts))
                 .frame(doc.root, null, vw, vh);
     }
 
@@ -94,7 +100,7 @@ final class SpikeView {
     // ---- ダンプ（絶対座標） ----
 
     /** 断片木を絶対座標の行の列にする（全再計算との比較用）。 */
-    static List<String> dump(LayoutFragment root) {
+    public static List<String> dump(LayoutFragment root) {
         List<String> out = new ArrayList<>();
         dump(root, 0, 0, 0, out);
         return out;
@@ -134,7 +140,7 @@ final class SpikeView {
      * {@code id} の要素の断片の物理の絶対位置 {x, y, w, h}（無ければ null）。断片は自分の書字方向の論理の軸で持つので、描画の出口と同じ
      * 写し（{@link WritingModeConverter}）で物理へ写して積む（BX-307）。
      */
-    static float[] find(LayoutFragment root, String id) {
+    public static float[] find(LayoutFragment root, String id) {
         float[][] hit = {null};
         find(root, 0, 0, id, hit);
         return hit[0];
@@ -186,7 +192,7 @@ final class SpikeView {
     }
 
     /** {@code id} のインライン要素の行ごとの箱の絶対位置 {x, y, w, h, 開始端, 終了端}（行の順）。 */
-    static List<float[]> spans(LayoutFragment root, String id) {
+    public static List<float[]> spans(LayoutFragment root, String id) {
         List<float[]> out = new ArrayList<>();
         spans(root, 0, 0, id, out);
         return out;
@@ -211,7 +217,7 @@ final class SpikeView {
     // ---- 文書 ----
 
     /** 文字の規則を混ぜた段落の並び（BX-181 のインライン・文字の変異用）。 */
-    static String inlineText(int count) {
+    public static String inlineText(int count) {
         StringBuilder sb = new StringBuilder("<html><head><style>body{margin:8px;width:420px} p{margin:6px 0} .w{width:180px}</style></head><body>");
         String[] words = {"alpha", "beta", "東京", "へ", "gamma\tdelta", "eps", "行きましょう。", "zeta"};
         for (int i = 0; i < count; i++) {
@@ -232,7 +238,7 @@ final class SpikeView {
         return sb.append("</body></html>").toString();
     }
 
-    static String largeList(int count) {
+    public static String largeList(int count) {
         StringBuilder sb = new StringBuilder(count * 80 + 256);
         sb.append("<html><head><style>body { margin: 8px; } ul { list-style: none; padding: 0; } li { padding: 4px; border-bottom: 1px solid #ccc; }</style></head><body>");
         sb.append("<div id=\"scroller\" style=\"height: 400px; overflow-y: auto;\"><ul id=\"list\">");
@@ -247,7 +253,7 @@ final class SpikeView {
     private static final String LOREM = "alpha beta gamma delta epsilon zeta eta theta iota kappa ";
 
     /** {@code MemoryAndLatencyGate.variedList} と同じ構造。 */
-    static String variedList(int count) {
+    public static String variedList(int count) {
         StringBuilder sb = new StringBuilder(count * 240 + 256);
         sb.append("<html><head><style>body { margin: 8px; } ul { list-style: none; padding: 0; } li { border-bottom: 1px solid #ccc; } li:hover { color: #c00 !important; }</style></head><body>");
         sb.append("<div id=\"scroller\" style=\"height: 400px; overflow-y: auto;\"><ul id=\"list\">");
@@ -278,7 +284,7 @@ final class SpikeView {
      * {@code uneven} なら、番号の末尾が 1 の葉に経路ごとに違う高さを与えて兄弟の部分木の高さを不ぞろいにする。各段の row が短い項目を stretch で
      * 測り直し（pass 2）、伸びた column がさらに中の項目を flex-grow で測り直す、という 2 パスが段ごとに連鎖する。
      */
-    static String nestedFlex(int depth, int fanout, boolean uneven) {
+    public static String nestedFlex(int depth, int fanout, boolean uneven) {
         StringBuilder sb = new StringBuilder("<html><head><style>body{margin:0} .f{display:flex;flex-wrap:wrap;padding:2px;border:1px solid #888}"
                 + " .c{display:flex;flex-direction:column;padding:1px} .g{flex-grow:1} .leaf{padding:1px 3px}</style></head><body>");
         nest(sb, depth, fanout, "0", uneven);

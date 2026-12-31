@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
+import io.github.bulixengine.core.l3_layout.inline.InlineTextTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * BX-309 ⑨: 段組の列をまたぐ分けない float は次の列の上端へ送り、横の行と後ろの中身は送った位置の float を避けて組み直す（CSS Fragmentation 3 §4.4・
- * CSS 2.2 §9.5.1。Chrome の LayoutNG と同じ）。float を持つ箱を列の器つきで組み直す（{@code FloatPush}・{@code Floats.Breaks}）。
+ * CSS 2.2 §9.5.1。Chrome の LayoutNG と同じ）。float を持つ箱を列の器つきで組み直す（{@code FloatPush}・{@code FloatBreaks}）。
  */
 class MulticolPushedFloatTest {
     private static final String CSS = "<style>html,body{margin:0;font:20px/20px monospace} p{margin:0}</style>";

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
+import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene.motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene.query.SceneLocation;
@@ -14,7 +15,7 @@ import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l3_layout.fragment.FragmentLayout;
+import io.github.bulixengine.core.l3_layout.FragmentLayout;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
@@ -22,7 +23,6 @@ import io.github.bulixengine.core.l4_paint.software.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,7 +46,7 @@ class DisplaySceneTest {
     /** {@code scrolledId}（null 可）の要素を縦に {@code scrollY} スクロールした位置で組む（シーンはスクロールの窓と帯だけ組む。BX-271）。 */
     private static DisplayScene compile(String html, int w, int h, String scrolledId, float scrollY) {
         Document doc = DocumentLoader.parseDocument(html, "", w, h);
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
+        LayoutSession session = FormattingEngines.session(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), w, h, FontResolver.FALLBACK);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
         LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, w, h);
@@ -66,7 +66,7 @@ class DisplaySceneTest {
         String html = "<style>#a::before{content:'pre'} #a::after{content:'post'}</style>"
                 + "<div id=a><span id=b>text</span></div>";
         Document doc = DocumentLoader.parseDocument(html, "", W, H);
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
+        LayoutSession session = FormattingEngines.session(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         var boxRoot = new BoxTreeCompiler(src).compile(doc.root, null);
         LayoutFragment frag = new FragmentLayout(session).layout(boxRoot.layout, W, H);
@@ -189,7 +189,7 @@ class DisplaySceneTest {
         sb.append("</ul>");
 
         Document doc = DocumentLoader.parseDocument(sb.toString(), "", W, H);
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
+        LayoutSession session = FormattingEngines.session(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);
         FragmentLayout layout = new FragmentLayout(session);
@@ -251,7 +251,7 @@ class DisplaySceneTest {
         String html = "<style>body{margin:0} #a{height:20px} #b{height:40px}</style>"
                 + "<div id=a></div><div id=b><span id=inner>hi</span></div>";
         Document doc = DocumentLoader.parseDocument(html, "", W, H);
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
+        LayoutSession session = FormattingEngines.session(FontResolver.FALLBACK);
         StyleSource src = new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK);
         BoxTreeCompiler compiler = new BoxTreeCompiler(src);
         FragmentLayout layout = new FragmentLayout(session);

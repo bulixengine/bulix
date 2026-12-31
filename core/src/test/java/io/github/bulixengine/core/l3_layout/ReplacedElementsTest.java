@@ -88,8 +88,8 @@ class ReplacedElementsTest {
     @Test
     void layoutAndPaintNoLongerHardcodeHostTags() throws IOException {
         for (String f : List.of("l4_paint/scene/query/SceneHitTest.java", "l4_paint/scene/query/SceneQuery.java", "l4_paint/walk/WalkBox.java",
-                "l3_layout/fragment/GridFlow.java", "l3_layout/fragment/FlexFlow.java",
-                "l3_layout/fragment/BlockFlow.java", "l3_layout/fragment/ReplacedFlow.java")) {
+                "l3_layout/grid/GridFlow.java", "l3_layout/flex/FlexFlow.java",
+                "l3_layout/block/BlockFlow.java", "l3_layout/block/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
             for (String t : List.of("\"mc-fluid\"", "\"mc-entity\"")) {
                 assertFalse(s.contains(t), f + " が " + t + " を直書きしている（ReplacedElements 経由にする）");

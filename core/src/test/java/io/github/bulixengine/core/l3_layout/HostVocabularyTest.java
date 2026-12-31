@@ -44,7 +44,7 @@ class HostVocabularyTest {
     @Test
     void coreHoldsNoMinecraftTagLiteralsInRegistries() throws IOException {
         for (String f : List.of("l2_document/dom/element/StandardElements.java", "l2_document/dom/node/ElementRegistry.java", "l2_document/dom/parser/HtmlParser.java", "l4_paint/walk/SceneTraversal.java", "l4_paint/walk/WalkSupport.java",
-                "l4_paint/scene/SceneEmitter.java", "l4_paint/item/ControlPainter.java", "l3_layout/fragment/ReplacedFlow.java")) {
+                "l4_paint/scene/SceneEmitter.java", "l4_paint/item/ControlPainter.java", "l3_layout/block/ReplacedFlow.java")) {
             String s = Files.readString(CORE.resolve(f));
             for (String t : List.of("\"mc-fluid\"", "\"mc-entity\"", "\"mc-scene\"", "\"mc-slot\"", "\"mc-slot-grid\"",
                     "\"mc-inventory\"", "\"mc-bar\"", "startsWith(\"mc-\")")) {

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * 同じ DOM をゼロから作った結果（FrameOracle 相当の独立の面）と、全ての断片の座標・寸法・行の折り返しで 100% 一致すること。
  * 種を固定したランダムな DOM の変異（挿入・削除・文字・非継承／継承のスタイル・クラス）を各フレームで照合する。
  */
-class IncrementalOracleTest {
+public class IncrementalOracleTest {
 
     @Test
     void largeList() { run("large"); }
@@ -269,7 +269,7 @@ class IncrementalOracleTest {
     }
 
     /** ランダムな変異を 1 つ加え、内容を返す（失敗時の手がかり）。 */
-    static String mutate(SpikeView v, Random rnd, int step) {
+    public static String mutate(SpikeView v, Random rnd, int step) {
         List<HtmlNode> elems = new ArrayList<>();
         collect(v.doc.root, elems);
         HtmlNode target = elems.get(rnd.nextInt(elems.size()));

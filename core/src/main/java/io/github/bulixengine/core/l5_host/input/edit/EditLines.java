@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.input.edit;
 
+import io.github.bulixengine.core.l3_layout.fragment.Baselines;
 import io.github.bulixengine.core.l5_host.input.edit.DomSelectionNav.DomPoint;
 import io.github.bulixengine.core.l5_host.input.edit.EditParagraph.Item;
 import io.github.bulixengine.core.l5_host.input.edit.EditBlock.Place;
@@ -9,8 +10,7 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.TextAlign;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l3_layout.fragment.FirstLine;
-import io.github.bulixengine.core.l3_layout.fragment.InlineFlow;
+import io.github.bulixengine.core.l3_layout.inline.FirstLine;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
@@ -646,7 +646,7 @@ final class EditLines {
 
     /** 行の無い空のブロックに、文字が入ったときにできる行の高さ（整形は行を作っていないので、整形と同じ口でここで求める）。 */
     private float strut(Style style) {
-        return InlineFlow.lineHeight(style, face(style));
+        return Baselines.lineHeight(style, face(style));
     }
 
     private float ascent(Style style) {

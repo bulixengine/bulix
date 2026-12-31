@@ -105,6 +105,24 @@ public record ReplacedInput(ElementDefinition def, int size, float width, float 
         return new ReplacedInput(def, this.size, w, h, ratio, false, labels, source, density * per, gif, svg, poster, orientation, fills, canvas, drawer);
     }
 
+    /**
+     * 幅が auto なら包含ブロックの幅いっぱいに広がる置換要素（ホストの 3D の場面と、比だけを持つ SVG）か。インラインの中でも縮小して合わせない
+     * （比だけの置換要素は CSS 2 §10.3.2 の「包含ブロックの幅が置換要素の幅に依らないなら、流れの中のブロックの式で決める」）。
+     */
+    public boolean fillsWidth() {
+        return kind() == ReplacedContent.HOST_SCENE ? fills : ratioOnly();
+    }
+
+    /** 固有の寸法を部分的に持ち得る画像（文書の中の {@code svg} と画像としての SVG。読めた文書）か。 */
+    public boolean vector() {
+        return kind() == ReplacedContent.SVG || svg != null;
+    }
+
+    /** 固有の比だけを持ち、固有の幅も高さも持たない SVG か（{@code viewBox} だけの SVG）。 */
+    public boolean ratioOnly() {
+        return vector() && !(width >= 0) && !(height >= 0) && ratio > 0;
+    }
+
     /** 置換の種類（{@link ElementDefinition#replaced}）。 */
     public ReplacedContent kind() {
         return def.replaced();

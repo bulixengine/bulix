@@ -11,8 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * BX-183 の表（計画書 §3.4.1）: 新経路の {@link TableFlow}（格子 {@link TableStructure}・列幅 {@link TableColumns}・枠線の重ね
- * {@link TableBorders}）と入力側の匿名の表の箱（{@code TableBoxes}）が CSS 2.2 §17 の規則どおりに置くこと。期待値は仕様から手で求めた数
+ * BX-183 の表（計画書 §3.4.1）: 新経路の {@code TableFlow}（格子 {@code TableStructure}・列幅 {@code TableColumns}・枠線の重ね
+ * {@code TableBorders}）と入力側の匿名の表の箱（{@code TableBoxes}）が CSS 2.2 §17 の規則どおりに置くこと。期待値は仕様から手で求めた数
  * （旧経路との比較は {@link LegacyParityTest#tableMatchesLegacy}）。文字を含まない固定の大きさの箱だけで組むので、書体に依らない。
  */
 class TableLayoutTest {

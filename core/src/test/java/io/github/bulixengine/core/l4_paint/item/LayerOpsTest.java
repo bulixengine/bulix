@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.l4_paint.item;
 
+import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l5_host.document.DocumentLoader;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.box.StyleSource;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
-import io.github.bulixengine.core.l3_layout.fragment.FragmentPipeline;
+import io.github.bulixengine.core.l3_layout.FragmentPipeline;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l5_host.view.ScrollState;
@@ -40,7 +41,7 @@ class LayerOpsTest {
 
     private static Built build(String html) {
         Document doc = DocumentLoader.parseDocument("<style>body{margin:0}</style>" + html, "", W, H);
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
+        LayoutSession session = FormattingEngines.session(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, new InteractionState(), Map.of(), W, H, FontResolver.FALLBACK), session);
         LayoutFragment f = p.frame(doc.root, null, W, H);
         SceneEmitter emitter = new SceneEmitter(session);

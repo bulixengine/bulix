@@ -5,6 +5,7 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l3_layout.inline.InlineTextTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * BX-181: リスト項目の {@code ::marker}（{@code MarkerBoxes}・{@link OutsideMarker}）と閉じた {@code details}。
+ * BX-181: リスト項目の {@code ::marker}（{@code MarkerBoxes}・{@code OutsideMarker}）と閉じた {@code details}。
  * 外側のマーカーは項目の border-box の行の始めの側の外（ltr は右の余白の端が項目の左端、rtl は左の余白の端が項目の右端）に最初の行の
  * ベースラインで揃え、内側のマーカーは行の先頭の原子。
  * 番号は兄弟の順に依るので、子の並びが変わったら数え直し、増分の結果が最初から作った結果と同じであること。

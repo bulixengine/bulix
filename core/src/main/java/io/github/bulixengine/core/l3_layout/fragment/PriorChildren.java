@@ -11,7 +11,7 @@ import io.github.bulixengine.core.l2_document.box.BoxNode;
  * 持ち主の節を共有する。断片化の文脈で同じ箱が並ぶ）出現順に渡し、一度渡した断片は二度渡さない。比べた回数は
  * {@link LayoutCache.Stats#priorVisits} に足す（子の数に比例すること。順序の入れ替え・先頭への挿入・削除でも先頭から探し直さない）。</p>
  */
-final class PriorChildren {
+public final class PriorChildren {
     /** 前回の並び: {@link LayoutFragment}[] か {@link PlacedFragment}[]（{@link #placed}）。 */
     private final Object[] src;
     private final boolean placed;
@@ -46,7 +46,7 @@ final class PriorChildren {
     }
 
     /** 全てのチャンクの子を文書の順に並べたもの（段組のスパナー）。 */
-    static PriorChildren flow(LayoutFragment prior, LayoutSession s) {
+    public static PriorChildren flow(LayoutFragment prior, LayoutSession s) {
         if (prior == null || prior.flow == null) return null;
         FlowChunk[] cs = prior.flow.chunks;
         if (cs.length == 1) return new PriorChildren(cs[0].frags, false, null, s.cache().stats());
@@ -62,19 +62,19 @@ final class PriorChildren {
     }
 
     /** 置いた流れの外の箱（包含ブロックの前回の {@link LayoutFragment#oof}。無ければ null）。 */
-    static PriorChildren oof(LayoutFragment prior, LayoutSession s) {
+    public static PriorChildren oof(LayoutFragment prior, LayoutSession s) {
         return prior == null || prior.oof == null ? null : new PriorChildren(prior.oof, true, null, s.cache().stats());
     }
 
     /** 前回の {@link LayoutFragment#oof} から 1 つの箱を引く（legend・外側のマーカーのように親ごとに 1 度だけ引くもの。表を作らない）。 */
-    static LayoutFragment oofOnce(LayoutFragment prior, BoxNode k) {
+    public static LayoutFragment oofOnce(LayoutFragment prior, BoxNode k) {
         if (prior == null || prior.oof == null) return null;
         for (PlacedFragment p : prior.oof) if (same(p.frag(), k)) return p.frag();
         return null;
     }
 
     /** {@code p} から {@code k} の前回の断片を引く（{@code p} が null・候補が無ければ null）。 */
-    static LayoutFragment take(PriorChildren p, BoxNode k) {
+    public static LayoutFragment take(PriorChildren p, BoxNode k) {
         if (p == null) return null;
         int j = p.find(k);
         return j < 0 ? null : p.frag(j);

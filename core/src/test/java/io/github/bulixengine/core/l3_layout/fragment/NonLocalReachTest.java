@@ -10,6 +10,8 @@ import io.github.bulixengine.core.l2_document.dom.node.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlText;
 import io.github.bulixengine.core.l1_base.text.model.FontResolver;
+import io.github.bulixengine.core.l3_layout.FormattingEngines;
+import io.github.bulixengine.core.l3_layout.FragmentPipeline;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -30,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * BX-262 ⑩（計画書 §1.13 決定 BK・§1.4 の 17）: シートに {@code :has()}・{@code text-transform: capitalize} があっても、1 要素の
  * 変化で前回の箱の木を捨てない。{@code :has()} の持ち主と {@code capitalize} の語の続きは台帳の節から届く節だけを解き直し、主語で
  * ない {@code :has()} は全ての節を解き直しても値の変わらない箱・チャンクを前回の参照のまま保つ（下流の {@code LayoutCache} が {@code ==} で
- * 当たる）。CSS カウンタは {@link CounterRecountTest}。どの手も、同じ DOM をゼロから作った結果と全ての断片で一致する。
+ * 当たる）。CSS カウンタは {@code CounterRecountTest}。どの手も、同じ DOM をゼロから作った結果と全ての断片で一致する。
  */
 class NonLocalReachTest {
     private static final int ROWS = 2_000;
@@ -200,7 +202,7 @@ class NonLocalReachTest {
                 }
                 log.append(" | ").append(op).append(" #").append(t.getAttribute("id")).append(" class=").append(t.getAttribute("class")).append(" → #").append(to.getAttribute("id"));
                 v.frame();
-                FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh, FontResolver.FALLBACK), new LayoutSession(FontResolver.FALLBACK));
+                FragmentPipeline fresh = new FragmentPipeline(new StyleSource(v.doc.sheet, v.state, null, v.vw, v.vh, FontResolver.FALLBACK), FormattingEngines.session(FontResolver.FALLBACK));
                 fresh.frame(v.doc.root, null, v.vw, v.vh);
                 Map<HtmlNode, Style> now = BoxTreeCompiler.elementStyles(v.boxRoot);
                 BoxTreeCompiler.elementStyles(fresh.boxRoot()).forEach((n, st) ->

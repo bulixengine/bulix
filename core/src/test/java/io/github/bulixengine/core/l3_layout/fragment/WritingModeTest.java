@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * BX-307: 縦書きを論理の座標で組む（{@link OrthogonalFlow} が書字方向の根の前後を受け持ち、{@link WritingModeConverter} が物理へ写す。旧 BX-179 の
+ * BX-307: 縦書きを論理の座標で組む（{@code OrthogonalFlow} が書字方向の根の前後を受け持ち、{@link WritingModeConverter} が物理へ写す。旧 BX-179 の
  * 回転して包む箱・軸を入れ替えたスタイルは無い）。期待値は物理の座標（{@link SpikeView#find} が出口と同じ写しで積む）で、手で求めた数。
  */
 class WritingModeTest {

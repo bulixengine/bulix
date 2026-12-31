@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * BX-170 判定基準 5（再生成の局所性）と §3.3 A-1/A-2: {@link BoxTreeCompiler} は {@code ChangeLedger} の凍結世代だけを入口に、
  * 変わっていない部分木を同じ参照で返し、継承値が変わらなければ子孫の作り直しを打ち切る。
  */
-class BoxTreeCompilerTest {
+public class BoxTreeCompilerTest {
     /** 根・html・body・div#scroller・ul#list の 5 段。 */
     private static final int LIST_ANCESTORS = 5;
 
@@ -226,7 +226,7 @@ class BoxTreeCompilerTest {
         return n;
     }
 
-    static BoxNode find(BoxNode b, HtmlNode node) {
+    public static BoxNode find(BoxNode b, HtmlNode node) {
         if (b.node == node) return b;
         for (int i = 0, n = b.children.size(); i < n; i++) {
             BoxNode r = find(b.children.get(i), node);

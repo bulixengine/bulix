@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxChunk;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
 
 /**
  * 子の塊 1 つ分のレイアウト結果（Engine v3 BX-170）。不変。
@@ -23,24 +24,24 @@ public final class FlowChunk {
     public final float height;
     public final LayoutFragment[][] slots;
     /** 流れの外の子孫の静的位置（{@link #x}・{@link #y} と同じ基準。無ければ null）。 */
-    final OutOfFlow.Pending[] pending;
+    public final PendingOof[] pending;
     /**
      * 子の border-box と、ブロックの流れの子孫が置いた float の縦の範囲（{@link #y} と同じ基準。どちらも無ければ {@code top > bottom}）。シーンが
      * スクロールの窓の外の塊を組まないかを、中を下りずに決める（BX-271。塗る範囲〔影・変形〕は含まないので、シーンは先読みの帯の分だけ広く組む）。
      */
     public final float top, bottom;
-    /** 塊の外で決まる入力（塊の鍵。{@link FlowEntry}・{@link RunInput}・{@code TableBand.Input}。無ければ null）。 */
-    final Object input;
+    /** 塊の外で決まる入力（塊の鍵。{@link FlowEntry}・{@code RunInput}・{@code TableBand.Input}。無ければ null）。 */
+    public final Object input;
     /** 塊の要約（{@link FlowExit}・{@code TableBand.Out} など。無ければ null）。 */
-    final Object facts;
+    public final Object facts;
 
     /** 使い回さない塊。 */
-    FlowChunk(ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height, LayoutFragment[][] slots) {
+    public FlowChunk(ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height, LayoutFragment[][] slots) {
         this(null, space, frags, x, y, height, slots, null, null, null);
     }
 
-    FlowChunk(BoxChunk source, ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height, LayoutFragment[][] slots,
-              OutOfFlow.Pending[] pending, Object input, Object facts) {
+    public FlowChunk(BoxChunk source, ConstraintSpace space, LayoutFragment[] frags, float[] x, float[] y, float height, LayoutFragment[][] slots,
+              PendingOof[] pending, Object input, Object facts) {
         this.source = source;
         this.input = input;
         this.facts = facts;
@@ -110,12 +111,12 @@ public final class FlowChunk {
     }
 
     /** この制約で並べた、この塊の結果か（全体の結果で並べた flex・grid・表の塊は制約を持たないので当たらない）。 */
-    boolean reusableFor(BoxChunk c, ConstraintSpace s) {
+    public boolean reusableFor(BoxChunk c, ConstraintSpace s) {
         return source == c && space != null && (space == s || space.equals(s));
     }
 
     /** この全体の結果 {@code in} で並べた、このチャンクの結果か（表の帯。BX-354）。 */
-    boolean reusableFor(BoxChunk c, Object in) {
+    public boolean reusableFor(BoxChunk c, Object in) {
         return source == c && input != null && input.equals(in);
     }
 }

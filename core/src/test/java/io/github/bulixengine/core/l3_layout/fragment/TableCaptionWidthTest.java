@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l1_base.text.model.FontFace;
 import io.github.bulixengine.core.l1_base.text.model.FontStyle;
+import io.github.bulixengine.core.l3_layout.inline.InlineTextTest;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;

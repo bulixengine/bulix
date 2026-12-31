@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene.layer;
 
-import io.github.bulixengine.core.l3_layout.fragment.ScrollableOverflow;
+import io.github.bulixengine.core.l3_layout.table.ScrollableOverflow;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
 import io.github.bulixengine.core.l2_document.css.syntax.CustomProperties;
 import io.github.bulixengine.core.l2_document.css.model.CssKeywords;
@@ -12,10 +12,10 @@ import io.github.bulixengine.core.l2_document.css.style.WritingModes;
 import io.github.bulixengine.core.l2_document.css.model.PropertyKeywords;
 import io.github.bulixengine.core.l2_document.dom.element.ElementDefinition;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
-import io.github.bulixengine.core.l3_layout.fragment.BreakToken;
+import io.github.bulixengine.core.l3_layout.space.BreakToken;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.TableBorders;
-import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
+import io.github.bulixengine.core.l3_layout.table.TableBorders;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
 
 /**

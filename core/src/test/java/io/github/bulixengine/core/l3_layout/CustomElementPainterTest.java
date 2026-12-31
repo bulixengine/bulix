@@ -108,7 +108,7 @@ class CustomElementPainterTest {
     @Test
     void measurementPaintAndDispatchNoLongerNameHostTags() throws Exception {
         java.nio.file.Path core = java.nio.file.Path.of("core/src/main/java/io/github/bulixengine/core");
-        for (String f : List.of("l3_layout/fragment/ReplacedFlow.java", "l4_paint/item/ControlPainter.java", "l4_paint/walk/SceneTraversal.java", "l4_paint/walk/WalkSupport.java", "l4_paint/scene/SceneEmitter.java")) {
+        for (String f : List.of("l3_layout/block/ReplacedFlow.java", "l4_paint/item/ControlPainter.java", "l4_paint/walk/SceneTraversal.java", "l4_paint/walk/WalkSupport.java", "l4_paint/scene/SceneEmitter.java")) {
             String s = java.nio.file.Files.readString(core.resolve(f));
             for (String t : List.of("\"mc-scene\"", "\"mc-fluid\"", "\"mc-entity\"", "\"fluid:\"", "\"entity:\"")) {
                 assertFalse(s.contains(t), f + " が " + t + " を直書きしている（CustomElementPainter 経由にする）");

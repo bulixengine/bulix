@@ -11,12 +11,12 @@ import io.github.bulixengine.core.l2_document.box.BoxNode;
  */
 public record LinePiece(BoxNode text, int start, int end, float x, float width, float top, float height, float base, float descent) {
     /** 相対位置の箱の中の片を {@code (dx, dy)} だけずらした片（BX-322 ⓪）。 */
-    LinePiece moved(float dx, float dy) {
+    public LinePiece moved(float dx, float dy) {
         return new LinePiece(text, start, end, x + dx, width, top + dy, height, base, descent);
     }
 
     /** 横の位置と幅だけを変えた片（両端揃え・語への分割）。 */
-    LinePiece at(int start, int end, float x, float width) {
+    public LinePiece at(int start, int end, float x, float width) {
         return new LinePiece(text, start, end, x, width, top, height, base, descent);
     }
 

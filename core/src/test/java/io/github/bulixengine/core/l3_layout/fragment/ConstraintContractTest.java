@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * BX-326 ②: 制約（{@link ConstraintSpace}）の入力を別の役目へ流用しない契約。
+ * BX-326 ②: 制約（{@code ConstraintSpace}）の入力を別の役目へ流用しない契約。
  * <ul>
  *   <li>float を避けて縮む箱（BFC の根）の % の余白・パディングは、float を引いた残り幅でなく包含ブロックの幅が基準（CSS 2.2 §8.3）。</li>
  * </ul>

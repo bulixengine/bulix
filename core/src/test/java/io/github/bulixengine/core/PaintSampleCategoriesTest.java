@@ -60,7 +60,7 @@ class PaintSampleCategoriesTest {
     void outsideRenderTheStageDecides() {
         assertEquals("box-tree", PaintSampleCategories.categoryOf(stack(P + "core.l2_document.box.BoxTreeCompiler.compileNode", FRAME)));
         assertEquals("box-tree", PaintSampleCategories.categoryOf(stack(P + "core.l2_document.css.syntax.CssSyntax.parse", FRAME)));
-        assertEquals("layout", PaintSampleCategories.categoryOf(stack(P + "core.l3_layout.fragment.FragmentLayout.layout", FRAME)));
+        assertEquals("layout", PaintSampleCategories.categoryOf(stack(P + "core.l3_layout.FragmentLayout.layout", FRAME)));
         assertEquals("scene", PaintSampleCategories.categoryOf(stack(P + "core.l4_paint.scene.SceneEmitter.emit", FRAME)));
         // 描画の外の時計・ビューの仕事は種類に分けない
         assertEquals("other", PaintSampleCategories.categoryOf(stack("java.lang.Thread.sleep", FRAME)));

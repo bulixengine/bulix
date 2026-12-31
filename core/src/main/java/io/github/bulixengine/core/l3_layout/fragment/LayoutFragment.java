@@ -1,6 +1,14 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
+import io.github.bulixengine.core.l3_layout.space.BoxGeometry;
+import io.github.bulixengine.core.l3_layout.space.BreakToken;
+import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
+import io.github.bulixengine.core.l3_layout.space.FloatSpace;
+import io.github.bulixengine.core.l3_layout.space.FormattingKind;
+import io.github.bulixengine.core.l3_layout.space.Insets;
+import io.github.bulixengine.core.l3_layout.space.SizingContext;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 
 /**
  * 不変のレイアウト出力（Engine v3 BX-170）。{@code (BoxNode, ConstraintSpace) → LayoutFragment} の純粋な変換の結果で、
@@ -10,7 +18,7 @@ import io.github.bulixengine.core.l2_document.box.BoxNode;
  * （{@code box == 子 && space.equals(制約)} なら使い回せる）。</p>
  *
  * <p>余白の相殺: 親と相殺できる上下の余白は、正の最大と負の最小の組（margin strut）として外へ出す。
- * 親はこれを兄弟の間・自分の上下と組み合わせる（{@link BlockFlow}）。子の余白と相殺して変わった箱だけが {@link Struts} を持ち、ほかは使った縁
+ * 親はこれを兄弟の間・自分の上下と組み合わせる（{@code BlockFlow}）。子の余白と相殺して変わった箱だけが {@link Struts} を持ち、ほかは使った縁
  * （{@link #edges}）の自分の余白から答える（BX-399E。実文書 9 本の 2,217 個は、全てが自分の余白のままだった）。</p>
  */
 public final class LayoutFragment {
@@ -38,7 +46,7 @@ public final class LayoutFragment {
     /** インライン整形の行（無ければ null）。 */
     public final LineFragment[] lines;
     /** 包含ブロックへ渡す流れの外の子孫の静的位置（border-box 基準。無ければ null）。 */
-    final OutOfFlow.Pending[] pending;
+    public final PendingOof[] pending;
     /** この箱が包含ブロックとして置いた流れの外の断片（無ければ null）。 */
     public final PlacedFragment[] oof;
     /**
@@ -51,13 +59,13 @@ public final class LayoutFragment {
     public final byte baselineKinds;
     /**
      * この断片の部分木が置いた float の除外領域（自分の border-box 基準）。独立した整形コンテキストを作らないブロックだけが持ち、
-     * 親が後ろの兄弟に避けさせる（{@link Floats}）。無ければ {@link Floats.Space#EMPTY}。
+     * 親が後ろの兄弟に避けさせる（{@link Floats}）。無ければ {@link FloatSpace#EMPTY}。
      */
-    final Floats.Space floatsOut;
+    public final FloatSpace floatsOut;
     /**
      * 段組の容器の希少な出力（列の間の線と、断片化の器を受けて組んだときの器の切れ目。{@link ColumnOutput}）。段組でない箱は null。
      */
-    final ColumnOutput columns;
+    public final ColumnOutput columns;
 
     private LayoutFragment(Builder b) {
         box = b.box;
@@ -96,22 +104,22 @@ public final class LayoutFragment {
     private record Struts(float topPos, float topNeg, float bottomPos, float bottomNeg) {}
 
     /** 外へ出す上の余白の、正の最大。親と相殺しない箱では自分の余白だけ（下の 3 つも同じ）。 */
-    float topPos() {
+    public float topPos() {
         return struts != null ? struts.topPos : Math.max(0, edges.mT());
     }
 
     /** 外へ出す上の余白の、負の最小。 */
-    float topNeg() {
+    public float topNeg() {
         return struts != null ? struts.topNeg : Math.min(0, edges.mT());
     }
 
     /** 外へ出す下の余白の、正の最大。 */
-    float bottomPos() {
+    public float bottomPos() {
         return struts != null ? struts.bottomPos : Math.max(0, edges.mB());
     }
 
     /** 外へ出す下の余白の、負の最小。 */
-    float bottomNeg() {
+    public float bottomNeg() {
         return struts != null ? struts.bottomNeg : Math.min(0, edges.mB());
     }
 
@@ -119,17 +127,17 @@ public final class LayoutFragment {
      * 箱 {@code box}（匿名の塊は null）を制約 {@code space} で組んだ、大きさ {@code width} × {@code height} の断片を作り始める。箱を整形する
      * 道は、作業域を使い回す {@link LayoutSession#fragment} で始める（ここは段組の切り出しなど、数の少ない所の口）。
      */
-    static Builder of(BoxNode box, ConstraintSpace space, float width, float height) {
+    public static Builder of(BoxNode box, ConstraintSpace space, float width, float height) {
         return new Builder().start(box, space, width, height);
     }
 
     /** 断片 {@code f} から断片化で切り出す、印 {@code k}・高さ {@code height} の断片を作り始める（切り口の辺の縁を落とす）。中身は呼び手が決める。 */
-    static Builder slice(LayoutFragment f, BreakToken k, float height) {
+    public static Builder slice(LayoutFragment f, BreakToken k, float height) {
         return of(f.box, f.space.withBreakToken(k), f.width, height).marginLeft(f.marginLeft).edges(f.edges.slice(k));
     }
 
     /** この断片の値から始める（一部だけを替えた断片を作る）。 */
-    Builder with(ConstraintSpace s) {
+    public Builder with(ConstraintSpace s) {
         Builder b = of(box, s, width, height);
         b.marginLeft = marginLeft;
         b.topMargin(topPos(), topNeg()).bottomMargin(bottomPos(), bottomNeg());
@@ -151,7 +159,7 @@ public final class LayoutFragment {
      * なかった）。決めなかった値は「無し」: 余白と内容ボックスのずれは 0、中身・流れの外の箱・段組は null、ベースラインは行と子の流れから
      * 求める。
      */
-    static final class Builder {
+    public static final class Builder {
         private BoxNode box;
         private ConstraintSpace space;
         private float width, height;
@@ -160,11 +168,11 @@ public final class LayoutFragment {
         private boolean collapseThrough;
         private ChunkedFlow flow;
         private LineFragment[] lines;
-        private OutOfFlow.Pending[] pending;
+        private PendingOof[] pending;
         private PlacedFragment[] oof;
         private float firstBaseline, lastBaseline;
         private int baselineKinds;
-        private Floats.Space floatsOut;
+        private FloatSpace floatsOut;
         private ColumnOutput columns;
 
         /** 全ての値を「無し」に戻して始める。 */
@@ -177,12 +185,12 @@ public final class LayoutFragment {
             marginLeft = topPos = topNeg = bottomPos = bottomNeg = insetLeft = insetTop = 0;
             edges = box == null ? UsedEdges.NONE : null;
             collapseThrough = false;
-            floatsOut = Floats.Space.EMPTY;
+            floatsOut = FloatSpace.EMPTY;
             return baselines(Float.NaN, Float.NaN, Baselines.DERIVE);
         }
 
         /** 高さを決め直す。 */
-        Builder height(float v) {
+        public Builder height(float v) {
             height = v;
             return this;
         }
@@ -193,7 +201,7 @@ public final class LayoutFragment {
         }
 
         /** 使った縁（{@link LayoutFragment#edges}）。箱の断片は必ず決める。 */
-        Builder edges(UsedEdges v) {
+        public Builder edges(UsedEdges v) {
             edges = v;
             return this;
         }
@@ -202,73 +210,73 @@ public final class LayoutFragment {
          * 縁 {@code g} で整形した箱の値: 行の左の余白 {@code marginLeft}（auto を配った後）・使った縁・外へ出す上下の余白（箱自身の余白だけ。子の余白と
          * 相殺するなら {@link #topMargin}・{@link #bottomMargin} で決め直す）。
          */
-        Builder box(BoxGeometry g, float marginLeft) {
+        public Builder box(BoxGeometry g, float marginLeft) {
             return marginLeft(marginLeft).edges(g.used(marginLeft, space.writingMode))
                     .topMargin(Math.max(0, g.mT), Math.min(0, g.mT)).bottomMargin(Math.max(0, g.mB), Math.min(0, g.mB));
         }
 
         /** 外へ出す上の余白（正の最大と負の最小）。 */
-        Builder topMargin(float positive, float negative) {
+        public Builder topMargin(float positive, float negative) {
             topPos = positive;
             topNeg = negative;
             return this;
         }
 
         /** 外へ出す下の余白（正の最大と負の最小）。 */
-        Builder bottomMargin(float positive, float negative) {
+        public Builder bottomMargin(float positive, float negative) {
             bottomPos = positive;
             bottomNeg = negative;
             return this;
         }
 
         /** 内容ボックスの左上。 */
-        Builder inset(float left, float top) {
+        public Builder inset(float left, float top) {
             insetLeft = left;
             insetTop = top;
             return this;
         }
 
-        Builder collapseThrough(boolean v) {
+        public Builder collapseThrough(boolean v) {
             collapseThrough = v;
             return this;
         }
 
-        Builder flow(ChunkedFlow v) {
+        public Builder flow(ChunkedFlow v) {
             flow = v;
             return this;
         }
 
-        Builder lines(LineFragment[] v) {
+        public Builder lines(LineFragment[] v) {
             lines = v;
             return this;
         }
 
         /** 包含ブロックへ渡す流れの外の子孫（無ければ null）。 */
-        Builder pending(OutOfFlow.Pending[] v) {
+        public Builder pending(PendingOof[] v) {
             pending = v;
             return this;
         }
 
         /** この箱が置いた流れの外の断片（無ければ null）。 */
-        Builder placed(PlacedFragment[] v) {
+        public Builder placed(PlacedFragment[] v) {
             oof = v;
             return this;
         }
 
         /** 置いた断片の後ろに {@code more} を足す（null なら足さない）。 */
-        Builder addPlaced(PlacedFragment[] more) {
-            oof = OutOfFlow.concat(oof, more);
+        public Builder addPlaced(PlacedFragment[] more) {
+            oof = PlacedFragment.concat(oof, more);
             return this;
         }
 
         /** 置いた断片の先頭に {@code extra}（外側のマーカー・fieldset の legend）を足す。 */
-        Builder prependPlaced(PlacedFragment extra) {
-            oof = OutsideMarker.prepend(extra, oof);
+        public Builder prependPlaced(PlacedFragment extra) {
+            oof = PlacedFragment.concat(new PlacedFragment[]{extra}, oof);
             return this;
         }
 
         /** 最初と最後を兼ねるベースライン（種類は箱自身の主なベースライン）。NaN なら行と子の流れから求める。 */
-        Builder baseline(float y) {
+        public Builder baseline(float y) {
             return baselines(y, y, Float.isNaN(y) ? Baselines.DERIVE : Baselines.OWN_KIND);
         }
 
@@ -276,7 +284,7 @@ public final class LayoutFragment {
          * ベースラインの組を明示する。{@code kinds} は組の種類の印（{@link Baselines#OWN_KIND} なら箱自身の主なベースライン）。明示した NaN は
          * 「組を持たない」（直交する書字方向の根）。
          */
-        Builder baselines(float first, float last, int kinds) {
+        public Builder baselines(float first, float last, int kinds) {
             firstBaseline = first;
             lastBaseline = last;
             baselineKinds = kinds;
@@ -284,22 +292,22 @@ public final class LayoutFragment {
         }
 
         /** ベースラインを持たない。 */
-        Builder noBaselines() {
+        public Builder noBaselines() {
             return baselines(Float.NaN, Float.NaN, 0);
         }
 
-        Builder floatsOut(Floats.Space v) {
+        public Builder floatsOut(FloatSpace v) {
             floatsOut = v;
             return this;
         }
 
-        Builder columns(ColumnOutput v) {
+        public Builder columns(ColumnOutput v) {
             columns = v;
             return this;
         }
 
         /** 断片を作り、作業域を空にする（使い回す作業域が前の木をつかんだままにしない）。 */
-        LayoutFragment build() {
+        public LayoutFragment build() {
             LayoutFragment f = new LayoutFragment(this);
             box = null;
             space = null;
@@ -315,25 +323,25 @@ public final class LayoutFragment {
     }
 
     /**
-     * 箱 {@code f} だけを原点に置いた子に持つ、箱の無い仮の根（段組の歩き手が 1 つの箱を器の並びへ切るときの根。段抜きの {@link ColumnFlow} と
-     * 流れの外の子を切る {@link OofSplit} が共有する。BX-357 A3）。寸法は {@code f} と同じで、余白・ベースラインを持たない。
+     * 箱 {@code f} だけを原点に置いた子に持つ、箱の無い仮の根（段組の歩き手が 1 つの箱を器の並びへ切るときの根。段抜きの {@code ColumnFlow} と
+     * 流れの外の子を切る {@code OofSplit} が共有する。BX-357 A3）。寸法は {@code f} と同じで、余白・ベースラインを持たない。
      */
-    static LayoutFragment walkerRoot(LayoutFragment f) {
+    public static LayoutFragment walkerRoot(LayoutFragment f) {
         ChunkedFlow flow = new ChunkedFlow(new FlowChunk[]{new FlowChunk(f.space, new LayoutFragment[]{f}, new float[]{0}, new float[]{0},
                 f.height, null)}, new float[]{0});
         return of(null, f.space, f.width, f.height).flow(flow).noBaselines().build();
     }
 
-    /** 上下の余白を持たない（流れの余白と相殺しない）同じ断片（段組の中のスパナーを列の幅で組んだ断片。{@link Multicol#lift}）。 */
+    /** 上下の余白を持たない（流れの余白と相殺しない）同じ断片（段組の中のスパナーを列の幅で組んだ断片。{@link LayoutCache#layout}）。 */
     LayoutFragment withoutBlockMargins() {
         return with(space).topMargin(0, 0).bottomMargin(0, 0).collapseThrough(false).build();
     }
 
     /**
-     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@link Fragmenter}。BX-309 ⑥）。
+     * 制約・子の流れ・置いた流れの外の断片だけを替えた断片（段組の列で、列をまたぐ流れの外の子孫を外した箱。{@code Fragmenter}。BX-309 ⑥）。
      * 寸法・余白・行・ベースラインはそのまま。
      */
-    LayoutFragment withPlaced(ConstraintSpace s, ChunkedFlow f, PlacedFragment[] placed) {
+    public LayoutFragment withPlaced(ConstraintSpace s, ChunkedFlow f, PlacedFragment[] placed) {
         return with(s).flow(f).placed(placed).build();
     }
 
@@ -341,7 +349,7 @@ public final class LayoutFragment {
      * 行の高さ {@code h} に伸ばし、中身を {@code off} だけ下げた表のセルの断片（中身・行・子の断片は同じ参照。中身の原点 {@link #insetTop} だけが
      * 変わる）。{@code s} は手を加えた印を付けた制約（{@link ConstraintSpace#asAdjusted}）、{@code up} はずらした静的位置。
      */
-    LayoutFragment stretched(ConstraintSpace s, float h, float off, OutOfFlow.Pending[] up) {
+    public LayoutFragment stretched(ConstraintSpace s, float h, float off, PendingOof[] up) {
         return with(s).height(h).inset(insetLeft, insetTop + off).collapseThrough(false).pending(up)
                 .baselines(firstBaseline + off, lastBaseline + off, baselineKinds).build();
     }
@@ -354,18 +362,18 @@ public final class LayoutFragment {
         return columns != null ? columns.rules() : null;
     }
 
-    /** 断片化の器（{@link Fragmentainer}）を受けて組んだ段組の容器の、次の器へ移る位置（border-box の上端から。無ければ null。BX-309 ①）。 */
-    float[] fragmentBreaks() {
+    /** 断片化の器（{@code Fragmentainer}）を受けて組んだ段組の容器の、次の器へ移る位置（border-box の上端から。無ければ null。BX-309 ①）。 */
+    public float[] fragmentBreaks() {
         return columns != null ? columns.breaks() : null;
     }
 
     /** 器を受けて組んだ段組の容器の、器の切れ目が変わり得る器の高さの最小の伸び（{@link ColumnOutput#shortage}。段組でなければ無限）。 */
-    float fragmentShortage() {
+    public float fragmentShortage() {
         return columns != null ? columns.shortage() : Float.POSITIVE_INFINITY;
     }
 
     /**
-     * 段組の列で切り出した断片か（BX-185。同じ箱が列ごとに複数の断片になる。{@link Multicol}）。切り出した断片は制約に印を持つので、次のフレームの
+     * 段組の列で切り出した断片か（BX-185。同じ箱が列ごとに複数の断片になる。{@code ColumnFlow}）。切り出した断片は制約に印を持つので、次のフレームの
      * 照合（{@link #reusableFor}）で箱の全体の断片として使われない。
      */
     public boolean columnSlice() {
@@ -391,5 +399,30 @@ public final class LayoutFragment {
     @Override
     public String toString() {
         return "Fragment[" + box + " " + width + "x" + height + "]";
+    }
+
+    /** 外の断片（親の軸）か: 書字方向の根の断片で、制約が根の書字方向でないもの。中の断片は {@link #inner}。 */
+    public boolean isOuter() {
+        return box != null && FormattingKind.adapts(box, space.writingMode);
+    }
+
+    /** 外の断片（{@link #isOuter}）の中の断片（根の軸）。 */
+    public LayoutFragment inner() {
+        return flow.chunks[0].frags[0];
+    }
+
+    /** 余白を含む高さ。 */
+    public float outerHeight() {
+        return height + edges.mT() + edges.mB();
+    }
+
+    /**
+     * {@code position: relative} のずれ {dx, dy}（ずれなしなら null。BX-326 ④）。% の基準は受け取った制約の包含ブロック（幅は
+     * {@link ConstraintSpace#availableWidth}、高さは {@link ConstraintSpace#percentHeightBase}。相対位置の % を持つ子には親が載せる
+     * {@link LayoutSession#childSpace}）。ブロック・flex・グリッド・表の全ての親がこの口を通るので、グリッドの項目は領域、表のセルは表が渡した
+     * 基準で解ける。
+     */
+    public float[] relativeOffset(SizingContext s) {
+        return box == null ? null : Insets.relative(box.style, space.availableWidth, space.percentHeightBase, s);
     }
 }

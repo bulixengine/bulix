@@ -2,6 +2,11 @@ package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 
+import io.github.bulixengine.core.l3_layout.space.Columns;
+import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
+import io.github.bulixengine.core.l3_layout.space.FormattingKind;
+import io.github.bulixengine.core.l3_layout.space.MinMaxContext;
+import io.github.bulixengine.core.l3_layout.space.MinMaxSizes;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -86,13 +91,13 @@ public final class LayoutCache {
         return c != null ? c : new int[2];
     }
 
-    void beginFrame() {
+    public void beginFrame() {
         stats.reset();
         if (perBox != null) perBox.clear();
     }
 
     /** 候補 1 つ（ブロックの流れの子）で引く。外れたら整形して返す。 */
-    LayoutFragment layout(BoxNode box, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
+    public LayoutFragment layout(BoxNode box, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         if (prior != null && prior.reusableFor(box, space)) {
             stats.layoutHits++;
             return prior;
@@ -101,7 +106,7 @@ public final class LayoutCache {
     }
 
     /** 候補の集まり（flex の項目）で引く。使った・作った断片は {@code slots} に入る。 */
-    LayoutFragment layout(BoxNode box, ConstraintSpace space, Slots slots, LayoutSession s) {
+    public LayoutFragment layout(BoxNode box, ConstraintSpace space, Slots slots, LayoutSession s) {
         LayoutFragment hit = slots.find(box, space);
         if (hit != null) {
             stats.layoutHits++;
@@ -115,12 +120,13 @@ public final class LayoutCache {
     private LayoutFragment compute(BoxNode box, ConstraintSpace space, LayoutFragment prior, LayoutSession s) {
         stats.layoutComputes++;
         if (perBox != null) perBox.computeIfAbsent(box, k -> new int[2])[0]++;
-        LayoutFragment f = FormattingEngine.of(box, space.writingMode).layout(box, space, prior, s);
-        return space.inColumns() ? Multicol.lift(box, f) : f;
+        LayoutFragment f = s.engine(FormattingKind.of(box, space.writingMode)).layout(box, space, prior, s);
+        // 段組の中のスパナーは余白を流れへ出さない（列の中身とも祖先とも相殺せず、段組の容器が列の並びの外で足す。BX-309 ④）
+        return space.inColumns() && Columns.spanner(box) ? f.withoutBlockMargins() : f;
     }
 
     /** 内在サイズ（1 層メモ）。{@code ctx} は箱に効く欄だけに粗くして鍵にする（{@link MinMaxContext#forBox}）。 */
-    MinMaxSizes minMax(BoxNode box, MinMaxContext ctx, LayoutSession s) {
+    public MinMaxSizes minMax(BoxNode box, MinMaxContext ctx, LayoutSession s) {
         MinMaxContext key = ctx.forBox(box, s.writingMode());
         MinMaxEntry e = minMax.get(box);
         MinMaxSizes m = e != null ? e.find(key) : null;
@@ -130,16 +136,16 @@ public final class LayoutCache {
         }
         stats.minMaxComputes++;
         if (perBox != null) perBox.computeIfAbsent(box, k -> new int[2])[1]++;
-        m = FormattingEngine.of(box, s.writingMode()).computeMinMaxSizes(box, key, s);
+        m = s.engine(FormattingKind.of(box, s.writingMode())).computeMinMaxSizes(box, key, s);
         minMax.put(box, e == null ? new MinMaxEntry(key, m, null) : e.push(key, m));
         return m;
     }
 
     /** 文字の箱 {@code box} の語の測定（無ければ null）。 */
-    TextWords words(BoxNode box) { return words.isEmpty() ? null : words.get(box); }
+    public TextWords words(BoxNode box) { return words.isEmpty() ? null : words.get(box); }
 
     /** 語の測定を覚えて返す。 */
-    TextWords keepWords(BoxNode box, TextWords w) {
+    public TextWords keepWords(BoxNode box, TextWords w) {
         words.put(box, w);
         return w;
     }
@@ -147,21 +153,21 @@ public final class LayoutCache {
     /** 語の測定を持つ節の数（テスト用）。 */
     int keptWords() { return words.size(); }
 
-    void chunkHit() { stats.chunkHits++; }
+    public void chunkHit() { stats.chunkHits++; }
 
-    void chunkComputed() { stats.chunkComputes++; }
+    public void chunkComputed() { stats.chunkComputes++; }
 
     /**
      * 1 つの子の候補の集まり（最大 {@link #SLOTS} 個。後ろほど最近使った）。前のフレームの候補で始め、この整形で使った・作った
      * 断片だけを {@link #used()} で残す。
      */
-    static final class Slots {
+    public static final class Slots {
         private final LayoutFragment[] items = new LayoutFragment[SLOTS];
         private final boolean[] used = new boolean[SLOTS];
         private int n;
 
         /** 前回の最終の断片と、その他のスロット（どちらも null 可）で始める。 */
-        Slots(LayoutFragment last, LayoutFragment[] others) {
+        public Slots(LayoutFragment last, LayoutFragment[] others) {
             if (others != null) {
                 for (LayoutFragment f : others) if (f != null && f != last && n < SLOTS - 1) items[n++] = f;
             }
@@ -187,7 +193,7 @@ public final class LayoutCache {
         }
 
         /** 前回のフレームの断片 {@code f} を、この整形でも使ったものとして残す（要約から戻した flex の pass 1 の断片。BX-354）。 */
-        void keep(LayoutFragment f) {
+        public void keep(LayoutFragment f) {
             for (int i = 0; i < n; i++) {
                 if (items[i] == f) {
                     used[i] = true;
@@ -220,7 +226,7 @@ public final class LayoutCache {
         }
 
         /** この整形で使った・作った断片（最後に使ったものを除く。1 個だけなら null）。 */
-        LayoutFragment[] used(LayoutFragment last) {
+        public LayoutFragment[] used(LayoutFragment last) {
             int k = 0;
             for (int i = 0; i < n; i++) if (used[i] && items[i] != last) k++;
             if (k == 0) return null;

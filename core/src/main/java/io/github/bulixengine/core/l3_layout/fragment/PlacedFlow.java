@@ -2,28 +2,39 @@ package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
 
+import io.github.bulixengine.core.l3_layout.space.ConstraintSpace;
 import java.util.Arrays;
 
 /**
  * 器で組んだ断片の並び（列・行に置いた子の断片と位置。BX-309 ⑧）。1 つの塊の流れにする（塊は使い回さない）。断片化の器で区切ったなら、器ごとの
  * 塊にする（{@link #segment}）。
  */
-final class PlacedFlow {
+public final class PlacedFlow {
     LayoutFragment[] f;
+
+    public LayoutFragment[] f() { return f; }
     float[] x, y;
+
+    public float[] y() { return y; }
+
+    public float[] x() { return x; }
     int n;
+
+    public int n() { return n; }
+
+    public void n(int v) { n = v; }
     /** 器ごとの区切り: 2 つ目以降の器の最初の断片の番号と、その器の上端（内容ボックス基準）。 */
     private int[] segFirst;
     private float[] segTop;
     private int segs;
 
-    PlacedFlow(int cap) {
+    public PlacedFlow(int cap) {
         f = new LayoutFragment[Math.max(1, cap)];
         x = new float[f.length];
         y = new float[f.length];
     }
 
-    void add(LayoutFragment frag, float px, float py) {
+    public void add(LayoutFragment frag, float px, float py) {
         if (n == f.length) {
             f = Arrays.copyOf(f, n * 2);
             x = Arrays.copyOf(x, n * 2);
@@ -35,7 +46,7 @@ final class PlacedFlow {
     }
 
     /** 次の器を上端 {@code top}（内容ボックス基準）から始める（後で足す断片は次の塊に入る）。 */
-    void segment(float top) {
+    public void segment(float top) {
         if (segFirst == null) {
             segFirst = new int[4];
             segTop = new float[4];
@@ -50,7 +61,7 @@ final class PlacedFlow {
     /**
      * 内容ボックス基準の位置のまま流れにする（先頭の余白の相殺の補正は無い）。器で区切ったなら器ごとの塊にし、塊の中の位置は器の上端から。
      */
-    ChunkedFlow flow(ConstraintSpace space) {
+    public ChunkedFlow flow(ConstraintSpace space) {
         if (segs == 0) return new ChunkedFlow(new FlowChunk[]{chunk(space, 0, n, 0)}, new float[]{0});
         FlowChunk[] cs = new FlowChunk[segs + 1];
         float[] cy = new float[segs + 1];

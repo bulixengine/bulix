@@ -1,5 +1,7 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
+import io.github.bulixengine.core.l3_layout.inline.InlineTextTest;
+import io.github.bulixengine.core.l3_layout.table.ScrollableOverflow;
 import io.github.bulixengine.core.l5_host.view.TestBoxes;
 import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene.SceneEmitter;
@@ -86,7 +88,7 @@ class BaselineSetTest {
         LayoutFragment r = view("<div style='font:16px/20px monospace'><div id=o style='display:inline-block;writing-mode:vertical-rl;"
                 + "width:30px;height:40px'>x</div></div>").frame();
         LayoutFragment o = frag(r, "o");
-        assertTrue(OrthogonalFlow.isOuter(o), "外の断片");
+        assertTrue(o.isOuter(), "外の断片");
         assertTrue(Float.isNaN(o.firstBaseline) && Float.isNaN(o.lastBaseline), "組を持たない: " + o.firstBaseline + " / " + o.lastBaseline);
     }
 

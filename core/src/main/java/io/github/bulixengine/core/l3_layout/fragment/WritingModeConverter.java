@@ -1,6 +1,9 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
 import io.github.bulixengine.core.l2_document.css.style.WritingModes;
+import io.github.bulixengine.core.l3_layout.space.Edges;
+import io.github.bulixengine.core.l3_layout.space.LogicalBox;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 
 /**
  * 論理の座標から物理の座標への写し（BX-307。計画書 §3.4 の出力境界）。レイアウトの断片は箱の書字方向の論理の軸で持つ: x は行の左
@@ -83,7 +86,7 @@ public final class WritingModeConverter {
      * {@code f}。外の断片と中の断片は同じ物理の箱なので、出口は外の断片の位置に中の断片の層を作る。
      */
     public static LayoutFragment content(LayoutFragment f) {
-        return OrthogonalFlow.isOuter(f) ? OrthogonalFlow.inner(f) : f;
+        return f.isOuter() ? f.inner() : f;
     }
 
     /** 論理の辺の値 {@code (top, right, bottom, left)} を物理の辺の値 {上, 右, 下, 左} へ並べ替える。 */

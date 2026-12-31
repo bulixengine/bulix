@@ -53,15 +53,15 @@ l2_document.css.style.Style#facts | 群の値から求める
 l2_document.css.style.Style#recipe | 継承し直すときの手がかり（同じ値を作る近道で、値ではない）
 l2_document.css.style.Style#transitions | 群の値から求める
 l2_document.css.model.EasingFunction#range | points と outputs から決まる
-l3_layout.fragment.Floats.Space#left | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.fragment.Floats.Space#right | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.fragment.Floats.Space#ldx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.fragment.Floats.Space#ldy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.fragment.Floats.Space#rdx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.fragment.Floats.Space#rdy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
-l3_layout.fragment.Floats.Space#top | 矩形の並びから求める
-l3_layout.fragment.Floats.Space#leftEnd | 矩形の並びから求める
-l3_layout.fragment.Floats.Space#rightEnd | 矩形の並びから求める
+l3_layout.space.FloatSpace#left | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.space.FloatSpace#right | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.space.FloatSpace#ldx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.space.FloatSpace#ldy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.space.FloatSpace#rdx | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.space.FloatSpace#rdy | 詰めた並び rects がある間は読まない（無ければ、詰めた並びを組んで比べる）
+l3_layout.space.FloatSpace#top | 矩形の並びから求める
+l3_layout.space.FloatSpace#leftEnd | 矩形の並びから求める
+l3_layout.space.FloatSpace#rightEnd | 矩形の並びから求める
 l4_paint.resource.SharedImage.HostArray#hash | 配列（array）の同一性から求めた控え（配列が回収された後も変わらない）
 l4_paint.emit.Clip#gpu | 比べる欄から作る控え（最初に問われたときに作る）
 l4_paint.emit.Clip#gpuComputed | gpu を作ったかの印

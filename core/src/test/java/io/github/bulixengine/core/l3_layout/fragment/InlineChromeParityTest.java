@@ -30,7 +30,7 @@ class InlineChromeParityTest {
     static final FontResolver AHEM = new SystemFonts(List.of(new SystemFonts.Face(Path.of("core/src/test/resources/wpt/smoke/tree/fonts/Ahem.ttf"), 0,
             Set.of("ahem"), "Ahem", 400, false, 5)), Locale.ROOT);
 
-    /** 行の中の float（{@link LineFloats}）・float の横の文字・float を含む縮小して合わせる幅（⑱）。 */
+    /** 行の中の float（{@code LineFloats}）・float の横の文字・float を含む縮小して合わせる幅（⑱）。 */
     @Test
     void everyFloatAndWordSitsWhereChromePutsIt() throws IOException {
         compare("floats", 300, InlineChromeParityTest::sorted, PLACES);
@@ -53,7 +53,7 @@ class InlineChromeParityTest {
         });
     }
 
-    /** あふれた行の切り方（{@link LineEllipsis}。㉒）を、描いた画素の 5px おきの色で。 */
+    /** あふれた行の切り方（{@code LineEllipsis}。㉒）を、描いた画素の 5px おきの色で。 */
     @Test
     void overflowingLinesAreCutWhereChromeCutsThem() throws IOException {
         compare("ellipsis", 500, s -> s, (v, root) -> '"' + colors(v.html) + '"');

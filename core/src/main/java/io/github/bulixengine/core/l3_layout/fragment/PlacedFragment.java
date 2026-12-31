@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
+import io.github.bulixengine.core.l3_layout.space.AnchorScrollInput;
+import io.github.bulixengine.core.l3_layout.space.Edges;
+
 /**
  * 包含ブロックが置いた流れの外の断片（{@code position: absolute / fixed}）。{@code x}, {@code y} は包含ブロックの断片の
  * border-box 基準の、この断片の border-box の左上。不変。
@@ -25,5 +28,14 @@ public record PlacedFragment(LayoutFragment frag, float x, float y, Edges margin
     /** 包含ブロックの流れの子のうちこの箱を含むもの（道の先頭。道が無ければ箱そのもの）。 */
     public io.github.bulixengine.core.l2_document.box.BoxNode via() {
         return path != null ? path.box : frag.box;
+    }
+
+    /** 置いた断片の並び {@code a} の後ろに {@code b} を足す（どちらかが null ならもう一方）。 */
+    public static PlacedFragment[] concat(PlacedFragment[] a, PlacedFragment[] b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        PlacedFragment[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
     }
 }

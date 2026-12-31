@@ -9,7 +9,7 @@ public final class ChunkedFlow {
     /** {@code chunks[k]} の中の位置に足す縦の位置（内容ボックス基準）。 */
     public final float[] chunkY;
 
-    ChunkedFlow(FlowChunk[] chunks, float[] chunkY) {
+    public ChunkedFlow(FlowChunk[] chunks, float[] chunkY) {
         this.chunks = chunks;
         this.chunkY = chunkY;
     }
@@ -38,7 +38,7 @@ public final class ChunkedFlow {
 
     /**
      * 箱の最初の行を持つ匿名の行の塊（混在の流れ。前に流れの中のブロックがあれば最初の行はその中で、null）。{@code ::first-line} の掛かる行の塊を
-     * レイアウト（{@link BlockFlow}）・描画用の木・編集が同じ規則で決める。
+     * レイアウト（{@code BlockFlow}）・描画用の木・編集が同じ規則で決める。
      */
     public LayoutFragment firstLines() {
         for (FlowChunk c : chunks) {

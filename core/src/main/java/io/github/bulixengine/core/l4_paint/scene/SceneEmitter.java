@@ -12,9 +12,9 @@ import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
 import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
-import io.github.bulixengine.core.l3_layout.fragment.ScrollableOverflow;
-import io.github.bulixengine.core.l3_layout.fragment.TableBorders;
-import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
+import io.github.bulixengine.core.l3_layout.table.ScrollableOverflow;
+import io.github.bulixengine.core.l3_layout.table.TableBorders;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
 import io.github.bulixengine.core.l3_layout.model.ScrollPositions;
 

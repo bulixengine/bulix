@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l4_paint.scene;
 
 import io.github.bulixengine.core.l2_document.box.BoxNode;
-import io.github.bulixengine.core.l3_layout.fragment.Edges;
+import io.github.bulixengine.core.l3_layout.space.Edges;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
 
-import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
 import io.github.bulixengine.core.l4_paint.scene.layer.AnchorScroll;
 import io.github.bulixengine.core.l4_paint.scene.layer.OofBase;

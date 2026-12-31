@@ -1,5 +1,8 @@
 package io.github.bulixengine.core.l3_layout.fragment;
 
+import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
+import io.github.bulixengine.core.l2_document.css.style.ComputedStyle;
+import io.github.bulixengine.core.l2_document.css.style.StyleFacts;
 import io.github.bulixengine.core.l2_document.dom.element.ElementRole;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l2_document.css.style.Style;
@@ -22,13 +25,13 @@ import io.github.bulixengine.core.l1_base.text.model.FontStyle;
  *       内容の箱。中央の文脈なら真ん中。直交する書字方向の根もここで合成される）。</li>
  * </ul>
  */
-final class Baselines {
+public final class Baselines {
     private Baselines() { }
 
     /** {@link LayoutFragment#baselineKinds} の印: 最初・最後のベースラインが中央のベースライン。 */
-    static final byte FIRST_CENTRAL = 1, LAST_CENTRAL = 2;
+    public static final byte FIRST_CENTRAL = 1, LAST_CENTRAL = 2;
     /** 組を明示したときの種類の既定: 箱自身の主なベースライン（{@link LayoutFragment} のコンストラクタが決める）。 */
-    static final int OWN_KIND = -1;
+    public static final int OWN_KIND = -1;
     /** 組を明示せず、行と子の流れから求める（{@link #derive}）。 */
     static final int DERIVE = -2;
 
@@ -38,15 +41,26 @@ final class Baselines {
      * 書字方向 {@code wm} の行で、スタイル {@code st} の箱の主なベースライン（{@code dominant-baseline: auto}）が中央か（CSS Inline 3 §4.2.1・
      * CSS Writing Modes 4 §4.2: 縦書きで {@code text-orientation} が sideways でなければ中央、それ以外はアルファベット。BX-307B）。
      */
-    static boolean central(Style st, int wm) {
+    public static boolean central(Style st, int wm) {
         return WritingModes.usesUpright(wm, st);
+    }
+
+    /** 1 行の高さ（{@code line-height}。{@code normal} は書体の推奨値）。 */
+    public static float lineHeight(Style st, FontFace face) {
+        StyleFacts f = st.facts;
+        FontStyle fs = f.fontStyle;
+        return switch (f.lineHeightKind) {
+            case ComputedStyle.LH_PX -> LayoutUnit.snap(f.lineHeightValue);
+            case ComputedStyle.LH_NUMBER -> LayoutUnit.snap(f.lineHeightValue * fs.fontSizePx());
+            default -> LayoutUnit.snap(face.normalLineHeight(fs));
+        };
     }
 
     /**
      * 行の高さと文字の高さの差（leading）のうち、文字の上に置く分（CSS 2.2 §10.8.1 の half-leading）。半分を整数のピクセルに
      * 切り捨て、残りを下に置く（Chrome の CalculateLeadingSpace と同じ。Arial 16px の行の高さ 18px なら上 0px・下 1px）。
      */
-    static float leadingAbove(float lineHeight, float ascent, float descent) {
+    public static float leadingAbove(float lineHeight, float ascent, float descent) {
         return (float) Math.floor((lineHeight - (ascent + descent)) / 2f);
     }
 
@@ -54,19 +68,19 @@ final class Baselines {
      * 文字の並びの上端から、行に揃える主なベースラインまで: 中央なら半分の行間 + em の箱（ascent + descent）の半分、それ以外は
      * {@link #runBaseline}。
      */
-    static float alignBaseline(Style st, LayoutSession s, int wm) {
+    public static float alignBaseline(Style st, LayoutSession s, int wm) {
         FontFace face = s.face(st);
-        return alignBaseline(face, st.facts.fontStyle, InlineFlow.lineHeight(st, face), central(st, wm));
+        return alignBaseline(face, st.facts.fontStyle, lineHeight(st, face), central(st, wm));
     }
 
     /** {@link #alignBaseline(Style, LayoutSession, int)} の、書体と行の高さ {@code lh} が決まった形。 */
-    static float alignBaseline(FontFace face, FontStyle fs, float lh, boolean central) {
+    public static float alignBaseline(FontFace face, FontStyle fs, float lh, boolean central) {
         float asc = face.ascent(fs), desc = face.descent(fs);
         return leadingAbove(lh, asc, desc) + (central ? (asc + desc) / 2f : asc);
     }
 
     /** 文字の並びの上端から字を描くベースライン（アルファベット）まで（半分の行間 + ascent）。 */
-    static float runBaseline(FontFace face, FontStyle fs, float lh) {
+    public static float runBaseline(FontFace face, FontStyle fs, float lh) {
         return alignBaseline(face, fs, lh, false);
     }
 
@@ -75,7 +89,7 @@ final class Baselines {
      * 並びのベースライン。1 行の部品（input・select）が使い、内容ボックスの高さを行の高さにする（Chrome の内側の編集の箱と同じく縦の中央）。
      * 描画と編集の重ね描きは断片に記録したこの値を読み、書体の指標から縦の位置を決め直さない（textarea の中身は、ふつうの行に組む。BX-345 ⑳）。
      */
-    static float controlText(FontFace face, FontStyle fs, float insetTop, float lineH) {
+    public static float controlText(FontFace face, FontStyle fs, float insetTop, float lineH) {
         return insetTop + runBaseline(face, fs, lineH);
     }
 
@@ -87,7 +101,7 @@ final class Baselines {
      * top / bottom で行の上端・下端へ寄せるまとまり（揃えの部分木〔CSS 2.2 §10.8.1。BX-308 ②〕か項目自身）の上端から根のベースラインまでと高さ、
      * {@code lineH}・{@code lineBase} は行の高さと行のベースライン。文字の片・インライン要素の箱・原子が同じ式で置かれる。
      */
-    static float baselineY(byte align, float raise, float above, float height, float lineH, float lineBase) {
+    public static float baselineY(byte align, float raise, float above, float height, float lineH, float lineBase) {
         return align == VerticalAlign.TOP ? above - raise
                 : align == VerticalAlign.BOTTOM ? lineH - height + above - raise
                 : lineBase - raise;
@@ -99,7 +113,7 @@ final class Baselines {
      * 断片 {@code f} の最初（{@code first}）か最後のベースライン（border-box の上端から）。種類が揃える文脈（中央なら {@code central}）と
      * 違う・持たないなら NaN（合成の印）。layout containment の箱は揃えではベースラインを持たない（CSS Containment 2 §3.2 の 7）。
      */
-    static float of(LayoutFragment f, boolean first, boolean central) {
+    public static float of(LayoutFragment f, boolean first, boolean central) {
         float b = first ? f.firstBaseline : f.lastBaseline;
         if (Float.isNaN(b) || BreakRules.containsLayout(f)) return Float.NaN;
         boolean kind = (f.baselineKinds & (first ? FIRST_CENTRAL : LAST_CENTRAL)) != 0;
@@ -110,12 +124,12 @@ final class Baselines {
      * 合成したベースライン（CSS Box Alignment 3 §9.1）: 揃える文脈の縁 {@code over}（行の上の側）と {@code under}（下の側）から、
      * アルファベットなら下の縁、中央なら真ん中。
      */
-    static float synthesize(float over, float under, boolean central) {
+    public static float synthesize(float over, float under, boolean central) {
         return central ? (over + under) / 2f : under;
     }
 
     /** {@link #of} を、持たなければ縁 {@code over}・{@code under} から合成して返す。 */
-    static float resolve(LayoutFragment f, boolean first, boolean central, float over, float under) {
+    public static float resolve(LayoutFragment f, boolean first, boolean central, float over, float under) {
         float b = of(f, first, central);
         return Float.isNaN(b) ? synthesize(over, under, central) : b;
     }
@@ -124,7 +138,7 @@ final class Baselines {
      * flex・グリッドの項目の最初のベースライン（border-box の上端から）。持たなければ枠線の箱から合成する（CSS Box Alignment 3 §9.1。
      * 直交する項目も）。
      */
-    static float item(LayoutFragment f, boolean central) {
+    public static float item(LayoutFragment f, boolean central) {
         return resolve(f, true, central, 0, f.height);
     }
 

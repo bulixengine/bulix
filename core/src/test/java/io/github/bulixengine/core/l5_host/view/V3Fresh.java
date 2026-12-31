@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.l5_host.view;
 
+import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l4_paint.item.LayerOps;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l5_host.host.surface.TestItems;
 import io.github.bulixengine.core.l2_document.box.StyleSource;
-import io.github.bulixengine.core.l3_layout.fragment.FragmentPipeline;
+import io.github.bulixengine.core.l3_layout.FragmentPipeline;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l4_paint.scene.layer.DisplayScene;
@@ -29,7 +30,7 @@ public final class V3Fresh {
     public static DisplayScene scene(EngineView ui) {
         int w = ui.rootW(), h = ui.rootH();
         Document doc = ui.document();
-        LayoutSession session = new LayoutSession(FontResolver.FALLBACK);
+        LayoutSession session = FormattingEngines.session(FontResolver.FALLBACK);
         FragmentPipeline p = new FragmentPipeline(new StyleSource(doc.sheet, ui.interactionState(), ui.env(), w, h, FontResolver.FALLBACK), session);
         p.compiler().remembered(ui.v3().remembered());
         LayoutFragment f = p.frame(doc.root, null, w, h);

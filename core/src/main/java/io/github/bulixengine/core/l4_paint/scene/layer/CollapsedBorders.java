@@ -5,8 +5,8 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.BorderStyle;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
-import io.github.bulixengine.core.l3_layout.fragment.TableBorderBand;
-import io.github.bulixengine.core.l3_layout.fragment.TableBorderPaint;
+import io.github.bulixengine.core.l3_layout.table.TableBorderBand;
+import io.github.bulixengine.core.l3_layout.table.TableBorderPaint;
 import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
 
 import java.util.Arrays;

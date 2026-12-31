@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l2_document.css.value.CssExprs;
 import io.github.bulixengine.core.l2_document.css.value.CssLength;
 import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.model.Position;
-import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 
 /**
  * {@code position: sticky} の貼り付き制約（BX-196）。スクロール量に依らない静的な値だけを保持し、

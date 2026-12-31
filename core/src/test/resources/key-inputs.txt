@@ -8,7 +8,7 @@
 
 # ---- L3 レイアウト
 
-core.l3_layout.fragment.ConstraintSpace = 15 | 断片（箱 == と合わせて）と、塊
+core.l3_layout.space.ConstraintSpace = 15 | 断片（箱 == と合わせて）と、塊
 #availableWidth | 包含ブロックの幅。親が決める
 #fixedWidth | 親が決めた枠の幅（flex・grid・表のセル・位置指定）
 #fixedHeight | 親が決めた枠の高さ
@@ -25,22 +25,22 @@ core.l3_layout.fragment.ConstraintSpace = 15 | 断片（箱 == と合わせて�
 #exclusions | 外の float の除外領域
 #extras | 付加の入力の束（下の Extras）
 
-core.l3_layout.fragment.ConstraintSpace.Extras = 4 | 特定の整形だけが渡す入力
+core.l3_layout.space.ConstraintSpace.Extras = 4 | 特定の整形だけが渡す入力
 #borders | 重ねる表の、隣のセルと決めた枠線
 #subgrid | 親のグリッドの線の名前と寸法
 #fragmentainer | 外側の段組の器の残り
 #breakToken | 切り出した断片の印。全体の断片と一致させない
 
-core.l3_layout.fragment.BreakToken = 2 | 切り出した断片の印
+core.l3_layout.space.BreakToken = 2 | 切り出した断片の印
 #resumed | 前の断片から続くか（上の辺を描かない）
 #continues | 次の断片へ続くか（下の辺を描かない）
 
-core.l3_layout.fragment.Fragmentainer = 3 | 入れ子の段組へ渡す器
+core.l3_layout.space.Fragmentainer = 3 | 入れ子の段組へ渡す器
 #first | 今の器の残り
 #next | 次からの器の高さ
 #atStart | 箱が器の先頭にあるか（入らない中身を送らずに置く）
 
-core.l3_layout.fragment.MinMaxContext = 3 | 内在サイズ（箱 == と合わせて）
+core.l3_layout.space.MinMaxContext = 3 | 内在サイズ（箱 == と合わせて）
 #availableBlockSize | 包含ブロックの確定した高さ。% の高さを持つ箱と直交する根だけに残す
 #blockSize | 親が決めた高さ。直交する根だけに残す
 #writingMode | 測る軸。箱の文脈の符号から決まらない根と、流れの外の箱だけに残す
@@ -69,19 +69,19 @@ core.l3_layout.fragment.FlowEntry.Passed = 4 | 塊の前に終わった float
 #right | 右の float の下端
 #depth | 親の中の塊の深さ
 
-core.l3_layout.fragment.FlowSpans.Span = 5 | 塊にまとめた子の範囲
+core.l3_layout.fragment.FlowSpan = 5 | 塊にまとめた子の範囲
 #chunks | 触れた箱の塊
 #from | 塊ごとの始まり
 #to | 塊ごとの終わり
 #outer | display: contents の外側の塊
 #skip | 流れに入らない子（描画される legend）
 
-core.l3_layout.fragment.Floats.Breaks = 3 | 器の切れ目
+core.l3_layout.space.FloatBreaks = 3 | 器の切れ目
 #first | 今の器の残り
 #next | 次からの器の高さ
 #start | 器の始まり
 
-core.l3_layout.fragment.FlexRun.Context = 6 | flex の塊の要約（箱の塊 == と合わせて）
+core.l3_layout.flex.FlexRun.Context = 6 | flex の塊の要約（箱の塊 == と合わせて）
 #cw | 容器の内容の幅
 #ch | 容器の内容の高さ
 #row | 主軸。容器のスタイルから決まるが、要約はスタイルの全体を比べない（描く値や間隔の変化で外さないため）
@@ -89,7 +89,7 @@ core.l3_layout.fragment.FlexRun.Context = 6 | flex の塊の要約（箱の塊 =
 #alignItems | 揃えの既定（stretch の項目は交差軸の大きさを受け取る）。同上
 #legend | fieldset の legend。別の塊の子が変わっても替わる
 
-core.l3_layout.fragment.FlexSegment.Frame = 8 | flex の区画の、容器で決まる値
+core.l3_layout.flex.FlexSegment.Frame = 8 | flex の区画の、容器で決まる値
 #reverse | 主軸の向き
 #wrapReverse | 行を積む向き
 #rtl | 行の始まりの側
@@ -99,7 +99,7 @@ core.l3_layout.fragment.FlexSegment.Frame = 8 | flex の区画の、容器で決
 #justify | 余りの配り方
 #justifyOverflow | 余りが負のときの配り方
 
-core.l3_layout.fragment.FlexSegment.Place = 7 | flex の区画の、全体を解いて決まる値
+core.l3_layout.flex.FlexSegment.Place = 7 | flex の区画の、全体を解いて決まる値
 #innerCross | 内容の交差軸の大きさ（column の wrap-reverse の基準）
 #lineCross | 1 行の容器の行の交差軸の大きさ
 #lineBase | 1 行の容器の行のベースライン
@@ -108,7 +108,7 @@ core.l3_layout.fragment.FlexSegment.Place = 7 | flex の区画の、全体を解
 #stretch | 行へ足す余り
 #between | 行の間の余り
 
-core.l3_layout.fragment.FlexSegment.Input = 10 | flex の区画
+core.l3_layout.flex.FlexSegment.Input = 10 | flex の区画
 #first | 触れた最初の要約（==）
 #rest | 2 つ目からの要約（==）
 #from | 最初の要約の中の始まり
@@ -129,14 +129,14 @@ core.l3_layout.fragment.FlexSegment.Input = 10 | flex の区画
 -baseAligned | 結果
 -baseFirst | 結果
 
-core.l3_layout.fragment.GridRun.Context = 5 | grid の塊の要約（箱の塊 == と合わせて）
+core.l3_layout.grid.GridRun.Context = 5 | grid の塊の要約（箱の塊 == と合わせて）
 #colNames | 列の線の名前
 #rowNames | 行の線の名前
 #explicitC | 明示の列の数。領域の名前の無い末尾の列は、線の名前からは決まらない
 #explicitR | 明示の行の数。同上
 #legend | fieldset の legend。別の塊の子が変わっても替わる
 
-core.l3_layout.fragment.GridPlaced.Key = 6 | grid の塊の自動配置（要約 == と合わせて）
+core.l3_layout.grid.GridPlaced.Key = 6 | grid の塊の自動配置（要約 == と合わせて）
 #lane | 塊の始めのカーソルの行
 #pos | 塊の始めのカーソルの位置
 #carry | 前の塊からはみ出した項目の占有
@@ -144,18 +144,18 @@ core.l3_layout.fragment.GridPlaced.Key = 6 | grid の塊の自動配置（要約
 #fixed | 伸ばさない軸のトラックの数
 #columnFlow | 並べる向き
 
-core.l3_layout.fragment.GridCols.Key = 3 | grid の塊の列の寄与（配置 == と合わせて）
+core.l3_layout.grid.GridCols.Key = 3 | grid の塊の列の寄与（配置 == と合わせて）
 #ctx | 項目の寄与の文脈（容器の高さ）
 #rows | 行の定義。領域の高さの見積もり
 #rowGap | align-content で配った後の行の間隔。スタイルからは決まらない
 
-core.l3_layout.fragment.GridBand.Frame = 4 | grid の帯の、容器で決まる値
+core.l3_layout.grid.GridBand.Frame = 4 | grid の帯の、容器で決まる値
 #colSizes | 解いた列の寸法
 #cw | 容器の内容の幅
 #ch | 容器の内容の高さ
 #style | 容器のスタイル（==）。揃え・間隔・向きはここから引く
 
-core.l3_layout.fragment.GridBand.Input = 8 | grid の行の帯
+core.l3_layout.grid.GridBand.Input = 8 | grid の行の帯
 #first | 触れた最初の列の寄与（==。配置と要約を持つ）
 #rest | 2 つ目からの列の寄与（==）
 #from | 最初の要約の中の始まり
@@ -170,29 +170,29 @@ core.l3_layout.fragment.GridBand.Input = 8 | grid の行の帯
 -baseFirst | 結果
 -baseLast | 結果
 
-core.l3_layout.fragment.TableBorderBand.Key = 4 | 枠線を重ねる表の、帯の辺（箱の塊 ==・rowspan を切るかと合わせて。BX-355）
+core.l3_layout.table.TableBorderBand.Key = 4 | 枠線を重ねる表の、帯の辺（箱の塊 ==・rowspan を切るかと合わせて。BX-355）
 #frame | 表の全体で 1 つの値（下の Frame）
 #group | 帯の行グループの枠線。塊の行からは引けない
 #above | 上の帯の最後の行。帯の上の端の辺を競う
 #below | 下の帯の最初の行。帯の下の端の辺を競う
 
-core.l3_layout.fragment.TableBorderBand.Neighbor = 3 | 隣の帯の端の行
+core.l3_layout.table.TableBorderBand.Neighbor = 3 | 隣の帯の端の行
 #row | 端の行と、そのセル（下の Row）
 #group | 隣の行グループの枠線
 #other | 違う行グループか。2 つのグループは同じスタイルの実体を共有しうるので、group からは決まらない
 
-core.l3_layout.fragment.TableBorderBand.Row = 2 | 帯の端の 1 行
+core.l3_layout.table.TableBorderBand.Row = 2 | 帯の端の 1 行
 #row | 行の枠線
 #cells | 列ごとに、行を覆うセルの枠線
 
-core.l3_layout.fragment.TableBorderBand.Frame = 5 | 表の全体で 1 つの値（of(…, prior) だけが比べる）
+core.l3_layout.table.TableBorderBand.Frame = 5 | 表の全体で 1 つの値（of(…, prior) だけが比べる）
 #table | 表の枠線と direction
 #columns | 列ごとの列の枠線。列の数もこの長さ
 #columnGroups | 列ごとの列グループの枠線
 #groupAt | 列グループの境。隣の 2 つは同じスタイルの実体を共有しうる
 #wm | 組む軸。物理の枠線を論理の辺へ写す
 
-core.l3_layout.fragment.TableBand.Input = 10 | 表の行の帯（箱の塊 == と合わせて）
+core.l3_layout.table.TableBand.Input = 10 | 表の行の帯（箱の塊 == と合わせて）
 #colX | 列の線の位置
 #hs | 列の間隔
 #vs | 行の間隔

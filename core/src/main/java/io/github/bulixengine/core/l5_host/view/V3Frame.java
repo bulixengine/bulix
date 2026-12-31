@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view;
 
+import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l5_host.document.Document;
 import io.github.bulixengine.core.l2_document.box.value.RememberedScroll;
 import io.github.bulixengine.core.l2_document.box.StackingMotion;
@@ -12,7 +13,7 @@ import io.github.bulixengine.core.l2_document.dom.node.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.node.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene.layer.AnchorScroll;
-import io.github.bulixengine.core.l3_layout.fragment.FragmentPipeline;
+import io.github.bulixengine.core.l3_layout.FragmentPipeline;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.model.ScrollOffsets;
@@ -120,7 +121,7 @@ public final class V3Frame {
             fonts = fontResolver;
             scroll = scrollState;
             dpr = devicePixelRatio;
-            session = new LayoutSession(fontResolver);
+            session = FormattingEngines.session(fontResolver);
             fresh = new StyleSource(doc.sheet, state, env, w, h, fontResolver);
             fresh.history(history);
             history = null;
@@ -242,7 +243,7 @@ public final class V3Frame {
         this.sheet = sheet;
         scroll = scrollState;
         fonts = fontResolver;
-        session = new LayoutSession(fontResolver);
+        session = FormattingEngines.session(fontResolver);
         retire();
         pipeline = new FragmentPipeline(new StyleSource(sheet, new InteractionState(), Map.of(), w, h, fontResolver), session).profiler(profiler);
         pipeline.compiler().images(images);

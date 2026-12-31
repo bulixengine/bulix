@@ -11,7 +11,7 @@ import io.github.bulixengine.core.l1_base.text.model.FontStyle;
 /**
  * レイアウト全体で共有する定数と、文字列まわりの小さな共通処理。
  *
- * 空白の畳み方は {@code core.l1_base.text.WhiteSpaceProcessing}、折り返しと行の組み立ては {@code core.l3_layout.fragment.InlineFlow} が持つ。
+ * 空白の畳み方は {@code core.l1_base.text.WhiteSpaceProcessing}、折り返しと行の組み立ては {@code core.l3_layout.inline.InlineFlow} が持つ。
  */
 public final class LayoutMetrics {
 

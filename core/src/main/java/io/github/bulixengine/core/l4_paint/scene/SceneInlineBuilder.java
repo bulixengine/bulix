@@ -9,14 +9,14 @@ import io.github.bulixengine.core.l2_document.css.style.Style;
 import io.github.bulixengine.core.l2_document.css.value.UnitBasis;
 import io.github.bulixengine.core.l2_document.dom.node.HtmlNode;
 import io.github.bulixengine.core.l1_base.kernel.LayoutUnit;
-import io.github.bulixengine.core.l3_layout.fragment.FirstLine;
-import io.github.bulixengine.core.l3_layout.fragment.InlineFlow;
+import io.github.bulixengine.core.l3_layout.inline.FirstLine;
+import io.github.bulixengine.core.l3_layout.inline.InlineFlow;
 import io.github.bulixengine.core.l3_layout.fragment.LayoutSession;
 import io.github.bulixengine.core.l3_layout.fragment.LineCut;
 import io.github.bulixengine.core.l3_layout.fragment.LineFragment;
 import io.github.bulixengine.core.l3_layout.fragment.LinePiece;
 import io.github.bulixengine.core.l3_layout.fragment.PlacedFragment;
-import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 import io.github.bulixengine.core.l3_layout.fragment.WritingModeConverter;
 
 import io.github.bulixengine.core.l4_paint.scene.layer.LayerSource;

@@ -19,7 +19,7 @@ import io.github.bulixengine.core.l2_document.css.style.VisualStyle;
 import io.github.bulixengine.core.l2_document.css.model.Overflow;
 import io.github.bulixengine.core.l2_document.css.model.Position;
 import io.github.bulixengine.core.l2_document.css.model.Visibility;
-import io.github.bulixengine.core.l3_layout.fragment.UsedEdges;
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 import io.github.bulixengine.core.l4_paint.model.BlendMode;
 import io.github.bulixengine.core.l4_paint.model.ClipShape;
 import io.github.bulixengine.core.l4_paint.model.CompositeOp;

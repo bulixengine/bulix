@@ -568,7 +568,7 @@ public final class BoxTreeCompiler {
      * 根は書字方向が流れと違うブロックコンテナ・flex・grid・表の箱（CSS Writing Modes 4 §3.1。置換要素は根にならない）。
      * 座標の写し方が同じ {@code vertical-rl} と {@code sideways-rl} も分ける（字の向きが違う。BX-399E。以前は根にせず、親の向きで字を組んだ）。絶対・固定位置の箱は包含ブロックが親の流れの外（書字方向の違う祖先）にあり得るので、縦書きが関わる
      * なら（自分が縦書きか、縦書きの流れの祖先がある {@link #VERTICAL_ABOVE}）流れと同じ写し方でも根の候補にする（組むときの書字方向と
-     * 比べて受け持つかを決めるのは {@code OrthogonalFlow#adapts}）。BX-326 ③: 以前は自分が縦書きの箱だけで、縦書きの包含ブロックの中に
+     * 比べて受け持つかを決めるのは {@code FormattingKind#adapts}）。BX-326 ③: 以前は自分が縦書きの箱だけで、縦書きの包含ブロックの中に
      * 横書きの親を挟んで置いた横書きの絶対位置の箱は根にならず、縦書きの軸で組まれていた（作り直しでも誤り）。
      */
     private static int writingRoot(HtmlNode n, Style style, BoxKind kind, int context) {

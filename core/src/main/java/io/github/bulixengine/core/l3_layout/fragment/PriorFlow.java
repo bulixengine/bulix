@@ -10,7 +10,7 @@ import java.util.Map;
  * ので、位置を覚えて順に進める。塊は最初の子の箱（{@code ==}）で引き、数個先まで見て外れが続いたときだけ表を作る。子の断片は節の同一性で引く
  * （{@link PriorChildren#same}。足された節は見つからず、位置は進まない）。
  */
-final class PriorFlow {
+public final class PriorFlow {
     private static final int CHUNKS_AHEAD = 4, KIDS_AHEAD = 8;
     private static final FlowChunk[] NONE = {};
 
@@ -19,12 +19,12 @@ final class PriorFlow {
     private Map<BoxNode, Integer> heads;
 
     /** 前回の流れ {@code flow}（無ければ null）。 */
-    PriorFlow(ChunkedFlow flow) {
+    public PriorFlow(ChunkedFlow flow) {
         this.chunks = flow == null ? NONE : flow.chunks;
     }
 
     /** 最初の子が {@code head} だった前回の塊へ進む（無ければ null で、位置はそのまま）。 */
-    FlowChunk at(BoxNode head) {
+    public FlowChunk at(BoxNode head) {
         int k = -1;
         for (int i = chunk, end = Math.min(chunks.length, chunk + CHUNKS_AHEAD + 1); i < end && k < 0; i++) if (head(chunks[i]) == head) k = i;
         if (k < 0 && ++misses > CHUNKS_AHEAD && chunks.length > 1) {
@@ -42,7 +42,7 @@ final class PriorFlow {
     }
 
     /** 今の塊を使い回した: 次の塊へ進む。 */
-    void next() {
+    public void next() {
         chunk++;
         idx = 0;
     }
@@ -53,7 +53,7 @@ final class PriorFlow {
     }
 
     /** 子 {@code child} の前回の断片（無ければ null）。 */
-    LayoutFragment find(BoxNode child) {
+    public LayoutFragment find(BoxNode child) {
         int c = chunk, i = idx;
         for (int step = 0; step < KIDS_AHEAD && c < chunks.length; step++) {
             LayoutFragment[] fs = chunks[c].frags;

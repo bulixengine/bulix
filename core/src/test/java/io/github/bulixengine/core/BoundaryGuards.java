@@ -178,8 +178,8 @@ final class BoundaryGuards {
             "core/l4_paint/scene/query/SceneLines.java", "core/l4_paint/scene/query/SceneLocation.java", "core/l4_paint/scene/query/SceneQuery.java");
 
     enum Guard {
-        PHYSICAL_STYLE("physical", List.of("core/l3_layout"), Set.of("core/l3_layout/fragment/LogicalBox.java",
-                "core/l3_layout/fragment/BoxGeometry.java", "core/l3_layout/fragment/AnchorLogical.java")),
+        PHYSICAL_STYLE("physical", List.of("core/l3_layout"), Set.of("core/l3_layout/space/LogicalBox.java",
+                "core/l3_layout/space/BoxGeometry.java", "core/l3_layout/position/AnchorLogical.java")),
         OVERFLOW_BYPASS("overflow", List.of("core/l3_layout", "core/l2_document/box"), Set.of()),
         PRIOR_WITHOUT_PSEUDO("prior-node", List.of("core/l3_layout", "core/l2_document/box"), Set.of()),
         /** 上限の残る {@code PaintParts} の前方・後方一致は、層と部品の番地の綴りの照合で CSS の値でない。 */
@@ -189,7 +189,7 @@ final class BoundaryGuards {
         VALUE_WORDS("value-words", List.of("core"), Set.of("core/l2_document/css/value/FontValues.java", "core/l2_document/css/value/LineWidth.java")),
         PHYSICAL_OUT("physical-out", List.of("core/l3_layout"), Set.of("core/l3_layout/fragment/WritingModeConverter.java")),
         VIEW_SIZE("view-size", List.of("core/l3_layout", "core/l2_document/box"), Set.of("core/l2_document/box/StyleSource.java", "core/l2_document/box/RestyleTargets.java")),
-        BASELINE_SHAPE("baseline-shape", List.of("core/l4_paint", "core/l3_layout/fragment/ScrollableOverflow.java", "core/l5_host"), Set.of()),
+        BASELINE_SHAPE("baseline-shape", List.of("core/l4_paint", "core/l3_layout/table/ScrollableOverflow.java", "core/l5_host"), Set.of()),
         DOM_READ("dom-read", List.of("core/l4_paint", "core/l3_layout"), Set.of()),
         DOM_TAG("dom-tag", List.of("core/l4_paint", "core/l3_layout"), Set.of()),
         CSS_HELPER("css-helper", List.of("core/l4_paint", "core/l3_layout"), Set.of()),

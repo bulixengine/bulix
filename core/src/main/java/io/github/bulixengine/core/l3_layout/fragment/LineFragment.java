@@ -3,6 +3,7 @@ package io.github.bulixengine.core.l3_layout.fragment;
 import io.github.bulixengine.core.l2_document.box.BoxNode;
 import io.github.bulixengine.core.l1_base.text.BidiText;
 
+import io.github.bulixengine.core.l3_layout.space.UsedEdges;
 import java.util.Arrays;
 
 /**
@@ -20,7 +21,7 @@ public record LineFragment(float x, float y, float width, float height, float ba
 
     /**
      * 行の印。{@code rtl} は片ごと、続けて原子ごとの、右から左の段（奇数の段）に置いたかの印（{@code pieces} の添字の後ろに {@code atoms} の添字が
-     * 続く。どれも左から右なら null。行の中の並べ替えはレイアウトが済ませてある。{@link BidiLine}。BX-308 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
+     * 続く。どれも左から右なら null。行の中の並べ替えはレイアウトが済ませてある。{@code BidiLine}。BX-308 ①）。{@code hyphen} は {@code &shy;} の後ろで割った行の末に描く
      * ハイフン（{@code hyphenate-character}）で、片 {@code hyphenAt} の論理の順の末に描く（幅は片の幅に含む。無ければ null。BX-308 ②）。
      * {@code end} は文字の片も原子も無い行を終えた改行で、{@code <br>} の箱か、改行を保った文字の箱（改行は {@code endAt} 番目の文字。改行で終わらない
      * タブだけの行なら、最後のタブの後ろ）。載った物の無い行も、文書のどこの行かを自分で答える（編集のキャレットが空の行を数え直さない。載った物のある行と、
@@ -28,7 +29,7 @@ public record LineFragment(float x, float y, float width, float height, float ba
      * {@code hangs} は行末にぶら下がる空白がインライン要素の箱の中にある印（箱の幅は空白を含むが、はみ出しに数えない。BX-345 ㉓）。
      */
     public record Marks(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt, LineCut cut, boolean hangs) {
-        static Marks of(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt, LineCut cut, boolean hangs) {
+        public static Marks of(boolean[] rtl, String hyphen, int hyphenAt, BoxNode end, int endAt, LineCut cut, boolean hangs) {
             return rtl == null && hyphen == null && end == null && cut == null && !hangs ? null
                     : new Marks(rtl, hyphen, hyphen == null ? -1 : hyphenAt, end, end == null ? -1 : endAt, cut, hangs);
         }
@@ -45,8 +46,8 @@ public record LineFragment(float x, float y, float width, float height, float ba
         }
     }
 
-    static final PlacedFragment[] NO_ATOMS = new PlacedFragment[0];
-    static final Span[] NO_SPANS = new Span[0];
+    public static final PlacedFragment[] NO_ATOMS = new PlacedFragment[0];
+    public static final Span[] NO_SPANS = new Span[0];
 
     /**
      * インライン要素 {@code box} の、この行の分の border-box（CSS 2.2 §10.6.1: 縦は行の高さでなく自分の書体の内容領域に上下の
@@ -71,7 +72,7 @@ public record LineFragment(float x, float y, float width, float height, float ba
     }
 
     /** 行末にぶら下がる空白がインライン要素の箱の中にあるか（{@link Marks#hangs}）。 */
-    boolean hangs() {
+    public boolean hangs() {
         return marks != null && marks.hangs;
     }
 
@@ -115,7 +116,7 @@ public record LineFragment(float x, float y, float width, float height, float ba
     }
 
     /** 位置だけを変えた行（段組の列へ移す）。 */
-    LineFragment at(float x, float y) {
+    public LineFragment at(float x, float y) {
         return new LineFragment(x, y, width, height, baseline, pieces, atoms, spans, marks);
     }
 
