@@ -2,7 +2,7 @@ package io.github.bulixengine.core.media.demux;
 
 /**
  * 分離器が書き込む 1 つの包み（圧縮された 1 フレーム）。呼び手が 1 つ持って {@link Demuxer#next} に渡し、使い回す
- * （包みごとにオブジェクトを作らない。CLAUDE.md の「量の多い出力は詰めて持つ」）。中身は {@code data()[0, size())}。
+ * （包みごとにオブジェクトを作らない。計画書 §1.5 決定 O「量の多い出力は詰めて持つ」）。中身は {@code data()[0, size())}。
  * 書くのは分離器と書き直し（{@link AvcAnnexB}）だけで、外へは読み取りの口だけを出す。
  */
 public final class MediaPacket {

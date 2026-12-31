@@ -36,6 +36,7 @@ LICENSE
 NOTICE
 THIRD_PARTY_LICENSES.txt
 README.md
+docs/images/
 core/README.md
 docs/migration.html
 docs/standalone-viewer.html

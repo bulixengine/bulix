@@ -9,6 +9,21 @@
 
 The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HTML5 documents, cascades and animates CSS, runs Flexbox / Grid / Block / Table / Multicolumn / Vertical-writing layout, shapes text using OS or `@font-face` fonts, and renders through interchangeable CPU, OpenGL 3.2+, and Vulkan 1.1 backends — suitable for desktop tools, custom game engines, server-side headless image generation, and embedded UI overlays. A NeoForge mod, [EnderFrameLib](https://nishiyu24.github.io/EnderFrameLib/), is developed separately as one host of the engine.
 
+![The catalog demo: a filter sidebar and a grid of item cards](docs/images/catalog-demo.png)
+
+*Catalog: a filterable list of 3,000 items.*
+
+![The 3D demo: an HTML page with four 3D viewports](docs/images/scene3d-demo.png)
+
+*Scene3D: 3D scenes placed in an HTML page with `<viewport-3d>`.*
+
+Both are [demos](core/demo/README.md) in this repository, rendered here on the CPU without a GPU.
+
+- **Modern CSS in plain Java:** Flexbox, Grid, tables, multi-column and vertical writing, with no browser process and no native library in the core.
+- **Tested against browsers' own tests:** more than 12,000 of the roughly 21,000 targeted Web Platform Tests pass ([details](#browser-fidelity-status)).
+- **Measured against Chrome:** the [comparison](#performance-highlights--honest-caveats) also lists the cases where Bulix uses more CPU time.
+- **Used in a real host:** the NeoForge mod [EnderFrameLib](https://nishiyu24.github.io/EnderFrameLib/) builds its in-game screens and HUDs on the published artifacts.
+
 > **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is the set of packages the `io.github.bulixengine.core` module exports (`web`, `ui`, `ui.css`, `host`, `extension`, `platform`, `inspect`, `testing` and their listed sub-packages); every artifact is an explicit JPMS module, so the implementation packages are not readable on the module path and are subject to change. The engine is published as **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, JPMS names `io.github.bulixengine.core` … `.desktop`, public entry type `BulixEngine`) from the first public release on (alpha → beta → RC → v2.0.0 GA on Maven Central); the Minecraft mod keeps its own name, mod id and package `com.nishiyu.enderframelib`.
 
 ---
@@ -17,6 +32,7 @@ The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HT
 
 - [What Is Bulix?](#what-is-bulix)
 - [Why Not a Browser Wrapper or Hand-Coded Widgets?](#why-not-a-browser-wrapper-or-hand-coded-widgets)
+- [How It Is Developed](#how-it-is-developed)
 - [Modular Architecture](#modular-architecture)
 - [Core Engine Capabilities](#core-engine-capabilities)
 - [Optional Minecraft Integration (NeoForge Mod)](#optional-minecraft-integration-neoforge-mod)
@@ -52,10 +68,26 @@ Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz ov
 - **Direct Java-to-DOM ownership.** Application code, declarative UI builders (`ui.UI`), and data bindings mutate a single live DOM directly in Java — no JSON serialization over IPC and no virtual-DOM tree diffing.
 - **Frame-budget engineering.**
   - **Idle-frame skipping:** When nothing changes, frames cost nothing (no restyle, no relayout, no draw).
-  - **Off-heap columnar arena & Bloom selector filtering:** Node flags and properties are packed for cache locality, and selector matching skips non-matching subtrees early.
-  - **Retained incremental patching:** `:hover`, text edits, child slice insertions/removals, and scroll offsets update only affected layout/display-list slices rather than rebuilding the whole page.
+  - **Packed drawing commands & Bloom selector filtering:** Each scene layer packs its drawing commands into immutable arrays instead of creating one object per command, and style invalidation skips subtrees that cannot match a selector.
+  - **Incremental updates:** `:hover`, text edits, child insertions/removals, and scrolling reuse the unchanged layout fragments and scene layers instead of rebuilding the whole page.
 - **Three interchangeable backends with pixel parity.** Run headlessly on CPU (no GPU or window server required in CI/servers), draw via OpenGL 3.2+ Core (`:core-gl`), or draw via Vulkan 1.1 (`:core-vulkan`). Both GPU backends share the same single-source SDF shader pipeline and fall back seamlessly to CPU rasterization for rare shapes.
 - **Host GPU & custom element interop.** Draw inside the host's own OpenGL context or Vulkan queue, or on a device built on the host's own renderer (`HostGpu`): no second context, no context switch, one owner of the GPU per view. Register custom elements, element behaviors and host services with explicit per-view extensions (`extension.Extension`).
+
+---
+
+## How It Is Developed
+
+Bulix is developed by one person, who sets the goals, decides the architecture and chooses what is accepted. AI coding tools (mainly Claude Code) help with writing code and with testing design decisions, for example by comparing alternatives or looking for cases that break an idea.
+
+Changes are judged by checks that do not depend on who or what wrote the code:
+
+- **Browser behavior:** Web Platform Tests that both Chrome and Firefox pass.
+- **Incremental updates:** the updated page is compared with the same page built from scratch (`FrameOracle`).
+- **Renderers:** CPU and GPU output is compared pixel by pixel, within a fixed tolerance.
+- **Speed and memory:** fixed limits, and alternating A/B runs for any claim that something became faster.
+- **Fixed bugs:** a [catalog](core/src/test/resources/regression-catalog.txt) names the tests that keep each one from returning.
+
+The [change records](docs/plan/stages/README.md) (Japanese) explain why changes were made, which alternatives were rejected and what was traded away.
 
 ---
 

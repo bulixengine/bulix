@@ -313,7 +313,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
   manifest にだけ残ったケース、台帳にだけ残ったキーも `WptManifestTest` が落とす。
 - **性能は全件テストの実時間で判定しない。**
   エンジンの性能は、絶対の上限と増分 / 全再計算の比を見る `./gradlew :core:memoryAndLatencyGate`、確保量の `:core:costGate`、
-  起動の `:core:startupGate`、時間の主張の交互 A/B（`powershell -File scripts/ab-gate.ps1`）で判定する（CLAUDE.md・計画書 §5）。
+  起動の `:core:startupGate`、時間の主張の交互 A/B（`powershell -File scripts/ab-gate.ps1`）で判定する（計画書 §5）。
 - 見た目を変えないはずの変更（鍵・記憶・データ構造の作り直し）は、WPT の全頁を前の版と描き比べる: `java scripts/wpt-page-diff/WptPageDiff.java <WPT の木> [--base <コミット>]`
   （画素・配置・当たり判定。違う頁の一覧を書き、1 頁でもあれば終了コード 1。手早い下見は `--every 50`）。1 度だけ描くので、変更の後に古い結果が残る誤りは見つからない。
   ラスタの実測 `RasterBenchmarkTest` は `-Dbenchmark.enforce=true` のときだけ閾値で落とす。
