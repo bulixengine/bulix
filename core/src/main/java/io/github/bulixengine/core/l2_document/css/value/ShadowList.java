@@ -18,7 +18,7 @@ import java.util.List;
  * <p>何が壊れていたか: 以前は描画が算出値を描くたびにカンマと空白で区切り直し、語ごとに字句へ分けて長さか色かを確かめていた（文字の影は
  * 文字の流れごとに、箱の影は箱ごとに）。</p>
  */
-public final class ShadowList {
+public final class ShadowList extends CssText {
 
     /** 影 1 つ。{@code currentColor} なら色は要素の色。 */
     private record Shadow(CompiledLength x, CompiledLength y, CompiledLength blur, CompiledLength spread,
@@ -27,11 +27,10 @@ public final class ShadowList {
     /** 初期値 {@code none}。 */
     public static final ShadowList NONE = new ShadowList("none", List.of());
 
-    private final String text;
     private final List<Shadow> shadows;
 
     private ShadowList(String text, List<Shadow> shadows) {
-        this.text = text;
+        super(text);
         this.shadows = shadows;
     }
 
@@ -133,26 +132,5 @@ public final class ShadowList {
     /** 影 {@code i} が {@code inset} か。 */
     public boolean inset(int i) {
         return shadows.get(i).inset;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof ShadowList l && text.equals(l.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

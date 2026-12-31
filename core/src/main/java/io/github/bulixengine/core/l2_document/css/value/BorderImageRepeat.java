@@ -14,19 +14,18 @@ import java.util.Locale;
  * <p>何が壊れていたか: 以前は読まずに全ての区画を伸ばしたので、辺の画像は 1 枚に引き伸ばされた（WPT の
  * css3-border-image-repeat-repeat）。</p>
  */
-public final class BorderImageRepeat {
+public final class BorderImageRepeat extends CssText {
     /** 区画の 1 軸の並べ方。 */
     public enum Mode { STRETCH, REPEAT, ROUND, SPACE }
 
     /** 既定値（{@code stretch}）。 */
     public static final BorderImageRepeat STRETCH = new BorderImageRepeat("stretch", Mode.STRETCH, Mode.STRETCH);
 
-    private final String text;
     private final Mode x;
     private final Mode y;
 
     private BorderImageRepeat(String text, Mode x, Mode y) {
-        this.text = text;
+        super(text);
         this.x = x;
         this.y = y;
     }
@@ -76,26 +75,5 @@ public final class BorderImageRepeat {
     /** 縦の並べ方（左・中央・右の区画）。 */
     public Mode y() {
         return y;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof BorderImageRepeat r && text.equals(r.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

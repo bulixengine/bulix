@@ -17,7 +17,7 @@ import java.util.Locale;
  * <p>読めない関数（{@code url()} の参照・知らない名前・負の量）を含む値は関数を持たない（フィルターなし）が、{@code none} ではない
  * （重ねの文脈と固定配置の包含ブロックを作る。Filter Effects 1 §5）。以前は算出値を文字列のまま持ち、描画が層を組むたびに読み直していた。</p>
  */
-public final class FilterList {
+public final class FilterList extends CssText {
 
     /** 関数の種類。 */
     public enum Kind { BLUR, BRIGHTNESS, CONTRAST, GRAYSCALE, SEPIA, SATURATE, INVERT, OPACITY, HUE_ROTATE, DROP_SHADOW }
@@ -39,7 +39,6 @@ public final class FilterList {
     private static final LengthResolver.CompiledLength[] NO_LENGTHS = {};
     private static final LengthResolver.CompiledLength ZERO = new LengthResolver.CompiledLength(LengthResolver.Unit.PIXELS, 0f, "0");
 
-    private final String text;
     private final boolean none;
     private final List<Fn> fns;
 
@@ -47,7 +46,7 @@ public final class FilterList {
     private static final FilterList NONE = new FilterList("none", true, List.of());
 
     private FilterList(String text, boolean none, List<Fn> fns) {
-        this.text = text;
+        super(text);
         this.none = none;
         this.fns = fns;
     }
@@ -115,27 +114,6 @@ public final class FilterList {
     /** {@code drop-shadow} の色が要素の色（省略か {@code currentcolor}）か。 */
     public boolean currentColor(int i) {
         return fns.get(i).currentColor;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof FilterList f && text.equals(f.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 
     // ---- 関数 ----

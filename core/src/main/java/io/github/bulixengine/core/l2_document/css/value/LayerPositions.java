@@ -17,7 +17,7 @@ import java.util.List;
  * 覚えた）、ずれを {@code parseDim} で読み直していた。区切りが括弧を見ないので {@code calc(50% - 10px)} が 3 語に割れて 0 になり、
  * キーワードの大文字は位置にならなかった。</p>
  */
-public final class LayerPositions {
+public final class LayerPositions extends CssText {
 
     /** 1 つの軸の位置: 始点（{@code fromEnd} なら終点）から {@code offset} だけずらす。 */
     public record Axis(LengthResolver.CompiledLength offset, boolean fromEnd) {
@@ -43,11 +43,10 @@ public final class LayerPositions {
         return new LengthResolver.CompiledLength(LengthResolver.Unit.PERCENT, p, p + "%");
     }
 
-    private final String text;
     private final Position[] layers;
 
     private LayerPositions(String text, Position[] layers) {
-        this.text = text;
+        super(text);
         this.layers = layers;
     }
 
@@ -134,26 +133,5 @@ public final class LayerPositions {
     /** 層の数。 */
     public int size() {
         return layers.length;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい（読んだ式は比べない）。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof LayerPositions l && text.equals(l.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

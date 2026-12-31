@@ -14,7 +14,7 @@ import java.util.List;
  * <p>何が壊れていたか: 以前は描画が層を組むたびに空白で区切り直し、プロセスに 1 つの表 {@code REPEAT_CACHE} に覚えていた（大文字の
  * {@code REPEAT-X} は敷き方にならなかった）。</p>
  */
-public final class LayerRepeats {
+public final class LayerRepeats extends CssText {
 
     /** 1 軸の敷き方。 */
     public enum Style { REPEAT, SPACE, ROUND, NO_REPEAT }
@@ -31,11 +31,10 @@ public final class LayerRepeats {
     public static final Repeat BOTH = new Repeat(Style.REPEAT, Style.REPEAT);
     private static final Repeat NONE = new Repeat(Style.NO_REPEAT, Style.NO_REPEAT);
 
-    private final String text;
     private final Repeat[] layers;
 
     private LayerRepeats(String text, Repeat[] layers) {
-        this.text = text;
+        super(text);
         this.layers = layers;
     }
 
@@ -138,26 +137,5 @@ public final class LayerRepeats {
                 return origin < paintMax && origin + tile > paintMin ? new float[]{origin, tile, 1} : null;
             }
         }
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof LayerRepeats l && text.equals(l.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

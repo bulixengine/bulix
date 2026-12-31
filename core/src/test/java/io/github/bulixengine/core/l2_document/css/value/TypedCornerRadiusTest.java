@@ -42,7 +42,7 @@ class TypedCornerRadiusTest {
     void stylesResolveTypedCornersAgainstTheBox() {
         ComputedStyle style = resolve("border-top-left-radius", "calc(50% + 5px) 20px");
         assertNull(CornerRadii.unscaled(style), "% を含む角は箱の寸法で解く");
-        float[] xy = CornerRadii.xy(style, 100, 60);
+        float[] xy = CornerRadii.shared(style, 100, 60);
         assertEquals(55f, xy[0], 0.01f, "横の % は箱の幅");
         assertEquals(20f, xy[4], 0.01f);
         assertEquals(0f, xy[1], 0.01f);
@@ -55,7 +55,7 @@ class TypedCornerRadiusTest {
         assertNotNull(unscaled);
         assertArrayEquals(new float[]{8, 16, 8, 16, 4, 4, 4, 4}, unscaled, 0.01f, "em は算出の段で字の大きさの px");
         assertSame(unscaled, CornerRadii.shared(style, 100, 100), "収まる箱では縮めない実体を共有する");
-        float[] small = CornerRadii.xy(style, 12, 100);
+        float[] small = CornerRadii.shared(style, 12, 100);
         assertEquals(12f / 24f * 8f, small[0], 0.01f, "隣り合う角の和が辺を越えたら全部に同じ倍率");
         assertEquals(12f / 24f * 4f, small[4], 0.01f);
     }

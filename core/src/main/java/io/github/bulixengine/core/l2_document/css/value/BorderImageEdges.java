@@ -17,7 +17,7 @@ import java.util.List;
  * <p>何が壊れていたか: 以前は描画が算出値を描くたびに空白で区切り、語の末尾の文字（{@code px}・{@code em}・{@code rem}）で長さを読み直した。
  * {@code rem} は根の字の大きさでなく 16px に固定、{@code calc()} は空白で割れて枠の太さに戻り、{@code border-image-outset} は読まなかった。</p>
  */
-public final class BorderImageEdges {
+public final class BorderImageEdges extends CssText {
 
     /** 1 辺の値の種類。 */
     public enum Kind { NUMBER, PERCENT, LENGTH, AUTO }
@@ -48,13 +48,12 @@ public final class BorderImageEdges {
     /** {@code border-image-outset} の初期値 {@code 0}。 */
     public static final BorderImageEdges OUTSET = parse("0");
 
-    private final String text;
     /** 上・右・下・左（読めない値は null）。 */
     private final Edge[] edges;
     private final boolean fill;
 
     private BorderImageEdges(String text, Edge[] edges, boolean fill) {
-        this.text = text;
+        super(text);
         this.edges = edges;
         this.fill = fill;
     }
@@ -114,26 +113,5 @@ public final class BorderImageEdges {
     /** {@code fill}（slice の中央の区画を描く）か。 */
     public boolean fill() {
         return fill;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof BorderImageEdges e && text.equals(e.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

@@ -78,9 +78,4 @@ public final class CornerRadii {
         for (int i = 0; i < 8; i++) out[i] = r[i] * f;
         return out;
     }
-
-    public static float[] xy(ComputedStyle style, float w, float h) {
-        // スタイルと箱の大きさだけで決まる。呼び出し側が書き換えても壊れないよう、写しを返す
-        return shared(style, w, h).clone();
-    }
 }

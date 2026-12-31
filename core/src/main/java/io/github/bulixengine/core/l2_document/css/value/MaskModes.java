@@ -13,18 +13,17 @@ import java.util.List;
  *
  * <p>何が壊れていたか: 以前はシーンの層を組むたびに算出値を区切り直していた。</p>
  */
-public final class MaskModes {
+public final class MaskModes extends CssText {
 
     /** 層の {@code mask-mode}。 */
     public enum Mode { ALPHA, LUMINANCE, MATCH_SOURCE }
 
-    private final String text;
     private final boolean luminance;
     /** 層ごとの値（層の数に足りなければ繰り返す。読めない層は {@code match-source}）。 */
     private final Mode[] modes;
 
     private MaskModes(String text, boolean luminance, Mode[] modes) {
-        this.text = text;
+        super(text);
         this.luminance = luminance;
         this.modes = modes;
     }
@@ -65,26 +64,5 @@ public final class MaskModes {
     /** 値が null でなく、先頭の層が明るさで切るか（{@code luminance}）。 */
     public static boolean luminance(MaskModes m) {
         return m != null && m.luminance;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof MaskModes m && text.equals(m.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

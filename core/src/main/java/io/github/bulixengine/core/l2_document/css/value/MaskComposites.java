@@ -11,16 +11,15 @@ import java.util.List;
  * 値の並びが {@code mask-image} の層より短ければ繰り返す（CSS Backgrounds 3 §2.2 の層の数の合わせ方）。演算は {@link #ADD}〜{@link #EXCLUDE}
  * の番号（描画の型 {@code CompositeOp} の順。値の型は描画に依らない）。
  */
-public final class MaskComposites {
+public final class MaskComposites extends CssText {
 
     /** 演算の番号。 */
     public static final int ADD = 0, SUBTRACT = 1, INTERSECT = 2, EXCLUDE = 3;
 
-    private final String text;
     private final byte[] ops;
 
     private MaskComposites(String text, byte[] ops) {
-        this.text = text;
+        super(text);
         this.ops = ops;
     }
 
@@ -60,26 +59,5 @@ public final class MaskComposites {
     public static boolean composites(MaskComposites c, int layers) {
         for (int i = 0; i < layers - 1; i++) if (op(c, i, layers) != ADD) return true;
         return false;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof MaskComposites m && text.equals(m.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

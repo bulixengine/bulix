@@ -280,7 +280,7 @@ public final class LayerComposite {
                 c01 = src.get(ux, vy + 1);
                 c11 = src.get(ux + 1, vy + 1);
             }
-            int c = c00 == c10 && c00 == c01 && c00 == c11 ? c00 : Blur.bilinear(c00, c10, c01, c11, (int) ((u >> 8) & 0xFF), (int) ((v >> 8) & 0xFF));
+            int c = mix(c00, c10, c01, c11, (int) ((u >> 8) & 0xFF), (int) ((v >> 8) & 0xFF));
             if (c != 0) put(p, s, so + x - px0, c, x, y);
         }
     }
@@ -383,8 +383,7 @@ public final class LayerComposite {
             c01 = pm.get(xa, yb);
             c11 = pm.get(xb, yb);
         }
-        if (c00 == c10 && c00 == c01 && c00 == c11) return c00; // 平らな所は混ぜない
-        return Blur.bilinear(c00, c10, c01, c11, fx, fy);
+        return mix(c00, c10, c01, c11, fx, fy); // 平らな所は混ぜない
     }
 
 }

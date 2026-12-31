@@ -17,19 +17,18 @@ import java.util.List;
  * <p>何が壊れていたか: 以前は描画が層を組むたびに区切り直し、箱の名前を大文字・小文字を区別して比べていた（{@code Padding-Box} は枠の箱）。
  * 文字で切るかは描画とシーンの層の判定が別々に区切り直していた。</p>
  */
-public final class LayerBoxes {
+public final class LayerBoxes extends CssText {
 
     /** 層の箱。 */
     public enum Box { BORDER_BOX, PADDING_BOX, CONTENT_BOX, TEXT }
 
-    private final String text;
     private final Box[] layers;
     /** 層ごとの SVG の要素の箱（{@code no-clip} は null）。 */
     private final ClipPath.Box[] svg;
     private final boolean anyText;
 
     private LayerBoxes(String text, Box[] layers, ClipPath.Box[] svg) {
-        this.text = text;
+        super(text);
         this.layers = layers;
         this.svg = svg;
         boolean t = false;
@@ -108,26 +107,5 @@ public final class LayerBoxes {
     /** 値が null でなく、文字の形で切る層があるか（{@code background-clip: text}）。 */
     public static boolean anyText(LayerBoxes l) {
         return l != null && l.anyText;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof LayerBoxes l && text.equals(l.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

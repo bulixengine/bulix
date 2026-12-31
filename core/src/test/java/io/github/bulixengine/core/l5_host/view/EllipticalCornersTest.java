@@ -75,7 +75,7 @@ public class EllipticalCornersTest {
     public void radiiAreScaledDownTogetherWhenTheySumPastASide() {
         // CSS Backgrounds 3 §5.5: 横 80 + 80 が幅 100 を越えるので全部の半径に 100/160 を掛ける（縦もそのまま同じ倍率）
         ComputedStyle style = resolve("border-radius", "80px / 40px");
-        float[] xy = CornerRadii.xy(style, 100, 100);
+        float[] xy = CornerRadii.shared(style, 100, 100);
         assertEquals(50f, xy[0], 0.01f);
         assertEquals(25f, xy[4], 0.01f);
         assertEquals(50f, xy[2], 0.01f);
@@ -84,7 +84,7 @@ public class EllipticalCornersTest {
     @Test
     public void zeroAxisMakesASquareCorner() {
         ComputedStyle style = resolve("border-radius", "0 10px / 5px 0");
-        float[] xy = CornerRadii.xy(style, 100, 100);
+        float[] xy = CornerRadii.shared(style, 100, 100);
         // 左上は 0 / 5px、右上は 10px / 0: どちらも直角
         assertEquals(0f, xy[0], 0.01f);
         assertEquals(0f, xy[4], 0.01f);

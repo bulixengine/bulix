@@ -23,7 +23,7 @@ import java.util.Set;
  * <p>何が壊れていたか: 以前は算出値を文字列のまま持ち、層の費用の見積もり（{@code LayerCost}）が {@code "linear-gradient("} などの部分文字列を
  * 大文字・小文字を区別して数え（{@code LINEAR-GRADIENT(} は単色の重みだった）、マスクの有無は描画が層を組むたびに区切り直していた。</p>
  */
-public final class ImageLayers {
+public final class ImageLayers extends CssText {
 
     /** 層の画像の種類。{@code COLOR} は {@code image(<color>)}、{@code OTHER} は {@code cross-fade()}・{@code element()} ほか（描かない・知らない関数を含む）。 */
     public enum Kind { NONE, URL, IMAGE_SET, LINEAR_GRADIENT, RADIAL_GRADIENT, CONIC_GRADIENT, COLOR, OTHER }
@@ -35,7 +35,6 @@ public final class ImageLayers {
     /** {@code image-set()} の {@code type()} で選べる画像の種類（エンジンの復号器と SVG の描き手が読むもの）。 */
     private static final Set<String> SUPPORTED_TYPES = Set.of("image/png", "image/apng", "image/jpeg", "image/gif", "image/bmp", "image/svg+xml");
 
-    private final String text;
     private final List<String> texts;
     private final Kind[] kinds;
     /** 層ごとの描ける画像（{@code image-set()} は書いた順の候補、ほかは 1 つ。{@code none}・読めない・描けない層は空）。 */
@@ -44,7 +43,7 @@ public final class ImageLayers {
     private final boolean paints;
 
     private ImageLayers(String text, List<String> texts, Kind[] kinds, Option[][] options, boolean paints) {
-        this.text = text;
+        super(text);
         this.texts = texts;
         this.kinds = kinds;
         this.options = options;
@@ -266,26 +265,5 @@ public final class ImageLayers {
     /** 値が null か、全ての層が {@code none} か。 */
     public static boolean isNone(ImageLayers l) {
         return l == null || !l.anyImage();
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof ImageLayers l && text.equals(l.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

@@ -240,11 +240,6 @@ final class CompoundInterpolator {
         return out.toString();
     }
 
-    /**
-     * 値 {@code value} の色を省いた影（{@code box-shadow}・{@code text-shadow} の影と {@code drop-shadow()}）に、要素の色 {@code colorText} を書き足した
-     * 字句（BX-329 ③。省いた色は {@code currentcolor}。片側だけが色を書いた組を補間するため、呼び手が両端を要素の色で書いてから渡す）。足す所が
-     * 無ければ {@code value} のまま。
-     */
     /** 影の色を省けるプロパティ（{@link #withColor} が書き足しうる）か。 */
     static boolean carriesColor(String property) {
         return switch (property) {
@@ -253,6 +248,11 @@ final class CompoundInterpolator {
         };
     }
 
+    /**
+     * 値 {@code value} の色を省いた影（{@code box-shadow}・{@code text-shadow} の影と {@code drop-shadow()}）に、要素の色 {@code colorText} を書き足した
+     * 字句（BX-329 ③。省いた色は {@code currentcolor}。片側だけが色を書いた組を補間するため、呼び手が両端を要素の色で書いてから渡す）。足す所が
+     * 無ければ {@code value} のまま。
+     */
     static String withColor(String property, String value, String colorText) {
         if (value == null || colorText == null) return value;
         return switch (property) {

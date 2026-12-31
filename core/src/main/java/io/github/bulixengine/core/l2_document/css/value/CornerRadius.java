@@ -16,16 +16,15 @@ import java.util.Locale;
  * <p>何が壊れていたか: 以前は算出値の文字列のまま持ち、スタイルを解き直すたびに（リサイズでは毎フレーム全ての角丸の箱で）% と
  * ビューポートの単位を探して字句へ分け、半径を読み直していた（プロセスで共有した字句の表の最大の読み手）。</p>
  */
-public final class CornerRadius {
+public final class CornerRadius extends CssText {
 
-    private final String text;
     private final CompiledLength x;
     private final CompiledLength y;
     /** 半径が箱の寸法とビューポートに依らない（%・ビューポートの単位を式の中にも含まない）か。 */
     private final boolean fixed;
 
     private CornerRadius(String text, CompiledLength x, CompiledLength y, boolean fixed) {
-        this.text = text;
+        super(text);
         this.x = x;
         this.y = y;
         this.fixed = fixed;
@@ -158,26 +157,5 @@ public final class CornerRadius {
     /** 半径が箱の寸法とビューポートに依らないか（字の大きさには依ってよい）。 */
     public boolean fixed() {
         return fixed;
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof CornerRadius c && text.equals(c.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }

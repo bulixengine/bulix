@@ -14,7 +14,7 @@ import java.util.List;
  * <p>何が壊れていたか: 以前は描画が層を組むたびに空白で区切り直していたので、{@code calc(50% + 4px)} が割れて {@code auto} 扱いになり、
  * {@code COVER} などの大文字は効かなかった。</p>
  */
-public final class LayerSizes {
+public final class LayerSizes extends CssText {
 
     /** 大きさの決め方。{@code LENGTH} は 2 つの軸の長さか {@code auto}。 */
     public enum Fit { LENGTH, COVER, CONTAIN }
@@ -92,11 +92,10 @@ public final class LayerSizes {
     public static final Size AUTO = new Size(Fit.LENGTH, null, null);
     private static final Size COVER = new Size(Fit.COVER, null, null), CONTAIN = new Size(Fit.CONTAIN, null, null);
 
-    private final String text;
     private final Size[] layers;
 
     private LayerSizes(String text, Size[] layers) {
-        this.text = text;
+        super(text);
         this.layers = layers;
     }
 
@@ -137,26 +136,5 @@ public final class LayerSizes {
     /** 層 {@code i} の大きさ（短いリストは繰り返す）。値が null なら {@code auto}。 */
     public static Size at(LayerSizes l, int i) {
         return l == null ? AUTO : l.layers[i % l.layers.length];
-    }
-
-    /** 算出値の書き方（宣言のまま）。 */
-    public String cssText() {
-        return text;
-    }
-
-    /** 同じ書き方なら等しい。 */
-    @Override
-    public boolean equals(Object o) {
-        return o instanceof LayerSizes l && text.equals(l.text);
-    }
-
-    @Override
-    public int hashCode() {
-        return text.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return text;
     }
 }
