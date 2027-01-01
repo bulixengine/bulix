@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l5_host.native_window;
 
 import io.github.bulixengine.test_support.FakeWindowSystem;
-import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.platform.window.WindowSpec;
 

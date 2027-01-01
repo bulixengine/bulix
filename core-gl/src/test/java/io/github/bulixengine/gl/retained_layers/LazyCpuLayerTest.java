@@ -1,12 +1,11 @@
 package io.github.bulixengine.gl.retained_layers;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.core.l4_paint.image_resources.PaintResources;
 
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,13 +21,7 @@ class LazyCpuLayerTest {
 
     /** 層の深さの上限 {@code depth}（描画器ごとの設定。BX-245A）で描く。 */
     private static GpuRenderBackend render(String body, int depth) {
-        GpuRenderBackend b;
-        try {
-            b = GpuBackends.gl(64, 64, 1f).maxLayerDepth(depth);
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-            return null;
-        }
+        GpuRenderBackend b = GlUnderTest.GL.open(64, 64, 1f).maxLayerDepth(depth);
         SoftwareRendering.renderHtml(HEAD + body + "</body></html>", 64, 64, 10_000L, b);
         return b;
     }
@@ -77,13 +70,7 @@ class LazyCpuLayerTest {
                 + "<div style='backdrop-filter:invert(1);width:30px;height:20px'></div></div></div>";
         SoftwareRenderBackend ref = SoftwareRendering.renderHtml(HEAD + body + "</body></html>", 64, 64, 1f, 10_000L);
         for (int depth : new int[]{2, 3, 4}) {
-            GpuRenderBackend b;
-            try {
-                b = GpuBackends.gl(64, 64, 1f).maxLayerDepth(depth).rectTrees(false);
-            } catch (Throwable t) {
-                Assumptions.abort("OpenGL を使えない: " + t);
-                return;
-            }
+            GpuRenderBackend b = GlUnderTest.GL.open(64, 64, 1f).maxLayerDepth(depth).rectTrees(false);
             try (b) {
                 SoftwareRendering.renderHtml(HEAD + body + "</body></html>", 64, 64, 10_000L, b);
                 int worst = 0;

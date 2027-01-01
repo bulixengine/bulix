@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.retained_layers;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -8,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.jupiter.api.Assumptions;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.RectStream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -55,14 +55,6 @@ class RectTreesBackendTest {
         }
     }
 
-    private static void requireGl() {
-        try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
-    }
-
     private static int maxDiff(int[] a, int[] b) {
         assertEquals(a.length, b.length);
         int max = 0;
@@ -73,7 +65,7 @@ class RectTreesBackendTest {
 
     @Test
     void mixedDocumentMatchesTheCpuPath() {
-        requireGl();
+        GlUnderTest.GL.require();
         for (float dpr : new float[]{1f, 2f}) {
             long[] st = new long[4];
             int[] on = render(MIXED, 240, 180, dpr, true, st);
@@ -99,7 +91,7 @@ class RectTreesBackendTest {
 
     @Test
     void bordersMatchTheCpuPath() {
-        requireGl();
+        GlUnderTest.GL.require();
         for (float dpr : new float[]{1f, 2f}) {
             long[] st = new long[4];
             int[] on = render(BORDERS, 240, 190, dpr, true, st);
@@ -123,7 +115,7 @@ class RectTreesBackendTest {
 
     @Test
     void clippedShapesMatchTheCpuPath() {
-        requireGl();
+        GlUnderTest.GL.require();
         for (float dpr : new float[]{1f, 2f}) {
             long[] st = new long[4];
             int[] on = render(CLIPPED, 240, 150, dpr, true, st);
@@ -161,7 +153,7 @@ class RectTreesBackendTest {
 
     @Test
     void gradientsMatchTheCpuPath() {
-        requireGl();
+        GlUnderTest.GL.require();
         for (float dpr : new float[]{1f, 2f}) {
             long[] st = new long[4];
             int[] on = render(GRADIENTS, 240, 160, dpr, true, st);
@@ -173,7 +165,7 @@ class RectTreesBackendTest {
 
     @Test
     void shadowsMatchTheCpuPath() {
-        requireGl();
+        GlUnderTest.GL.require();
         for (float dpr : new float[]{1f, 2f}) {
             long[] st = new long[4];
             int[] on = render(SHADOWS, 240, 200, dpr, true, st);
@@ -194,7 +186,7 @@ class RectTreesBackendTest {
 
     @Test
     void dashedBordersMatchTheCpuPath() {
-        requireGl();
+        GlUnderTest.GL.require();
         for (float dpr : new float[]{1f, 2f}) {
             long[] st = new long[4];
             int[] on = render(DASHED, 240, 200, dpr, true, st);
@@ -206,7 +198,7 @@ class RectTreesBackendTest {
 
     @Test
     void showcaseMatchesTheCpuPath() throws Exception {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = showcase();
         long[] on = new long[4], off = new long[4];
         int[] a = render(html, 900, 700, 1f, true, on);
@@ -246,7 +238,7 @@ class RectTreesBackendTest {
     @Test
     @Tag("slow") // CPU・GPU の両経路で計 260 フレームを描く診断。
     void steadyFrameCostComparedWithTheCpuPath() throws Exception {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = showcase();
         double[] ms = new double[2];
         for (int mode = 0; mode < 2; mode++) {
@@ -265,7 +257,7 @@ class RectTreesBackendTest {
 
     @Test
     void steadyFramesUploadNothingToTheTrees() {
-        requireGl();
+        GlUnderTest.GL.require();
         try (GpuRenderBackend g = GpuBackends.gl(240, 180)) {
             SoftwareRendering.renderHtml(MIXED, 240, 180, T0, g);
             int[] first = g.pixmap().pixels().clone();
@@ -282,7 +274,7 @@ class RectTreesBackendTest {
      */
     @Test
     void rectTreesSettingBelongsToTheBackend() {
-        requireGl();
+        GlUnderTest.GL.require();
         try (GpuRenderBackend trees = GpuBackends.gl(240, 180);
              GpuRenderBackend cpuOnly = GpuBackends.gl(240, 180).rectTrees(false)) {
             for (int i = 0; i < 2; i++) {

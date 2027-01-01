@@ -9,7 +9,6 @@ import io.github.bulixengine.core.l5_host.view_surface.standalone_view.Standalon
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

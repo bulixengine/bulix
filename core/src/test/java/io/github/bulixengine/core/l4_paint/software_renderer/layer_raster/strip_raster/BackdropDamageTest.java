@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.bench.AuditLoads;
+import io.github.bulixengine.test_support.RendererMaker;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.pixel_ops.Op;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
@@ -11,13 +12,11 @@ import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.Prepa
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.SceneDamage;
-import io.github.bulixengine.test_support.renderer_checks.BackdropDamageScenes;
-import io.github.bulixengine.test_support.renderer_checks.BackdropDamageScenes.Scene;
-import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.BackdropDamageScenes;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.BackdropDamageScenes.Scene;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.PartialRepaintCheck;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.renderer_checks.BackdropDamageScenes;
-import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -48,7 +47,7 @@ class BackdropDamageTest {
                 DynamicTest.dynamicTest(s.name() + " dpr 1.5", () -> check(s, 1.5f, (w, h, dpr) -> new SoftwareRenderBackend(w, h, dpr).retainLayers(false)))));
     }
 
-    private static void check(Scene s, float dpr, PartialRepaintCheck.Maker maker) {
+    private static void check(Scene s, float dpr, RendererMaker maker) {
         List<String> full = PartialRepaintCheck.script(s.html(), W, H, dpr, s.steps(), maker);
         assertEquals(List.of(), full, s.name() + ": 温まった後に全面で描いた");
     }

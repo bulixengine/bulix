@@ -7,7 +7,6 @@ import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.test_support.page_samples.TestBoxes;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Assumptions;
 
 import java.io.BufferedReader;

@@ -7,7 +7,6 @@ import io.github.bulixengine.core.l4_paint.paint_item.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.test_support.FontEnvironment;
 import io.github.bulixengine.test_support.page_samples.RealDocumentScript;
-import io.github.bulixengine.test_support.page_samples.TestItem;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

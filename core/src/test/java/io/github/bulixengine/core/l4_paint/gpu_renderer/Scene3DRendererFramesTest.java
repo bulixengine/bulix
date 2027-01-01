@@ -21,7 +21,6 @@ import io.github.bulixengine.extension.scene3d.ViewportStats;
 import io.github.bulixengine.platform.gpu.BufferUsage;
 import io.github.bulixengine.platform.gpu.GpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import org.junit.jupiter.api.Test;

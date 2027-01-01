@@ -2,7 +2,6 @@ package io.github.bulixengine.core.l1_base.primitives.gpu_buffers;
 
 import io.github.bulixengine.test_support.page_samples.TestItem;
 
-import io.github.bulixengine.test_support.page_samples.TestItem;
 import java.util.List;
 
 /**

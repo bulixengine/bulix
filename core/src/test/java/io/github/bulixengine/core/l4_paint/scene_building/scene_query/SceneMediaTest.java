@@ -7,8 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;

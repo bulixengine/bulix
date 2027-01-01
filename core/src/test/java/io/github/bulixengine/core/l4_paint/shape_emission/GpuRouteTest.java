@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuClip;
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuSink;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 /** Phase A-2 最終: バックエンドが {@code GpuSink} を保持せず、{@link GpuRoute} だけが向き先を持つ。 */

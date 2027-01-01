@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.retained_layers;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
@@ -8,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.Random;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,14 +27,6 @@ class RetainedScrollTest {
                 + "border-radius:4px}.row:nth-child(3n){background:#fed}"
                 + "#outer{position:absolute;left:60px;top:90px;width:220px;height:200px;overflow-y:auto;background:#ccd;" + containerStyle + "}</style>"
                 + "<div id=\"outer\">" + rows + "</div><div style=\"position:absolute;left:300px;top:20px;width:80px;height:60px;background:#c33\">side</div>";
-    }
-
-    private static void requireGl() {
-        try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
     }
 
     /** {@code steps} 回ランダムに上下へスクロールし、{@code every} フレームごとに一から描いた描画器と比べた最大差を返す（層を使った数も確かめる）。 */
@@ -97,13 +89,13 @@ class RetainedScrollTest {
 
     @Test
     void retainedScrollMatchesAFreshRendererForASquareContainer() {
-        requireGl();
+        GlUnderTest.GL.require();
         for (long seed : new long[]{1, 2, 3}) assertEquals(0, run(html(""), seed, 60, 6), "seed " + seed);
     }
 
     @Test
     void contentChangesWhileTheWindowShiftsMatchAFreshRenderer() {
-        requireGl();
+        GlUnderTest.GL.require();
         // ホバーで中身の行が変わるフレームに窓もずれる: 画素をずらしてから、中身の違いと出た帯を描く（BX-313K。以前は中身が変われば層の全部）
         assertEquals(0, run(html("").replace("</style>", ".row:hover{background:#f80}</style>"), 5, 60, 3));
         // 流れのブロックのコンテナで、ホバーの行が変形して重ねの文脈になる（位置指定の段へ出る子孫を中身と続けて描く）
@@ -114,7 +106,7 @@ class RetainedScrollTest {
 
     @Test
     void retainedScrollMatchesAFreshRendererForARoundedContainer() {
-        requireGl();
+        GlUnderTest.GL.require();
         // 以前は丸い切り取りの角で、層に溜めてから切る場合と項目ごとに切る場合の差（数十）を許した。今は一から描いた描画器も同じ層割り
         assertEquals(0, run(html("border-radius:18px;border:3px solid #446;"), 4, 60, 6));
     }

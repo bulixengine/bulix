@@ -11,7 +11,6 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 

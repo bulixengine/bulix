@@ -10,8 +10,6 @@ import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocat
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.extension.scene3d.Panel3D;
 import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import org.junit.jupiter.api.Test;
 
 /** BX-213J: 3D の板の中身はふつうの箱として組み、2D には描かず当てない。窓の大きさ・位置・スクロールに依らない。 */

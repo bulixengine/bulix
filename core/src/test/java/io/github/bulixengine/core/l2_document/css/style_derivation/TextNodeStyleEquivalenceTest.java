@@ -11,7 +11,6 @@ import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.test_support.page_samples.TestBoxes;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

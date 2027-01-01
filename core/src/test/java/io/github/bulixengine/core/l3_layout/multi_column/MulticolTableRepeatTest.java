@@ -3,7 +3,6 @@ package io.github.bulixengine.core.l3_layout.multi_column;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.test_support.page_samples.TestBoxes;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

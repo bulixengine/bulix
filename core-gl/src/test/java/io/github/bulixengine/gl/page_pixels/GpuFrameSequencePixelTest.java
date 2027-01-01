@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.page_pixels;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -7,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -44,17 +44,9 @@ class GpuFrameSequencePixelTest {
             + "<p>row 1</p><p>row 2</p><p>row 3</p><p>row 4</p><p>row 5</p><p>row 6</p><p>row 7</p><p>row 8</p></div>"
             + "<div class='skew' style='margin-top:6px'>skewed again</div><div class='card'>Card two</div></body></html>";
 
-    private static void requireGl() {
-        try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
-    }
-
     @Test
     void persistentBackendMatchesAFreshBackendOnEveryFrame() {
-        requireGl();
+        GlUnderTest.GL.require();
         int frames = 0;
         try (GpuRenderBackend g = GpuBackends.gl(W, H);
              StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {

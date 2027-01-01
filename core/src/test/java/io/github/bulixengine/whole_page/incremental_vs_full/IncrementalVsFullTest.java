@@ -10,8 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.test_support.ResizeSettle;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;

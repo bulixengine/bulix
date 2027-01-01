@@ -8,8 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

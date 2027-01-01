@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.retained_layers;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -6,7 +7,6 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -24,17 +24,9 @@ class GlStaticFrameWritesTest {
             + "<div style='position:absolute;left:150px;top:10px;width:60px;height:60px;background:#aa2222;border:3px solid #000'>t</div>"
             + "</body></html>";
 
-    private static void requireGl() {
-        try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
-    }
-
     @Test
     void redrawingTheSameFrameWritesNothing() {
-        requireGl();
+        GlUnderTest.GL.require();
         try (GpuRenderBackend g = GpuBackends.gl(240, 180)) {
             SoftwareRendering.renderHtml(DOC, 240, 180, T0, g);
             long shapes1 = g.rectTreeShapes();

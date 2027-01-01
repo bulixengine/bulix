@@ -6,9 +6,6 @@ import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -17,7 +17,6 @@ import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraSpec;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.LightDesc;
 import io.github.bulixengine.test_support.page_samples.TestScenes;
 import com.sun.management.ThreadMXBean;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Arrays;

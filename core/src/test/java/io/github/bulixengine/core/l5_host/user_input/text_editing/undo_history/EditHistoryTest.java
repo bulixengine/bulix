@@ -7,7 +7,6 @@ import io.github.bulixengine.whole_page.user_input.EditPage;
 import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.whole_page.user_input.EditPage;
 import org.junit.jupiter.api.Test;
 
 /**

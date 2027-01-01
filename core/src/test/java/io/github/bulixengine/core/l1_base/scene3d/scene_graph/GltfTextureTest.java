@@ -10,7 +10,6 @@ import io.github.bulixengine.core.l4_paint.software_renderer.scene3d_on_cpu.Soft
 import io.github.bulixengine.core.l1_base.raster.image_decoding.PngEncoder;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.scene3d.gltf_loading.GltfBinaryLoader.GltfException;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;

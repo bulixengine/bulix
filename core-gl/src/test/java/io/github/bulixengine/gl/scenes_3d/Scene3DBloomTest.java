@@ -1,8 +1,8 @@
 package io.github.bulixengine.gl.scenes_3d;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuPipelines;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,14 +11,12 @@ import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDev
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice.Command;
 import io.github.bulixengine.platform.gpu.TextureFormat;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.scene3d_on_gpu.Scene3DRenderer;
-import io.github.bulixengine.test_support.renderer_checks.Scene3DSamples;
+import io.github.bulixengine.test_support.renderer_checks.scenes_3d.Scene3DSamples;
 import io.github.bulixengine.core.l4_paint.software_renderer.scene3d_on_cpu.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.scene3d.draw_batches.Bloom3D;
-import io.github.bulixengine.test_support.renderer_checks.Scene3DSamples;
 import java.util.Arrays;
 import java.util.List;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /** X3-2: Bloom の RHI 上の命令列（GL なしで検証）と、GL での ON/OFF・リサイズ・MSAA の扱い。 */
@@ -105,13 +103,7 @@ class Scene3DBloomTest {
 
     @Test
     void glBloomOffIsUnchangedAfterTogglingAndResizing() {
-        GpuRenderBackend b;
-        try {
-            b = GpuBackends.gl(160, 160, 1f);
-        } catch (Throwable t) {
-            Assumptions.abort("GL unavailable: " + t);
-            return;
-        }
+        GpuRenderBackend b = GlUnderTest.GL.open(160, 160, 1f);
         try (b) {
             ViewportState w = Scene3DSamples.glowingSphere(false);
             Pixmap plain = gl(b, w, 96).copy();
@@ -128,13 +120,7 @@ class Scene3DBloomTest {
 
     @Test
     void glBloomWorksWithMultisampling() {
-        GpuRenderBackend b;
-        try {
-            b = GpuBackends.gl(160, 160, 1f);
-        } catch (Throwable t) {
-            Assumptions.abort("GL unavailable: " + t);
-            return;
-        }
+        GpuRenderBackend b = GlUnderTest.GL.open(160, 160, 1f);
         try (b) {
             ViewportState w = Scene3DSamples.glowingSphere(true).msaaSamples(4);
             Pixmap msaa = gl(b, w, 96).copy();

@@ -10,7 +10,6 @@ import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

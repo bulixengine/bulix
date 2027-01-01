@@ -10,8 +10,6 @@ import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBacke
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
 import io.github.bulixengine.test_support.ResizeSettle;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

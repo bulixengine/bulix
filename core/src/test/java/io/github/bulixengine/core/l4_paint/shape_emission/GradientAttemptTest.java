@@ -12,7 +12,6 @@ import io.github.bulixengine.core.l4_paint.renderer_ports.GpuClip;
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuSink;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradient;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;

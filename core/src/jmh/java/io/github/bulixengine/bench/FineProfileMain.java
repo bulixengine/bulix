@@ -13,7 +13,6 @@ import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBacke
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.Arrays;
 import java.util.List;
 

@@ -4,7 +4,6 @@ import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBacke
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 

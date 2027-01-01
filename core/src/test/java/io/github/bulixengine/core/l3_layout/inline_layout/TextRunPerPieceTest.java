@@ -12,7 +12,6 @@ import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayS
 import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.SceneRun;
 
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

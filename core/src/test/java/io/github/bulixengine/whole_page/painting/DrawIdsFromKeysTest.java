@@ -11,8 +11,6 @@ import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.test_support.page_samples.RealDocumentScript;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;

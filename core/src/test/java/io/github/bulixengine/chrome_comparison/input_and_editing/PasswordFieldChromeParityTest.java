@@ -9,7 +9,6 @@ import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.io.IOException;

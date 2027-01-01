@@ -17,7 +17,6 @@ import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneQuery;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

@@ -5,8 +5,6 @@ import io.github.bulixengine.core.l5_host.view_surface.standalone_view.Standalon
 import io.github.bulixengine.core.l4_paint.ProfilingRenderBackend;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

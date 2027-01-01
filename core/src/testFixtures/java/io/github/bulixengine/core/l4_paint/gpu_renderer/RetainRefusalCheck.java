@@ -7,21 +7,17 @@ import static org.junit.jupiter.api.Assertions.fail;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
-import io.github.bulixengine.test_support.renderer_checks.RetainedLayerScenes;
+import io.github.bulixengine.test_support.GpuUnderTest;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.PartialRepaintCheck;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.RetainedLayerScenes;
 
 /**
- * BX-313E の番人（GPU。GL の {@code GlRetainRefusalTest}・Vulkan の {@code VkRetainRefusalTest} が同じ場面を使う）: 保つ層の置き場が層割りを
+ * BX-313E の番人（GPU。{@code RetainedLayersContract} から呼ぶ）: 保つ層の置き場が層割りを
  * 保てなかった後、同じ鍵の層割りでも変形・切り抜き・倍率・文書が変われば試し直し、変わらなければ毎フレーム試し直さない。不透明度が 0 に
  * なる層は拒まない。どの場面も毎フレーム新しい描画器で全面に描いた画素と一致する。CPU の背景の不透明性は {@code TranslucentBackdropRefusalTest}。
  */
 public final class RetainRefusalCheck {
     public static final int W = 400, H = 300;
-
-    /** GPU の描画器（{@link GpuRenderBackend}）を、描画の口から取り出す。 */
-    public interface Gpu {
-        GpuRenderBackend of(RenderBackend backend);
-    }
 
     /** 保つ値打ちのある重い層 {@code #a} が祖先 {@code #w} の中で動く。{@code %s} は {@code #w} と {@code #a} の追加の宣言。 */
     private static final String PAGE = "<style>body{margin:0;background:#eef;font:11px sans-serif}" + RetainedLayerScenes.HEAVY
@@ -42,8 +38,8 @@ public final class RetainRefusalCheck {
     }
 
     /** 不透明度が 0 になるフレームでも層割りを拒まず、層を保って重ね続ける（以前は 0 で受け取れないとして、その形を以後保たなかった）。 */
-    public static void aFadeToZeroKeepsRetaining(PartialRepaintCheck.Maker maker, Gpu gpu) {
-        run(maker, gpu, FADE, (v, t, s) -> {
+    public static void aFadeToZeroKeepsRetaining(GpuUnderTest gpu) {
+        run(gpu, FADE, (v, t, s) -> {
             s.frames(v, 24, 50);
             assertEquals(0, s.giveUps(), "不透明度 0 の層で層割りを拒んだ");
             assertTrue(s.composites() >= 18, "層を保って重ねていない: " + s.composites()); // 0 のフレームは写すものが無い
@@ -51,8 +47,8 @@ public final class RetainRefusalCheck {
     }
 
     /** 祖先の斜めの変形で拒んだ後、毎フレームは試し直さず、変形を外せば同じ鍵の層割りを保つ。 */
-    public static void anotherAncestorTransformIsTriedAgain(PartialRepaintCheck.Maker maker, Gpu gpu) {
-        run(maker, gpu, SKEWED, (v, t, s) -> {
+    public static void anotherAncestorTransformIsTriedAgain(GpuUnderTest gpu) {
+        run(gpu, SKEWED, (v, t, s) -> {
             s.frames(v, 4, 29);
             long refused = s.giveUps();
             assertTrue(refused >= 1, "斜めの変形の層割りを拒んでいない");
@@ -67,8 +63,8 @@ public final class RetainRefusalCheck {
     }
 
     /** 拒む事情が残ったまま倍率だけ変われば 1 度だけ試し直し、その後は毎フレーム試し直さない。 */
-    public static void anotherScaleIsTriedOnce(PartialRepaintCheck.Maker maker, Gpu gpu) {
-        run(maker, gpu, SKEWED, (v, t, s) -> {
+    public static void anotherScaleIsTriedOnce(GpuUnderTest gpu) {
+        run(gpu, SKEWED, (v, t, s) -> {
             s.frames(v, 6, 29);
             long refused = s.giveUps();
             style(v, "a", "animation:grow .8s linear infinite alternate");
@@ -79,9 +75,9 @@ public final class RetainRefusalCheck {
     }
 
     /** 同じ描画器で別の文書（同じ鍵の層割り）へ切り替えれば試し直し、受け取れる形なら層を保つ。 */
-    public static void anotherDocumentIsTriedAgain(PartialRepaintCheck.Maker maker, Gpu gpu) {
-        try (PartialRepaintCheck.Twin twin = new PartialRepaintCheck.Twin(W, H, 1f, maker)) {
-            Stats s = new Stats(twin, gpu.of(twin.partial));
+    public static void anotherDocumentIsTriedAgain(GpuUnderTest gpu) {
+        try (PartialRepaintCheck.Twin twin = new PartialRepaintCheck.Twin(W, H, 1f, gpu::open)) {
+            Stats s = new Stats(twin, (GpuRenderBackend) twin.partial);
             try (StandaloneHost v = new StandaloneHost(SKEWED, W, H, FontResolver.FALLBACK)) {
                 s.frames(v, 6, 29);
             }
@@ -102,10 +98,10 @@ public final class RetainRefusalCheck {
         void run(StandaloneHost v, long t, Stats s);
     }
 
-    private static void run(PartialRepaintCheck.Maker maker, Gpu gpu, String html, Script script) {
-        try (PartialRepaintCheck.Twin twin = new PartialRepaintCheck.Twin(W, H, 1f, maker);
+    private static void run(GpuUnderTest gpu, String html, Script script) {
+        try (PartialRepaintCheck.Twin twin = new PartialRepaintCheck.Twin(W, H, 1f, gpu::open);
              StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK)) {
-            Stats s = new Stats(twin, gpu.of(twin.partial));
+            Stats s = new Stats(twin, (GpuRenderBackend) twin.partial);
             script.run(v, 0, s);
             if (!twin.report.isEmpty()) fail(twin.report.toString());
         }

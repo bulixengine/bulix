@@ -1,6 +1,5 @@
 package io.github.bulixengine.gl;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
@@ -19,12 +18,7 @@ class GpuTimingTest {
             + "</body></html>";
 
     private static GpuRenderBackend open() {
-        try {
-            return GpuBackends.gl(256, 128, 1f);
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-            return null;
-        }
+        return GlUnderTest.GL.open(256, 128, 1f);
     }
 
     @Test

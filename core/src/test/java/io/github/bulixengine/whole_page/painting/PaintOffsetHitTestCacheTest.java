@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
 import org.junit.jupiter.api.Test;
 

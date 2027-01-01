@@ -14,7 +14,6 @@ import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 

@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.BorderImageEdges;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

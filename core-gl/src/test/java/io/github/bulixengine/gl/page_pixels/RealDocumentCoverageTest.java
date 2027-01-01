@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.page_pixels;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -12,7 +13,6 @@ import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /** 同梱の実文書は、どの図形も CPU 層へ落ちず GPU が受け取る（被覆率 100%。BX-097）。 */
@@ -21,10 +21,7 @@ class RealDocumentCoverageTest {
 
     @Test
     void bundledDocumentsAreFullyCoveredByTheGpu() throws Exception {
-        try (GpuRenderBackend probe = GpuBackends.gl(8, 8)) {
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
+        GlUnderTest.GL.require();
         // animation_test.html は、縦横の倍率が違う変形（scale(x, y) のアニメーション）の下の角丸の枠線が 1 つ CPU 層へ落ちる（円の角は一様な縮尺が前提）。
         // それ以外の同梱文書は 0。落ちる数が増えたら失敗にする
         java.util.Map<String, Long> allowed = java.util.Map.of("animation_test.html", 3L);

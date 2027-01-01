@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDev
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ScissorSet;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.renderer_checks.ScatteredMotion;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.ScatteredMotion;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * BX-275（計画書 §1.14 決定 BQ）: GPU の描画器が、動く部品の前後の範囲だけを鋏で描くこと（GL の無い環境で、描画器が RHI へ出した命令を見る）。
  * 以前は描くたびに主の描画先を全面で消して全部を描いた。主の描画先は範囲の鋏で消して開き（フレームの最初のパス）、描くパスは全てその鋏
  * （層は 2 px 広げた鋏）の中、層を消すパスは主の鋏を覆う。BX-276: 鋏は互いに重ならない矩形の列で、離れて動く部品は別の矩形になる（1 つの
- * 外接矩形の間の止まった画素を描かない）。画素の一致は GL の {@code GpuPartialRepaintTest} が見る。層割りの層を保たない描画器の範囲の鋏を見る
+ * 外接矩形の間の止まった画素を描かない）。画素の一致は {@code PartialRepaintCheck} が見る。層割りの層を保たない描画器の範囲の鋏を見る
  * （BX-296 で層を保つ描画器は段と層をテクスチャに持って重ねる。{@code GpuRetainedLayersRecordingTest}）。
  */
 class GpuPartialRepaintRecordingTest {

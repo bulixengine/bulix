@@ -9,8 +9,6 @@ import io.github.bulixengine.core.l5_host.view_surface.standalone_view.Standalon
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
-import io.github.bulixengine.whole_page.incremental_vs_full.FrameOracle;
-import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
 import org.junit.jupiter.api.Test;
 
 /**

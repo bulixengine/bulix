@@ -21,7 +21,6 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuRecordS
 import io.github.bulixengine.core.l4_paint.gpu_renderer.RectRenderer;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
-import io.github.bulixengine.test_support.page_samples.TestItem;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;

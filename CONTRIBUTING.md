@@ -171,6 +171,21 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 
 どこから読むかに迷ったら、`core/package-info.java` の「次に読む」を辿る。
 
+試験のフォルダーも 20 型までで、置き場は次のように決める。
+
+| 試すもの | 置き場（`io.github.bulixengine` の下） |
+|---|---|
+| 1 つの型 | その型と同じフォルダー（例: `core/l4_paint/gpu_renderer`） |
+| 頁を動かして見る、型をまたぐ動作 | `whole_page/<関心事>` |
+| 公開の口の約束 | `web/<関心事>`・`host/<関心事>` |
+| Chrome の記録との比較 | `chrome_comparison/<関心事>` |
+| ソース・文書・公開物の形 | `architecture_guards/<関心事>` |
+| OpenGL と Vulkan の両方で通す検証 | `test_support/renderer_checks`（`core/src/testFixtures`） |
+
+**検証は、取りまとめと中身を分ける。** 取りまとめ（`…Contract`）には、何を確かめるかが名前で読めるメソッドを並べ、中身は 1 行の呼び出しだけにする。
+場面・手順・期待する値は、葉の `…Check` に書く。OpenGL と Vulkan の試験は取りまとめを継ぎ、装置（`GlUnderTest`・`VkUnderTest`）を渡すだけにする。
+片方の装置だけの検証を足すときも、もう片方で通せるなら取りまとめへ足す。
+
 ### ファイルの分け方
 
 以前の規約は「ファイルを増やさない」ことを優先したため、複数のパッケージから使う型まで

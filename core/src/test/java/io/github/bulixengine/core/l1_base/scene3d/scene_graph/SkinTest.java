@@ -6,8 +6,7 @@ import io.github.bulixengine.core.l1_base.scene3d.draw_batches.ShadowCamera;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshSource;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraSpec;
-import io.github.bulixengine.test_support.renderer_checks.SceneMotionCheck;
-import io.github.bulixengine.test_support.renderer_checks.SceneMotionCheck;
+import io.github.bulixengine.test_support.renderer_checks.scenes_3d.SceneMotionCheck;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 

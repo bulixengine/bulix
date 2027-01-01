@@ -5,8 +5,6 @@ import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l5_host.live_view.UiStateStore;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.whole_page.incremental_vs_full.FrameOracle;
 import org.junit.jupiter.api.Test;
 

@@ -10,8 +10,6 @@ import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.Prop
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChunk;
 import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

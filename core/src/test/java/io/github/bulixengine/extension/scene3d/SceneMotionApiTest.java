@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.test_support.page_samples.SkinnedGlb;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.test_support.page_samples.SkinnedGlb;
 import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;

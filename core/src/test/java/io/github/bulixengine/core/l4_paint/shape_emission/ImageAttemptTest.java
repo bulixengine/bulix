@@ -12,7 +12,6 @@ import io.github.bulixengine.core.l4_paint.renderer_ports.GpuClip;
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuSink;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;

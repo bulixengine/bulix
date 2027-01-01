@@ -3,7 +3,6 @@ package io.github.bulixengine.whole_page.images_and_media;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.whole_page.motion.MotionTestPage;
-import io.github.bulixengine.whole_page.motion.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 /**

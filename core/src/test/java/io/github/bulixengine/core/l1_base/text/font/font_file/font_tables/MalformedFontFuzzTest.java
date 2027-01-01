@@ -13,8 +13,6 @@ import io.github.bulixengine.core.l1_base.text.font.font_file.font_tables.TestFo
 import io.github.bulixengine.core.l1_base.text.font.font_file.woff_decoding.Woff;
 import io.github.bulixengine.whole_page.text.BitmapEmojiTest;
 import io.github.bulixengine.whole_page.text.ColrV1EmojiTest;
-import io.github.bulixengine.whole_page.text.BitmapEmojiTest;
-import io.github.bulixengine.whole_page.text.ColrV1EmojiTest;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;

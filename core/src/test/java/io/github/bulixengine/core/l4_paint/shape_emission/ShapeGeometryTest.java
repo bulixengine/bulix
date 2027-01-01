@@ -11,8 +11,6 @@ import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.font.GlyphBitmap;
 import io.github.bulixengine.core.l1_base.text.font.LoadedFace;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.List;
 import io.github.bulixengine.core.l4_paint.box_painting.BoxDecorationPainter;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.RoundedBorderSpec;

@@ -14,7 +14,6 @@ import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.font.FontSources;
-import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.EngineRuntime;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.host.BulixEngine;

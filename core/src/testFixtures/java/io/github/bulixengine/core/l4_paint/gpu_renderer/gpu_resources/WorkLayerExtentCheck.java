@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.test_support.GpuUnderTest;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.ArrayList;
@@ -13,7 +14,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * BX-313H の番人の手順（GL の {@code GlWorkLayerExtentTest} と Vulkan の {@code VkWorkLayerExtentTest}〔{@code :core-vulkan}〕が共に使う）:
+ * BX-313H の番人の手順（{@code RetainedLayersContract} から呼ぶ。使う範囲は、OpenGL は下の縁、Vulkan は上の縁に置く）:
  * 作業用の層の物理寸法を刻みで切り上げ、使う範囲を API の原点の側に置いても、使う範囲どおりに確保した層（刻み 1。修正前の形）と画素が一致する
  * （UV・上下反転・鋏・消す範囲・フィルターの縁を使う範囲に合わせた）。予算をどの値にしても同じ画素で、開けないグループは CPU の層で描き、
  * GPU の層で描いた絵とぼかしの近似の差の内で同じになる。
@@ -21,11 +22,16 @@ import java.util.function.Consumer;
 public final class WorkLayerExtentCheck {
     private WorkLayerExtentCheck() { }
 
-    public static final int W = 400, H = 300, WHITE = 0xFFFFFFFF;
+    public static final int W = 400, H = 300;
+    private static final int WHITE = 0xFFFFFFFF;
 
     /** 描画器を作る口（作業用の層の刻み・予算）。 */
-    public interface Maker {
+    private interface Maker {
         GpuRenderBackend make(int grain, long budget);
+    }
+
+    private static Maker maker(GpuUnderTest gpu) {
+        return (grain, budget) -> gpu.open(W, H, 1f).clearColor(WHITE).workLayerGrain(grain).workLayerBudget(budget);
     }
 
     /** 効果を保つ層（{@code will-change}）の中に置いて、作業用の層の使う範囲を主の描画先と違う半端な大きさにする文書。 */
@@ -60,7 +66,8 @@ public final class WorkLayerExtentCheck {
             + "background:#36c;filter:blur(3px);will-change:transform'></div></body></html>";
 
     /** 刻みで切り上げた層と使う範囲どおりの層で、効果の全種（縮小ぼかし・影の縁・切り抜き・混合・背景のフィルター・マスク・まとめた兄弟）が同じ画素。 */
-    public static void roundedUpLayersMatchExactLayers(Maker maker) {
+    public static void roundedUpLayersMatchExactLayers(GpuUnderTest gpu) {
+        Maker maker = maker(gpu);
         Pixmap exact = frames(maker, 1, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(), null).get(0);
         Pixmap rounded = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(), null).get(0);
         int[] d = diff(rounded, exact, 1);
@@ -68,7 +75,8 @@ public final class WorkLayerExtentCheck {
     }
 
     /** 幅の掃引（往復）の全フレームで、刻みで切り上げた層が使う範囲どおりの層と同じ画素（端の画素を含む）。 */
-    public static void aWidthSweepMatchesExactLayers(Maker maker) {
+    public static void aWidthSweepMatchesExactLayers(GpuUnderTest gpu) {
+        Maker maker = maker(gpu);
         List<Pixmap> exact = frames(maker, 1, GpuLayerPool.DEFAULT_BUDGET, SWEEP, widthSweep(), null);
         List<Pixmap> rounded = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, SWEEP, widthSweep(), null);
         for (int i = 0; i < exact.size(); i++) {
@@ -81,7 +89,8 @@ public final class WorkLayerExtentCheck {
      * 予算をどの値にしても画素は同じで、CPU では描かない（BX-403。以前は足りないとグループを断り、CPU の層で描いた: 遅く、ぼかしの近似も違った）。描き
      * 終えたら、作業用の層は予算まで返す。
      */
-    public static void theBudgetNeverChangesThePicture(Maker maker) {
+    public static void theBudgetNeverChangesThePicture(GpuUnderTest gpu) {
+        Maker maker = maker(gpu);
         Pixmap plenty = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(), null).get(0);
         for (long budget : new long[]{0, 4L * W * H, 16L * W * H}) {
             Pixmap tight = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, budget, EFFECTS, once(), g -> {
@@ -100,13 +109,14 @@ public final class WorkLayerExtentCheck {
      * ない）。保つ層が層割りを諦めて走査をやり直しても、捨てた走査の図形と CPU の画素を重ねない。大きなぼかしは画面の上の縁から 4px（BX-313G まで CPU の
      * 縮めたぼかしは縁の行で薄れたので、縁から離した文書で比べていた）。
      */
-    public static void aRefusedGroupFallsBackToTheCpu(Maker maker) {
-        Pixmap gpu = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(), null).get(0);
+    public static void aRefusedGroupFallsBackToTheCpu(GpuUnderTest gpu) {
+        Maker maker = maker(gpu);
+        Pixmap onGpu = frames(maker, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(), null).get(0);
         Maker shallow = (grain, budget) -> maker.make(grain, budget).maxLayerDepth(1);
-        Pixmap cpu = frames(shallow, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(),
+        Pixmap onCpu = frames(shallow, GpuWorkLayers.DEFAULT_GRAIN, GpuLayerPool.DEFAULT_BUDGET, EFFECTS, once(),
                 g -> assertTrue(g.cpuOverlayFlushCount() > 0, "CPU の層で描いた")).get(0);
         // CPU と GPU のぼかしの近似の差（最大 8）の内。捨てた走査の図形・CPU の画素を 2 度重ねると 50 を超える（BX-313H で直した）
-        int[] d = diff(cpu, gpu, 10);
+        int[] d = diff(onCpu, onGpu, 10);
         assertEquals(0, d[0], "CPU の層へ切り替えた絵の差（最大 " + d[1] + "）");
     }
 
@@ -118,7 +128,8 @@ public final class WorkLayerExtentCheck {
      * 格子の外は端の画素。以前は縮めた格子の端の升〈中身と透明の混ざった平均〉を外へ繰り返し、左の縁から 2px の箱の σ=30 で縁が約 45 濃かった）。
      * 白地に黒い箱を別々のグループで重ねるので、期待の濃さは {@code 255 × (1 − Π(1 − 覆い率))}。
      */
-    public static void aBlurNearTheScreenEdgesFollowsTheGaussian(Maker maker) {
+    public static void aBlurNearTheScreenEdgesFollowsTheGaussian(GpuUnderTest gpu) {
+        Maker maker = maker(gpu);
         for (int sigma : new int[]{16, 30, 60}) {
             StringBuilder html = new StringBuilder("<html><body style='margin:0;background:#fff'>");
             for (int[] b : EDGE_BOXES) {

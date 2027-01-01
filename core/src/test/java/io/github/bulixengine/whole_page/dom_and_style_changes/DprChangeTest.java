@@ -6,8 +6,6 @@ import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.item_content.RasterImage;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.whole_page.images_and_media.ImageCandidateTest;
 import io.github.bulixengine.whole_page.incremental_vs_full.FrameOracle;
 import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;

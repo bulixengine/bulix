@@ -15,7 +15,6 @@ import io.github.bulixengine.platform.media.VideoDecoder;
 import io.github.bulixengine.core.l5_host.engine_context.HostServices;
 import io.github.bulixengine.core.l3_layout.LayoutWorkers;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.platform.GpuApi;
 import io.github.bulixengine.platform.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;

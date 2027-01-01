@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * BX-313H: GPU の作業用の層の置き場（{@link GpuLayerPool}）。寸法ごとの再利用・予算・回収と、閉じ忘れ・二重に閉じるのが無いことを、RHI の記録の
- * デバイス（GL 不要）で見る。画素は {@code GlWorkLayerExtentTest}・{@code VkWorkLayerExtentTest}。
+ * デバイス（GL 不要）で見る。画素は {@code WorkLayerExtentCheck}。
  *
  * <p>{@link GpuLayerPool#stats} の並び: 0 生きている層の数・1 そのバイト・2 使用中・3 完了待ちの数・4 そのバイト・5 作った数・6 閉じた数・
  * 7 予算を超えて渡した数・8 返し忘れを戻した数・9 作れなかった数。</p>

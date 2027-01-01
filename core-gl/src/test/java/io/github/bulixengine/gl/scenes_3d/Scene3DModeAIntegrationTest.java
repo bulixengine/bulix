@@ -10,7 +10,6 @@ import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBacke
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

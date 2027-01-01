@@ -50,11 +50,7 @@ class HostStateTest {
 
     @BeforeAll
     static void open() {
-        try {
-            keeper = GpuBackends.gl(8, 8);
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
+        keeper = GlUnderTest.GL.open(8, 8, 1f);
     }
 
     @AfterAll

@@ -14,7 +14,6 @@ import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.font.GlyphBitmap;
 import io.github.bulixengine.core.l1_base.text.font.OutlineFontFace;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Assumptions;

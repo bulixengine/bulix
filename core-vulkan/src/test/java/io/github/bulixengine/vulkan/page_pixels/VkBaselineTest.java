@@ -1,5 +1,5 @@
 package io.github.bulixengine.vulkan.page_pixels;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
+import io.github.bulixengine.vulkan.VkUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 
 import io.github.bulixengine.test_support.TestDocuments;
@@ -10,13 +10,11 @@ import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRende
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuCoverage;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -84,13 +82,7 @@ class VkBaselineTest {
         SoftwareRenderBackend cpu = new SoftwareRenderBackend(W, H, 1f);
         SoftwareRendering.renderHtml(html, W, H, T0, cpu);
 
-        GpuRenderBackend vkBackend;
-        try {
-            vkBackend = VkTestBackends.backend(W, H, 1f, true);
-        } catch (Throwable t) {
-            Assumptions.abort("Vulkan 1.1 を使えない: " + t);
-            return;
-        }
+        GpuRenderBackend vkBackend = VkUnderTest.VALIDATED.open(W, H, 1f);
 
         Pixmap vk;
         double coverage;
@@ -103,8 +95,8 @@ class VkBaselineTest {
             SoftwareRendering.renderHtml(html, W, H, T0, v);
             vk = v.pixmap().copy();
             coverage = GpuCoverage.coverage();
-            valErrs = VkTestBackends.device(v).context().validationErrorCount();
-            valMsgs = VkTestBackends.device(v).context().validationMessages();
+            valErrs = VkUnderTest.device(v).context().validationErrorCount();
+            valMsgs = VkUnderTest.device(v).context().validationMessages();
             System.out.printf("BX-077 Vulkan %s: GPU coverage=%.4f accepted=%d declined=%d declinedByKind=%s valErrs=%d%n",
                     scenario, coverage, GpuCoverage.totalAccepted(), GpuCoverage.totalDeclined(),
                     GpuCoverage.declinedHistogram(), valErrs);
@@ -121,19 +113,11 @@ class VkBaselineTest {
         System.out.printf("BX-077 Vulkan %s: maxDiff(vk, cpu)=%d%n", scenario, vsCpu);
         assertTrue(vsCpu <= 8, scenario + ": Vulkan と SOFTWARE の最大差 " + vsCpu);
 
-        GpuRenderBackend glBackend = null;
-        try {
-            glBackend = GpuBackends.gl(W, H, 1f);
-        } catch (Throwable ignored) {
-        }
-        if (glBackend != null) {
-            try (GpuRenderBackend g = glBackend) {
-                SoftwareRendering.renderHtml(html, W, H, T0, g);
-                Pixmap gl = g.pixmap().copy();
-                int vsGl = maxDiff(vk, gl);
-                System.out.printf("BX-077 Vulkan %s: maxDiff(vk, gl)=%d%n", scenario, vsGl);
-                assertTrue(vsGl <= 4, scenario + ": Vulkan と GL の最大差 " + vsGl);
-            }
+        try (GpuRenderBackend g = VkUnderTest.GL.open(W, H, 1f)) {
+            SoftwareRendering.renderHtml(html, W, H, T0, g);
+            int vsGl = maxDiff(vk, g.pixmap());
+            System.out.printf("BX-077 Vulkan %s: maxDiff(vk, gl)=%d%n", scenario, vsGl);
+            assertTrue(vsGl <= 4, scenario + ": Vulkan と GL の最大差 " + vsGl);
         }
     }
 
@@ -155,24 +139,18 @@ class VkBaselineTest {
     @Test
     void vulkanOutputIsDeterministic() throws IOException {
         String html = doc("large-list");
-        GpuRenderBackend v1;
-        try {
-            v1 = VkTestBackends.backend(W, H, 1f, true);
-        } catch (Throwable t) {
-            Assumptions.abort("Vulkan 1.1 を使えない: " + t);
-            return;
-        }
+        GpuRenderBackend v1 = VkUnderTest.VALIDATED.open(W, H, 1f);
         Pixmap a;
         try (v1) {
             SoftwareRendering.renderHtml(html, W, H, T0, v1);
             a = v1.pixmap().copy();
-            assertEquals(0, VkTestBackends.device(v1).context().validationErrorCount(), "Validation errors: " + VkTestBackends.device(v1).context().validationMessages());
+            assertEquals(0, VkUnderTest.device(v1).context().validationErrorCount(), "Validation errors: " + VkUnderTest.device(v1).context().validationMessages());
         }
         Pixmap b;
-        try (GpuRenderBackend v2 = VkTestBackends.backend(W, H, 1f, true)) {
+        try (GpuRenderBackend v2 = VkUnderTest.VALIDATED.open(W, H, 1f)) {
             SoftwareRendering.renderHtml(html, W, H, T0, v2);
             b = v2.pixmap().copy();
-            assertEquals(0, VkTestBackends.device(v2).context().validationErrorCount(), "Validation errors: " + VkTestBackends.device(v2).context().validationMessages());
+            assertEquals(0, VkUnderTest.device(v2).context().validationErrorCount(), "Validation errors: " + VkUnderTest.device(v2).context().validationMessages());
         }
         assertEquals(0, maxDiff(a, b));
     }

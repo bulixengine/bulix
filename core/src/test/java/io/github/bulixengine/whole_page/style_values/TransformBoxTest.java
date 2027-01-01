@@ -2,7 +2,6 @@ package io.github.bulixengine.whole_page.style_values;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.whole_page.motion.MotionTestPage;
-import io.github.bulixengine.whole_page.motion.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;

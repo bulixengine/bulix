@@ -2,16 +2,14 @@ package io.github.bulixengine.whole_page.scrolling;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.platform.window.KeyCodes;
 
-import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
-import io.github.bulixengine.test_support.renderer_checks.ViewportScrollScenes;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.PartialRepaintCheck;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.ViewportScrollScenes;
 import io.github.bulixengine.web.HTMLElement;
 
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
-import io.github.bulixengine.test_support.renderer_checks.ViewportScrollScenes;
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.ScrollLayering;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;

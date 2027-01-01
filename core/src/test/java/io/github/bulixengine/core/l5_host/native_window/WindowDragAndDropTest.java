@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.platform.window.DragData;
 import io.github.bulixengine.platform.window.DragFile;

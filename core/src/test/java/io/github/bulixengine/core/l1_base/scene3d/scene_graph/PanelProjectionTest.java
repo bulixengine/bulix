@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraSpec;
 import io.github.bulixengine.test_support.page_samples.TestScenes;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 

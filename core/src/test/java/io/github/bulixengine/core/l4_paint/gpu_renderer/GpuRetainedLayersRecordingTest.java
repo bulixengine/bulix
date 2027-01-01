@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  * BX-296 の番人（計画書 §3.5d。GL の無い環境で、描画器が RHI へ出した命令を見る）: GPU の描画器が層割りの層をテクスチャで保ち、保つ層の変形
  * だけが動くフレームでは層の中身を記録も描きもせず（層の大きさの描く先へのパスが無い・矩形の木へ積むのは層を写す 1 つと、層の前と今の範囲に
  * 掛かる根の項目だけ）、主の描画先への 1 つのパスだけを出すこと。保つ層を切った描画器は同じフレームで中身を描き直す（比べる基準）。持つ
- * テクスチャのバイトは上限の中。画素の一致は GL の {@code GpuRetainedLayersTest}。
+ * テクスチャのバイトは上限の中。画素の一致は {@code RetainedLayersCheck}。
  */
 class GpuRetainedLayersRecordingTest {
     private static final int W = 480, H = 320;

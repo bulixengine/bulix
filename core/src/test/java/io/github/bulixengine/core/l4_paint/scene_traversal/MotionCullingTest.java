@@ -7,7 +7,6 @@ import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.Render
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.layer_parts.MotionFrame;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;

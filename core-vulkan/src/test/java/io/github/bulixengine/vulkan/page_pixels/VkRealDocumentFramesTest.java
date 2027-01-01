@@ -2,9 +2,8 @@ package io.github.bulixengine.vulkan.page_pixels;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.bulixengine.vulkan.VkUnderTest;
 import io.github.bulixengine.test_support.page_samples.RealDocumentScript;
-import io.github.bulixengine.test_support.page_samples.RealDocumentScript;
-import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,19 +24,14 @@ class VkRealDocumentFramesTest {
      */
     @Test
     void validationIsCleanOnRealDocuments() throws Exception {
-        try (var probe = VkTestBackends.backend(8, 8, 1f, true)) {
-            // 層が無いと数えるエラーがいつも 0 で、何も見ずに合格する（BX-372 まで中断していなかった）
-            Assumptions.assumeTrue(VkTestBackends.device(probe).context().validationActive, "Vulkan の検証レイヤーが無い");
-        } catch (Throwable t) {
-            if (t instanceof org.opentest4j.TestAbortedException a) throw a;
-            Assumptions.abort("検証レイヤーつきの Vulkan を使えない: " + t);
-        }
+        // 層が無いと数えるエラーがいつも 0 で、何も見ずに合格する（BX-372 まで中断していなかった）
+        VkUnderTest.VALIDATED.with(8, 8, b -> Assumptions.assumeTrue(VkUnderTest.device(b).context().validationActive, "Vulkan の検証レイヤーが無い"));
         Map<String, Integer> errors = new LinkedHashMap<>();
         for (String doc : RealDocumentScript.DOCS) {
-            try (var vk = VkTestBackends.backend(RealDocumentScript.W, RealDocumentScript.H, 1f, true)) {
+            try (var vk = VkUnderTest.VALIDATED.open(RealDocumentScript.W, RealDocumentScript.H, 1f)) {
                 RealDocumentScript.script(doc, vk, false, false, f -> { });
-                int n = VkTestBackends.device(vk).context().validationErrorCount();
-                if (n > 0) errors.put(doc + " " + VkTestBackends.device(vk).context().validationMessages().stream().limit(2).toList(), n);
+                int n = VkUnderTest.device(vk).context().validationErrorCount();
+                if (n > 0) errors.put(doc + " " + VkUnderTest.device(vk).context().validationMessages().stream().limit(2).toList(), n);
             }
         }
         assertEquals(Map.of(), errors, "検証エラーのあった文書");
@@ -49,14 +43,10 @@ class VkRealDocumentFramesTest {
      */
     @Test
     void vulkanMatchesSoftwareEveryFrame() throws Exception {
-        try (var probe = VkTestBackends.backend(8, 8)) {
-            // 作れれば良い（CPU で動く lavapipe でも描く。BX-372）
-        } catch (Throwable t) {
-            Assumptions.abort("Vulkan を使えない: " + t);
-        }
+        VkUnderTest.VULKAN.require();
         List<String> bad = new ArrayList<>();
         Map<String, Integer> worst = new LinkedHashMap<>();
-        RealDocumentScript.gpuVsSoftware("VK", () -> VkTestBackends.backend(RealDocumentScript.W, RealDocumentScript.H), bad, worst);
+        RealDocumentScript.gpuVsSoftware("VK", () -> VkUnderTest.VULKAN.open(RealDocumentScript.W, RealDocumentScript.H, 1f), bad, worst);
         System.out.println("BX-133 VK vs SOFTWARE max diff per doc: " + worst);
         assertEquals(List.of(), bad);
     }

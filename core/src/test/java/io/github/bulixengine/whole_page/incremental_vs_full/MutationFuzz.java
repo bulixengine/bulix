@@ -3,7 +3,6 @@ package io.github.bulixengine.whole_page.incremental_vs_full;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.core.l5_host.live_view.InvalidationLevel;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

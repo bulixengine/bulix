@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.EngineRuntime;
 import io.github.bulixengine.core.l5_host.view_surface.ViewInternals;
 import io.github.bulixengine.extension.SurfaceImage;

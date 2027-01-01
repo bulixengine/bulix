@@ -1,5 +1,5 @@
 package io.github.bulixengine.vulkan.page_pixels;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
+import io.github.bulixengine.vulkan.VkUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,11 +10,9 @@ import io.github.bulixengine.core.l4_paint.renderer_ports.GpuCoverage;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.vulkan.gpu_device.VkTestBackends;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -74,14 +72,6 @@ class VkBoundaryEffectsTest {
         return new int[]{max, over};
     }
 
-    private static void requireVk() {
-        try (GpuRenderBackend v = VkTestBackends.backend(8, 8, 1f)) {
-            // 作れれば良い（CPU で動く lavapipe でも描く。BX-372）
-        } catch (Throwable t) {
-            Assumptions.abort("Vulkan を使えない: " + t);
-        }
-    }
-
     /**
      * 3 者の最大差は CPU との比べで 8 まで（縁の丸め）、GL と Vulkan の間で 4 まで。複数のフィルターと {@code clip-path} の場面は GPU が全部を
      * 描く（受け取れない描画命令が無い）。非等方の拡縮の中の字形・塗りと、上限を越えた入れ子の切り抜きの中の塗りは CPU の層が持つ
@@ -89,7 +79,7 @@ class VkBoundaryEffectsTest {
      */
     @Test
     void cpuGlAndVulkanAgreeOnBoundaryEffects() {
-        requireVk();
+        VkUnderTest.VULKAN.require();
         String[][] scenes = {{"非等方の拡縮", NON_UNIFORM}, {"複数のフィルターと clip-path", FILTERS_AND_CLIP_PATH}, {"多数の切り抜き", manyClips()}};
         List<String> bad = new ArrayList<>();
         boolean prev = GpuCoverage.enabled();
@@ -99,10 +89,10 @@ class VkBoundaryEffectsTest {
                     Pixmap cpu = render(s[1], () -> new SoftwareRenderBackend(W, H, dpr));
                     GpuCoverage.reset();
                     GpuCoverage.enable(true);
-                    Pixmap gl = render(s[1], () -> GpuBackends.gl(W, H, dpr));
+                    Pixmap gl = render(s[1], () -> VkUnderTest.GL.open(W, H, dpr));
                     GpuCoverage.enable(false);
                     long accepted = GpuCoverage.totalAccepted(), declined = GpuCoverage.totalDeclined();
-                    Pixmap vk = render(s[1], () -> VkTestBackends.backend(W, H, dpr));
+                    Pixmap vk = render(s[1], () -> VkUnderTest.VULKAN.open(W, H, dpr));
                     int[] gc = diff(gl, cpu), vc = diff(vk, cpu), vg = diff(vk, gl);
                     String line = s[0] + " dpr " + dpr + ": GL~CPU " + gc[0] + ", VK~CPU " + vc[0] + ", VK~GL " + vg[0]
                             + "（GPU が描いた " + accepted + "・CPU が持った " + declined + "）";

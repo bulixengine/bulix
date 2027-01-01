@@ -19,8 +19,6 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.test_support.ResizeSettle;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
 import java.util.ArrayList;
 import java.util.List;

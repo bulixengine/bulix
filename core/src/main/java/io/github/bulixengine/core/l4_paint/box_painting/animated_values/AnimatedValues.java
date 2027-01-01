@@ -14,7 +14,6 @@ import java.util.Set;
 /** 補間の値（{@link io.github.bulixengine.core.l2_document.css.animation.MotionCurve#sample} の受け手）。 */
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.CircleBorderSpec;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.Corners;
-import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.paint_item.PaintItem;
 
 public class AnimatedValues implements io.github.bulixengine.core.l2_document.css.animation.MotionCurve.Sink {

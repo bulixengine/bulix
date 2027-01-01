@@ -9,7 +9,6 @@ import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l2_document.css.css_syntax.CssProperty;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.Display;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.whole_page.incremental_vs_full.IncrementalVsFullTest;
 import org.junit.jupiter.api.Test;
 

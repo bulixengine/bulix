@@ -6,8 +6,6 @@ import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRende
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l1_base.text.font.OutlineFontFace;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

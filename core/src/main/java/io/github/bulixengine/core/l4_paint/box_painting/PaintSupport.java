@@ -14,7 +14,6 @@ import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.CssLength;
 import io.github.bulixengine.core.l2_document.css.computed_style.InheritedStyle;
 import io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords;
-import io.github.bulixengine.core.l2_document.css.keyword_types.AnimationSpec;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ClipRect;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.Corners;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;

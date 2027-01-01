@@ -3,7 +3,6 @@ package io.github.bulixengine.whole_page.view_lifetime;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.test_support.ResizeSettle;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.whole_page.incremental_vs_full.FrameOracle;
 import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
 import org.junit.jupiter.api.Test;

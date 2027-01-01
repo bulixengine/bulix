@@ -16,7 +16,6 @@ import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.Viewport3D;
 import io.github.bulixengine.test_support.Faults;
 import io.github.bulixengine.platform.gpu.FaultyGpuDevice;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import org.junit.jupiter.api.Test;
 
 /**

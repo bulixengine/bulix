@@ -5,9 +5,8 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
-import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
+import io.github.bulixengine.test_support.renderer_checks.retained_layers.PartialRepaintCheck;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;

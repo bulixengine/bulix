@@ -6,7 +6,6 @@ import io.github.bulixengine.core.l2_document.css.css_syntax.CssWideKeyword;
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

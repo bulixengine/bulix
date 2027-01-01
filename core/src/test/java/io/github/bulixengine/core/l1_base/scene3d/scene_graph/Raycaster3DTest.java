@@ -9,7 +9,6 @@ import io.github.bulixengine.extension.scene3d.Box3;
 import io.github.bulixengine.extension.scene3d.Matrix4;
 import io.github.bulixengine.extension.scene3d.Ray;
 import io.github.bulixengine.extension.scene3d.Vector3;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

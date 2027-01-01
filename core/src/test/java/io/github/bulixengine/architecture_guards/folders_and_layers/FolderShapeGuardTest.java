@@ -10,7 +10,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -22,6 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 実装のフォルダーの形（計画書 §3.6 の BX-419）: 1 つのフォルダーは {@value #MAX_TYPES} 型まで、下にフォルダーを持つ枝は取りまとめの型か共通の型を
  * 直下に持つ、どのフォルダーにも案内（{@code package-info.java}）があり、入口の型と次に読むフォルダーが実在する。公開 API のパッケージは、分けると
  * 利用者のコードが変わるので対象にしない。{@code core} の外のモジュール（{@link #MODULES}）も同じ形で見る。
+ *
+ * <p>試験のフォルダー（{@link #TEST_TREES}）も {@value #MAX_TYPES} 型までにする。本体と同じ名前のフォルダーは本体の案内を読めばよいので、案内は試験だけに
+ * あるフォルダーに置く。</p>
  */
 class FolderShapeGuardTest {
     private static final int MAX_TYPES = 20;
@@ -29,6 +34,17 @@ class FolderShapeGuardTest {
     private static final Pattern FOLDER = Pattern.compile("\\{@code ((?:l[1-5]_[a-z0-9_]+|gl|lwjgl|vulkan|desktop)(?:\\.[a-z0-9_]+)*)}");
     /** {@code core} の外のモジュール → その根のフォルダー。 */
     private static final Map<String, String> MODULES = Map.of("core-gl", "gl", "core-lwjgl", "lwjgl", "core-vulkan", "vulkan", "core-desktop", "desktop");
+
+    /** 試験と、試験が共に使う道具の根。 */
+    private static final List<String> TEST_TREES = List.of("core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java",
+            "core-lwjgl/src/test/java", "core-vulkan/src/test/java", "core-desktop/src/test/java");
+    /** 試験の相手の根（ここに同じ名前のフォルダーがあれば、試験の側に案内は要らない）。 */
+    private static final List<String> TESTED_TREES = List.of("core/src/main/java", "core/demo/java", "core/src/cssgen/java", "core-gl/src/main/java",
+            "core-lwjgl/src/main/java", "core-vulkan/src/main/java", "core-desktop/src/main/java");
+    /** 計測の道具のフォルダー。計測を 1 か所へ集める BX-419F が移すまで、案内を求めない。 */
+    private static final Set<String> MOVED_BY_BX_419F = Set.of("api", "bench", "desktop/bench");
+    /** 試験の案内が「次に読む」で指すフォルダー。 */
+    private static final Pattern NEXT = Pattern.compile("\\{@code ([a-z0-9_]+(?:\\.[a-z0-9_]+)*)}");
 
     /** 実装のフォルダーの根（道の前に付ける名前 → 場所）。 */
     private static Map<String, Path> roots() {
@@ -100,6 +116,72 @@ class FolderShapeGuardTest {
             else bad.addAll(badGuide(e.getKey(), e.getValue(), Files.readString(guide, StandardCharsets.UTF_8), folders));
         }
         assertEquals(List.of(), bad);
+    }
+
+    /** 1 つの根の下のフォルダー（型か、型のあるフォルダーを下に持つもの）→ 直下の型の名前。 */
+    private static Map<String, List<String>> tree(String root) throws IOException {
+        Path top = Path.of(root, "io/github/bulixengine");
+        Map<String, List<String>> out = new TreeMap<>();
+        if (!Files.isDirectory(top)) return out;
+        folders("", top).forEach((path, types) -> {
+            if (types.isEmpty()) return;
+            for (int i = path.indexOf('/'); i > 0; i = path.indexOf('/', i + 1)) out.putIfAbsent(path.substring(0, i), List.of());
+            out.put(path, types);
+        });
+        return out;
+    }
+
+    private static List<String> tooManyTests(String tree, Map<String, List<String>> folders) {
+        List<String> bad = new ArrayList<>();
+        folders.forEach((path, types) -> {
+            if (types.size() > MAX_TYPES) bad.add(tree + "/" + path + ": " + types.size() + " 型（" + MAX_TYPES + " まで。関心事ごとの葉に分ける）");
+        });
+        return bad;
+    }
+
+    private static List<String> badTestGuide(String path, List<String> types, String guide, Set<String> folders) {
+        List<String> bad = new ArrayList<>();
+        ENTRY.matcher(guide).results().map(m -> m.group(1)).filter(e -> !types.contains(e)).forEach(e -> bad.add(path + ": 案内の入口 " + e + " がこのフォルダーに無い"));
+        int next = guide.indexOf("<b>次に読む</b>");
+        if (next < 0) bad.add(path + ": 案内に次に読むフォルダーが無い");
+        else NEXT.matcher(guide.substring(next)).results().map(m -> m.group(1)).filter(f -> !folders.contains(f.replace('.', '/')))
+                .forEach(f -> bad.add(path + ": 案内が指すフォルダー " + f + " が無い"));
+        return bad;
+    }
+
+    @Test
+    void everyTestFolderIsSmallAndExplainsItselfUnlessTheMainFolderDoes() throws IOException {
+        Set<String> tested = new TreeSet<>(MOVED_BY_BX_419F);
+        for (String t : TESTED_TREES) tested.addAll(tree(t).keySet());
+        Map<String, List<String>> all = new TreeMap<>();
+        Map<String, String> guides = new TreeMap<>();
+        List<String> bad = new ArrayList<>();
+        for (String t : TEST_TREES) {
+            Map<String, List<String>> folders = tree(t);
+            bad.addAll(tooManyTests(t, folders));
+            for (var e : folders.entrySet()) {
+                all.merge(e.getKey(), e.getValue(), (a, b) -> Stream.concat(a.stream(), b.stream()).toList());
+                Path guide = Path.of(t, "io/github/bulixengine", e.getKey(), "package-info.java");
+                if (Files.exists(guide)) guides.merge(e.getKey(), Files.readString(guide, StandardCharsets.UTF_8), (a, b) -> a + b);
+            }
+        }
+        assertTrue(all.size() > 100, "空振りの合格を防ぐ: " + all.size());
+        for (var e : all.entrySet()) {
+            String guide = guides.get(e.getKey());
+            if (guide != null) bad.addAll(badTestGuide(e.getKey(), e.getValue(), guide, all.keySet()));
+            else if (!tested.contains(e.getKey())) bad.add(e.getKey() + ": 試験だけのフォルダーに、案内 package-info.java が無い");
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    @Test
+    void theGuardFindsEachKindOfBadTestFolder() {
+        List<String> many = java.util.stream.IntStream.range(0, MAX_TYPES + 1).mapToObj(i -> "T" + i).toList();
+        assertEquals(1, tooManyTests("t", Map.of("web/forms", many, "web", List.of("A"))).size());
+        Set<String> folders = Set.of("web", "web/forms");
+        assertEquals(1, badTestGuide("p", List.of("A"), "{@link A}", folders).size(), "次に読むフォルダーが無い");
+        assertEquals(2, badTestGuide("p", List.of("A"), "{@link B} <b>次に読む</b>: {@code web.forms}・{@code web.gone}", folders).size());
+        assertEquals(List.of(), badTestGuide("p", List.of("A"), "{@code scripts} {@link A} <b>次に読む</b>: {@code web.forms}", folders));
     }
 
     @Test

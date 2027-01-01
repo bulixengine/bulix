@@ -15,7 +15,6 @@ import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l4_paint.software_renderer.scene3d_on_cpu.SoftwareScene3DRasterizer;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.scene3d.gltf_loading.GltfBinaryLoader.GltfException;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.io.ByteArrayOutputStream;
 import java.lang.management.BufferPoolMXBean;
 import java.lang.management.ManagementFactory;

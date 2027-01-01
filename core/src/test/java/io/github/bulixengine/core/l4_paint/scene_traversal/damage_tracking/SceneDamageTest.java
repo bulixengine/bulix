@@ -19,8 +19,6 @@ import io.github.bulixengine.core.l4_paint.scene_building.scene_query.PlacedLaye
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.SceneWalkAccess;
-import io.github.bulixengine.test_support.page_samples.RealDocumentScript;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;

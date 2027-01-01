@@ -21,7 +21,6 @@ import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.FilterOp;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.Transforms;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

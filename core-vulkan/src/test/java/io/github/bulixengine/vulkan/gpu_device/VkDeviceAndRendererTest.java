@@ -1,8 +1,8 @@
 package io.github.bulixengine.vulkan.gpu_device;
+import io.github.bulixengine.vulkan.VkUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuPipelines;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.test_support.page_samples.TestScenes;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.platform.gpu.LoadOp;
 import io.github.bulixengine.platform.gpu.TextureDesc;
@@ -24,8 +24,6 @@ import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -194,13 +192,7 @@ class VkDeviceAndRendererTest {
         assertNotEquals(0xFF182230, vkPixels[80 * size + 80], "回転キューブ中心は背景色ではない");
 
         // GL 版 Scene3DRenderer とピクセル突合（GL 利用可能時）
-        GpuRenderBackend gl = null;
-        try {
-            gl = GpuBackends.gl(size, size, 1f);
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL 3.2 を使えないため GL<->Vulkan 突合をスキップ: " + t);
-        }
-        try (GpuRenderBackend glBackend = gl) {
+        try (GpuRenderBackend glBackend = VkUnderTest.GL.open(size, size, 1f)) {
             int[] glPixels = glBackend.renderScene3DPixmap(view.snapshot(), size, size).pixels();
             int maxDiff = 0;
             int diffOver4 = 0;

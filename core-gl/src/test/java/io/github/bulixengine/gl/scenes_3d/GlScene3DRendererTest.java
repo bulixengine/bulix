@@ -9,14 +9,11 @@ import io.github.bulixengine.lwjgl.LwjglGlApi;
 
 import io.github.bulixengine.platform.gpu.GpuTexture;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.scene3d_on_gpu.Scene3DRenderer;
-import io.github.bulixengine.test_support.renderer_checks.Scene3DSamples;
-import io.github.bulixengine.test_support.renderer_checks.SceneMotionCheck;
+import io.github.bulixengine.test_support.renderer_checks.scenes_3d.Scene3DSamples;
+import io.github.bulixengine.test_support.renderer_checks.scenes_3d.SceneMotionCheck;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
-import io.github.bulixengine.test_support.page_samples.TestScenes;
-import io.github.bulixengine.test_support.renderer_checks.Scene3DSamples;
-import io.github.bulixengine.test_support.renderer_checks.SceneMotionCheck;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;

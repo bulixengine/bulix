@@ -6,7 +6,6 @@ import io.github.bulixengine.core.l4_paint.image_resources.PaintResources;
 
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -10,7 +10,6 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.test_support.FontEnvironment;
 import io.github.bulixengine.testing.InputScript;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;

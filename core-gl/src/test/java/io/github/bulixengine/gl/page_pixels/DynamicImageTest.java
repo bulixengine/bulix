@@ -1,6 +1,6 @@
 package io.github.bulixengine.gl.page_pixels;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 
 import io.github.bulixengine.test_support.page_samples.TestItems;
@@ -8,9 +8,6 @@ import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -31,13 +28,7 @@ class DynamicImageTest {
 
     @Test
     void rewrittenPixmapIsReuploadedOnTheGpuAndSeenByTheItemOverload() {
-        GpuRenderBackend gl;
-        try {
-            gl = GpuBackends.gl(8, 8);
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-            return;
-        }
+        GpuRenderBackend gl = GlUnderTest.GL.open(8, 8, 1f);
         try {
             Pixmap frame = new Pixmap(4, 4);
             List<TestItem> seen = new ArrayList<>();

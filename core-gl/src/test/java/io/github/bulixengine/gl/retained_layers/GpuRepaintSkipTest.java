@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.retained_layers;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -10,7 +11,6 @@ import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.List;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -33,17 +33,9 @@ class GpuRepaintSkipTest {
             + "<div class='card'>Card two</div><input type='text' value='field'><div id='scroller'>"
             + "<p>row 1</p><p>row 2</p><p>row 3</p><p>row 4</p><p>row 5</p><p>row 6</p></div></body></html>";
 
-    private static void requireGl() {
-        try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
-    }
-
     @Test
     void skippedGpuFramesMatchAFreshGpuBackend() {
-        requireGl();
+        GlUnderTest.GL.require();
         try (GpuSkipTwin twin = new GpuSkipTwin();
              StandaloneHost v = new StandaloneHost(DOC, W, H, FontResolver.FALLBACK)) {
             long t = 1000;

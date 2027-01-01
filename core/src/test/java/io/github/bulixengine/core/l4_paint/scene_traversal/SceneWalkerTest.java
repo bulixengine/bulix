@@ -13,9 +13,6 @@ import io.github.bulixengine.core.l4_paint.paint_item.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.SceneWalkAccess;
-import io.github.bulixengine.test_support.page_samples.TestItem;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -139,7 +136,7 @@ public class SceneWalkerTest {
 
     /**
      * BX-322: 描く範囲が部品を飛ばしても、グループを層にするかは変わらない（範囲で見えた部品の数で決めると、部分の描き直しだけが不透明度を項目へ掛け、
-     * 全面の描画と画素が違った。GPU は {@code GpuPartialRepaintTest#groupWithItemsOutsideTheRepaintMatchesAFullRepaint}）。
+     * 全面の描画と画素が違った。GPU は {@code RetainedLayersContract#groupWithItemsOutsideTheRepaintMatchesAFullRepaint}）。
      */
     @Test
     public void culledPartsDoNotChangeTheLayering() {

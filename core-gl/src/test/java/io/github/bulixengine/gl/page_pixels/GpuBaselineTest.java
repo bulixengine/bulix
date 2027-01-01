@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.page_pixels;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -11,14 +12,12 @@ import io.github.bulixengine.test_support.page_samples.DecorationCorpus;
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuCoverage;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.test_support.page_samples.DecorationCorpus;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -76,14 +75,6 @@ public class GpuBaselineTest {
         return sb.append("</ul></div></body></html>").toString();
     }
 
-    private static void requireGl() {
-        try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
-    }
-
     /** 2 枚の（事前乗算 ARGB の）画素の、チャンネルごとの最大差。 */
     static int maxDiff(Pixmap a, Pixmap b) {
         assertEquals(a.width(), b.width());
@@ -109,7 +100,7 @@ public class GpuBaselineTest {
     }
 
     private static void check(String scenario, double minCoverage) throws IOException {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = doc(scenario);
         SoftwareRenderBackend cpu = SoftwareRendering.renderHtml(html, W, H, 1f, T0);
         Pixmap gl;
@@ -163,7 +154,7 @@ public class GpuBaselineTest {
     /** 同じ文書を 2 回描いても GL の出力は同じ（基準画像が不安定でないことの確認）。 */
     @Test
     void glOutputIsDeterministic() throws IOException {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = doc("large-list");
         Pixmap a, b;
         try (GpuRenderBackend g = GpuBackends.gl(W, H, 1f)) {
@@ -190,7 +181,7 @@ public class GpuBaselineTest {
      */
     @Test
     void randomDecorationsMatchSoftwareOnTheGpu() throws IOException {
-        requireGl();
+        GlUnderTest.GL.require();
         int w = DecorationCorpus.W, h = DecorationCorpus.H;
         StringBuilder bad = new StringBuilder();
         boolean prev = GpuCoverage.enabled();
@@ -240,7 +231,7 @@ public class GpuBaselineTest {
 
     @Test
     void hardShadowsMatchSoftwareOnTheGpu() {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = "<html><body style='margin:0;background:#fff'>"
                 + "<div style='position:absolute;left:30px;top:30px;width:90px;height:60px;box-shadow:0 0 0 8px #c03'></div>"
                 + "<div style='position:absolute;left:170px;top:30px;width:90px;height:60px;background:rgba(0,0,255,.3);border-radius:14px;"
@@ -268,7 +259,7 @@ public class GpuBaselineTest {
     /** 新経路が断る図形（せん断の姿勢）が、実際の GL 描画で「断り」として数えられ、被覆率が 1 を割る。 */
     @Test
     void coverageSeesShapesTheGpuRefuses() {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = "<html><body style='margin:0'><div style='position:absolute;left:30px;top:20px;width:80px;height:40px;background:#c33;"
                 + "border:3px solid #600;border-radius:10px;transform:skewX(25deg)'></div>"
                 + "<div style='position:absolute;left:150px;top:20px;width:80px;height:40px;background:#36c'></div></body></html>";

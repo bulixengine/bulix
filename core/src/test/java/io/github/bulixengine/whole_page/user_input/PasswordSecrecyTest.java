@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.test_support.renderer_checks.PasswordFieldCheck;
+import io.github.bulixengine.test_support.renderer_checks.page_pixels.PasswordFieldCheck;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.host.BulixEngine;
@@ -18,8 +18,6 @@ import io.github.bulixengine.host.MouseButton;
 import io.github.bulixengine.host.TextInputHints;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.inspect.Inspector;
-import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.test_support.renderer_checks.PasswordFieldCheck;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.HTMLInputElement;
 import java.util.ArrayList;

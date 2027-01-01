@@ -16,7 +16,6 @@ import io.github.bulixengine.core.l2_document.css.property_values.image_and_grad
 import io.github.bulixengine.core.l4_paint.box_painting.border_and_background.BoxDecorations.Rect;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 /**

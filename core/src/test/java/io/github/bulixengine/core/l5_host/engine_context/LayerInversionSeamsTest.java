@@ -9,7 +9,6 @@ import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
 import io.github.bulixengine.core.l1_base.raster.canvas_2d.ColorSyntax;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
-import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

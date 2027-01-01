@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.page_pixels;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -10,7 +11,6 @@ import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBacke
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -22,14 +22,6 @@ class CpuFallbackOfRareShapesTest {
 
     private static String page(String body) {
         return "<html><body style='margin:0;background:#f4f4f4'>" + body + "</body></html>";
-    }
-
-    private static void requireGl() {
-        try (GpuRenderBackend g = GpuBackends.gl(8, 8)) {
-            // 作れれば良い
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-        }
     }
 
     private static int maxDiff(Pixmap a, Pixmap b) {
@@ -54,7 +46,7 @@ class CpuFallbackOfRareShapesTest {
 
     @Test
     void shearedPoseIsRefusedByTheGpuAndDrawnByTheCpu() {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = page("<div style='position:absolute;left:30px;top:20px;width:80px;height:40px;background:#c33;"
                 + "border:3px solid #600;border-radius:10px;transform:skewX(25deg)'></div>");
         long[] rej = new long[5];
@@ -65,7 +57,7 @@ class CpuFallbackOfRareShapesTest {
 
     @Test
     void anisotropicScaleWithRoundedCornersIsRefusedByTheGpuAndDrawnByTheCpu() {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = page("<div style='position:absolute;left:30px;top:20px;width:50px;height:40px;background:#36c;"
                 + "border-radius:12px;transform:scale(2,1);transform-origin:0 0'></div>");
         long[] rej = new long[5];
@@ -77,7 +69,7 @@ class CpuFallbackOfRareShapesTest {
     /** GPU の図形 → CPU に回った図形 → GPU の図形の順に重ねても、描画順が保たれる（途中で CPU の命令を書き切る）。 */
     @Test
     void cpuFallbackShapeKeepsTheDrawingOrderBetweenGpuShapes() {
-        requireGl();
+        GlUnderTest.GL.require();
         String html = page("<div style='position:absolute;left:20px;top:20px;width:100px;height:60px;background:#2a2'></div>"
                 + "<div style='position:absolute;left:40px;top:30px;width:80px;height:40px;background:rgba(200,0,0,.7);"
                 + "transform:skewX(20deg)'></div>"

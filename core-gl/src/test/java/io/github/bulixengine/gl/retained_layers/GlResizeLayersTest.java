@@ -1,4 +1,5 @@
 package io.github.bulixengine.gl.retained_layers;
+import io.github.bulixengine.gl.GlUnderTest;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -7,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -30,13 +30,7 @@ class GlResizeLayersTest {
     @Test
     void aResizedRendererPaintsLikeANewOne() {
         for (int depth : new int[]{GpuRenderBackend.DEFAULT_MAX_LAYER_DEPTH, 2}) {
-            GpuRenderBackend g;
-            try {
-                g = GpuBackends.gl(100, 80, 1f);
-            } catch (Throwable t) {
-                Assumptions.abort("OpenGL を使えない: " + t);
-                return;
-            }
+            GpuRenderBackend g = GlUnderTest.GL.open(100, 80, 1f);
             try (g) {
                 g.maxLayerDepth(depth).clearColor(0xFF224466);
                 for (int[] size : new int[][]{{300, 240}, {90, 260}, {300, 240}, {64, 48}}) {
@@ -53,13 +47,7 @@ class GlResizeLayersTest {
 
     @Test
     void groupsCoverTheWholeSurfaceAfterGrowing() {
-        GpuRenderBackend g;
-        try {
-            g = GpuBackends.gl(100, 80, 1f);
-        } catch (Throwable t) {
-            Assumptions.abort("OpenGL を使えない: " + t);
-            return;
-        }
+        GpuRenderBackend g = GlUnderTest.GL.open(100, 80, 1f);
         try (g) {
             SoftwareRendering.renderHtml(page(100, 80), 100, 80, T0, g);
             g.resize(300, 240, g.devicePixelRatio());

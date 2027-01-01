@@ -7,8 +7,6 @@ import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
-import io.github.bulixengine.test_support.page_samples.TestBoxes;
-import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -21,7 +21,6 @@ import io.github.bulixengine.web.InputEvent;
 import io.github.bulixengine.web.MutationObserver;
 import io.github.bulixengine.web.MutationObserverInit;
 import io.github.bulixengine.web.Node;
-import io.github.bulixengine.whole_page.user_input.EditPage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
