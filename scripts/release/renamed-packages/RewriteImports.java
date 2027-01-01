@@ -133,6 +133,7 @@ public class RewriteImports {
             }
             s = s.substring(0, at) + lines + s.substring(at);
         }
+        if (s.equals(source.replace("\r\n", "\n"))) return source; // 古い名前の無いファイルは、import の並びも触らない
         s = sortImports(s);
         return crlf ? s.replace("\n", "\r\n") : s;
     }
