@@ -5,7 +5,7 @@
 // GL の描画器を LWJGL 版の GL の口（:core-lwjgl）と GLFW の見えない窓で動かし、:core の補助（testFixtures）と CPU の描画と比べる。
 // 試験はクラスパスで動く（module-info を持たない）ので :core の内部の型も使える。本番の export は増やさない。
 // :core-lwjgl は :core-gl に依るが、それは本体の出力で、この試験の出力には依らないので循環しない。
-// 作業ディレクトリはリポジトリ直下（ゴールデン core/src/test/resources/golden・基準画像 core/baseline/gpu・文書を相対パスで読み書きする）。
+// 作業ディレクトリはリポジトリ直下（ゴールデン core/src/test/resources/golden・基準画像 core-gl/src/test/machine_baselines/gpu・文書を相対パスで読み書きする）。
 // LWJGL のネイティブは :core-lwjgl の試験用の構成から借りる（:core-gl のビルドの設定に LWJGL を書かない。PortabilityRatchetTest）。
 dependencies {
     testImplementation testFixtures(project(':core'))
@@ -27,7 +27,7 @@ tasks.named('test', Test) {
     maxHeapSize = '3g'
     testLogging { showStandardStreams = true }
     // リポジトリ直下から読む・書くファイル（申告しないと、ゴールデンだけを直したときに素通りする）
-    ['core/src/test/resources/golden', 'core/baseline/gpu', 'core/src/testFixtures/resources', 'core/src/main/java/io/github/bulixengine/core/l4_paint/gpu_renderer']
+    ['core/src/test/resources/golden', 'core-gl/src/test/machine_baselines/gpu', 'core/src/test/fixtures/resources', 'core/src/main/java/io/github/bulixengine/core/l4_paint/gpu_renderer']
             .collect { rootProject.file(it) }.findAll { it.exists() }
             .each { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repo-' + rootProject.relativePath(it).replace('\\', '/')) }
     // ゴールデン・GPU の基準画像の書き直しと照合の厳しさ（:core の test と同じ鍵）

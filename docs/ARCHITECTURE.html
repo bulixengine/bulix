@@ -213,7 +213,7 @@ MOD は <code>ModHealthRatchetTest</code>・<code>ArchitectureTest</code>・<cod
 ├── l2_document/   文書
 │   ├── css/         根はカスケード（StyleResolver・CascadeState・StyleFinalizer）。葉は syntax/（CssSyntax）、value/（LengthResolver・LengthUnits
 │   │                〈単位 → px の換算はここだけ。基準は UnitBasis〉・ColorParser）、property/（PropertyRegistry・ShorthandExpansion。
-│   │                宣言は core/src/cssgen の PropertySpecs から生成）、rule/、sheet/（CssParser・AtRuleProcessor・InvalidationSets）、
+│   │                宣言は core/src/main/generators/css_properties の PropertySpecs から生成）、rule/、sheet/（CssParser・AtRuleProcessor・InvalidationSets）、
 │   │                selector/（SelectorParser・SelectorMatcher）、style/（ComputedStyle・ValueComputer）、motion/、model/
 │   ├── dom/         根は状態の値の束縛（ReactiveDomBinder）と InteractionState。葉は node/（ライブ DOM・イベントの配送 EventDispatcher・フォーム）、
 │   │                event/（CoreEvent ほか）、value/、element/（要素の定義）、parser/（HtmlParser・MarkdownParser）
@@ -379,7 +379,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 <ul>
 <li><strong>測定の出所は 1 つ。</strong> テキストの幅は書体、ベースライン・折り返しはレイアウト（<code>InlineFlow</code>）が決め、描画はそれをそのまま描く。</li>
 <li><strong>幾何は float、丸めは描画の 1 箇所。</strong></li>
-<li><strong>プロパティの知識は 1 箇所</strong>（宣言の表 <code>core/src/cssgen</code> の <code>PropertySpecs</code>。登録表・定数・型付きスタイル群・公開の型付き API はビルドが生成し、<code>PropertyRegistry</code> が引く口になる。BX-316）。</li>
+<li><strong>プロパティの知識は 1 箇所</strong>（宣言の表 <code>core/src/main/generators/css_properties</code> の <code>PropertySpecs</code>。登録表・定数・型付きスタイル群・公開の型付き API はビルドが生成し、<code>PropertyRegistry</code> が引く口になる。BX-316）。</li>
 <li><strong>DOM と箱は別物</strong>（レイアウトの入力はボックスツリー）。</li>
 <li><strong>描画順は木で決める</strong>（CSS 2.2 付録 E のスタッキングコンテキスト）。描画とヒットテスト（<code>SceneHitTest</code>。<code>DisplayScene</code> を描画順の逆にたどる）は同じ順序を使う。</li>
 <li><strong>差は台帳に書く。</strong> COVERAGE.html の §5・コードの <code>LIMITATION</code>・README の &quot;Not supported&quot; の 3 点セット。</li>

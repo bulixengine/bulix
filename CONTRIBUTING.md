@@ -169,6 +169,16 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 3. **名前だけで中身が分かるようにする。** `part`・`value`・`model` のような、親を見ないと分からない 1 語を使わない。
 4. **どのフォルダーにも案内 `package-info.java` を置く。** 何の置き場か・入口の型・次に読むフォルダーを書く。
 
+**どのモジュールも同じ形にする。** モジュールの直下のフォルダーは `src` だけ、`src` の直下は次の 3 つだけにする。
+
+| フォルダー | 中身 | 公開物に入るか |
+|---|---|---|
+| `src/main` | 本体。`:core` の `generators/` は、本体のソース（CSS の登録表）とシェーダーをビルドの時に作る生成器 | 入る（生成器そのものは入らない） |
+| `src/test` | 試験と、その資料。`:core` の `fixtures/` は、ほかのモジュールの試験と計測も使う共有の部品 | 入らない |
+| `src/benchmark` | 計測 | 入らない |
+
+使い方の見本は `core-demo`（開発だけのモジュール）、開発だけのビルドの設定は `gradle/core-*.gradle` に置く（`core/dev.gradle` はそれを読む取りまとめ）。
+
 どこから読むかに迷ったら、`core/package-info.java` の「次に読む」を辿る。
 
 試験のフォルダーも 20 型までで、置き場は次のように決める。
@@ -180,7 +190,7 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 | 公開の口の約束 | `web/<関心事>`・`host/<関心事>` |
 | Chrome の記録との比較 | `chrome_comparison/<関心事>` |
 | ソース・文書・公開物の形 | `architecture_guards/<関心事>` |
-| OpenGL と Vulkan の両方で通す検証 | `test_support/renderer_checks`（`core/src/testFixtures`） |
+| OpenGL と Vulkan の両方で通す検証 | `test_support/renderer_checks`（`core/src/test/fixtures`） |
 
 **検証は、取りまとめと中身を分ける。** 取りまとめ（`…Contract`）には、何を確かめるかが名前で読めるメソッドを並べ、中身は 1 行の呼び出しだけにする。
 場面・手順・期待する値は、葉の `…Check` に書く。OpenGL と Vulkan の試験は取りまとめを継ぎ、装置（`GlUnderTest`・`VkUnderTest`）を渡すだけにする。
@@ -258,10 +268,11 @@ CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・l
 
 ```
 core/src/test/java/.../             :core モジュールのテスト（core/・WPT の移植。Minecraft を使わない）
-core/src/testFixtures/java/.../     :core 系のテストが共有する補助（GoldenFiles・TestBoxes・WptHarness ほか。公開物には載せない。MOD は借りない）
+core/src/test/fixtures/java/.../    :core 系のテストが共有する補助（GoldenFiles・TestBoxes・WptHarness ほか。公開物には載せない。MOD は借りない）
+core-demo/src/test/java/.../        使い方の見本を窓なしで動かすテスト
 core/src/test/resources/golden/     :core の期待出力（フレーム・実文書・スタイル・パーサ・描く項目）
 core/src/test/resources/fidelity/   ブラウザ実測の期待値と既知差分の台帳
-core/src/testFixtures/resources/    :core 系のテストが読む実文書（documents/。TestDocuments）と WPT の manifest
+core/src/test/fixtures/resources/   :core 系のテストが読む実文書（documents/。TestDocuments）と WPT の manifest
 ```
 
 - `core/` に手を入れる変更には、素の JUnit テストを付ける。`./gradlew :core:test` で画面も Minecraft もなしに実行できる
@@ -272,7 +283,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
   | :-- | :-- | :-- |
   | 1 つのクラス・パッケージを直している間 | `./gradlew :core:test --tests '*FooTest'`（timing のメソッドも同じ絞り込みで後に続く） | 数十秒 |
   | 作業の区切り | `./gradlew :core:quickTest`（`@Tag("slow")`・`@Tag("timing")` を外す。すぐ全件を回すときは省ける） | 数分 |
-  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test :core-gl:test`・`./gradlew :core:costGate`・`./gradlew :core:startupGate`・`./gradlew :core:memoryAndLatencyGate` | 全件で数分、性能計測で約 10 分 |
+  | 項目の完了（計画書の運用ルール 6） | `./gradlew :core:test :core-demo:test :core-gl:test`・`./gradlew :core:costGate`・`./gradlew :core:startupGate`・`./gradlew :core:memoryAndLatencyGate` | 全件で数分、性能計測で約 10 分 |
   | push の前（運用ルール 6） | `powershell -File scripts/ci-linux.ps1`（性能検査の選び方は上の表） | 前回の結果を再利用できる範囲による |
 
   - テストのクラスは JVM 4 本へ振り分けて並列に流す（1 つの JVM の中は直列。static な状態を書き換えるテストがあるので、JUnit のスレッド並列は使わない）。本数は `-Ptest.forks=N`、`-Ptest.forks=1` で従来と同じ直列。
@@ -284,7 +295,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
   - **`startupGate`** は暖機をせず、公開済みの版の JAR と今の JAR を 1 組ずつ交互に起動して比だけを見る。上限を超えても、遅いと言い切れないほど揺れた回は
     `UNSURE` と出して落とさない。機械を空けて測り直す。基準の版と上限は `core/src/benchmark/baselines/start-up.txt`。
 - **エンジンは利用者（MOD）のファイルを読まない。** 試験・道具・ビルド・CI は公開した成果物の利用者を参照しない（`ModIsolationTest`）。
-  実文書などの資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
+  実文書などの資料は `core/src/test/fixtures/resources` に置いてクラスパスで読む。
 - **管理指標の上限は下げる方向にだけ動かす。** M1〜M8 は
   構造整理（BX-026）で記録した実測値から始めたもので（現在の上限は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §7）、フェーズの作業で数を減らしたら
   同じコミットで上限も下げる。上げる変更は、なぜ増やしたかをレビューで説明する。
@@ -337,7 +348,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 - **WPT の採用ケースは manifest と台帳の両方で管理する。**
   `core/src/test/resources/wpt/manifest.json` の各ケースには、固定 SHA の上流 testharness を
   ブラウザで実行した結果を `browserExpectation`（`pass` / `fail`）として書く。
-  ブラウザと一致しないサブテストは `core/src/testFixtures/resources/wpt/known-divergences.txt` に
+  ブラウザと一致しないサブテストは `core/src/test/fixtures/resources/wpt/known-divergences.txt` に
   `<WPT のパス>#<サブテスト名> <フェーズ>: <理由>` の形で載せる
   （例: `dom/nodes/Node-nodeType.html#Element nodeType must be 1 R2: …`）。
   移植クラスは `WptBehaviorTest` を継承し、サブテストを `WptHarness.test(...)` で書く。
@@ -388,7 +399,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 | `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。`dev` の全件緑のコミットから `scripts/MakeDistribution.java` が生成する（下の「公開」）。直接コミットしない。最初の生成は BX-251 の alpha（それまで枝は無い） |
 
 ビルドの設定は 2 つに分けて置く。公開物を組むのに要るものは各モジュールの `build.gradle`（`main` にも入る）、試験・計測・デモ・検査の道具は
-`dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない。`:core` の計測のタスクは `gradle/core-benchmarks.gradle`）。`main` に入れるファイルを増やすときは `scripts/distribution/files.txt`
+`dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない。`:core` の中身は関心事ごとに `gradle/core-*.gradle` に分けた）。`main` に入れるファイルを増やすときは `scripts/distribution/files.txt`
 に足し、`main` だけのファイル（`release.yml` ほか）は `scripts/distribution/main/` に置く。番人は `DistributionTest`。
 
 配布物（Maven Central の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。

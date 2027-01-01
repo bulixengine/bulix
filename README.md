@@ -17,7 +17,7 @@ The core engine has **zero dependencies on Minecraft or NeoForge**. It parses HT
 
 *Scene3D: 3D scenes placed in an HTML page with `<viewport-3d>`.*
 
-Both are [demos](core/demo/README.md) in this repository, rendered here on the CPU without a GPU.
+Both are [demos](core-demo/README.md) in this repository, rendered here on the CPU without a GPU.
 
 - **Modern CSS in plain Java:** Flexbox, Grid, tables, multi-column and vertical writing, with no browser process and no native library in the core.
 - **Tested against browsers' own tests:** more than 12,000 of the roughly 21,000 targeted Web Platform Tests pass ([details](#browser-fidelity-status)).
@@ -255,7 +255,7 @@ BulixEngine.html("<button id='power'>OFF</button>")
 
 ```bash
 # GLFW window (:core-lwjgl, Java 21)
-./gradlew :core:runViewer --args="core/src/testFixtures/resources/documents/voidwave.html 1280 800"
+./gradlew :core:runViewer --args="core/src/test/fixtures/resources/documents/voidwave.html 1280 800"
 # With <video> playback (Java 25 + :core-desktop; local videos next to the HTML file, sound via javax.sound.sampled).
 # On Windows this opens a Win32 window through FFM and draws with OpenGL through WGL (FFM) — no GLFW, no OpenGL LWJGL.
 # Add --render software to draw on the CPU or --render vulkan for Vulkan; --render auto (default) falls back to the CPU when OpenGL 3.2 is unavailable

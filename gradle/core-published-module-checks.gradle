@@ -1,0 +1,35 @@
+// 公開物を、利用者と同じ形（JAR と POM だけ）で確かめるタスク。core/dev.gradle が読む。
+
+// BX-128: :core だけのクラスパス（GPU 実装・窓・OpenGL・GLFW・Vulkan のどれも無い）で SOFTWARE が動き、GPU 指定は
+// 足すべきモジュールを名指しして失敗することを、実際に別 JVM で確かめる。
+configurations {
+    coreOnlyRuntime {
+        canBeConsumed = false
+        canBeResolved = true
+        extendsFrom implementation
+        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) }
+    }
+}
+dependencies {
+    coreOnlyRuntime 'org.slf4j:slf4j-simple:2.0.9'
+}
+tasks.register('runCoreOnlySmoke', JavaExec) {
+    group = 'verification'
+    description = ':core だけのクラスパスで SOFTWARE が動き、GPU / 窓の指定が足すモジュール名つきで失敗することを確かめる'
+    classpath = sourceSets.test.output.classesDirs + sourceSets.main.output + configurations.coreOnlyRuntime // 試験の依存（LWJGL ほか）は載せない
+    mainClass = 'io.github.bulixengine.architecture_guards.documents_and_delivery.CoreOnlySmoke'
+    workingDir = rootProject.projectDir
+}
+tasks.named('check') { dependsOn 'runCoreOnlySmoke' }
+
+// BX-104・BX-367F: project 依存を持たない別のビルド（scripts/consumer-check）が、公開物の POM と JAR だけで外部利用例を動かす
+tasks.register('verifyPublishedModules', GradleBuild) {
+    group = 'verification'
+    description = 'GPU・窓モジュールを含む公開物だけで、別のビルドが外部利用例を動かし公開物を検査する（BX-104・BX-367F）'
+    dependsOn 'verifyPublishedPoms'
+    dir = rootProject.file('scripts/consumer-check')
+    tasks = ['inspectTest', 'inspectCandidate', 'consumerChecks']
+    def props = ['bulix.version': engine_version.toString(), 'bulix.repo': rootProject.file('build/repo').absolutePath]
+    if (project.hasProperty('consumer.gpuOptional')) props['consumer.gpuOptional'] = 'true'
+    startParameter.projectProperties = props
+}

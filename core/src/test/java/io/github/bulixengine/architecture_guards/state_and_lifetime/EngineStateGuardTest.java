@@ -242,7 +242,7 @@ public class EngineStateGuardTest {
     void textEditingHasOneImplementation() throws IOException {
         List<String> bad = new ArrayList<>();
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java"));
+        roots.addAll(List.of("core/src/test/java", "core/src/test/fixtures/java", "core-gl/src/test/java"));
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M4_3A_DELETED_TYPES));
         // MOD の側（EditBox・SelectPopup・UiFocus を直接持たない）は MOD の ModHealthRatchetTest が見る（BX-339）
         for (String hit : checkCodeLines(repoRoot().resolve("core/src/main/java/io/github/bulixengine/core/l5_host"),

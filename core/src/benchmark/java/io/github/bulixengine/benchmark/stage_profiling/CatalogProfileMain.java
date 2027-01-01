@@ -45,7 +45,7 @@ public final class CatalogProfileMain {
         String scenario = args.length > 0 ? args[0] : "scroll";
         int frames = args.length > 1 ? Integer.parseInt(args[1]) : 600;
         boolean gl = args.length > 2 && args[2].equals("gl");
-        String html = Files.readString(Path.of("core/demo/resources/catalog/catalog.html"), StandardCharsets.UTF_8);
+        String html = Files.readString(Path.of("core-demo/src/main/resources/catalog/catalog.html"), StandardCharsets.UTF_8);
         if (Boolean.getBoolean("catalog.notransition")) html = html.replace(" transition: transform .15s, box-shadow .15s;", "");
         PROFILER.enable(true);
         if (scenario.equals("open")) {

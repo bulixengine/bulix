@@ -19,4 +19,6 @@ include 'core-gl'
 include 'core-vulkan'
 include 'core-lwjgl'
 include 'core-desktop'
+// 使い方の見本。開発だけのモジュールで、配布用の枝 main には無い
+if (file('core-demo').isDirectory()) include 'core-demo'
 

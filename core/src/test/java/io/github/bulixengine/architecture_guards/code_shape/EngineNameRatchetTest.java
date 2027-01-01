@@ -51,9 +51,9 @@ public class EngineNameRatchetTest {
      * （文字を変えると行分割と画素のゴールデンが変わる。エンジンの名前ではない）。
      */
     static final Map<String, String> EXEMPT_TREES = Map.of(
-            "core/src/testFixtures/resources/documents/", "試験の文書の本文（架空の頁の題名・ブランド名。描画のゴールデンが読む）",
+            "core/src/test/fixtures/resources/documents/", "試験の文書の本文（架空の頁の題名・ブランド名。描画のゴールデンが読む）",
             "core/src/test/resources/golden/", "人が確かめた描画のゴールデン（上の文書の本文を写す）",
-            "core/demo/resources/", "見本の頁の本文（画素の基準が読む）",
+            "core-demo/src/main/resources/", "見本の頁の本文（画素の基準が読む）",
             "core/src/test/resources/wpt/", "WPT の写しと結果の一覧（外の文書）");
 
     /** 旧名を名指しして番をするファイル（理由つき）。ここに載せた行が旧名を含まなくなったら外す。 */

@@ -60,7 +60,7 @@ jobs:
 
       - name: Device tests really ran
         if: always()
-        run: java scripts/CiAbortedTests.java linux core core-gl core-lwjgl core-vulkan core-desktop
+        run: java scripts/CiAbortedTests.java linux core core-demo core-gl core-lwjgl core-vulkan core-desktop
 
       # 失敗したテストを注釈（::error）とジョブのサマリーへ出す。ログの取得に権限が要らない形で原因が読める
       - name: Summarize test failures

@@ -23,7 +23,7 @@
       ],
       [
         "demos",
-        "core/demo/README.md",
+        "core-demo/README.md",
         "ja",
         "デモを動かす",
         "HTML と Java のサンプルで、描画や入力の動作を確かめます。"

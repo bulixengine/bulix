@@ -36,10 +36,10 @@ class FolderShapeGuardTest {
     private static final Map<String, String> MODULES = Map.of("core-gl", "gl", "core-lwjgl", "lwjgl", "core-vulkan", "vulkan", "core-desktop", "desktop");
 
     /** 試験・試験が共に使う道具・計測の根。 */
-    private static final List<String> TEST_TREES = List.of("core/src/benchmark/java", "core-desktop/src/benchmark/java", "core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java",
+    private static final List<String> TEST_TREES = List.of("core/src/benchmark/java", "core-desktop/src/benchmark/java", "core/src/test/java", "core/src/test/fixtures/java", "core-gl/src/test/java", "core-demo/src/test/java",
             "core-lwjgl/src/test/java", "core-vulkan/src/test/java", "core-desktop/src/test/java");
     /** 試験の相手の根（ここに同じ名前のフォルダーがあれば、試験の側に案内は要らない）。 */
-    private static final List<String> TESTED_TREES = List.of("core/src/main/java", "core/demo/java", "core/src/cssgen/java", "core-gl/src/main/java",
+    private static final List<String> TESTED_TREES = List.of("core/src/main/java", "core-demo/src/main/java", "core/src/main/generators/css_properties/java", "core-gl/src/main/java",
             "core-lwjgl/src/main/java", "core-vulkan/src/main/java", "core-desktop/src/main/java");
     /** 試験の案内が「次に読む」で指すフォルダー。 */
     private static final Pattern NEXT = Pattern.compile("\\{@code ([a-z0-9_]+(?:\\.[a-z0-9_]+)*)}");
@@ -92,6 +92,27 @@ class FolderShapeGuardTest {
         Matcher m = FOLDER.matcher(guide);
         while (m.find()) if (!folders.containsKey(m.group(1).replace('.', '/'))) bad.add(path + ": 案内が指すフォルダー " + m.group(1) + " が無い");
         return bad;
+    }
+
+    /** どのモジュールも同じ形にする: 直下のフォルダーは {@code src} だけ、その直下は {@code main}・{@code test}・{@code benchmark} だけ。 */
+    @Test
+    void everyModuleHasOnlyMainTestAndBenchmark() throws IOException {
+        List<String> modules = List.of("core", "core-demo", "core-gl", "core-lwjgl", "core-vulkan", "core-desktop"), bad = new ArrayList<>();
+        for (String module : modules) {
+            for (String d : foldersIn(Path.of(module))) {
+                if (!Set.of("src", "build", "bin", "out").contains(d) && !d.startsWith(".")) bad.add(module + "/" + d + ": src の中に置く（ビルドの設定は gradle/ へ）");
+            }
+            for (String d : foldersIn(Path.of(module, "src"))) {
+                if (!Set.of("main", "test", "benchmark").contains(d)) bad.add(module + "/src/" + d + ": main・test・benchmark のどれかの中に置く");
+            }
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    private static List<String> foldersIn(Path dir) throws IOException {
+        try (Stream<Path> s = Files.list(dir)) {
+            return s.filter(Files::isDirectory).map(d -> d.getFileName().toString()).sorted().toList();
+        }
     }
 
     @Test

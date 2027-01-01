@@ -50,7 +50,7 @@ class TypedCssCoverageTest {
                             && m.getReturnType() == Declaration.class);
             if (!found) missing.add(p.name());
         }
-        assertTrue(missing.isEmpty(), "関数の無いプロパティ（生成器 core/src/cssgen の TypedApiGen）: " + missing);
+        assertTrue(missing.isEmpty(), "関数の無いプロパティ（生成器 core/src/main/generators/css_properties の TypedApiGen）: " + missing);
     }
 
     @Test

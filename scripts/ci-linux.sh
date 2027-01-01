@@ -114,7 +114,7 @@ if ! ls /usr/share/vulkan/explicit_layer.d/*khronos_validation*.json >/dev/null 
 fi
 run_step env -u DISPLAY -u WAYLAND_DISPLAY "${layers[@]}" bash scripts/x11-headless.sh ./gradlew build test -x :core-desktop:test --continue --stacktrace --console=plain
 run_step env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --stacktrace --console=plain
-run_step java scripts/CiAbortedTests.java linux core core-gl core-lwjgl core-vulkan core-desktop
+run_step java scripts/CiAbortedTests.java linux core core-demo core-gl core-lwjgl core-vulkan core-desktop
 if [ "$status" = 0 ]; then
   touch .gradle/ci-linux-tests-passed || exit 1
 fi

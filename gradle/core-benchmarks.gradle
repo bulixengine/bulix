@@ -1,14 +1,18 @@
 // 計測のタスク（core/dev.gradle が読む）。公開物には入れない。入口・場面・基準の値は core/src/benchmark に集め、何がどこにあるかは
 // core/src/benchmark/README.md に書く。作業ディレクトリはどれもリポジトリ直下。
 
+configurations {
+    measuredDemo { canBeConsumed = false; canBeResolved = true; transitive = false } // 見本の頁を測る CatalogProfileMain だけが使う
+}
 sourceSets {
     benchmark {
-        // 表示項目の列はテストの道具（src/testFixtures の TestItems）で組む（本体は列を持たない。BX-233）。デモの頁も測る（CatalogProfileMain）
-        compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output + sourceSets.demo.output + configurations.compileClasspath + configurations.viewerRuntime
-        runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output + sourceSets.demo.output + configurations.runtimeClasspath + configurations.viewerRuntime
+        // 表示項目の列はテストの道具（src/test/fixtures の TestItems）で組む（本体は列を持たない。BX-233）。デモの頁も測る（CatalogProfileMain）
+        compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output + configurations.compileClasspath + configurations.viewerRuntime + configurations.measuredDemo
+        runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output + configurations.runtimeClasspath + configurations.viewerRuntime + configurations.measuredDemo
     }
 }
 dependencies {
+    measuredDemo project(':core-demo')
     // ここに足した JAR はエンジンのクラスより前に並び、クラスを 1 つ探すたびに 1 回余分に見られて、costGate の cold の行の確保量が増える。
     // main がすでに持つ物（gson など）は足さない
     benchmarkImplementation 'org.openjdk.jmh:jmh-core:1.37'
@@ -157,7 +161,7 @@ measuring('coldStartAb', "${own}.cold_start.ColdStartAbMain", 'コールド起�
     def runtime = sourceSets.benchmark.runtimeClasspath
     def coreJar = tasks.named('jar').flatMap { it.archiveFile }
     def benchJar = benchmarkJar.flatMap { it.archiveFile }
-    // 文書の本文（TestDocuments）は testFixtures にあり、実行時のクラスパスではディレクトリなので jar で渡す
+    // 文書の本文（TestDocuments）は src/test/fixtures にあり、実行時のクラスパスではディレクトリなので jar で渡す
     def fixturesJar = tasks.named('testFixturesJar').flatMap { it.archiveFile }
     def aotFile = layout.buildDirectory.file('aot/coldstart.aot')
     outputs.upToDateWhen { false }

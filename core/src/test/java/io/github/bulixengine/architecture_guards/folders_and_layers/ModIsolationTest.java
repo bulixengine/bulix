@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 /**
  * エンジンのモジュール（{@code :core} 系）の試験・道具・ビルドは MOD のファイルを読まない（計画書 BX-339・決定 DL）。MOD の文書を直しても
  * :core のゴールデンと計測が動かず、MOD の構造の番人は MOD の側（{@code ModHealthRatchetTest}）にある。試験が使う実文書は
- * {@code TestDocuments}、WPT の manifest は testFixtures の資料。逆向き（MOD が :core のファイルを道で読まない）は MOD の側が見る。
+ * {@code TestDocuments}、WPT の manifest は {@code core/src/test/fixtures} の資料。逆向き（MOD が :core のファイルを道で読まない）は MOD の側が見る。
  */
 class ModIsolationTest {
     static final List<String> ENGINE_MODULES = List.of("core", "core-gl", "core-vulkan", "core-lwjgl", "core-desktop");
@@ -81,7 +81,7 @@ class ModIsolationTest {
 
     private static boolean scanned(Path f) {
         String p = f.toString().replace('\\', '/');
-        if (p.contains("/build/") || p.contains("/.gradle/") || p.contains("/src/test/resources/wpt/") || p.contains("/src/testFixtures/resources/wpt/")) return false;
+        if (p.contains("/build/") || p.contains("/.gradle/") || p.contains("/src/test/resources/wpt/") || p.contains("/src/test/fixtures/resources/wpt/")) return false;
         if (p.endsWith("ModIsolationTest.java")) return false; // 番人自身の説明と道の形
         String name = f.getFileName().toString();
         int dot = name.lastIndexOf('.');

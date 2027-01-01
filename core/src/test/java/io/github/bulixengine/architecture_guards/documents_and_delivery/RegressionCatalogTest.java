@@ -73,7 +73,7 @@ public class RegressionCatalogTest {
             List<Path> roots = new ArrayList<>();
             dirs.filter(Files::isDirectory).forEach(d -> {
                 roots.add(d.resolve("src/test/java"));
-                roots.add(d.resolve("src/testFixtures/java")); // 装置に共通の契約（GpuDeviceContract）
+                roots.add(d.resolve("src/test/fixtures/java")); // 装置に共通の契約（GpuDeviceContract）
             });
             for (Path r : roots) {
                 if (!Files.isDirectory(r)) continue;

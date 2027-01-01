@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
-import io.github.bulixengine.sample.SampleExtension;
+import io.github.bulixengine.demo.public_api_examples.SampleExtension;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,15 +16,14 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * BX-103・BX-363A: 公開の面だけをコンパイル依存にした外部の利用者のサンプル（{@code core/src/apiSample}）。ソースが内部のパッケージを参照しないこと・
+ * BX-103・BX-363A: 公開の面だけをコンパイル依存にした外部の利用者のサンプル（{@code core-demo/src/main}）。ソースが内部のパッケージを参照しないこと・
  * そのまま SOFTWARE で描けること・拡張は明示して入れたビューにだけ効くことを固定する。
  */
 class ApiSampleTest {
 
     @Test
     void sampleSourcesReferenceOnlyTheJdkAndThePublicApi() throws IOException {
-        Path root = Path.of("core/src/apiSample/java");
-        if (!Files.isDirectory(root)) root = Path.of("src/apiSample/java");
+        Path root = Path.of("core-demo/src/main/java/io/github/bulixengine/demo/public_api_examples");
         List<String> offenders = new ArrayList<>();
         int files = 0;
         try (Stream<Path> s = Files.walk(root)) {

@@ -238,15 +238,15 @@ class ViewWindowTest {
     @Test
     void thePublicApiSamplesRespondToWindowClicks() {
         List<String> power = new ArrayList<>();
-        clickTwice(BulixEngine.html(io.github.bulixengine.sample.WindowSamples.POWER_PAGE).size(400, 300),
-                io.github.bulixengine.sample.WindowSamples::power, "power", v -> {
+        clickTwice(BulixEngine.html(io.github.bulixengine.demo.public_api_examples.WindowSamples.POWER_PAGE).size(400, 300),
+                io.github.bulixengine.demo.public_api_examples.WindowSamples::power, "power", v -> {
                     Element b = byId(v, "power");
                     power.add(b.getTextContent() + (b.getClassList().contains("active") ? "+active" : ""));
                 });
         assertEquals(List.of("OFF", "ON+active", "OFF"), power, "押すたびに入れ替わる");
 
         List<String> counter = new ArrayList<>();
-        clickTwice(BulixEngine.empty().size(320, 200), io.github.bulixengine.sample.WindowSamples::counter, "increment",
+        clickTwice(BulixEngine.empty().size(320, 200), io.github.bulixengine.demo.public_api_examples.WindowSamples::counter, "increment",
                 v -> counter.add(byId(v, "count").getTextContent()));
         assertEquals(List.of("Count: 0", "Count: 1", "Count: 2"), counter, "押すたびに 1 増える");
     }

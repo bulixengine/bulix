@@ -1,7 +1,7 @@
 const http=require('http'),fs=require('fs'),path=require('path'),cp=require('child_process'),os=require('os');
 const [,, browser, doc, tag] = process.argv;
 const FONT=process.env.BENCH_FONT||'';   // 全要素へ同じ書体を強制（bench.html の ?font=）
-function fixture(name){ return path.join(__dirname,'../../testFixtures/resources/documents',name); }
+function fixture(name){ return path.join(__dirname,'../../test/fixtures/resources/documents',name); }
 const exe = {chrome:'C:/Program Files/Google/Chrome/Application/chrome.exe', edge:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', firefox:'C:/Program Files/Mozilla Firefox/firefox.exe'}[browser];
 const dir=__dirname; let child;
 const srv=http.createServer((req,res)=>{

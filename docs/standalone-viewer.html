@@ -21,7 +21,7 @@
 <h1>スタンドアロン実行（Minecraft なしで HTML を表示する）</h1>
 <p class="intro">初めての方は JDK 21 とサンプルの HTML を用意し、まず第1節のコマンドで表示を確認してください。</p>
 <p>リポジトリ直下で次のコマンドを実行すると、サンプルが 1280 × 800 のウィンドウに表示されます。Windows の PowerShell では <code>./gradlew</code> を <code>.\gradlew.bat</code> に置き換えてください。</p>
-<pre><code class="language-bash">./gradlew :core:runViewer --args="core/src/testFixtures/resources/documents/voidwave.html 1280 800"</code></pre>
+<pre><code class="language-bash">./gradlew :core:runViewer --args="core/src/test/fixtures/resources/documents/voidwave.html 1280 800"</code></pre>
 <p>表示先に合わせて、次の手順を選んでください。</p>
 <ul>
 <li><strong>PNG を作る</strong>　<a href="#section-2">Gradle の実行例</a>で <code>--png</code> を指定します。GPU やウィンドウは不要です。</li>
@@ -37,7 +37,7 @@
 <h2 id="section-2">1. Gradle で動かす（いちばん簡単）</h2>
 <p>リポジトリ直下で実行します。<code>:core:runViewer</code> は <code>:core-lwjgl</code> の GLFW の窓で開き、LWJGL のネイティブを自動で足します。動画の復号の口を持たないので、<code>&lt;video&gt;</code> には「この環境では再生できない」と描きます（再生は下の <code>:core-desktop:runViewer</code>）。</p>
 <pre><code class="language-bash"># 窓で表示（幅 高さ は省略可。既定 1024×768）
-./gradlew :core:runViewer --args=&quot;core/src/testFixtures/resources/documents/voidwave.html 1280 800&quot;
+./gradlew :core:runViewer --args=&quot;core/src/test/fixtures/resources/documents/voidwave.html 1280 800&quot;
 
 # 自分の HTML / Web 上のページ
 ./gradlew :core:runViewer --args=&quot;C:/path/to/page.html 1280 800&quot;
@@ -76,7 +76,7 @@
 <li>書体・画像・翻訳・拡張・エンジン・スクリプトの設定は <code>build()</code> と同じものを使う。窓が決めるもの: 開いた後の大きさ・倍率（<code>size</code>・<code>devicePixelRatio</code> は最初の値）・描き方（<code>target</code>・<code>gpu</code> は使わない）・時刻（実時計）・論理のスレッド（常に専用のスレッド）。<code>manualTime()</code>・<code>sink(...)</code>・<code>hostDevice(...)</code> は窓を開く前に理由つきで断る</li>
 <li>窓がビューを描くので、そのビューの <code>frame</code>・<code>render</code>・<code>pixels</code>・<code>resize</code>・<code>stepLogic</code>・<code>stepMedia</code>・<code>openOutput</code> は <code>IllegalStateException</code>。窓の大きさの変更は <code>ViewLifecycleListener#onResized</code> で知らせる</li>
 <li>窓を閉じた・開けなかった・初期化が投げたときはビューを閉じ、<code>BulixEngine.html</code>・<code>empty</code> で作った専用のエンジンも閉じる。<code>engine.createView()</code> で渡したエンジンとその他のビューは残る。初期化の例外はそのまま（検査例外は <code>IllegalStateException</code> に包んで）投げる</li>
-<li>見本: <code>core/src/apiSample/java/io/github/bulixengine/sample/WindowSamples.java</code>（電源のボタンと上のカウンター。公開 API だけを使う。<code>ApiSampleTest</code> が検査する）</li>
+<li>見本: <code>core-demo/src/main/java/io/github/bulixengine/demo/public_api_examples/WindowSamples.java</code>（電源のボタンと上のカウンター。公開 API だけを使う。<code>ApiSampleTest</code> が検査する）</li>
 </ul>
 <h3>Linux: Wayland の窓（作っている途中。計画書 §3.8 BX-258）</h3>
 <p><code>:core-desktop</code> は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（<code>libwayland-client</code>・<code>libxkbcommon</code>・<code>libwayland-cursor</code> を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は <code>scripts/GenWaylandProtocols.java</code> が <code>scripts/wayland</code> の XML から生成）。描き方は CPU（<code>--render software</code>。<code>wl_shm</code>）・GL（<code>gpu</code>。EGL の <code>libEGL</code>・<code>libwayland-egl</code>）・Vulkan（<code>vulkan</code>。<code>VK_KHR_wayland_surface</code>）から選べ、<code>auto</code> は GL を作れなければ CPU で描きます。分数の倍率・IME などがまだ無いので、Linux の既定は GLFW の窓のままです。名前で選びます:</p>
@@ -111,16 +111,16 @@
 <li><code>close()</code>・<code>minimize()</code>・<code>maximize()</code>・<code>restore()</code> の名前は Web の <code>window.close()</code> と Additional Windowing Controls にそろえています。ボタンの処理（論理のスレッド）から呼んでよく、窓のスレッドが次の回りで行います。閉じるは OS の閉じるボタンと同じ道を通ります。大きさを変えられない窓は最大化しません。</li>
 <li>状態の受け手は、表示の状態（通常・最小化・最大化）か窓が前面かが変わるたびに論理のスレッドで呼ばれます（OS のボタンや題の棒のダブルクリックで変わったときも）。</li>
 <li>窓が無いとき（<code>--png</code>・MOD の面）は何もしません。GLFW の窓（<code>:core-lwjgl</code>）では最大化のボタンを OS へ示せないので、スナップの配置は出ません。</li>
-<li>見本: <code>./gradlew :core-desktop:runWindowChrome</code>（<code>core/demo/java/.../WindowChromeApp.java</code> と <code>core/demo/resources/window/window-chrome.html</code>）</li>
+<li>見本: <code>./gradlew :core-desktop:runWindowChrome</code>（<code>core-demo/src/main/java/.../WindowChromeApp.java</code> と <code>core-demo/src/main/resources/window/window-chrome.html</code>）</li>
 </ul>
-<h3>デモ（<code>core/demo</code>）</h3>
-<p><code>core/demo/java</code> の <code>FooApp</code>（<code>main</code> を持ち <code>StandaloneViewer</code> で窓を開くクラス）ごとに、<code>:core-desktop</code> が実行タスク <code>runFoo</code> を自動で作ります（IntelliJ の実行の設定 <code>.run/demo - *.run.xml</code> も Gradle の同期で作り直します）。窓は上の単体ビューアと同じ選び方です。</p>
+<h3>デモ（<code>core-demo</code>）</h3>
+<p><code>core-demo/src/main/java</code> の <code>FooApp</code>（<code>main</code> を持ち <code>StandaloneViewer</code> で窓を開くクラス）ごとに、<code>:core-desktop</code> が実行タスク <code>runFoo</code> を自動で作ります（IntelliJ の実行の設定 <code>.run/demo - *.run.xml</code> も Gradle の同期で作り直します）。窓は上の単体ビューアと同じ選び方です。</p>
 <pre><code class="language-bash"># 表は多彩な HTML / CSS アニメーション、裏は Java が DOM を操作する見本（時計・カウンタ・進捗バー・ログ・表の書き換え・フォームのイベント・1,593 セルのグリッドの波）
 ./gradlew :core-desktop:runShowcase
 # 窓なしで PNG（先頭に 幅 高さ を付けると縦長に全体を撮れる）
 ./gradlew :core-desktop:runShowcase --args=&quot;1280 7600 --png showcase.png --after 3000&quot;
 
-# 動画の再生の操作（VideoApp）。動画はリポジトリに入れないので core/demo/resources/video/media/sample.mp4 に置いてから開く
+# 動画の再生の操作（VideoApp）。動画はリポジトリに入れないので core-demo/src/main/resources/video/media/sample.mp4 に置いてから開く
 # （このディレクトリは .gitignore が除く。頁のディレクトリの下のファイルしか読まない）
 ./gradlew :core-desktop:runVideo
 ./gradlew :core-desktop:runVideo -Dvideo.src=video/other.webm   # 別の動画（頁からの相対パス。mp4・webm・ogg・mp3）

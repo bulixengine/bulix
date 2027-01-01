@@ -113,8 +113,8 @@ class RemovedTypesGuardTest {
         List<String> bad = new ArrayList<>();
         List<String> roots = allSourceRoots();
         for (String root : roots) bad.addAll(checkTypeNames(repoRoot().resolve(root), M3B430C_DELETED_TYPES));
-        for (String hit : checkTypeNames(repoRoot().resolve("core/src/testFixtures/java"), List.of("RenderMeta", "RenderHints"))) {
-            bad.add("core/src/testFixtures/java/" + hit);
+        for (String hit : checkTypeNames(repoRoot().resolve("core/src/test/fixtures/java"), List.of("RenderMeta", "RenderHints"))) {
+            bad.add("core/src/test/fixtures/java/" + hit);
         }
         String model = "core/src/main/java/io/github/bulixengine/core/l4_paint/";
         for (String f : List.of("model/PaintItem", "scene/OpItem", "scene/DrawOps")) {
@@ -161,7 +161,7 @@ class RemovedTypesGuardTest {
         }
         Pattern read = Pattern.compile("\\b(it|el|item|c|p|phItem|mp3|wav|gif)\\.events\\(\\)");
         for (String root : allSourceRoots()) bad.addAll(checkCodeLines(repoRoot().resolve(root), read));
-        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/testFixtures/java/io/github/bulixengine/test_support/page_samples/TestItem.java"), table));
+        bad.addAll(checkCodeLines(repoRoot().resolve("core/src/test/fixtures/java/io/github/bulixengine/test_support/page_samples/TestItem.java"), table));
         assertEquals(List.of(), bad, "描く項目の属性の表が戻った（置換の中身は ItemContent の型で渡す。計画書 §3.5 BX-323B ②）");
     }
 
@@ -357,9 +357,9 @@ class RemovedTypesGuardTest {
     void declarativeSceneTagsStayGone() throws IOException {
         Pattern old = Pattern.compile("(scene|mesh|group|camera|light|ui-panel)-3d|data-orbit|claimForDocument|ownedByDocument");
         List<String> bad = new ArrayList<>(), roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
-        roots.addAll(List.of("core/demo/java", "core/src/testFixtures/java"));
+        roots.addAll(List.of("core-demo/src/main/java", "core/src/test/fixtures/java"));
         for (String root : roots) bad.addAll(checkCodeLines(repoRoot().resolve(root), old));
-        for (String file : List.of("core/src/main/resources/io/github/bulixengine/css/ua.css", "core/demo/resources/scene3d/scene3d.html")) {
+        for (String file : List.of("core/src/main/resources/io/github/bulixengine/css/ua.css", "core-demo/src/main/resources/scene3d/scene3d.html")) {
             if (old.matcher(Files.readString(repoRoot().resolve(file))).find()) bad.add(file);
         }
         assertEquals(List.of(), bad, "3D の世界を HTML で書く経路が戻った（計画書 §2.6）");

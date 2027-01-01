@@ -3421,7 +3421,7 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 <h2 id="section-3">サーバー状態とパケット帯域（旧い形 → BX-027）</h2>
 <ul>
 <li><strong>測定日</strong>: 2026-10-23（旧い形）/ 2026-10-24（BX-027・番号化）</li>
-<li><strong>測定対象</strong>: 代表的な機械 UI <code>Electric Crusher</code>（<code>core/src/testFixtures/resources/documents/machine_ui.html</code>。スロット 2 個、進捗バー、
+<li><strong>測定対象</strong>: 代表的な機械 UI <code>Electric Crusher</code>（<code>core/src/test/fixtures/resources/documents/machine_ui.html</code>。スロット 2 個、進捗バー、
 エネルギーバー、状態表示、電源ボタン）</li>
 <li><strong>旧い形（互換モード）</strong>: サーバーの <code>WebSession</code> が DOM を持ち、初回に DOM を直列化して送り（<code>dom_sync</code>）、以後は
 <code>DomMutationRecord</code> を送る。値は EnderFrameLib の <code>src/test/resources/benchmark/server_baseline.txt</code> に固定し、

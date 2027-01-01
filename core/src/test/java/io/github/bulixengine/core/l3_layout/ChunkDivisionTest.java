@@ -107,7 +107,7 @@ class ChunkDivisionTest {
     @Test
     void realDocumentsDoNotDependOnTheDivision() throws IOException {
         Map<String, String> docs = new TreeMap<>();
-        for (String root : List.of("core/demo/resources", "core/src/test/resources/wpt/smoke/tree")) {
+        for (String root : List.of("core-demo/src/main/resources", "core/src/test/resources/wpt/smoke/tree")) {
             List<Path> files = new ArrayList<>();
             try (Stream<Path> walk = Files.walk(Path.of(root))) {
                 walk.filter(p -> p.toString().endsWith(".html")).forEach(files::add);

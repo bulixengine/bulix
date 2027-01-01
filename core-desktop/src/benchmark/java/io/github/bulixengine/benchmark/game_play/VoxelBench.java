@@ -97,7 +97,7 @@ public final class VoxelBench {
             t.setPriority(Thread.MIN_PRIORITY);
             return t;
         });
-        View.Builder b = BulixEngine.html(Files.readString(Path.of("core/demo/resources/voxel/voxel.html"))).size(w, h).manualTime().workerThread()
+        View.Builder b = BulixEngine.html(Files.readString(Path.of("core-demo/src/main/resources/voxel/voxel.html"))).size(w, h).manualTime().workerThread()
                 .target(BulixEngine.Target.GPU).gpu(api).extension(OfficialExtensions.scene3d());
         if (window != 0) b.hostDevice(HostGpu.openGl(Runnable::run)); // 計測のスレッドは、ホストの窓のコンテキストを現在にしたまま
         long me = Thread.currentThread().threadId();

@@ -5,6 +5,7 @@
 # linux = Xvfb（scripts/x11-headless.sh）と Weston（scripts/wayland-headless.sh）の上の Mesa（llvmpipe・lavapipe）
 #   core-vulkan の 1 件: autoFallsThroughToVulkanWhenGlIsUnavailable は GL が使えない機械だけの試験
 linux | core | 4900 | 0
+linux | core-demo | 29 | 0
 linux | core-gl | 255 | 0
 linux | core-lwjgl | 3 | 0
 linux | core-vulkan | 108 | 1
@@ -15,4 +16,5 @@ linux | core-desktop | 60 | 0
 #   core-desktop の 19 件: Wayland のコンポジタが要る 5（コンポジタだけのクラスは Linux でしか回さない）・WGL の GL 3.2 が要る 9・Vulkan の窓の描画先が要る 5
 #     WGL の 9 件目は、GLFW を使わないホストの試験（BX-398）。同じ確認を、linux の core-desktop が EGL で走らせる（WaylandGpuTest）
 windows | core | 4900 | 14
+windows | core-demo | 29 | 0
 windows | core-desktop | 68 | 19

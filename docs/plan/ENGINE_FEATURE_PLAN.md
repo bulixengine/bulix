@@ -372,5 +372,5 @@ GraalJS は `dev` の試験だけで使い、配布物に入れない。
 | [段の一覧と、変更の記録](stages/README.md) | 全ての段の番号・状態と、段ごとの変更の記録 |
 | [記録 17](archive/17_feature_plan_2026-12-24.md) | 2026-12-24 の改訂の前の機能計画の全文 |
 | [記録 19](archive/19_engine_3d_design_2026-12-24.md) | 3D の設計・修正した問題・実測の全表・実装の記録 |
-| [見本の一覧](../../core/demo/README.md) | 3D の見本 `runVoxel`、比較の道具 `runUiWatch` ほか |
+| [見本の一覧](../../core-demo/README.md) | 3D の見本 `runVoxel`、比較の道具 `runUiWatch` ほか |
 | [文書の目次](../README.md) | 公開している文書の一覧 |

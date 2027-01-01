@@ -51,7 +51,7 @@ core-lwjgl/   (:core-lwjgl)  LWJGL 版の GL の口・GLFW のコンテキスト
 core-vulkan/  (:core-vulkan) Vulkan 1.1 の描画器（Java 25。Vulkan のローダを FFM で呼ぶ）
 core-desktop/ (:core-desktop) Java 25 のデスクトップのモジュール（OS を FFM で呼ぶ。Win32 の窓と WGL・動画と音の OS のデコーダ）
 docs/                        エンジンの文書（このディレクトリ）。計画書は docs/plan/
-scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenGlBindings.java ほか。CSS プロパティの生成は core/src/cssgen と Gradle）と、配布用の枝・公開の道具（MakeDistribution.java・CentralBundle.java・distribution/）
+scripts/                     CI・計測・コード生成の補助（ci-linux.ps1・ab-gate.ps1・GenGlBindings.java ほか。CSS プロパティの生成は core/src/main/generators/css_properties と Gradle）と、配布用の枝・公開の道具（MakeDistribution.java・CentralBundle.java・distribution/）
 gradle/                      wrapper と、モジュール間で共有する適用スクリプト
 build/repo/                  公開物の出力先（./gradlew :core:verifyPublishedModules ほか。追跡しない）
 ```

@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 
 /**
  * CSS の値定義の記法（CSS Values 4 §2）で書いた文法と、宣言の値の照合（BX-317A。計画書 §1.3 決定 CR）。プロパティの文法は宣言の表
- * （{@code core/src/cssgen} の {@code PropertySpecs}）に書き、解析のときに {@link DeclarationCheck#accepts} がここで照合する。
+ * （{@code core/src/main/generators/css_properties} の {@code PropertySpecs}）に書き、解析のときに {@link DeclarationCheck#accepts} がここで照合する。
  *
  * <p>書ける記法: キーワード（{@code auto}）・型（{@code <length>}・範囲つき {@code <length [0,∞]>}・名前つきの生成規則
  * {@code <position>}・プロパティの文法 {@code <'border-width'>}・語を除く {@code <custom-ident except none>}）・字句 {@code ,} と

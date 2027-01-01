@@ -13,7 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * BX-316（計画書 §1.3 決定 CQ）: CSS プロパティの知識の生成器（{@code core/src/cssgen}）。プロパティを 1 つ足すときに手で直すのが宣言の表
+ * BX-316（計画書 §1.3 決定 CQ）: CSS プロパティの知識の生成器（{@code core/src/main/generators/css_properties}）。プロパティを 1 つ足すときに手で直すのが宣言の表
  * だけで済むこと（登録表・名前と添字の定数・型付きスタイル群・名前で引く表・差分・公開の型付き API がすべて宣言から出ること）と、
  * 生成したソースのコンパイルでは分からない宣言の食い違いを生成で止めることを確かめる。
  */

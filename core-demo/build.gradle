@@ -1,0 +1,60 @@
+// エンジンの使い方の見本。公開しない。配布用の枝 main には無い（settings.gradle が、在るときだけ含める）。案内は README.md。
+//   src/main/java       窓で開く見本（demo.<見本>）と、公開の口だけで書いた例（demo.public_api_examples。ApiSampleTest が見張る）
+//   src/main/resources  見本の頁。リポジトリ直下からの道で読むので、JAR には入れない（動画の置き場 video/media は git の外）
+// 窓で開くタスク（FooApp ごとの runFoo）は :core-desktop が作る（OS の窓を直に開くのに Java 25 が要る）。
+//   ./gradlew :core-desktop:runShowcase                                   窓で表示
+//   ./gradlew :core-desktop:runShowcase --args="--png out.png --after 3000"   窓なしで PNG
+plugins {
+    id 'java-library'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21) // :core の試験（Java 21）も読む
+}
+
+repositories {
+    mavenCentral()
+}
+
+// LWJGL の版とネイティブの分類（lwjglVersion・lwjglNatives）
+apply from: rootProject.file('gradle/lwjgl.gradle')
+
+sourceSets.main.resources.srcDirs = []
+
+dependencies {
+    api project(':core')
+    implementation project(':core-lwjgl') // ShowcaseBench が GL の時間を測る
+    runtimeOnly project(':core-gl')
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// 見本を窓なしで動かし、時計を進めながら入力を入れて仕掛けを確かめる。:core の test と同じ: -Ptest.excludeTags・-Dverify.oracle
+def excludedTags = project.hasProperty('test.excludeTags') ? project.property('test.excludeTags').toString().split(',').collect { it.trim() }.findAll { it } : []
+tasks.named('test', Test) {
+    useJUnitPlatform { if (!excludedTags.isEmpty()) excludeTags(*excludedTags) }
+    workingDir = rootProject.projectDir
+    maxHeapSize = '3g'
+    testLogging { showStandardStreams = true }
+    inputs.files(fileTree('src/main/resources') { exclude 'video/media/**' }).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('pages')
+    def oracle = System.getProperty('verify.oracle')
+    if (oracle != null) systemProperty 'verify.oracle', oracle
+    inputs.property 'verify.oracle', oracle ?: ''
+}
+
+tasks.register('runUiWatch', JavaExec) {
+    group = 'application'
+    description = '保存ごとの前後の比較（監視モード）: フォルダの HTML・CSS・台本を見張り、起動時の版と動きを含めて比べて報告を書き直す'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.bulixengine.demo.uiwatch.UiWatchApp'
+    workingDir = rootProject.projectDir
+    standardInput = System.in
+    args((project.findProperty('uiWatch.args') ?: 'core-demo/src/main/resources/uiwatch card.html card.script build/ui-watch').toString().split(' ').findAll { !it.isEmpty() })
+}

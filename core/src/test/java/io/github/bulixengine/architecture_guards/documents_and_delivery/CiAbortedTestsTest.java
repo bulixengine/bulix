@@ -58,7 +58,7 @@ class CiAbortedTestsTest {
     void pushCiRunsTheDevicesAndChecksTheCounts() throws IOException {
         String yaml = Files.readString(Path.of(".github/workflows/build.yml"), StandardCharsets.UTF_8).replaceAll("(?m)^\\s*#.*$", "");
         for (String need : List.of("x11-headless.sh ./gradlew :core:test", "x11-headless.sh ./gradlew :core-gl:test", ":core-vulkan:test",
-                "wayland-headless.sh ./gradlew :core-desktop:test", "runs-on: windows-", "CiAbortedTests.java linux core\n",
+                "wayland-headless.sh ./gradlew :core-desktop:test", "runs-on: windows-", "CiAbortedTests.java linux core core-demo\n",
                 "CiAbortedTests.java linux core-gl core-lwjgl core-vulkan core-desktop\n", "CiAbortedTests.java windows")) {
             assertTrue((yaml.replace("\r\n", "\n") + "\n").contains(need), "build.yml に無い: " + need);
         }

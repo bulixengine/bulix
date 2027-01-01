@@ -6,7 +6,7 @@ Bulix のガイドと技術資料を、検索・目次・コードのコピー�
 
 - `docs/` 直下の HTML はブラウザーで直接開ける。本文は `main > article` に置き、見出しを変更するときは目次のリンクも確認する。タグは閉じ、属性値を引用符で囲み、空要素は `<br />` のように書く。生成時に XML として読み込む。
 - 対応表の第1〜4節は [生成スクリプト](../gen-coverage.py) で更新する。下記の依存を用意し、`./gradlew :core:compileJava` の後に `python scripts/gen-coverage.py` を実行する。手書きの第5・6節はそのまま残る。
-- Java API とデモは `core/README.md` と `core/demo/README.md` を使う。新しいページは `site.json` の `guides` に追加する。
+- Java API とデモは `core/README.md` と `core-demo/README.md` を使う。新しいページは `site.json` の `guides` に追加する。
 
 ## ローカルで確認する
 

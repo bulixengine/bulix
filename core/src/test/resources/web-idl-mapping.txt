@@ -287,7 +287,7 @@ Document#getElementsByClassName(String) | Document.getElementsByClassName() | do
 Document#getElementsByTagName(String) | Document.getElementsByTagName() | document.getElementsByTagName(s) | → HTMLCollection | ParentNodeMixinTest | -
 Document#getHead() | Document.head | document.head | → Element | DomMemberCoverageTest | -
 Document#getPointerLockElement() | Document.pointerLockElement | document.pointerLockElement | → Element | PointerLockTest | -
-Document#getScrollingElement() | Document.scrollingElement | document.scrollingElement | → Element | SvgImageAppTest | -
+Document#getScrollingElement() | Document.scrollingElement | document.scrollingElement | → Element | ViewportScrollTest | -
 Document#getSelection() | Document.getSelection() | document.getSelection() | → Selection | RangeSelectionTest | -
 Document#getStyleSheets() | Document.styleSheets | d.styleSheets | → StyleSheetList | GlobalAttributeBehaviorTest | -
 Document#getTitle() | Document.title | document.title | → DOMString | DomMemberCoverageTest | -

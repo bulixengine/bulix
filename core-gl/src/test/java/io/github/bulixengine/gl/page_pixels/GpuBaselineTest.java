@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
  *
  * <ul>
  *   <li>毎回: GL と {@code SOFTWARE} が許容差内で一致すること（ハードウェア非依存の合否線）。</li>
- *   <li>基準画像 {@code core/baseline/gpu/<scenario>.png}（git 管理外。フォントがマシン依存なのでマシンごとに作る）が無ければ作り、
+ *   <li>基準画像 {@code core-gl/src/test/machine_baselines/gpu/<scenario>.png}（git 管理外。フォントがマシン依存なのでマシンごとに作る）が無ければ作り、
  *       あれば GL の出力と比べる。既定は小さな差を許す（GPU の違い）。BX-092 以降のリファクタリングでは
  *       {@code -Dgpu.baseline.exact=true} を付けて全画素一致を要求する。作り直しは {@code -Dgpu.baseline.update=true}。</li>
  *   <li>被覆率: GPU が受理した図形数 ÷ 全図形数が、下限を割らないこと（BX-097 の着手判断の基準）。</li>
@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 public class GpuBaselineTest {
     private static final long T0 = 10_000L;
     private static final int W = 800, H = 600;
-    private static final Path BASELINE_DIR = Path.of("core/baseline/gpu");
+    private static final Path BASELINE_DIR = Path.of("core-gl/src/test/machine_baselines/gpu");
     private static final Path FIXTURES = TestDocuments.DIR;
 
     private static final String[] PALETTE = {"#fff", "#eef", "#fee", "#efe", "#ffe", "#eff", "#fef", "#dde", "#edd", "#ded", "#eed"};

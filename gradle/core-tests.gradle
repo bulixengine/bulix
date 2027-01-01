@@ -1,0 +1,110 @@
+// :core の試験の依存と、試験を流すタスク（test・timingTest・quickTest）。core/dev.gradle が読む。
+
+dependencies {
+    // テストは GL の描画器（:core-lwjgl）も検証するので、そのネイティブを置く（:core の公開物には入らない）。Vulkan（:core-vulkan）は
+    // Java 25 のモジュールなので、その試験は :core-vulkan 自身が持つ（計画書 §3.8 BX-259 ⑤）
+    testRuntimeOnly "org.lwjgl:lwjgl::${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-glfw::${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-opengl::${lwjglNatives}"
+
+    // テストは GPU 実装を含めて検証する（:core の公開依存には含まれない）
+    testImplementation project(':core-gl')
+    testImplementation project(':core-lwjgl')
+    testImplementation project(':core-demo') // 見本の頁と、公開の口だけで書いた例（ApiSampleTest）
+    testImplementation sourceSets.cssgen.output // 生成器そのものの試験（CssSourceGenTest）
+
+    // BX-216 ③: OS のデコーダの試験は JNA 版の口（テストだけ。配布の依存 0 は崩さない。MOD は Minecraft 同梱の JNA を使う）
+    testImplementation 'net.java.dev.jna:jna:5.14.0'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.9'
+
+    // テストの補助（src/test/fixtures）。:core 系のテストが共有する（GoldenFiles・TestBoxes・UiEventFixture。MOD は借りない）
+    testFixturesImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+}
+
+// テストはリポジトリ直下を作業ディレクトリにして、core/src/test/resources（フォント・ゴールデン・WPT 等）と
+// 実文書（core/src/test/fixtures/resources/documents。TestDocuments）を相対パスで読む。MOD のファイルは読まない（BX-339）
+
+// ---- テストの体制（2026-11-19。CONTRIBUTING.md「テストの回し方」）----
+//   ./gradlew :core:quickTest              開発中の確認。@Tag("slow")（種を多数回すファズ型）と @Tag("timing") を外し、JVM を分けて並列
+//   ./gradlew :core:test                   全件。slow を含めて並列で流し、続けて timing だけを直列の timingTest で流す
+//   ./gradlew :core:test --tests '*Foo*'   絞り込み（timingTest も同じ絞り込みで続く。該当なしは素通り）
+// 並列はテストのクラスを JVM ごとに振り分けるだけで、1 つの JVM の中は従来どおり直列（static な状態を書き換えるテストがあるため、
+// JUnit のスレッド並列は使わない）。本数は -Ptest.forks=N（既定はコア数 / 6、1〜4。2 コアの CI では 1 本＝従来どおり。各テストが内部でワーカーを立てるので、24 コアで 4 本と 6 本は同じ時間〔約 160 秒〕で 4 本の方が CPU の取り合いが少ない）。
+// timing を並列の JVM と同時に流すと CPU の取り合いで実時間が揺れるので、timing は必ず test の後に 1 本で流す。
+// 実時間で合否を決めるテスト（@Tag("timing")）は、共有ランナーの CI（build.yml・full-tests.yml）では -Ptest.excludeTags=timing で外す。
+// TimingTagPolicyTest が付け忘れと CI の渡し忘れを見張る。
+def excludedTags = project.hasProperty('test.excludeTags') ? project.property('test.excludeTags').toString().split(',').collect { it.trim() }.findAll { it } : []
+def testForks = project.hasProperty('test.forks') ? project.property('test.forks').toString().toInteger()
+        : Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(6)))
+// テストがクラスパスの外から（リポジトリ直下からの相対パスで）読むファイル。文書の整合（DocConsistencyTest）・回帰カタログ・
+// ラチェット（ソースの走査）・ArchitectureTest・CI のワークフロー（TimingTagPolicyTest）・同梱の HTML など。
+// 入力に申告しないと、文書やコメントだけを直したときに test が UP-TO-DATE / FROM-CACHE で素通りする（2026-11-19）。
+def rootDir = rootProject.projectDir
+ext.repoFilesReadByTests = files(
+        { rootDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name.endsWith('.gradle') || it.name in ['gradle.properties', 'LICENSE', 'NOTICE', 'THIRD_PARTY_LICENSES.txt', '.gitignore']) } },
+        // ビルドの設定を文字で読む番人（KernelBaselineTest・ModuleDependencyGuardTest ほか）
+        { ['core', 'core-demo', 'core-gl', 'core-lwjgl', 'core-vulkan', 'core-desktop'].collectMany { m -> ['build.gradle', 'dev.gradle'].collect { new File(rootDir, "${m}/${it}") } }.findAll { it.exists() } },
+        fileTree(new File(rootDir, 'gradle')) { include '*.gradle' },
+        { new File(rootDir, 'core').listFiles().findAll { it.isFile() && it.name.endsWith('.md') } },
+        ['core/src/main/java', 'core-gl/src/main/java', 'core-vulkan/src/main/java', 'core-lwjgl/src/main/java', 'core-desktop/src/main/java',
+         'core/src/main/generators', 'core-demo/src', 'core/src/benchmark', 'core-desktop/src/benchmark',
+         'core/src/test/java', 'core-gl/src/test/java', 'core-lwjgl/src/test/java', 'core-vulkan/src/test/java', 'core-desktop/src/test/java',
+         'core/src/test/fixtures/java', '.github/workflows', 'scripts', 'core-gl/src/test/machine_baselines', 'docs']
+                .collect { new File(rootDir, it) }.findAll { it.exists() }
+                // Office が開いている文書の鍵のファイル（~$*.pptx など）と、scripts の下の単独のビルド（consumer-check・wpt-js）の
+                // Gradle の状態と出力は試験が読まず、使っている間は読めない（ハッシュで落ちる）
+                .collect { dir -> fileTree(dir) { exclude '**/~$*', '**/.gradle/**', '**/build/**', '**/node_modules/**', '**/chs/**', '**/video/media/**' } })
+def configureCoreTest = { Test t, List<String> includeTagList, List<String> excludeTagList, int forks ->
+    t.inputs.files(repoFilesReadByTests).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repoFilesReadByTests')
+    t.testClassesDirs = sourceSets.test.output.classesDirs
+    t.classpath = sourceSets.test.runtimeClasspath
+    t.useJUnitPlatform {
+        if (!includeTagList.isEmpty()) includeTags(*includeTagList)
+        if (!excludeTagList.isEmpty()) excludeTags(*excludeTagList)
+    }
+    t.maxParallelForks = forks
+    t.maxHeapSize = '3g' // 既定のヒープでは全件実行が OutOfMemoryError で落ちる
+    t.workingDir = rootProject.projectDir
+    t.testLogging { showStandardStreams = true }
+    ['golden.update', 'fidelity.dump', 'fidelity.export', 'benchmark.enforce', 'gpu.baseline.exact', 'gpu.baseline.update', 'wpt.smoke.diag', 'contract.update', 'wpt.parsing.update', 'wpt.parsing.diag', 'ratchet.update', 'oracle.seeds', 'verify.oracle', 'matrix.seeds', 'matrix.steps'].each { key ->
+        def value = System.getProperty(key)
+        if (value != null) t.systemProperty key, value
+        t.inputs.property key, value ?: ''
+    }
+    // BX-135: 公開 API の署名の表（api-signatures.txt）を書き直す。差分を目で見てからコミットする
+    if (project.hasProperty('api.update')) t.systemProperty 'api.update', 'true'
+    t.inputs.property 'api.update', project.hasProperty('api.update')
+}
+
+def timingTest = tasks.register('timingTest', Test) {
+    group = 'verification'
+    description = '実時間で合否を決めるテスト（@Tag("timing")）だけを 1 本の JVM で流す（test の後に自動で続く）'
+    configureCoreTest(it, ['timing'], excludedTags.findAll { it != 'timing' }, 1)
+    // test と同じ --tests の絞り込みを引き継ぐ。絞り込んだ結果に timing が無くても失敗にしない
+    filter.failOnNoMatchingTests = false
+    onlyIf('-Ptest.excludeTags=timing で外した') { !excludedTags.contains('timing') }
+    mustRunAfter tasks.named('test')
+}
+
+tasks.named('test', Test) {
+    configureCoreTest(it, [], (excludedTags + ['timing']).unique(), testForks)
+    finalizedBy timingTest
+    // --tests の絞り込みを timingTest へ写す（コマンド行の --tests は test にしか掛からない）
+    doFirst {
+        def patterns = filter.commandLineIncludePatterns
+        patterns.each { timingTest.get().filter.includeTestsMatching(it) }
+    }
+}
+
+tasks.register('quickTest', Test) {
+    group = 'verification'
+    description = '開発中の確認: @Tag("slow") と @Tag("timing") を外した全テストを並列で流す（push 前は test / ci-linux.ps1）'
+    configureCoreTest(it, [], (excludedTags + ['slow', 'timing']).unique(), testForks)
+    dependsOn 'verifyCoreDependencyGraph'
+}
+
+tasks.named('test') { dependsOn 'verifyCoreDependencyGraph' }

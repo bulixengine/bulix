@@ -6,6 +6,7 @@
 /core-vulkan/build/
 /core-lwjgl/build/
 /core-desktop/build/
+/core-demo/build/
 /out/
 /bin/
 # 公開物だけを読む単独のビルド（scripts/consumer-check・scripts/wpt-js。BX-367F）の生成物
@@ -19,7 +20,7 @@
 # LWJGL が実行時に展開するネイティブライブラリ
 .lwjgl/
 # GPU 出力の基準画像（フォント依存なのでマシンごとに生成）
-/core/baseline/
+/core-gl/src/test/machine_baselines/
 # ログ・クラッシュダンプ
 /logs/
 *.log
@@ -34,7 +35,7 @@ hs_err_pid*.log
 # WPT のスモークの組に複製した WPT のライセンス（再配布の条件。WptSmokeTest が在ることを確かめる）
 !/core/src/test/resources/wpt/smoke/tree/LICENSE.md
 # 試験と計測が読む実文書の Markdown（TestDocuments。BX-339 で MOD の同梱文書から写した）
-!/core/src/testFixtures/resources/documents/*.md
+!/core/src/test/fixtures/resources/documents/*.md
 # 自分用の学習の教材（追跡しない）
 /docs/study/
 
@@ -48,9 +49,9 @@ hs_err_pid*.log
 /.claude/
 /CLAUDE.md
 # 動画のデモ（:core-desktop:runVideo）の素材は利用者が置く
-/core/demo/resources/video/media/
+/core-demo/src/main/resources/video/media/
 
-# IntelliJ のデモの実行の設定（:core-desktop が Gradle の同期で core/demo から作る）
+# IntelliJ のデモの実行の設定（:core-desktop が Gradle の同期で core-demo から作る）
 /.run/demo - *.run.xml
 /docs/report/
 __pycache__/

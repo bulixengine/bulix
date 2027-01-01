@@ -63,7 +63,7 @@ class CrossFrameStateRatchetTest {
      */
     static final List<String> JAVA25_TYPE_PREFIXES = List.of("vulkan/");
     /** 比べるテストの置き場（GL の描画器の試験は :core-gl。BX-367D）。 */
-    private static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java");
+    private static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/test/fixtures/java", "core-gl/src/test/java");
 
     /** 比べるテストの無い持ち越しの数（増やさない。減ったら下げる）。 */
     static final int MAX_UNGUARDED = 0;

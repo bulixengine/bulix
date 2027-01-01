@@ -152,7 +152,7 @@ class RepeatedIdTest {
     @Test
     void realDocumentsIgnoreTheId() throws IOException {
         Map<String, String> docs = new TreeMap<>();
-        for (String root : new String[]{"core/demo/resources", "core/src/testFixtures/resources/documents", "core/src/test/resources/wpt/smoke/tree"}) {
+        for (String root : new String[]{"core-demo/src/main/resources", "core/src/test/fixtures/resources/documents", "core/src/test/resources/wpt/smoke/tree"}) {
             try (Stream<Path> walk = Files.walk(Path.of(root))) {
                 for (Path p : walk.filter(x -> x.toString().endsWith(".html")).toList()) {
                     String html = Files.readString(p);

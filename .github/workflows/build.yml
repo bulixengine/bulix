@@ -77,10 +77,10 @@ jobs:
       # :core のテスト。作った .md のリンク・README のコード例のコンパイル（DocConsistencyTest）、層の依存・移植性のラチェット、
       # 差分 / 並列 / ワーカー数の一致テスト、GL を使う :core の試験を含む
       - name: Core tests
-        run: bash scripts/x11-headless.sh ./gradlew :core:test -Ptest.excludeTags=timing --stacktrace --continue
+        run: bash scripts/x11-headless.sh ./gradlew :core:test :core-demo:test -Ptest.excludeTags=timing --stacktrace --continue
 
       - name: GL tests in core really ran
-        run: java scripts/CiAbortedTests.java linux core
+        run: java scripts/CiAbortedTests.java linux core core-demo
 
       # BX-361C: 固定した WPT の原文（同期 DOM・非同期・CSSOM・動的 reftest）を、テスト専用の GraalJS から公開 API で動かす。
       # 全サブテスト PASS・参照と画素一致・JS を止めた対照は不合格。木は同じ版から写した core/src/wptJs/tree。結果は core/build/wpt-js/results.tsv
@@ -213,12 +213,12 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Core and desktop tests
-        run: ./gradlew :core:test :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
+        run: ./gradlew :core:test :core-demo:test :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
 
       # GitHub の Windows には GL 3.2 も Vulkan も無いので、GPU の試験は上の devices が受け持つ。中断した数は表に固定する
       - name: Other tests really ran
         if: always()
-        run: java -Dstdout.encoding=UTF-8 scripts/CiAbortedTests.java windows core core-desktop
+        run: java -Dstdout.encoding=UTF-8 scripts/CiAbortedTests.java windows core core-demo core-desktop
 
       - name: Summarize test failures
         if: failure()

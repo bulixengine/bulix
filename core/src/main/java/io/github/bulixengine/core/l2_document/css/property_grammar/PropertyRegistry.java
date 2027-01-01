@@ -20,7 +20,7 @@ import java.util.function.UnaryOperator;
  * CSS プロパティの知識を引く口（設計の軸 5）。
  *
  * 初期値・継承の有無・値の型・アニメーション可否・無効化種別（paint / layout）・ショートハンドの展開・算出で長さとして
- * 解かないか・解析のときの受理を、プロパティごとに 1 回だけ宣言する。宣言の出所は {@code core/src/cssgen} の
+ * 解かないか・解析のときの受理を、プロパティごとに 1 回だけ宣言する。宣言の出所は {@code core/src/main/generators/css_properties} の
  * {@code PropertySpecs}（BX-316。計画書 §1.3 決定 CQ）で、ビルド（{@code :core:generateCssSources}）がそこから登録表の中身
  * （{@code PropertyTable}）・名前と添字の定数・型付きスタイル群・公開の型付き API を生成する。プロパティを足すのは宣言の表だけ。
  *
@@ -80,7 +80,7 @@ public final class PropertyRegistry {
     private static final Map<String, Property> PROPERTIES = new LinkedHashMap<>();
 
     static {
-        // 中身は宣言の表（core/src/cssgen の PropertySpecs）からビルドが生成する PropertyTable（BX-316。決定 CQ）
+        // 中身は宣言の表（core/src/main/generators/css_properties の PropertySpecs）からビルドが生成する PropertyTable（BX-316。決定 CQ）
         for (Property p : PropertyTable.properties()) {
             if (PROPERTIES.put(p.name(), p) != null) throw new IllegalStateException("プロパティの二重登録: " + p.name());
         }

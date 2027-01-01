@@ -1,0 +1,32 @@
+// 長く回して不具合を探すタスク（合否は出すが、:core:test には入れない）。短い版は :core:test にある。core/dev.gradle が読む。
+
+// BX-313J: 資源の予算の長時間試験（ResourceSoak）。CPU の面 2 つと GPU の描画器 1 つが 1 つの予算を分け、注入した時計の 60 Hz で
+// 面の生成・破棄・大きさの変更・予算の縮小と復旧・低メモリの知らせを 1 分ごとに繰り返し、分ごとの最大・回収後の残り・確保の回数・p99 を
+// core/build/reports/resource-soak.txt へ書く。短い版は ResourceSoakTest が常に回す。
+//   ./gradlew :core:resourceSoak [-Psoak.minutes=30]
+tasks.register('resourceSoak', JavaExec) {
+    group = 'verification'
+    description = '資源の予算の長時間試験（BX-313J。既定は注入した時計で 30 分）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.core.l4_paint.resource_budget.ResourceSoak'
+    workingDir = rootProject.projectDir
+    maxHeapSize = '1g'
+    if (project.hasProperty('soak.minutes')) systemProperty 'soak.minutes', project.property('soak.minutes').toString()
+    if (project.hasProperty('soak.verbose')) systemProperty 'soak.verbose', 'true'
+}
+
+// BX-134: 差分ファズ。乱数の変更列で増分 = 全面を毎手比べ、ずれた種を core/build/fuzz/new-seeds.txt へ書く（夜間。種は日付から）。
+// 見つかった種は core/src/test/resources/mutation-seeds.txt へ足すと、MutationSeedRegressionTest が毎回の CI で回す。
+//   ./gradlew :core:mutationFuzz                         日付から決まる新しい種
+//   ./gradlew :core:mutationFuzz -Pfuzz.seeds=50 -Pfuzz.start=1   種の数と始まり
+//   ./gradlew :core:mutationFuzz -Pfuzz.record            ずれた種を表へ直接足す（手元）
+tasks.register('mutationFuzz', JavaExec) {
+    group = 'verification'
+    description = '乱数の変更列で増分と全面の一致を調べ、ずれた種を記録する（MutationFuzz）'
+    classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
+    mainClass = 'io.github.bulixengine.whole_page.incremental_vs_full.MutationFuzz'
+    workingDir = rootProject.projectDir
+    ['fuzz.seeds', 'fuzz.start'].each { if (project.hasProperty(it)) systemProperty it, project.property(it).toString() }
+    if (project.hasProperty('fuzz.record')) systemProperty 'fuzz.record', 'true'
+    if (project.hasProperty('fuzz.jvmArgs')) jvmArgs project.property('fuzz.jvmArgs').toString().split(' ')
+}
