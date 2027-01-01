@@ -17,6 +17,8 @@ import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 /**
  * CPU（{@code wl_shm}）で開いた Wayland の窓が、同じ {@code wl_surface} のまま EGL で描くように替わる（BX-407C）: 替わる前後の画素・題の棒・用意の
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.Timeout;
  * {@link WaylandFailureInjectionTest}（偽のコンポジタ。どの OS でも動く）。
  */
 @Timeout(120)
+@EnabledOnOs(OS.LINUX)
 class WaylandGlSwitchTest {
     /** CPU と GPU の 1 チャンネルの最大差の許容（{@code GpuBaselineTest} と同じ）。 */
     private static final int TOLERANCE = 8;

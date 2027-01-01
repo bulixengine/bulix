@@ -11,6 +11,8 @@ import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.desktop.wayland.WaylandGrabs.Grab;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -74,6 +76,7 @@ class WaylandFrameTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
     void decoratedWindowsComposeTheTitleBarAndContentIntoOneSurfaceAndResizeFromItsEdges() {
         compositor();
         try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()::nanos), new Clock.Manual())) {
@@ -118,6 +121,7 @@ class WaylandFrameTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
     void titleButtonsMaximizeRestoreAndCloseAndTheContentLeavesRoomForTheBar() {
         compositor();
         int framelessMaxHeight;
@@ -154,6 +158,7 @@ class WaylandFrameTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
     void theCaptionMovesTheWindowDoubleClickMaximizesAndRightClickOpensTheMenu() {
         compositor();
         Clock.Manual clock = new Clock.Manual();
@@ -199,6 +204,7 @@ class WaylandFrameTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
     void framelessResizableWindowsResizeFromTheirOwnEdges() {
         compositor();
         try (WindowApp app = new WindowApp(new WaylandWindowSystem(null, new Clock.Manual()::nanos), new Clock.Manual())) {
@@ -221,6 +227,7 @@ class WaylandFrameTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
     void fixedSizeWindowsHaveNoEdgesAndNoMaximizeButton() {
         compositor();
         Clock.Manual clock = new Clock.Manual();

@@ -44,8 +44,12 @@ class Win32GlSwitchTest {
     }
 
     @BeforeEach
-    void windowsWithGl() {
+    void windows() {
         assumeTrue(Win32Window.available(), "64 ビットの Windows だけ");
+    }
+
+    /** GPU の画素を見る試験だけが呼ぶ。ほかは GL の無い機械（GitHub の Windows）でも走り、用意に失敗する道を通る。 */
+    private static void needsGl() {
         Win32WindowSystem system = new Win32WindowSystem();
         try (Win32Window w = system.open(spec(WindowSpec.Render.GPU), new WindowEvents() { })) {
             // 作れれば良い
@@ -82,6 +86,7 @@ class Win32GlSwitchTest {
 
     @Test
     void theWindowOpensOnTheCpuAndKeepsItsPixelsWhenTheGpuTakesOver() {
+        needsGl();
         try (WindowApp app = new WindowApp(new Win32WindowSystem(), new Clock.Manual())) {
             WindowedView win = open(app, WindowSpec.Render.AUTO);
             Win32Window window = (Win32Window) win.window();
@@ -109,6 +114,7 @@ class Win32GlSwitchTest {
 
     @Test
     void whatTheUserDoesWhileTheGpuIsPreparedIsKept() {
+        needsGl();
         try (WindowApp app = new WindowApp(new Win32WindowSystem(), new Clock.Manual())) {
             WindowedView win = open(app, WindowSpec.Render.AUTO), named = open(app, WindowSpec.Render.GPU);
             int[] clicks = new int[2];
