@@ -39,13 +39,13 @@ public final class SpikeView {
     private final FontResolver fonts;
 
     /** 読み込んだ HTML。 */
-    final String html;
+    public final String html;
 
     public SpikeView(String html, int vw, int vh) {
         this(html, vw, vh, FontResolver.FALLBACK);
     }
 
-    SpikeView(String html, int vw, int vh, FontResolver fonts) {
+    public SpikeView(String html, int vw, int vh, FontResolver fonts) {
         this.html = html;
         this.vw = vw;
         this.vh = vh;
@@ -58,7 +58,7 @@ public final class SpikeView {
         this.layout = pipeline.layout();
     }
 
-    ChangeLedger ledger() {
+    public ChangeLedger ledger() {
         return state.changeLedger();
     }
 
@@ -180,7 +180,7 @@ public final class SpikeView {
     }
 
     /** {@code id} の要素が class の {@code o} を持つなら、中身の到達範囲 {幅, 高さ}（{@link ScrollableOverflow}。無ければ null）。 */
-    float[] scrollRange(LayoutFragment root, String id) {
+    public float[] scrollRange(LayoutFragment root, String id) {
         LayoutFragment[] hit = {null};
         root.flow.forEach((c, x, y) -> scroller(c, id, hit));
         if (hit[0] == null) return null;
@@ -278,7 +278,7 @@ public final class SpikeView {
      * 深さ {@code depth} の入れ子 flex（各段: row・{@code flex-grow}・{@code flex-wrap}・内容基準の基準の大きさ）。
      * 葉は {@code leaf-<段>-<番号>}、各段の容器は {@code f<段>-<番号>}。
      */
-    static String nestedFlex(int depth, int fanout) {
+    public static String nestedFlex(int depth, int fanout) {
         return nestedFlex(depth, fanout, false);
     }
 

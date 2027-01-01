@@ -2,13 +2,14 @@ package io.github.bulixengine.core.l5_host.live_view.frame_pipeline;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.MotionTestPage;
+import io.github.bulixengine.whole_page.motion.MotionTestPage;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StackingMotion;
 import io.github.bulixengine.core.l2_document.css.animation.MotionCurve;
 import io.github.bulixengine.core.l2_document.css.animation.MotionTable;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.layer_parts.MotionFrame;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.whole_page.motion.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

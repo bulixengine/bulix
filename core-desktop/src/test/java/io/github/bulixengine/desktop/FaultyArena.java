@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop;
 
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 

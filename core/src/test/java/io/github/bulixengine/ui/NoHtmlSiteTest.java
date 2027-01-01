@@ -6,7 +6,7 @@ import static io.github.bulixengine.ui.Signals.signal;
 import static io.github.bulixengine.ui.UI.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.api.Inputs;
+import io.github.bulixengine.test_support.Inputs;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 import io.github.bulixengine.web.DOMRect;

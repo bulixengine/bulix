@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <p>分け方: 描画器の {@code render} の中（スタックに {@code ProfilingRenderBackend.render} がある）は、最も内側のエンジンか LWJGL の
  * フレームのパッケージ・クラスで分ける（走査のうち姿勢を解くクラスは {@code paint.pose}、CPU と GPU が共に使う図形の組み立て
  * {@code core.l4_paint.shape_emission} は {@code paint.shapes}）。外は段（箱の木・レイアウト・シーン）で分ける。JDK のフレームは、その呼び手のエンジンのフレームへ
- * 入れる。標本は {@link Thread#getStackTrace} なのでセーフポイントに寄る（ループの中ではメソッドの単位でしか正しくない）。種類の単位の
+ * 入れる。標本は {@code Thread#getStackTrace} なのでセーフポイントに寄る（ループの中ではメソッドの単位でしか正しくない）。種類の単位の
  * 割合を見るためのもので、判定には使わない（時間の主張は交互 A/B だけ。計画書 §5 の運用ルール 6）。
  */
 public final class PaintSampleCategories {

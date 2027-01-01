@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.css.property_values.length_and_ca
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.RatchetSupport;
+import io.github.bulixengine.architecture_guards.RatchetSupport;
 import org.junit.jupiter.api.Test;
 
 /** {@link CssLength} の px 解決（CSS Values 4 の単位と数式）と、キーワード・式の分類。 */

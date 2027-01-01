@@ -1,12 +1,13 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history;
 
-import static io.github.bulixengine.core.l5_host.user_input.EditPage.TARGETS;
+import static io.github.bulixengine.whole_page.user_input.EditPage.TARGETS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.user_input.EditPage;
+import io.github.bulixengine.whole_page.user_input.EditPage;
 import io.github.bulixengine.host.KeyMods;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.whole_page.user_input.EditPage;
 import org.junit.jupiter.api.Test;
 
 /**

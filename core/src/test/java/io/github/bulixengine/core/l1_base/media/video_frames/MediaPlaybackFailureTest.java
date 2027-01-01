@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l1_base.media.VideoAudio;
 import io.github.bulixengine.core.l1_base.media.VideoPlayer;
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import io.github.bulixengine.platform.media.AudioOutput;
 import java.nio.ByteBuffer;
 import java.util.concurrent.Executor;

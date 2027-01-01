@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
-import io.github.bulixengine.core.RatchetSupport;
+import io.github.bulixengine.architecture_guards.RatchetSupport;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.document_object.CustomTagExpander;

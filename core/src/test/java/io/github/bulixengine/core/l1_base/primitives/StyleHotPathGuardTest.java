@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l1_base.primitives;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.RatchetSupport;
+import io.github.bulixengine.architecture_guards.RatchetSupport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -10,11 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +68,7 @@ class RenderFrameTest {
             RenderFrame f = frameOf(v.ui(), null, t += 16);
             assertNotNull(f.scene(), "ビューのフレームはシーンを持つ");
             PreparedFrame p = b.prepare(f);
-            List<TestItem> drawn = io.github.bulixengine.core.l5_host.view_surface.TestItems.drawn(f);
+            List<TestItem> drawn = io.github.bulixengine.test_support.page_samples.TestItems.drawn(f);
             assertFalse(drawn.isEmpty(), "シーンから描く項目がある");
             assertFalse(p.needsRepaint(), "何も変わらなければ描き直しは要らない");
             assertNotNull(p.damage());

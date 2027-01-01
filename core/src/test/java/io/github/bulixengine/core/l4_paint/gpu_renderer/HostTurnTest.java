@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer;
 
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import io.github.bulixengine.platform.OwnedResources;
 import io.github.bulixengine.platform.gpu.FaultyGpuDevice;
 import io.github.bulixengine.platform.gpu.GpuFrame;

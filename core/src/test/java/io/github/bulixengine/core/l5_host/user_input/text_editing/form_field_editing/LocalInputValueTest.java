@@ -2,12 +2,14 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing.form_field_ed
 
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.InvalidationLevel;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

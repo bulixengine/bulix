@@ -4,16 +4,19 @@ import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.TransitionTiming;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

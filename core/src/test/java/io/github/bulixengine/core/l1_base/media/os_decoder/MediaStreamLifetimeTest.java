@@ -12,7 +12,7 @@ import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.Byte
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.Demuxer;
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaPacket;
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaTrack;
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import io.github.bulixengine.platform.media.NativeCall;
 import io.github.bulixengine.platform.media.UnsupportedVideoException;
 import java.io.IOException;

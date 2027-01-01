@@ -3,7 +3,7 @@ package io.github.bulixengine.wpt;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.ViewImages;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;

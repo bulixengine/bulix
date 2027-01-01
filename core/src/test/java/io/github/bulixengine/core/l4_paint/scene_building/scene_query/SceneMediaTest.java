@@ -1,12 +1,14 @@
 package io.github.bulixengine.core.l4_paint.scene_building.scene_query;
 
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;

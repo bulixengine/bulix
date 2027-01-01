@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;

@@ -7,13 +7,14 @@ import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBacke
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.Panel3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import com.sun.management.ThreadMXBean;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
 import io.github.bulixengine.core.l4_paint.renderer_ports.PanelImage;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;

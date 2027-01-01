@@ -8,9 +8,10 @@ import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.BlendMode3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraSpec;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.PersistentVramBuffer;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.Scene3DKind;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

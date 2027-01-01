@@ -6,8 +6,9 @@ import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Raycaster3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.SceneMotionCheck;
+import io.github.bulixengine.test_support.renderer_checks.SceneMotionCheck;
 import io.github.bulixengine.core.l4_paint.software_renderer.scene3d_on_cpu.SoftwareScene3DRasterizer;
+import io.github.bulixengine.test_support.renderer_checks.SceneMotionCheck;
 import org.junit.jupiter.api.Test;
 
 /** BX-213 §3.1: 写しは、読み手が確保している間、論理の側がどれだけ先へ進んでも、取ったときの形・姿勢・境界箱の組のまま読める。 */

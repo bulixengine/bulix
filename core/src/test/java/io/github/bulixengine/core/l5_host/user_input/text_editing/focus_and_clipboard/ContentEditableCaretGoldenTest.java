@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -11,10 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.core.l4_paint.FontEnvironment;
+import io.github.bulixengine.test_support.FontEnvironment;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.test_support.FontEnvironment;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

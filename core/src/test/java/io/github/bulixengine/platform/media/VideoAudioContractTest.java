@@ -268,7 +268,7 @@ class VideoAudioContractTest {
                     if (holdNextWrite.compareAndSet(true, false)) {
                         events.add("write-start");
                         writing.countDown();
-                        io.github.bulixengine.api.ThreadWaits.awaitUninterruptibly(release);
+                        io.github.bulixengine.test_support.ThreadWaits.awaitUninterruptibly(release);
                         events.add("write-end");
                     }
                     return super.write(pcm, off, len);
@@ -296,7 +296,7 @@ class VideoAudioContractTest {
                 writing.await();
                 Thread closer = new Thread(v::close, "closer");
                 closer.start();
-                io.github.bulixengine.api.ThreadWaits.waitUntilParked(closer);
+                io.github.bulixengine.test_support.ThreadWaits.waitUntilParked(closer);
                 assertEquals(List.of("write-start"), events, "描いている間は閉じない");
                 release.countDown();
                 closer.join();

@@ -1,12 +1,14 @@
 package io.github.bulixengine.core.l4_paint.scene_traversal;
 
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.PaintKeys;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -208,7 +210,7 @@ class PaintKeysTest {
                 @Override public void syncLayers(List<SceneWalker.Group> want, io.github.bulixengine.core.l4_paint.scene_traversal.LayerContext at) { }
                 @Override public void drawItem(io.github.bulixengine.core.l4_paint.paint_item.PaintItem el, LayerContext.Item item, float flat) {
                     if (!"card_bg".equals(el.id())) return;
-                    bg[0] = io.github.bulixengine.core.l5_host.view_surface.TestItems.value(el);
+                    bg[0] = io.github.bulixengine.test_support.page_samples.TestItems.value(el);
                     owner[0] = item.owner(PaintKeys.nodeKeyOf(cardHandle));
                     noSuchOwner[0] = item.owner(PaintKeys.nodeKeyOf(cardHandle + 10_000)) == null;
                 }

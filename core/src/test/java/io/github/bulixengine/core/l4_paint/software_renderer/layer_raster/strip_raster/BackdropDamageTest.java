@@ -11,11 +11,13 @@ import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.Prepa
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.SceneDamage;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.BackdropDamageScenes;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.BackdropDamageScenes.Scene;
-import io.github.bulixengine.core.l4_paint.gpu_renderer.PartialRepaintCheck;
+import io.github.bulixengine.test_support.renderer_checks.BackdropDamageScenes;
+import io.github.bulixengine.test_support.renderer_checks.BackdropDamageScenes.Scene;
+import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.renderer_checks.BackdropDamageScenes;
+import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;

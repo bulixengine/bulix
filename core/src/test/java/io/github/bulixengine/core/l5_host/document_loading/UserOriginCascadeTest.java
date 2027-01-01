@@ -69,7 +69,7 @@ class UserOriginCascadeTest {
     @Test
     @DisplayName("文脈の語彙のホストの要素の既定のスタイルは利用者の層に入り、UA の層（ua.css）には無い")
     void hostElementStylesAreInTheUserOrigin() {
-        io.github.bulixengine.core.l3_layout.McTestHostElements.run(UserOriginCascadeTest::hostStylesInUserOrigin);
+        io.github.bulixengine.test_support.McTestHostElements.run(UserOriginCascadeTest::hostStylesInUserOrigin);
         assertTrue(SheetLoader.userCss().isBlank(), "global には入れていない（クラスパスにあるだけでは効かない。BX-363A）");
     }
 

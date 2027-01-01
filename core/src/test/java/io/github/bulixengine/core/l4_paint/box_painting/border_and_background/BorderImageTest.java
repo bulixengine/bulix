@@ -1,11 +1,14 @@
 package io.github.bulixengine.core.l4_paint.box_painting.border_and_background;
 
-import io.github.bulixengine.core.l4_paint.BorderImageSamples;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.BorderImageSamples;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.paint_item.item_content.ImageCrop;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
+import io.github.bulixengine.test_support.page_samples.BorderImageSamples;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

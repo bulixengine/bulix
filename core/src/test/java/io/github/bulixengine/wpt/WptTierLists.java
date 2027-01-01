@@ -17,7 +17,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 
 /**
- * M8-3: WPT の段の合格の一覧・要約・ラチェット。合格は数え方ごとに別の一覧に持つ（{@link WptTierRun.Pass}）:
+ * BX-324: WPT の段の合格の一覧・要約・ラチェット。合格は数え方ごとに別の一覧に持つ（{@link WptTierRun.Pass}）:
  * <ul>
  *   <li>{@code passing.txt}（真合格）: {@code <script>} を持たない reftest と、JS なしで判定できる layout。落ちたら回帰</li>
  *   <li>{@code passing-crash.txt}: {@code <script>} を持たない crashtest（落ちず止まらずに描けた）。落ちたら回帰だが、描いた絵の
@@ -27,7 +27,7 @@ import java.util.function.Function;
  *   <li>{@code passing-suspect.txt}（印）: 合ったが参照が描くはずの箱を描いていない組（{@link Verdict#SUSPECT}）。合格に数えない</li>
  * </ul>
  * 結果が走らせるたびに変わるテストは {@code unstable.txt} に明示して外す。回帰に見えたテストを 1 本ずつ判定し直して黙って外すことは
- * しない（M8-3 で廃止。1 本ずつなら合格するものは手がかりとして出すが、回帰のまま落とす）。
+ * しない（BX-324 で廃止。1 本ずつなら合格するものは手がかりとして出すが、回帰のまま落とす）。
  */
 final class WptTierLists {
     private WptTierLists() {}
@@ -155,7 +155,7 @@ final class WptTierLists {
     }
 
     /**
-     * {@code platform} が空でなければ、その環境（夜間の検査の Linux の容器。M6a-6）の書体で走らせた結果として、一覧（Windows で締めたもの）と比べる:
+     * {@code platform} が空でなければ、その環境（夜間の検査の Linux の容器。BX-351）の書体で走らせた結果として、一覧（Windows で締めたもの）と比べる:
      * 一覧にあってこの環境の書体では合わないテストは {@code platform-<名>.txt} に書体の指紋つきで明示し（{@code update} はこのファイルだけを
      * 書き直し、合格の一覧と要約は書かない）、そこに無いテストが落ちたら回帰。記録した指紋と今の書体が違えば、比べずに落とす（取り直す）。
      */
@@ -216,7 +216,7 @@ final class WptTierLists {
     private static void platformRatchet(Map<WptTierRun.Pass, TreeSet<String>> locked, Map<WptTierRun.Pass, TreeSet<String>> passed, boolean update,
                                         Function<String, Verdict> isolated, String platform) throws IOException {
         Path file = platformList(platform);
-        String fonts = io.github.bulixengine.core.l4_paint.FontEnvironment.fingerprint();
+        String fonts = io.github.bulixengine.test_support.FontEnvironment.fingerprint();
         TreeSet<String> differs = new TreeSet<>(); // 回帰に数える数え方（真合格・crashtest）で、一覧にあるがこの環境で合わないもの
         for (WptTierRun.Pass p : List.of(WptTierRun.Pass.STATIC, WptTierRun.Pass.CRASH)) {
             TreeSet<String> lost = new TreeSet<>(locked.get(p));
@@ -227,14 +227,14 @@ final class WptTierLists {
             List<String> out = new ArrayList<>();
             out.add("# 生成物（WptTierRun。-Pwpt.platform=" + platform + " -Pwpt.update で締める）。合格の一覧（passing.txt・passing-crash.txt）に"
                     + "あるが、この環境の書体では合わないテスト。夜間の検査（scripts/wpt-nightly.sh）はここに無いテストが落ちたら回帰にする");
-            out.add(io.github.bulixengine.core.l4_paint.FontEnvironment.HEADER + fonts);
+            out.add(io.github.bulixengine.test_support.FontEnvironment.HEADER + fonts);
             out.addAll(differs);
             Files.write(file, out, StandardCharsets.UTF_8);
             System.out.println("WPT-TIERS " + platform + " で合わない一覧のテストを " + differs.size() + " 本として書いた（書体 " + fonts + "）");
             return;
         }
         if (!Files.exists(file)) throw new AssertionError(file + " が無い（-Pwpt.platform=" + platform + " -Pwpt.update で作る）");
-        String recorded = io.github.bulixengine.core.l4_paint.FontEnvironment.recorded(Files.readString(file, StandardCharsets.UTF_8));
+        String recorded = io.github.bulixengine.test_support.FontEnvironment.recorded(Files.readString(file, StandardCharsets.UTF_8));
         if (!fonts.equals(recorded)) {
             throw new AssertionError("書体の環境が記録と違う（記録 " + recorded + "・今 " + fonts + "）ので比べられない。同じ書体の環境で "
                     + "-Pwpt.platform=" + platform + " -Pwpt.update を走らせて " + file.getFileName() + " を取り直す");

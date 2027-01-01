@@ -2,15 +2,18 @@ package io.github.bulixengine.core.l4_paint.scene_traversal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.SceneWalkAccess;
+import io.github.bulixengine.test_support.SceneWalkAccess;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.paint_item.PaintItem;
 import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.OpItem;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.SceneWalkAccess;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

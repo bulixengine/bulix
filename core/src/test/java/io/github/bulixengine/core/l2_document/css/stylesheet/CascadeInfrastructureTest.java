@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.css_syntax.CssProperty;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser.MediaEnvironment;
@@ -17,6 +17,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
-import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.text_types.*;
 import io.github.bulixengine.core.l2_document.css.keyword_types.Overflow;

@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>{@code computed}: 算出値の文字列が期待値（どれか）に一致し、書いた値と違うなら算出値を書き直しても同じ算出値になる</li>
  *   <li>{@code valid}: 受理される（別の値 S の後に書くと S に勝つ）・直列化の候補が書いた値と同じ算出値になる</li>
  *   <li>{@code invalid}: 捨てられる（S の後に書いても S のまま。CSS の宣言は解析のときに捨てるので前の宣言が残る）</li>
- *   <li>{@code selector-valid}・{@code selector-forgiving}（M7-4a）: {@code querySelector} が投げず、規則 1 つになり、その {@code selectorText}
+ *   <li>{@code selector-valid}・{@code selector-forgiving}（BX-312A）: {@code querySelector} が投げず、規則 1 つになり、その {@code selectorText}
  *   が期待値（どれか）に一致し、読み戻しても同じ文字列になる。{@code @supports selector(…)} は {@code selector-valid} だけ真（寛容なリストで
  *   捨てた引数があれば偽）。{@code selectorText} を読む公開の CSSOM が無いので、シートの規則の直列化（{@code StyleRule#selector}）を読む</li>
  *   <li>{@code selector-invalid}: {@code querySelector} が {@code SyntaxError} を投げ、規則が捨てられる</li>

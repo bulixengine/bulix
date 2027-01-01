@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
-import static io.github.bulixengine.core.l5_host.user_input.EditPage.TARGETS;
+import static io.github.bulixengine.whole_page.user_input.EditPage.TARGETS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.core.l5_host.user_input.EditPage;
+import io.github.bulixengine.whole_page.user_input.EditPage;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.HostInput;
 import io.github.bulixengine.host.KeyMods;
@@ -21,6 +21,7 @@ import io.github.bulixengine.web.InputEvent;
 import io.github.bulixengine.web.MutationObserver;
 import io.github.bulixengine.web.MutationObserverInit;
 import io.github.bulixengine.web.Node;
+import io.github.bulixengine.whole_page.user_input.EditPage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;

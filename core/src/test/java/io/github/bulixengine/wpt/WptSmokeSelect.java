@@ -19,7 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * M8-3: 常時回す WPT のスモークの組（{@link WptSmokeTest}）を、WPT の段の分母と合格の一覧から選び、テストと依存するファイルを
+ * BX-324: 常時回す WPT のスモークの組（{@link WptSmokeTest}）を、WPT の段の分母と合格の一覧から選び、テストと依存するファイルを
  * {@code core/src/test/resources/wpt/smoke/tree} へ複製する道具。手で走らせる:
  * <pre>
  *   ./gradlew :core:wptSmokeSelect -Pwpt.root=&lt;WPT の木&gt;

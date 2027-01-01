@@ -3,10 +3,11 @@ package io.github.bulixengine.core.l3_layout.layout_fragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.fragment_parts.LinePiece;
 import io.github.bulixengine.core.l3_layout.inline_layout.InlineTextTest;
 import io.github.bulixengine.core.l3_layout.table_layout.ScrollableOverflow;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.SceneRun;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

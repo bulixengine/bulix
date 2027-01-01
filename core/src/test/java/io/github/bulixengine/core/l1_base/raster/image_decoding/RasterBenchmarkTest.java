@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l1_base.raster.image_decoding;
 
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
 
@@ -11,6 +11,8 @@ import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

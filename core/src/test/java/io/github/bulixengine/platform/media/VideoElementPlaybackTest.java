@@ -105,7 +105,7 @@ class VideoElementPlaybackTest {
             Stream s = new Stream(src);
             if (src.equals(held)) {
                 holding.countDown();
-                io.github.bulixengine.api.ThreadWaits.awaitUninterruptibly(gate);
+                io.github.bulixengine.test_support.ThreadWaits.awaitUninterruptibly(gate);
             }
             streams.add(s);
             return s;

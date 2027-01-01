@@ -4,7 +4,6 @@ import io.github.bulixengine.web.MouseEvent;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.Document;
 import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.IntersectionObserver;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
 
 import java.util.ArrayList;
@@ -20,7 +19,7 @@ import static io.github.bulixengine.ui.UI.render;
 /**
  * Showcase の 1 000 個の升（50 × 20 の要素）: なぞると光の跡が残り、クリックで升が生まれて波紋が広がり、ライフゲームが世代を進める。
  * ポインタは升ごとに聞かず、盤の {@code mousemove} 1 つから升を割り出す。ライフゲームは盤が画面に見える間だけ進み
- * （{@link IntersectionObserver}）、世代ごとに状態の変わった升だけクラスを付け替える。
+ * （{@code IntersectionObserver}）、世代ごとに状態の変わった升だけクラスを付け替える。
  */
 final class ShowcasePixels {
     static final int COLS = 50, ROWS = 20;

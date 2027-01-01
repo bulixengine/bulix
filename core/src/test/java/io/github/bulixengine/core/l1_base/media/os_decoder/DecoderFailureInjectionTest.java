@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l1_base.media.os_decoder;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaTrack;
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import io.github.bulixengine.platform.media.NativeCall;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;

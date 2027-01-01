@@ -2,7 +2,7 @@ package io.github.bulixengine.wpt;
 
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
@@ -15,6 +15,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.wpt.WptHarness.WptCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,6 @@ import static io.github.bulixengine.wpt.WptHarness.assertNotEqualsWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertTrueWpt;
 import static io.github.bulixengine.wpt.WptHarness.test;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
-import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.text_types.*;
 import io.github.bulixengine.core.l3_layout.scroll_and_viewport.Viewport;

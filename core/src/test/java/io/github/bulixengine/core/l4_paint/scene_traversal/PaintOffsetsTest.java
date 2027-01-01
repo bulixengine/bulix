@@ -2,17 +2,19 @@ package io.github.bulixengine.core.l4_paint.scene_traversal;
 
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.paint_item.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l4_paint.paint_item.PaintKeys;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

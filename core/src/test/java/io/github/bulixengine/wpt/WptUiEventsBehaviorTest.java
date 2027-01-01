@@ -24,7 +24,7 @@ import static io.github.bulixengine.wpt.WptHarness.test;
 
 /**
  * WPT の {@code uievents/} 領域から採用したケースの移植。公開の {@link View} / {@link HostInput} を通る
- * ヒットテスト・押下・解放・ホバーで同じ操作を再現する（M6f-7T で MOD テストから :core へ移設）。
+ * ヒットテスト・押下・解放・ホバーで同じ操作を再現する（BX-365H で MOD テストから :core へ移設）。
  */
 public class WptUiEventsBehaviorTest extends WptBehaviorTest {
 

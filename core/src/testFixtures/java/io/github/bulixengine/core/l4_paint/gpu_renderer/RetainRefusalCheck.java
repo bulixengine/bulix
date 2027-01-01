@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.renderer_checks.PartialRepaintCheck;
+import io.github.bulixengine.test_support.renderer_checks.RetainedLayerScenes;
 
 /**
  * BX-313E の番人（GPU。GL の {@code GlRetainRefusalTest}・Vulkan の {@code VkRetainRefusalTest} が同じ場面を使う）: 保つ層の置き場が層割りを

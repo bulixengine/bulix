@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.LedgerProbe;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,6 +18,7 @@ import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeIds;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;

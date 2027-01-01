@@ -1,6 +1,6 @@
 package io.github.bulixengine.platform.gpu;
 
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 

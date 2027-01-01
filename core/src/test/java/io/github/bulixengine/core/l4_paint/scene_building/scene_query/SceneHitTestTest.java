@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.Prop
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.TransformTree;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.l5_host.live_view.TestMotion;
+import io.github.bulixengine.test_support.page_samples.TestMotion;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
@@ -16,6 +16,7 @@ import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestMotion;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

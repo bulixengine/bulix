@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.scene_building;
 
-import static io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes.find;
+import static io.github.bulixengine.test_support.page_samples.TestBoxes.find;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l2_document.css.property_values.shape_and_corner.ClipPath;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.FilterList;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.ImageLayers;
@@ -21,6 +21,7 @@ import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.FilterOp;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.Transforms;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

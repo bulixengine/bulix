@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.software_renderer.scene3d_on_cpu;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.BlendMode3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.LightDesc;
@@ -12,6 +12,7 @@ import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 

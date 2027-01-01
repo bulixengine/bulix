@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.software_renderer.layer_raster;
 
-import io.github.bulixengine.core.TestDocuments;
+import io.github.bulixengine.test_support.TestDocuments;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.host_media;
 
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import java.lang.reflect.Proxy;
 import javax.sound.sampled.SourceDataLine;
 import org.junit.jupiter.api.Test;

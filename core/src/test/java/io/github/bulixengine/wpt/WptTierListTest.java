@@ -61,7 +61,7 @@ class WptTierListTest {
 
     /**
      * 要約の合格数は、数え方ごとの合格の一覧と分母の交わりと parsing の合格のファイルから数え直した値と同じ。どの一覧も、その数え方の
-     * 行だけを持つ（{@code <script>} を持つ reftest を真合格の一覧に入れない。M8-3）。
+     * 行だけを持つ（{@code <script>} を持つ reftest を真合格の一覧に入れない。BX-324）。
      */
     @Test
     void summaryIsDerivedFromThePassingListsAndTheDenominator() throws IOException {
@@ -103,7 +103,7 @@ class WptTierListTest {
                 "真合格は <script> を持たない reftest だけ（印と crashtest は種類の欄にだけ出す）");
     }
 
-    /** 回帰に見えたテストが 1 本ずつなら合格しても、黙って外さずに落ちる（M8-3。結果が変わるなら unstable.txt に明示する）。 */
+    /** 回帰に見えたテストが 1 本ずつなら合格しても、黙って外さずに落ちる（BX-324。結果が変わるなら unstable.txt に明示する）。 */
     @Test
     void aRegressionThatPassesAloneStillFails() throws IOException {
         List<WptTierRun.Row> rows = WptTierRun.denominator();
@@ -130,7 +130,7 @@ class WptTierListTest {
         assertNull(WptTreeDocument.resolve("/css/css-x/t.html", "data:image/png;base64,AAAA"));
         assertNull(WptTreeDocument.resolve("/css/css-x/t.html", "http://example.com/a.png"));
         assertNull(WptTreeDocument.resolve("/css/css-x/t.html", "#x"));
-        // *.sub.* の差し込み: 同じ出所は木の相対のパス、別のポートは http の URL のまま残り、読み手が木のファイルへ引く（M9-3B の 3）
+        // *.sub.* の差し込み: 同じ出所は木の相対のパス、別のポートは http の URL のまま残り、読み手が木のファイルへ引く（BX-323B の 3）
         String same = WptTreeDocument.substitute("t.sub.html", "http://{{host}}:{{ports[http][0]}}/css/a.png");
         String other = WptTreeDocument.substitute("t.sub.html", "http://{{hosts[][]}}:{{ports[http][1]}}/css/a.png?pipe=x");
         assertEquals("css/a.png", WptTreeDocument.resolve("/css/css-x/t.sub.html", same));
@@ -199,7 +199,7 @@ class WptTierListTest {
 
     /**
      * 参照どうしが mismatch で指し合う輪（css-text/text-align の {@code *-last-*}: 揃えの 4 つが互いに「違う」）は、wptrunner と同じく同じ組を
-     * 同じ関係で 2 度比べずに断つ。全て違えば合格、どこかが同じなら不合格（M8-16 ⑫。以前は 32 手で打ち切って全て不合格にした）。
+     * 同じ関係で 2 度比べずに断つ。全て違えば合格、どこかが同じなら不合格（BX-345 ⑫。以前は 32 手で打ち切って全て不合格にした）。
      */
     @Test
     void mutualMismatchCyclesAreCutAtTheFirstRepeatedComparison(@TempDir Path root) throws Exception {
@@ -250,7 +250,7 @@ class WptTierListTest {
 
     /**
      * 木の Ahem で描く（字は em の正方形を塗る）。Ahem が効かなければ段の分母の 3 割の Ahem を使うテストが偶然の結果になる。木は
-     * スモークの組に複製したもの（M8-3。以前は WPT の木があるときだけ試した）。固定の資源は総称ファミリも木の書体で描く。
+     * スモークの組に複製したもの（BX-324。以前は WPT の木があるときだけ試した）。固定の資源は総称ファミリも木の書体で描く。
      */
     @Test
     void ahemFromTheTreeDrawsEmSquares(@TempDir Path root) throws Exception {
@@ -280,7 +280,7 @@ class WptTierListTest {
     }
 
     /**
-     * 参照が地の色の箱を描き損ねたら、{@code rel=match} で合っても・{@code rel=mismatch} で違っても印（M8-3）。何も描かない参照
+     * 参照が地の色の箱を描き損ねたら、{@code rel=match} で合っても・{@code rel=mismatch} で違っても印（BX-324）。何も描かない参照
      * {@code blank.html} との {@code rel=mismatch}（「何かを描いた」を確かめる WPT の書き方）は合格のまま。
      */
     @Test

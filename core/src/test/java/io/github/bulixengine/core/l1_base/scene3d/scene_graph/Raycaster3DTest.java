@@ -4,11 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.extension.scene3d.Box3;
 import io.github.bulixengine.extension.scene3d.Matrix4;
 import io.github.bulixengine.extension.scene3d.Ray;
 import io.github.bulixengine.extension.scene3d.Vector3;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

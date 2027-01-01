@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.l5_host.document_loading;
 
+import io.github.bulixengine.chrome_comparison.layout_and_text.FidelityDumper;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FidelityDumper;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.chrome_comparison.layout_and_text.FidelityDumper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -13,8 +14,10 @@ import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.stylesheet.ParsedSheet;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.document_object.PageSheet;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

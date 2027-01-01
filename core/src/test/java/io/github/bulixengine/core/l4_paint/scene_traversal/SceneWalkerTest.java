@@ -3,16 +3,19 @@ package io.github.bulixengine.core.l4_paint.scene_traversal;
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.SceneDamage;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.SceneWalkAccess;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.SceneWalkAccess;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.PaintKeys;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.paint_item.PaintOffsets;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.SceneWalkAccess;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -224,7 +227,7 @@ public class SceneWalkerTest {
                 + "width:40px;height:40px;background:#f00'></div></body></html>", 200, 100, FontResolver.FALLBACK)) {
             v.frame(1000L, new SoftwareRenderBackend(200, 100, 1f), true);
             RenderFrame f = v.ui().renderFrame(null, null, 1000L);
-            TestItem bg = io.github.bulixengine.core.l5_host.view_surface.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
+            TestItem bg = io.github.bulixengine.test_support.page_samples.TestItems.of(v.ui()).stream().filter(i -> "a_bg".equals(i.id())).findFirst().orElseThrow();
             assertTrue(bg.parentKey() != 0L || bg.parentId() != null, "前提: 背景は親の鍵を持つ");
             Recorder rec = walk(PreparedFrame.full(f.withOverlays(new io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps()
                     .rect("a_bg", bg.x(), bg.y(), bg.width(), bg.height(), bg.bgColor()).build())));

@@ -9,7 +9,7 @@ import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlInterface;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.gl.GlApi;
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;

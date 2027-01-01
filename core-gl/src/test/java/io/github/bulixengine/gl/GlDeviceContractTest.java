@@ -66,7 +66,7 @@ class GlDeviceContractTest extends GpuDeviceContract {
         return new GlDevice(LwjglGlApi.current());
     }
 
-    /** 同じ文脈の上の別の装置（文脈を分け合う 2 つの窓は {@link GlSharedImagesTest}）。 */
+    /** 同じ文脈の上の別の装置（文脈を分け合う 2 つの窓は {@code GlSharedImagesTest}）。 */
     @Override
     protected GpuDevice peer(GpuDevice d) {
         GlDevice other = new GlDevice(LwjglGlApi.current());

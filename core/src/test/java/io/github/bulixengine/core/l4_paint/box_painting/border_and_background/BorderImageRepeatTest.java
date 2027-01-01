@@ -1,13 +1,14 @@
 package io.github.bulixengine.core.l4_paint.box_painting.border_and_background;
 
-import static io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes.find;
+import static io.github.bulixengine.test_support.page_samples.TestBoxes.find;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.BorderImageRepeat;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Tiling;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

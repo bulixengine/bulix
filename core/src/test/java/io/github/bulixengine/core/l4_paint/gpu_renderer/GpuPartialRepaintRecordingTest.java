@@ -9,6 +9,7 @@ import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDev
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ScissorSet;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.renderer_checks.ScatteredMotion;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

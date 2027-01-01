@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l5_host.live_view.scroll_state;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.TestDocuments;
-import io.github.bulixengine.core.l4_paint.ShaderGradientEmulator;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.TestDocuments;
+import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradientEmulator;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l3_layout.scroll_and_viewport.LayoutMetrics;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
@@ -12,8 +12,12 @@ import io.github.bulixengine.core.l4_paint.paint_item.TextProps;
 import io.github.bulixengine.core.l4_paint.paint_item.TextBlock;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
-import io.github.bulixengine.core.l5_host.live_view.UniformFontFace;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.UniformFontFace;
+import io.github.bulixengine.test_support.UniformFontFace;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -150,7 +154,7 @@ public class ShowcaseWebComparisonTest {
             TestBoxes.Box search = r.one("search-wrapper");
             TestBoxes.Box actions = r.one("header-actions");
 
-            for (TestBoxes.Box child : io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes.elementBoxes(search)) {
+            for (TestBoxes.Box child : io.github.bulixengine.test_support.page_samples.TestBoxes.elementBoxes(search)) {
                 assertInside(child, search, name + ": 検索バーの子 <" + child.node.tag + ">");
             }
             assertFalse(overlaps(brand, search), name + ": ロゴと検索バーが重ならない");
@@ -233,7 +237,7 @@ public class ShowcaseWebComparisonTest {
         private void columnsMatchChromeWith(String name, FontResolver fonts) {
             RenderResult r = renderAt(W, H, fonts);
             TestBoxes.Box grid = r.one("web-grid");
-            List<TestBoxes.Box> cols = io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes.elementBoxes(grid);
+            List<TestBoxes.Box> cols = io.github.bulixengine.test_support.page_samples.TestBoxes.elementBoxes(grid);
             assertEquals(3, cols.size());
             float[][] chrome = {{12, 190}, {214, 396}, {622, 220}};
             for (int i = 0; i < 3; i++) {
@@ -256,7 +260,7 @@ public class ShowcaseWebComparisonTest {
         void cardMetaRowFits() {
             RenderResult r = inGame();
             for (TestBoxes.Box meta : r.byClass("card-meta")) {
-                List<TestBoxes.Box> kids = io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes.elementBoxes(meta);
+                List<TestBoxes.Box> kids = io.github.bulixengine.test_support.page_samples.TestBoxes.elementBoxes(meta);
                 assertEquals(2, kids.size());
                 assertFalse(overlaps(kids.get(0), kids.get(1)), "バッジとタグが重ならない");
                 for (TestBoxes.Box k : kids) assertInside(k, meta, "カード上段の項目");

@@ -1,13 +1,15 @@
 package io.github.bulixengine.core.l4_paint.software_renderer;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
-import io.github.bulixengine.core.GoldenFiles;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.GoldenFiles;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.font.OutlineFontFace;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

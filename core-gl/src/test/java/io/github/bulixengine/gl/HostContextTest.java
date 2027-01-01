@@ -109,7 +109,7 @@ class HostContextTest {
     void viewsOfOneContextDrawTheSamePicturesAsAlone() {
         requireGl();
         makeHostCurrent();
-        io.github.bulixengine.core.SharedPlaceCheck.check(() -> {
+        io.github.bulixengine.test_support.renderer_checks.SharedPlaceCheck.check(() -> {
             Thread render = Thread.currentThread();
             return HostGpu.openGl(work -> {
                 assertSame(render, Thread.currentThread());

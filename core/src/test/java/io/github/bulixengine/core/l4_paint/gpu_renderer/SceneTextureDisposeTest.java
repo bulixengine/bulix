@@ -7,13 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.extension.scene3d.Material;
 import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 

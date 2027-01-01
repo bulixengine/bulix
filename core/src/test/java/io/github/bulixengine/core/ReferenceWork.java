@@ -16,7 +16,7 @@ import java.util.Arrays;
  * 比はずれを減らすが消しはしないので、上限の比には実測の 2 倍の幅を置き、性能の主張は今までどおり交互 A/B で行う。
  *
  * <p><b>エンジンに依らない</b>: エンジンの型を 1 つも使わないので、エンジンを速く／遅くしても基準は動かない（使うのは JDK の
- * {@code java.lang}・{@link Arrays#sort(int[])}・正規表現だけ。{@code MemoryAndLatencyGateTest} が確かめる）。JDK の共有の
+ * {@code java.lang}・{@code Arrays#sort(int[])}・正規表現だけ。{@code MemoryAndLatencyGateTest} が確かめる）。JDK の共有の
  * 呼び出し口のうち、エンジンの型が流れる口（{@code HashMap}・{@code Comparator}・{@code List}）は使わない。場面と同じ JVM で回すので、
  * それらの口の型の記録を汚して場面の側の JIT を変えないため（基準は場面の前の、まだ何も持たない JVM で測る）。
  *

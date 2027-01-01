@@ -14,10 +14,8 @@ import static io.github.bulixengine.wpt.WptHarness.assertFalseWpt;
 import static io.github.bulixengine.wpt.WptHarness.assertTrueWpt;
 import static io.github.bulixengine.wpt.WptHarness.test;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
-import io.github.bulixengine.core.l4_paint.*;
 import io.github.bulixengine.core.l1_base.text.*;
 import io.github.bulixengine.core.l1_base.text.text_types.*;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l3_layout.scroll_and_viewport.Viewport;
 import io.github.bulixengine.core.l3_layout.scroll_and_viewport.LayoutMetrics;
 import io.github.bulixengine.core.l2_document.css.keyword_types.Overflow;
@@ -30,9 +28,9 @@ import io.github.bulixengine.core.l2_document.css.keyword_types.BorderStyle;
  * <p>各テストケースは {@link WptCase} で WPT の相対パスと固定コミット SHA に紐づき、
  * 仕様どおりの振る舞い（DOM Standard）を JUnit で検証する。
  *
- * <p><b>JUnit への移植であり、WPT の原文を動かした証拠ではない</b>（計画書 §2.5 の M6f-3B）: 内部の型（{@code core.l2_document.dom.node_tree}）を
+ * <p><b>JUnit への移植であり、WPT の原文を動かした証拠ではない</b>（計画書 §2.5 の BX-361B）: 内部の型（{@code core.l2_document.dom.node_tree}）を
  * 直に使う。公開 API で DOM の動作を固定する契約は {@code web} の {@code *ContractTest}（{@code WebContractTestsUsePublicApiTest} が
- * 内部の型を名指さないことを見る）、原文の実行は M6f-3C。
+ * 内部の型を名指さないことを見る）、原文の実行は BX-361C。
  */
 public class WptDomBehaviorTest extends WptBehaviorTest {
 

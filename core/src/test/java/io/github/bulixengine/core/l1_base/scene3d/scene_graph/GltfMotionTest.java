@@ -2,12 +2,13 @@ package io.github.bulixengine.core.l1_base.scene3d.scene_graph;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.scene3d.SkinnedGlb;
+import io.github.bulixengine.test_support.page_samples.SkinnedGlb;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.gltf_loading.GltfBinaryLoader;
 import io.github.bulixengine.core.l1_base.scene3d.animation.MotionAction;
 import io.github.bulixengine.core.l1_base.scene3d.animation.MotionMixer;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.MotionClip;
+import io.github.bulixengine.test_support.page_samples.SkinnedGlb;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.function.UnaryOperator;

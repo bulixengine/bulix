@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.l4_paint.image_resources;
 
 import io.github.bulixengine.core.l4_paint.paint_item.item_content.VideoContent;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoSource;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;

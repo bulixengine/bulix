@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.l1_base.raster.image_decoding;
 
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.IIOImage;

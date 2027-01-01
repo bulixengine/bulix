@@ -1,8 +1,9 @@
 package io.github.bulixengine.core.l4_paint.scene_building;
 
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRendering;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

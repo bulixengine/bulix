@@ -20,18 +20,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * M8-3: 常時回す WPT のスモークの組。WPT の段の分母（{@link WptTierRun}。今の版の WPT）の段 1・段 2 の全ての仕様から選んで
+ * BX-324: 常時回す WPT のスモークの組。WPT の段の分母（{@link WptTierRun}。今の版の WPT）の段 1・段 2 の全ての仕様から選んで
  * 複製したテスト（{@code wpt/smoke/smoke.tsv}・{@code wpt/smoke/tree/}。{@link WptSmokeSelect} の生成物）を、OS の書体を使わずに
  * （木の Ahem と CSSTest の書体だけ。{@link WptTierRun.Resources#fixed}）描いて判定し、1 本でも落ちたら落ちる。OS に依らないので
- * Windows でも Linux の CI でも同じに判定する（M8-3 の前の 300 組は古い版の 4 仕様だけで、OS の書体に左右されるので Windows でしか
+ * Windows でも Linux の CI でも同じに判定する（BX-324 の前の 300 組は古い版の 4 仕様だけで、OS の書体に左右されるので Windows でしか
  * 判定していなかった）。
  *
  * <p>落ちたら: 回帰なら直す。直した不具合で偶然の合格が外れた（テストと参照が同じく誤っていた）なら、段の一覧を締めてから
  * {@code :core:wptSmokeSelect} で選び直す。調べるときは {@code -Dwpt.smoke.diag=<テスト>[,...]} で {@code build/wpt-smoke-diag/} へ PNG を書く。</p>
  */
-class WptSmokeTest {
+public class WptSmokeTest {
     static final Path DIR = Path.of("core/src/test/resources/wpt/smoke");
-    static final Path TREE = DIR.resolve("tree");
+    public static final Path TREE = DIR.resolve("tree");
     static final Path LIST = DIR.resolve("smoke.tsv");
 
     /** 判定の種類（{@link WptTierRun#judge} の引数）。 */

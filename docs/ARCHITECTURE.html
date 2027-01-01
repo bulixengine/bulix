@@ -388,7 +388,7 @@ MOD に固有の宣言（<code>data-channel</code> のある <code>data-bind</co
 <hr />
 <h2 id="section-7">7. 管理指標とアーキテクチャの番人（ラチェット）</h2>
 <p>コードの肥大化と責務の重複の再発を防ぐため、次の指標を機械的に検査し、上限を超えたらビルドを落とす。<code>:core</code> の側は
-<a href="../core/src/test/java/io/github/bulixengine/core/StructurePlanRatchetTest.java"><code>StructurePlanRatchetTest</code></a>（M2・M4・M5・M7・M8・DOM 直書き・R6・入力の合成の置き場・消した型の名前が文書に残らないこと）、
+<a href="../core/src/test/java/io/github/bulixengine/architecture_guards/code_shape/StructurePlanRatchetTest.java"><code>StructurePlanRatchetTest</code></a>（M2・M4・M5・M7・M8・DOM 直書き・R6・入力の合成の置き場・消した型の名前が文書に残らないこと）、
 MOD の側は <code>ArchitectureTest</code>（EnderFrameLib のリポジトリ。M1・M3・M6・M1 拡張と、MOD の中の M2・M4・M5・M7。M6 の他は上限 0）が数える。上限は下げる方向にだけ動かす（<a href="../CONTRIBUTING.md">CONTRIBUTING.md</a>）。</p>
 <div class="table"><table>
 <thead>

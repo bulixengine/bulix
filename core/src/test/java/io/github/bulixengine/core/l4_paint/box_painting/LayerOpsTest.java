@@ -9,7 +9,7 @@ import io.github.bulixengine.core.l3_layout.FragmentPipeline;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutSession;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.DrawOps;
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
@@ -17,6 +17,7 @@ import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneQuery;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -50,7 +51,7 @@ class LayerOpsTest {
     }
 
     private static List<TestItem> items(Built b) {
-        return io.github.bulixengine.core.l5_host.view_surface.TestItems.of(b.scene, PropertyTrees.of(new ScrollState().offsets(), W, H), b.doc.sheet.keyframes);
+        return io.github.bulixengine.test_support.page_samples.TestItems.of(b.scene, PropertyTrees.of(new ScrollState().offsets(), W, H), b.doc.sheet.keyframes);
     }
 
     private static SceneLayer layer(Built b, String id) {

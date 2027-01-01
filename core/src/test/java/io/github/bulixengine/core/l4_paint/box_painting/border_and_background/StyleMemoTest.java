@@ -2,10 +2,13 @@ package io.github.bulixengine.core.l4_paint.box_painting.border_and_background;
 
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -73,7 +76,7 @@ class StyleMemoTest {
 
     private static TestBoxes.Box find(TestBoxes.Box box, String cls) {
         if (box.node != null && cls.equals(box.node.getAttribute("class"))) return box;
-        for (var child : io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes.elements(box)) {
+        for (var child : io.github.bulixengine.test_support.page_samples.TestBoxes.elements(box)) {
             var hit = find(child, cls);
             if (hit != null) return hit;
         }

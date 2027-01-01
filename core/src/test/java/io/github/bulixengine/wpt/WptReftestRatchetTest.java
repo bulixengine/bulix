@@ -2,13 +2,14 @@ package io.github.bulixengine.wpt;
 
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.TransformList;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -24,25 +25,25 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * WPT の reftest の判定の道具（M8-3 で古い版の 300 組のコーパスを外し、判定の道具と単体だけにした）: 描画・画素の比較・許容の範囲の読み取り・
+ * WPT の reftest の判定の道具（BX-324 で古い版の 300 組のコーパスを外し、判定の道具と単体だけにした）: 描画・画素の比較・許容の範囲の読み取り・
  * 診断の PNG と、判定の論理の単体。WPT の段の判定は {@link WptTierRun}、常時回す組は {@link WptSmokeTest}。
  *
  * <ul>
  *   <li>「空白どうしで一致」は合格にしない（何も描けていないのを見逃さない）。</li>
- *   <li>参照が描くはずの箱（地の色）を描いていなければ、合っても・違っても {@link Verdict#SUSPECT}（M8-3）: {@code rel=match} なら
+ *   <li>参照が描くはずの箱（地の色）を描いていなければ、合っても・違っても {@link Verdict#SUSPECT}（BX-324）: {@code rel=match} なら
  *       両方が描き損ねて説明の文だけで合った疑い、{@code rel=mismatch} なら参照の描き損ねで違っただけの空振り（{@code blank.html} の
  *       ように何も描かない参照は、描くはずの箱が無いので空振りにしない）。</li>
  * </ul>
  * 描画は渡された書体・800×600・等倍・白い地。許容差は {@code <meta name=fuzzy>} に従う（無ければ完全一致）。
  */
-class WptReftestRatchetTest {
-    static final int W = 800, H = 600;
+public class WptReftestRatchetTest {
+    public static final int W = 800, H = 600;
     /**
      * レイアウトの書体。描画はシステム書体の字形で描くので、測定もシステム書体でないと、文字列の区切り方が違うテストと参照
      * （{@code un<span></span>bro} と {@code unbro}）で字の位置が食い違う（{@link FontResolver#FALLBACK} は概算の幅しか返さない）。
      */
-    static final FontResolver FONTS = io.github.bulixengine.core.l1_base.text.font.SystemFonts.system();
-    static final long T0 = 10_000L;
+    public static final FontResolver FONTS = io.github.bulixengine.core.l1_base.text.font.SystemFonts.system();
+    public static final long T0 = 10_000L;
     private static final Pattern FUZZY = Pattern.compile("<meta[^>]+name=[\"']?fuzzy[\"']?[^>]*content=[\"']([^\"']*)[\"']", Pattern.CASE_INSENSITIVE);
     private static final Pattern MAXDIFF = Pattern.compile("maxDifference=(\\d+)(?:-(\\d+))?");
     private static final Pattern TOTALPX = Pattern.compile("totalPixels=(\\d+)(?:-(\\d+))?");
@@ -51,13 +52,13 @@ class WptReftestRatchetTest {
      * 結果: 合格 / 不一致 / 空白 / 例外 / 時間切れ（レイアウトが終わらない）/ 判定しない（JS が要る。{@link WptLayoutCheck}）/
      * 合ったが参照が描くはずの箱を描いていない（説明の文だけで合った疑い。合格に数えない）。
      */
-    enum Verdict { PASS, MISMATCH, BLANK, ERROR, HANG, UNJUDGED, SUSPECT }
+    public enum Verdict { PASS, MISMATCH, BLANK, ERROR, HANG, UNJUDGED, SUSPECT }
 
     /** 描いた絵と、その絵の箱の木（{@link #paintedAsRequested} が読む）。 */
     record Drawn(Pixmap pixmap, TestBoxes.Box boxes) {}
 
     /** 文書を描く（箱の木 → 断片木 → 描画用の木 → 表示リスト → ソフトウェア描画。テストも参照も同じ経路）。 */
-    static Pixmap render(String html) {
+    public static Pixmap render(String html) {
         return render(html, FONTS, null);
     }
 
@@ -65,7 +66,7 @@ class WptReftestRatchetTest {
      * {@link #render(String)} の書体と画像を渡す形（WPT の木から資源を読む {@link WptTierRun}）。画像の画素数の解決など文脈の値は
      * 呼び手が入れる。{@code images} が null なら背景の画像などを描かない。
      */
-    static Pixmap render(String html, FontResolver fonts, io.github.bulixengine.core.l4_paint.image_resources.ImageProvider images) {
+    public static Pixmap render(String html, FontResolver fonts, io.github.bulixengine.core.l4_paint.image_resources.ImageProvider images) {
         return drawn(html, fonts, images).pixmap();
     }
 
@@ -91,11 +92,11 @@ class WptReftestRatchetTest {
         if (doc.root instanceof io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument hd) hd.setInteractionState(state);
         SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f).fonts(fonts).clearColor(base); // 字の形も同じ書体から引く
         if (images != null) b.images(images);
-        // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（M9-3B）
+        // 画像は描く前に読み終えている（ブラウザは load の後に撮る）: <img> と背景の層の固有の大きさを木の画像から引く（BX-323B）
         io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.Frame frame = io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender.document(doc, W, H, Map.of(),
                 new io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState(), fonts, state, images == null ? null : io.github.bulixengine.core.l2_document.box_tree.box_types.ViewImages.of(images::intrinsicSize, images::svg,
                         src -> { var img = images.load(src, 0, 0); return img == null ? null : img.pixmap(); }),
-                false); // ブラウザの WPT の撮り方（スクロールバーを隠す）と同じく、ビューポートのスクロールバーは描かない（M8-23）
+                false); // ブラウザの WPT の撮り方（スクロールバーを隠す）と同じく、ビューポートのスクロールバーは描かない（BX-356）
         b.render(frame.renderFrameAt(T0));
         return new Drawn(b.pixmap(), TestBoxes.root(frame));
     }
@@ -169,7 +170,7 @@ class WptReftestRatchetTest {
     }
 
     /** premultiplied ARGB を白い地（ブラウザのキャンバスの既定）へ合成した不透明色。 */
-    static int overWhite(int pm) {
+    public static int overWhite(int pm) {
         int ia = 255 - (pm >>> 24);
         int r = Math.min(255, ((pm >>> 16) & 0xFF) + ia), g = Math.min(255, ((pm >>> 8) & 0xFF) + ia), b = Math.min(255, (pm & 0xFF) + ia);
         return 0xFF000000 | r << 16 | g << 8 | b;
@@ -219,7 +220,7 @@ class WptReftestRatchetTest {
     }
 
     /**
-     * 参照の文書が、地の色を宣言した見える箱を描いたか（M8-3）: 不透明に近い・白でない地の色を持ち、変形・透明・隠す指定の無い、
+     * 参照の文書が、地の色を宣言した見える箱を描いたか（BX-324）: 不透明に近い・白でない地の色を持ち、変形・透明・隠す指定の無い、
      * 画面の内の大きさのある箱の矩形に、白でない画素が 1 つも無ければ描き損ねた。不透明な地の色を持つ子孫が覆うかもしれない箱
      * （表のセルの中の白い {@code div}）は見ない。描き損ねた参照との比較は合っても違っても当てにならないので、合格に数えない
      * （{@link Verdict#SUSPECT}）。
@@ -241,7 +242,7 @@ class WptReftestRatchetTest {
             int x1 = Math.min(W, (int) Math.floor(b.x() + b.w())), y1 = Math.min(H, (int) Math.floor(b.y() + b.h()));
             if (x1 - x0 >= 2 && y1 - y0 >= 2 && !inked(p, x0, y0, x1, y1)) return b;
         }
-        // 中身は切り抜かれる（overflow・paint containment）か動く。ビューポート（根の箱。M8-23 からスクロールの箱）は撮るときにスクロールせず、
+        // 中身は切り抜かれる（overflow・paint containment）か動く。ビューポート（根の箱。BX-356 からスクロールの箱）は撮るときにスクロールせず、
         // 箱の矩形を画面の縁で切って読むので下りる
         if (depth > 0 && (b.isScrollContainer() || st.facts.overflowX != io.github.bulixengine.core.l2_document.css.keyword_types.Overflow.VISIBLE
                 || st.facts.overflowY != io.github.bulixengine.core.l2_document.css.keyword_types.Overflow.VISIBLE)) {
@@ -274,7 +275,7 @@ class WptReftestRatchetTest {
         return out;
     }
 
-    static void writePng(Pixmap p, Path file) throws IOException {
+    public static void writePng(Pixmap p, Path file) throws IOException {
         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         int[] px = new int[W * H];
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) px[y * W + x] = overWhite(p.get(x, y));

@@ -2,7 +2,7 @@ package io.github.bulixengine.desktop;
 
 import io.github.bulixengine.platform.media.AudioOutput;
 import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l5_host.host_media.VideoDecoderBridge;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.media.MediaPlayback;
@@ -12,6 +12,7 @@ import io.github.bulixengine.host.NetworkPolicy;
 import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

@@ -1,6 +1,6 @@
 package io.github.bulixengine.bench;
 
-import io.github.bulixengine.core.TestDocuments;
+import io.github.bulixengine.test_support.TestDocuments;
 import io.github.bulixengine.core.l2_document.dom.html_parser.MarkdownParser;
 
 import java.io.IOException;

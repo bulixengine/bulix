@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.grid_layout;
 
-import io.github.bulixengine.core.ClassRefs;
+import io.github.bulixengine.architecture_guards.ClassRefs;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxChunk;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;

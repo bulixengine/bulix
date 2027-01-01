@@ -28,7 +28,7 @@ public interface GlPlatform extends AutoCloseable {
     /** {@link #enter()} の前のコンテキストへ戻す（窓の無いコンテキストだけ。自分の窓のコンテキストは現在のまま置く）。 */
     void exit();
 
-    /** 窓の描画先の画素の大きさを {@code out[0]}・{@code out[1]} に書く（表示する窓が無ければ {@link IllegalStateException}）。 */
+    /** 窓の描画先の画素の大きさを {@code out[0]}・{@code out[1]} に書く（表示する窓が無ければ {@code IllegalStateException}）。 */
     void framebufferSize(int[] out);
 
     /** 窓の裏の面を表へ出す。 */

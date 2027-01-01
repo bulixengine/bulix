@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l5_host.view_surface.EngineSurface;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.WindowControls;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.core.Reachable;
+import io.github.bulixengine.architecture_guards.state_and_lifetime.Reachable;
 import io.github.bulixengine.core.l2_document.dom.document_object.DomWindow;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.extension.HostDrawing;

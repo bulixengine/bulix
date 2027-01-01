@@ -5,7 +5,7 @@ import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.core.l5_host.native_window.TestWindowRenderer;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
-import io.github.bulixengine.core.TestDocuments;
+import io.github.bulixengine.test_support.TestDocuments;
 import io.github.bulixengine.platform.window.PresentTarget;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.native_window.WindowApp;

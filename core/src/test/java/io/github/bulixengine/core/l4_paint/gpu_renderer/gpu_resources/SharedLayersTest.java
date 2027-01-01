@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l5_host.view_surface.standalone_view.Standalon
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourceAccount;
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourcePool;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import io.github.bulixengine.platform.gpu.FaultyGpuDevice;
 import io.github.bulixengine.platform.gpu.HostTurn;
 import java.util.ArrayList;

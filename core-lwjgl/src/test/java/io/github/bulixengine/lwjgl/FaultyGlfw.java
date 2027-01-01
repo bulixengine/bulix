@@ -1,6 +1,6 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.Faults;
+import io.github.bulixengine.test_support.Faults;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.LongSupplier;

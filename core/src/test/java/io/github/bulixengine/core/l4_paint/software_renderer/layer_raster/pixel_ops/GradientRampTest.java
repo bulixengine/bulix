@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.pixel
 import io.github.bulixengine.core.l4_paint.box_painting.border_and_background.BoxDecorations.Rect;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Gradients;
-import io.github.bulixengine.core.l4_paint.ShaderGradientEmulator;
+import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradientEmulator;
 import io.github.bulixengine.core.l4_paint.shape_emission.SoftShapes;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradient;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Tiling;

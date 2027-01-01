@@ -44,7 +44,7 @@ class KernelBaselineTest {
     @Test
     void onlyTheDesktopAndVulkanModulesAskForNativeAccess() throws IOException {
         for (String module : List.of("core-desktop", "core-vulkan")) {
-            String build = io.github.bulixengine.core.RatchetSupport.buildScript(Path.of(""), module);
+            String build = io.github.bulixengine.architecture_guards.RatchetSupport.buildScript(Path.of(""), module);
             assertTrue(build.contains("--enable-native-access"), module + " は試験で FFM を許す");
             assertTrue(build.contains("languageVersion = JavaLanguageVersion.of(25)"), "FFM を使うモジュールは Java 25: " + module);
             assertFalse(build.contains("org.lwjgl:lwjgl-vulkan"), "Vulkan は LWJGL を使わない: " + module);

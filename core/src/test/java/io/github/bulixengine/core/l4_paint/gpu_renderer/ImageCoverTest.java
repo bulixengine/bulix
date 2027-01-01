@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * BX-405F: 描く範囲を全て覆う画像を貼るだけの命令にし、不透明な画像に隠れる図形を描かないこと（画素が同じことは GL と Vulkan の
- * {@link ImageCoverCheck}）。ここでは GPU の命令の列と、書き換わる画像の不透明かを、装置なしで見る。
+ * {@code ImageCoverCheck}）。ここでは GPU の命令の列と、書き換わる画像の不透明かを、装置なしで見る。
  */
 class ImageCoverTest {
     private static final int W = 200, H = 120;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.resource_budget;
 
-import io.github.bulixengine.api.Inputs;
+import io.github.bulixengine.test_support.Inputs;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.ResourceBudget;
 import io.github.bulixengine.host.ResourceUsage;

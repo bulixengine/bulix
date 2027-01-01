@@ -5,14 +5,15 @@ import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.SceneR
 import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.strip_raster.RasterProbe;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.TestDocuments;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.TestDocuments;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -240,14 +241,14 @@ class SoftwarePaintCostTest {
     }
 
     /**
-     * BX-253: 箱の飾りを乱数で組み合わせた文書（{@link io.github.bulixengine.core.l4_paint.DecorationCorpus}。GPU と CPU の比較と同じ。
+     * BX-253: 箱の飾りを乱数で組み合わせた文書（{@link io.github.bulixengine.test_support.page_samples.DecorationCorpus}。GPU と CPU の比較と同じ。
      * 辺ごとの幅と色・楕円の角・半透明・影の 3 種・輪郭線・破線と点線・変形）で、形の値から導く近道あり／なしの画素が完全に一致する。
      */
     @Test
     void randomDecorationsAreIdenticalWithAndWithoutTheShortcut() {
-        int w = io.github.bulixengine.core.l4_paint.DecorationCorpus.W, h = io.github.bulixengine.core.l4_paint.DecorationCorpus.H;
+        int w = io.github.bulixengine.test_support.page_samples.DecorationCorpus.W, h = io.github.bulixengine.test_support.page_samples.DecorationCorpus.H;
         for (int seed = 0; seed < 16; seed++) {
-            assertSame("飾り " + seed, items(io.github.bulixengine.core.l4_paint.DecorationCorpus.doc(5000 + seed, true), w, h), w, h);
+            assertSame("飾り " + seed, items(io.github.bulixengine.test_support.page_samples.DecorationCorpus.doc(5000 + seed, true), w, h), w, h);
         }
     }
 

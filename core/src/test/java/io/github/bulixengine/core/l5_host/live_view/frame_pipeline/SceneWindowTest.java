@@ -1,10 +1,11 @@
 package io.github.bulixengine.core.l5_host.live_view.frame_pipeline;
 
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.FrameOracle;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.MutationScenario;
+import io.github.bulixengine.whole_page.incremental_vs_full.FrameOracle;
+import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard.UiFocus;
-import io.github.bulixengine.core.l5_host.live_view.scroll_state.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
+import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
@@ -18,6 +19,8 @@ import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneVideo
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.SceneWindows;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.whole_page.incremental_vs_full.FrameOracle;
+import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

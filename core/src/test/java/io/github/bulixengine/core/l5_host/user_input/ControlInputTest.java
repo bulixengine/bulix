@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** つまみ・ラジオボタン・数の欄の操作のうち、Chrome の表（{@link ControlKeysChromeParityTest}）に無い組み合わせ（BX-402）。 */
+/** つまみ・ラジオボタン・数の欄の操作のうち、Chrome の表（{@code ControlKeysChromeParityTest}）に無い組み合わせ（BX-402）。 */
 class ControlInputTest {
     private static final String STYLE = "<!DOCTYPE html><style>body{margin:0}input{margin:0}input[type=range]{display:block;width:216px;height:20px}</style>";
 

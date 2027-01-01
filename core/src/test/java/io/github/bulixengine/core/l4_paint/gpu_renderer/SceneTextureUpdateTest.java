@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.gpu_renderer;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.TestScenes;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
@@ -12,11 +12,12 @@ import io.github.bulixengine.extension.scene3d.Scene;
 import io.github.bulixengine.extension.scene3d.Texture;
 import io.github.bulixengine.extension.scene3d.TextureAtlas;
 import io.github.bulixengine.extension.scene3d.TextureFilter;
+import io.github.bulixengine.test_support.page_samples.TestScenes;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** BX-213M: 画像の一部の更新（{@link Texture#update}）が GPU へ送る量・求めるフレーム・取っ手の決まり。描いた絵は {@link SceneMaterialCheck#updates}。 */
+/** BX-213M: 画像の一部の更新（{@link Texture#update}）が GPU へ送る量・求めるフレーム・取っ手の決まり。描いた絵は {@code SceneMaterialCheck#updates}。 */
 class SceneTextureUpdateTest {
     private static final String PAGE = "<body style='margin:0'><viewport-3d id='a' style='display:block;width:64px;height:64px'></viewport-3d></body>";
 

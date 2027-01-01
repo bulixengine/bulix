@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.live_view.loop_and_timers;
 
-import io.github.bulixengine.api.ThreadWaits;
+import io.github.bulixengine.test_support.ThreadWaits;
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
 import org.junit.jupiter.api.Test;
 

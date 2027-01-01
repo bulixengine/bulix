@@ -9,6 +9,7 @@ import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.TestDocuments;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -282,7 +283,7 @@ public final class MemoryAndLatencyGate {
      * 内側のスクロールコンテナに、flex-wrap でカードを並べた文書（デモの CatalogApp の形）。どのカードも {@code transition} と
      * {@code overflow: hidden}（カードと説明文の 2 つ）と影を持つ。ホバーの規則はあるが、この場面ではポインタを動かさない。
      */
-    static String cardGrid(int count) {
+    public static String cardGrid(int count) {
         StringBuilder sb = new StringBuilder(count * 300 + 1024);
         sb.append("<html><head><style>* { box-sizing: border-box; } body { margin: 0; font-family: sans-serif; background: #f3f4f6; }"
                 + " #scroller { height: 600px; overflow-y: auto; overflow-x: hidden; }"

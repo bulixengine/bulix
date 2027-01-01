@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.live_view;
 
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.MutationScenario;
-import io.github.bulixengine.core.l5_host.view_surface.standalone_view.ResizeSettle;
+import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
+import io.github.bulixengine.test_support.ResizeSettle;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.ResizeSettle;
+import io.github.bulixengine.whole_page.incremental_vs_full.MutationScenario;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

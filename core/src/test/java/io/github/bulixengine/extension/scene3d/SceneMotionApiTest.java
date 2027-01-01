@@ -2,8 +2,9 @@ package io.github.bulixengine.extension.scene3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l1_base.scene3d.SkinnedGlb;
+import io.github.bulixengine.test_support.page_samples.SkinnedGlb;
 import io.github.bulixengine.host.View;
+import io.github.bulixengine.test_support.page_samples.SkinnedGlb;
 import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;

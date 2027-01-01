@@ -19,11 +19,11 @@ import java.util.regex.Pattern;
  *   <li>文書の中の {@code url()}・{@code @import}・{@code src}・{@code href}・{@code xlink:href}・{@code poster} は、木の根からの相対のパス
  *       （先頭の {@code /} なし）へ</li>
  * </ul>
- * {@code <link>} と {@code @import} の CSS は、エンジンが読み、中の名前をその CSS から数える（{@link #sheet}。M7-10。以前はこの道具が
+ * {@code <link>} と {@code @import} の CSS は、エンジンが読み、中の名前をその CSS から数える（{@link #sheet}。BX-409。以前はこの道具が
  * {@code <style>} に埋め込んだので、エンジンの {@code @import} も名前の数え方も試していなかった）。
  * 名前に {@code .sub.} を含むファイルは、WPT のサーバーと同じくホスト名とポートの差し込み（{@link #substitute}）を先に置き換える。文書と同じ
  * 出所の URL は木の相対のパスになり、別の出所（別のポート・別のホスト名）は {@code http:} の URL のまま残って、{@link #pathOfOtherOrigin} が
- * 木のファイルへ引く（M9-3B の 3）。{@code data:}・他の {@code http(s):}・{@code #} で始まるもの・{@code about:} は変えない。XHTML（{@code .xht}・{@code .xhtml}）は
+ * 木のファイルへ引く（BX-323B の 3）。{@code data:}・他の {@code http(s):}・{@code #} で始まるもの・{@code about:} は変えない。XHTML（{@code .xht}・{@code .xhtml}）は
  * ブラウザと同じく XHTML として読む。
  */
 final class WptTreeDocument {

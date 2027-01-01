@@ -4,10 +4,11 @@ import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.SceneS
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
-import io.github.bulixengine.core.l5_host.live_view.TestItem;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
+import io.github.bulixengine.test_support.page_samples.TestItem;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -45,14 +46,14 @@ class SceneTraversalTest {
 
         @Override
         public void anchor(WalkAnchor a) {
-            items.add(io.github.bulixengine.core.l5_host.view_surface.TestItems.value(a.item()));
+            items.add(io.github.bulixengine.test_support.page_samples.TestItems.value(a.item()));
             parents.add(a.parent());
             anchors.add(a);
         }
 
         @Override
         public void item(io.github.bulixengine.core.l4_paint.scene_building.draw_ops.OpItem item, WalkAnchor parent, boolean mask) {
-            items.add(io.github.bulixengine.core.l5_host.view_surface.TestItems.value(item));
+            items.add(io.github.bulixengine.test_support.page_samples.TestItems.value(item));
             parents.add(parent);
             anchors.add(null);
         }

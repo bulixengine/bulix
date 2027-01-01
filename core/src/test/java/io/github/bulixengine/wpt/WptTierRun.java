@@ -55,7 +55,7 @@ import java.util.regex.Pattern;
  * </pre>
  * 結果は {@code build/wpt-tiers/results.tsv}（1 本 1 行）と、段・仕様ごとの {@code core/src/test/resources/wpt/tiers/summary.tsv}
  * （{@code -Pwpt.update} のとき。合格の一覧も締める）。合格は数え方ごとに別の一覧に持つ（真合格・crashtest・JS を走らせずに合った印。
- * {@link WptTierLists}。M8-3）。常時回す組は、この分母から選んで複製した {@link WptSmokeTest}。
+ * {@link WptTierLists}。BX-324）。常時回す組は、この分母から選んで複製した {@link WptSmokeTest}。
  */
 public final class WptTierRun {
     private WptTierRun() {}
@@ -72,7 +72,7 @@ public final class WptTierRun {
     private static final Pattern HREF = Pattern.compile("(?i)\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
 
     /**
-     * 合格の数え方（M8-3）: 真合格（{@code <script>} を持たない reftest・JS なしで判定できる layout）・crashtest（落ちず止まらずに描けた。
+     * 合格の数え方（BX-324）: 真合格（{@code <script>} を持たない reftest・JS なしで判定できる layout）・crashtest（落ちず止まらずに描けた。
      * 絵の正しさは見ない）・印（{@code <script>} を持つ reftest。JS を走らせずに合ったので偶然の合格を含む）。
      */
     enum Pass { STATIC, CRASH, SCRIPT }
@@ -297,7 +297,7 @@ public final class WptTierRun {
      * 書き換え（今の文脈の差し込み口と {@code @font-face} の受け手）、OS の書体を使う。{@link #fixed} は渡された文脈だけを書き換え、
      * {@code @font-face} を読まず、木の書体だけで描く（OS に依らない。{@link WptSmokeTest}）。
      */
-    static final class Resources {
+    public static final class Resources {
         final Path root;
         final FontResolver fonts;
         final ImageProvider images;
@@ -305,7 +305,7 @@ public final class WptTierRun {
         private final boolean webFonts;
 
         Resources(Path root) {
-            // 文書の既定の言語は英語（WPT の走らせ手と同じ環境。M6f-3H で要素の言語が書体の候補と locl へ届くようになり、日本語の Windows では
+            // 文書の既定の言語は英語（WPT の走らせ手と同じ環境。BX-361H で要素の言語が書体の候補と locl へ届くようになり、日本語の Windows では
             // lang の無い文書だけが日本語の字形になって lang="en" の参照と食い違った）
             this(root, withAhem(root.toAbsolutePath().normalize(), SystemFonts.system().withLocale(Locale.ENGLISH)), io.github.bulixengine.core.l5_host.engine_context.EngineContext.current(), true);
             io.github.bulixengine.core.l5_host.engine_context.EngineContext.current().updateHost(h -> h.base(b -> b.withFontFaceRules(css -> FontFaceRules.extractAndRegister(css, null))));
@@ -325,10 +325,10 @@ public final class WptTierRun {
         }
 
         /**
-         * OS に依らない資源（M8-3）: 書体は木の {@code fonts/Ahem.ttf} と {@code fonts/CSSTest/csstest-basic-regular.ttf}（総称ファミリと
+         * OS に依らない資源（BX-324）: 書体は木の {@code fonts/Ahem.ttf} と {@code fonts/CSSTest/csstest-basic-regular.ttf}（総称ファミリと
          * 既定の書体の名前を全てこれに当てる）だけ。{@code ctx} の差し込み口だけを書き換える（呼び手はその文脈の中で描く）。
          */
-        static Resources fixed(Path root, io.github.bulixengine.core.l5_host.engine_context.EngineContext ctx) {
+        public static Resources fixed(Path root, io.github.bulixengine.core.l5_host.engine_context.EngineContext ctx) {
             Path r = root.toAbsolutePath().normalize();
             Set<String> names = new java.util.HashSet<>(Set.of("csstest basic", "times new roman", "times", "arial", "helvetica", "consolas",
                     "courier new", "segoe ui", "segoe ui symbol", "comic sans ms", "impact", "cambria math", "noto sans", "noto sans jp",
@@ -376,7 +376,7 @@ public final class WptTierRun {
         public io.github.bulixengine.core.l2_document.svg.SvgImage svg(String src) { return tree.svg(local(src)); }
     }
 
-    static Verdict judge(Resources res, String kind, String test) throws IOException {
+    public static Verdict judge(Resources res, String kind, String test) throws IOException {
         String file = test.replaceAll("[?#].*$", "");
         if (kind.startsWith("layout")) return WptLayoutCheck.judge(res, file, Integer.parseInt(kind.substring(kind.indexOf(':') + 1)));
         if (kind.equals("crashtest")) {
@@ -414,7 +414,7 @@ public final class WptTierRun {
      * wptrunner の {@code RefTestImplementation} と同じ: 積んだ (文書, 参照, 関係) を 1 つずつ比べ、合えば参照の参照を積み、参照に参照が
      * 無ければ合格。合わなければ次の候補へ。描いた画素は文書ごとに覚える。参照どうしが指し合う輪（{@code a != b != c != a}）は wptrunner の
      * {@code ReftestTest.from_manifest} と同じく、同じ 2 つの文書を同じ関係で比べる組（{@link #comparison}）を 2 度目からは辿らずに断つ
-     * （以前は 32 手で打ち切って不合格にし、css-text/text-align の {@code *-last-*} 20 本が全て落ちた。M8-16 ⑫）。
+     * （以前は 32 手で打ち切って不合格にし、css-text/text-align の {@code *-last-*} 20 本が全て落ちた。BX-345 ⑫）。
      */
     private static Verdict reftest(Resources res, String test) throws IOException {
         Map<String, WptReftestRatchetTest.Drawn> drawn = new java.util.HashMap<>();
@@ -436,7 +436,7 @@ public final class WptTierRun {
             last = v;
             if (v != Verdict.PASS) continue;
             List<String[]> next = unseen(s[1], refs(source(res, s[1], sources), s[1]), seen);
-            // 参照が描くはずの箱を描いていなければ当てにならない: 合ったなら説明の文だけで合った疑い、違ったなら空振り（M8-3）
+            // 参照が描くはずの箱を描いていなければ当てにならない: 合ったなら説明の文だけで合った疑い、違ったなら空振り（BX-324）
             if (next.isEmpty()) return WptReftestRatchetTest.paintedAsRequested(b) ? Verdict.PASS : Verdict.SUSPECT;
             for (int i = next.size() - 1; i >= 0; i--) stack.push(new String[]{s[1], next.get(i)[0], next.get(i)[1]});
         }

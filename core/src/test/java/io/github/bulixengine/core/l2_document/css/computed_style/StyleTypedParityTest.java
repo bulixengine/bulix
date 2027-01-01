@@ -2,6 +2,7 @@ package io.github.bulixengine.core.l2_document.css.computed_style;
 
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
+import io.github.bulixengine.core.l2_document.css.property_grammar.StyleGroupCoverageTest;
 import io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser;
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.CssExprs;
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.CssLength;
@@ -9,7 +10,7 @@ import io.github.bulixengine.core.l2_document.css.property_values.text_and_font.
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.LengthResolver;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.core.TestDocuments;
+import io.github.bulixengine.test_support.TestDocuments;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;

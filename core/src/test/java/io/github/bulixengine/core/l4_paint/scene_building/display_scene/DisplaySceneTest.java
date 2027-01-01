@@ -244,7 +244,7 @@ class DisplaySceneTest {
             ScrollState s1 = new ScrollState();
             s1.setScroll(doc.root.getElementById("sc"), 0f, 30f);
             SoftwareRenderBackend be1 = new SoftwareRenderBackend(W, H, 1f);
-            be1.render(io.github.bulixengine.core.l5_host.view_surface.TestItems.frame(scene, PropertyTrees.of(s1.offsets(), W, H), doc.sheet.keyframes, 1000));
+            be1.render(io.github.bulixengine.test_support.page_samples.TestItems.frame(scene, PropertyTrees.of(s1.offsets(), W, H), doc.sheet.keyframes, 1000));
             assertEquals(0xFF0000FF, be1.pixmap().get(20, 15), "30px スクロールで 2 行目 (#00f) が先頭に来る");
         }
     }

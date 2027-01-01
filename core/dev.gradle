@@ -470,7 +470,7 @@ tasks.register('mutationFuzz', JavaExec) {
     group = 'verification'
     description = '乱数の変更列で増分と全面の一致を調べ、ずれた種を記録する（MutationFuzz）'
     classpath = sourceSets.test.output + sourceSets.test.runtimeClasspath
-    mainClass = 'io.github.bulixengine.core.l5_host.view_surface.standalone_view.MutationFuzz'
+    mainClass = 'io.github.bulixengine.whole_page.incremental_vs_full.MutationFuzz'
     workingDir = rootProject.projectDir
     ['fuzz.seeds', 'fuzz.start'].each { if (project.hasProperty(it)) systemProperty it, project.property(it).toString() }
     if (project.hasProperty('fuzz.record')) systemProperty 'fuzz.record', 'true'

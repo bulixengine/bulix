@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
-import io.github.bulixengine.core.FakeWindowSystem;
-import io.github.bulixengine.core.FakeWindowSystem;
+import io.github.bulixengine.test_support.FakeWindowSystem;
+import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.native_window.WindowApp;
 import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;

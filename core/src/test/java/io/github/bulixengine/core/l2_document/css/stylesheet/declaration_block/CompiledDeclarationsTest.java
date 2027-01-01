@@ -3,9 +3,10 @@ package io.github.bulixengine.core.l2_document.css.stylesheet.declaration_block;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.css_syntax.CssWideKeyword;
-import io.github.bulixengine.core.l5_host.view_surface.TestItems;
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.test_support.page_samples.TestItems;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
  * （LWJGL 版は LWJGL のモジュール、FFM 版はデスクトップのモジュール）。
  *
  * <p>名前と引数は GL の関数のまま（{@code gl} の接頭辞つき）。配列・文字列は Java の型で渡し、画素・バッファの中身は直接の
- * {@link ByteBuffer}（{@code position} から {@code remaining} バイト）で渡す。</p>
+ * {@code ByteBuffer}（{@code position} から {@code remaining} バイト）で渡す。</p>
  */
 public interface GlApi {
     // ---- コンテキストの能力

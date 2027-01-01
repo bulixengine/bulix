@@ -3,6 +3,7 @@ package io.github.bulixengine.core.l2_document.css.computed_style;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertySamples;
+import io.github.bulixengine.core.l2_document.css.property_grammar.StyleGroupCoverageTest;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
