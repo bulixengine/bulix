@@ -240,7 +240,7 @@ def keyword_values(probed, allp, syn):
             have = set(v['keywords'])
             how = '列挙型'
         else:
-            have = {k for k in kws if D.string_hits(k, 'core/l2_document/css', 'core/l2_document/box_tree', 'core/l3_layout', 'core/l4_paint', 'core/l1_base/text', 'core/replaced')}
+            have = {k for k in kws if D.string_hits(k, 'core/l2_document/css', 'core/l2_document/box_tree', 'core/l3_layout', 'core/l4_paint', 'core/l1_base/text')}
             how = '文字列（推定）'
         got = [k for k in kws if k in have]
         lack = [k for k in kws if k not in have]

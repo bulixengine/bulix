@@ -83,7 +83,7 @@ jobs:
         run: java scripts/continuous-integration/CiAbortedTests.java linux core core-demo
 
       # BX-361C: 固定した WPT の原文（同期 DOM・非同期・CSSOM・動的 reftest）を、テスト専用の GraalJS から公開 API で動かす。
-      # 全サブテスト PASS・参照と画素一致・JS を止めた対照は不合格。木は同じ版から写した core/src/wptJs/tree。結果は core/build/wpt-js/results.tsv
+      # 全サブテスト PASS・参照と画素一致・JS を止めた対照は不合格。木は同じ版から写した scripts/web-platform-tests/wpt-js/tree。結果は core/build/wpt-js/results.tsv
       - name: JS WPT (GraalJS)
         run: ./gradlew :core:wptJsSmoke --stacktrace
 

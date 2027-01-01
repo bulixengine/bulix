@@ -10,7 +10,7 @@ import java.util.Set;
 
 /**
  * 型付きスタイル群（{@code InheritedStyle} ほか 7 つ）と、名前で値を引く {@code StyleProperties}・型付きの差分 {@code StyleDiff} を生成する
- * （BX-160 の {@code scripts/GenStyleGroups.java} を BX-316 で宣言の表から読む形へ移した）。値を文字列にする式と差分の式は群ごとのクラスに置き、
+ * （BX-160 の {@code GenStyleGroups} を BX-316 で宣言の表から読む形へ移した）。値を文字列にする式と差分の式は群ごとのクラスに置き、
  * {@code StyleProperties}・{@code StyleDiff} は群へ振り分けるだけにする（群を足しても 1 つのクラスが膨らまない）。
  */
 final class StyleGroupGen {

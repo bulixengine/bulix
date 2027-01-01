@@ -15,7 +15,7 @@ import java.util.Set;
  * {@link PropertySpecs} から CSS プロパティの知識の生成物を書く（BX-316。計画書 §1.3 決定 CQ）。{@code :core:generateCssSources} が
  * {@code compileJava} の前に走らせ、出力は {@code core/build/generated/sources/css/java/main}（本体のソースの集合に足す）。
  *
- * <p>引数: 出力の根、エンジンのキーワードの列挙のソースのディレクトリ（{@code core/src/main/java/.../core/css/model}）。</p>
+ * <p>引数: 出力の根、エンジンのキーワードの列挙のソースのディレクトリ（{@code core/l2_document/css/keyword_types}）。</p>
  *
  * <p>宣言の食い違い（展開の順に無い展開器つきのショートハンド・知らない初期値のキーワードなど）はここで止める。生成物は 1 ファイル
  * 1,000 行までで、超えるなら群を分ける（計画書 §5 の 1,000 行超クラス 0）。</p>

@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import java.util.Arrays;
 
 /**
- * 変更台帳（BX-157A。設計書 {@code core/DESIGN_INCREMENTAL_KERNEL.md} §3.6）。DOM・対話状態の変更を<b>追記するだけ</b>の列で、
+ * 変更台帳（BX-157A。設計は旧計画の付録 5.A）。DOM・対話状態の変更を<b>追記するだけ</b>の列で、
  * 箱にも節にも欄を足さない。フレームの始めに {@link #freeze} で凍結し（世代が進む）、各段はその世代の変更を読む:
  * 変更の節は {@link #frozenNode}、種別は {@link #frozenIs}。持ち越すフラグ〔{@code DIRTY_BELOW} のような祖先への伝播〕は持たない。
  *

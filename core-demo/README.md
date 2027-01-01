@@ -1,7 +1,7 @@
-# デモ（`:core` の `demo` ソースセット）
+# デモ（`:core-demo`。開発だけのモジュール）
 
 エンジンの使い方の見本と、計測・検証に使う頁。1 つのデモが 1 つのパッケージ（`demo/<デモ>/`）を持ち、頁は
-`resources/<デモ>/` に置く。`*App.java` で `main` を持つクラスは `:core-desktop` が見つけて `run<名前>` のタスクと
+`resources/<デモ>/` に置く。どのフォルダーにも案内 `package-info.java` がある。`*App.java` で `main` を持つクラスは `:core-desktop` が見つけて `run<名前>` のタスクと
 IntelliJ の実行構成（`.run/demo - *.run.xml`）を作る（App を足せば登録は要らない）。
 
 ```
@@ -19,11 +19,13 @@ IntelliJ の実行構成（`.run/demo - *.run.xml`）を作る（App を足せ�
 | `runNoHtmlSite` | `nohtml` | （なし） | HTML も CSS の文字列も使わず、`UI` の DOM ビルダーと型付きスタイルだけで組むサイト |
 | `runScene3D` | `scene3d` | `scene3d/scene3d.html` | `<viewport-3d>` に映す PBR・glTF・骨で揺れる草・影・壊せるブロックの地形と、同じ世界を真上から映す 2 枚目の窓（公開 API `extension.scene3d` で組み立てる） |
 | `runVoxel` | `voxel` | `voxel/voxel.html` | ブロックの世界で遊ぶ小さなゲーム: 走る・跳ぶ・泳ぐ、押し続けて掘る・拾う・置く、工作、動物、TNT、草原・森・砂漠・雪山・海・洞窟と村、昼夜・雲・松明の光・影、HUD・持ち物（E）・メニュー（Esc）、3D の中の看板のフォーム（H）。塊の地形・光・形は別のスレッドで組む。`--at x,y,z,yaw,pitch` で始める所、`--hour 18.5` で時刻を選ぶ。同じ場面と台本（`VoxelReplay`）を計測器 `:core-desktop:voxelBench` が使う |
+| `runDragDrop` | `dnd` | `dnd/` | ビューの中のドラッグ＆ドロップの、いちばん小さい見本（並べ替えの一覧とファイルの置き場） |
 | `runEyePause` | `eyepause` | `eyepause/eyepause.html` | イージングと `animation-play-state` で動きを止めるボタン（WCAG 2.2.2） |
 | `runVideo` | `video` | `video/video.html` | `<video>` の再生の API。動画は `resources/video/media/`（git の外）に置く |
 | `runWindowChrome` | `window` | `window/window-chrome.html` | 枠なしの窓で、頁が自前の題の棒とボタンを描く |
 | `runSvgImage` | `svgimage` | `svgimage/svgimage.html` | SVG の `<image>` でどこまで描けるか: 固有の大きさ・`preserveAspectRatio`・EXIF の向きと `image-orientation`・画像としての SVG・変換・切り抜き・マスク・`<use>`。最後の節は Java から属性を書き換えて試す。画像は頁の横の PNG・JPEG（EXIF の向きつき）・SVG |
 | `runBlocks` | `blocks` | `blocks/blocks.html` | ブロックを並べて亀を動かす小さな見本で、ドラッグ＆ドロップを手で確かめるためのもの。パレットからの写し・並べ替え・パレットへ戻して消す・外から落としたファイルや文字（`square.txt` ほか）を命令として読む・`#export` をつまんで命令を文字で外へ渡す。ゲームの中では MOD の試験用サイト `enderframelib:blocks_test` として、制御棒で自分の画面・ディスプレイブロック・フローティング画面に出す（`./gradlew :mod:runClient` の開発の起動だけ。JAR には入らない。頁の `data-block-editor` の印で MOD の文書に `BlocksApp.wire` がつながる。手順は MOD の文書の `TEST_SPEC_DRAG_DROP.html`） |
+| （なし。`ApiSampleTest` が動かす） | `public_api_examples` | （なし） | 公開 API だけで書いた例: 拡張と、窓のアプリ |
 | `:core-demo:runUiWatch` | `uiwatch` | `uiwatch/` | 保存ごとに前後を比べる開発用の監視モード（デモの頁ではなく道具） |
 
 ## Showcase の中身

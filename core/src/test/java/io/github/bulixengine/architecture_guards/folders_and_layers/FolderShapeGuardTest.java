@@ -21,25 +21,31 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 実装のフォルダーの形（計画書 §3.6 の BX-419）: 1 つのフォルダーは {@value #MAX_TYPES} 型まで、下にフォルダーを持つ枝は取りまとめの型か共通の型を
+ * 型のフォルダーの形（{@code CONTRIBUTING.md} の「フォルダーの分け方」。BX-419）: 1 つのフォルダーは {@value #MAX_TYPES} 型まで、下にフォルダーを持つ枝は取りまとめの型か共通の型を
  * 直下に持つ、どのフォルダーにも案内（{@code package-info.java}）があり、入口の型と次に読むフォルダーが実在する。公開 API のパッケージは、分けると
- * 利用者のコードが変わるので対象にしない。{@code core} の外のモジュール（{@link #MODULES}）も同じ形で見る。
+ * 利用者のコードが変わるので対象にしない。{@code core} の外のモジュール・見本・生成器（{@link #TOPS}）も同じ形で見る。
  *
  * <p>試験のフォルダー（{@link #TEST_TREES}）も {@value #MAX_TYPES} 型までにする。本体と同じ名前のフォルダーは本体の案内を読めばよいので、案内は試験だけに
- * あるフォルダーに置く。</p>
+ * あるフォルダーに置く。型でない物（道具・資料・ビルドの設定）の置き場は {@link PlacementGuardTest} が見る。</p>
  */
 class FolderShapeGuardTest {
     private static final int MAX_TYPES = 20;
     private static final Pattern ENTRY = Pattern.compile("\\{@link (\\w+)}");
-    private static final Pattern FOLDER = Pattern.compile("\\{@code ((?:l[1-5]_[a-z0-9_]+|gl|lwjgl|vulkan|desktop)(?:\\.[a-z0-9_]+)*)}");
-    /** {@code core} の外のモジュール → その根のフォルダー。 */
-    private static final Map<String, String> MODULES = Map.of("core-gl", "gl", "core-lwjgl", "lwjgl", "core-vulkan", "vulkan", "core-desktop", "desktop");
+    private static final Pattern FOLDER = Pattern.compile("\\{@code ((?:l[1-5]_[a-z0-9_]+|gl|lwjgl|vulkan|desktop|demo|cssgen)(?:\\.[a-z0-9_]+)*)}");
+    /** {@code core} の外の根のフォルダー: ほかのモジュール・見本・生成器。 */
+    private static final List<Path> TOPS = Stream.of("core-gl/src/main/java/io/github/bulixengine/gl", "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl",
+            "core-vulkan/src/main/java/io/github/bulixengine/vulkan", "core-desktop/src/main/java/io/github/bulixengine/desktop", "core-demo/src/main/java/io/github/bulixengine/demo",
+            "core/src/main/generators/css_properties/java/io/github/bulixengine/cssgen",
+            "core/src/main/generators/shader_binaries/java/io/github/bulixengine/core/l1_base/primitives/gpu_buffers/shader_sources/compiler").map(Path::of).toList();
+    /** 親を見ないと中身が分からない名前。1 語だけで使わない（{@code layout_values} のように、何のかを足す）。 */
+    static final Set<String> VAGUE = Set.of("part", "parts", "value", "values", "model", "models", "item", "items", "node", "nodes", "type", "types", "data", "util", "utils", "utility",
+            "helper", "helpers", "common", "shared", "misc", "other", "others", "impl", "base", "manager", "managers", "stuff", "temp", "tmp", "development");
 
     /** 試験・試験が共に使う道具・計測の根。 */
     private static final List<String> TEST_TREES = List.of("core/src/benchmark/java", "core-desktop/src/benchmark/java", "core/src/test/java", "core/src/test/fixtures/java", "core-gl/src/test/java", "core-demo/src/test/java",
             "core-lwjgl/src/test/java", "core-vulkan/src/test/java", "core-desktop/src/test/java");
     /** 試験の相手の根（ここに同じ名前のフォルダーがあれば、試験の側に案内は要らない）。 */
-    private static final List<String> TESTED_TREES = List.of("core/src/main/java", "core-demo/src/main/java", "core/src/main/generators/css_properties/java", "core-gl/src/main/java",
+    private static final List<String> TESTED_TREES = List.of("core/src/main/java", "core-demo/src/main/java", "core/src/main/generators/css_properties/java", "core/src/main/generators/shader_binaries/java", "core-gl/src/main/java",
             "core-lwjgl/src/main/java", "core-vulkan/src/main/java", "core-desktop/src/main/java");
     /** 試験の案内が「次に読む」で指すフォルダー。 */
     private static final Pattern NEXT = Pattern.compile("\\{@code ([a-z0-9_]+(?:\\.[a-z0-9_]+)*)}");
@@ -47,7 +53,7 @@ class FolderShapeGuardTest {
     /** 実装のフォルダーの根（道の前に付ける名前 → 場所）。 */
     private static Map<String, Path> roots() {
         Map<String, Path> out = new TreeMap<>(Map.of("", RatchetSupport.mainRoot().resolve("core")));
-        MODULES.forEach((module, top) -> out.put(top, Path.of(module, "src/main/java/io/github/bulixengine", top)));
+        for (Path top : TOPS) out.put(top.getFileName().toString(), top);
         return out;
     }
 
@@ -94,10 +100,16 @@ class FolderShapeGuardTest {
         return bad;
     }
 
+    /** ビルドに入るモジュール。手で並べないので、足したモジュールもそのまま見張られる。 */
+    static List<String> modules() throws IOException {
+        return Pattern.compile("(?m)\\binclude '([\\w-]+)'").matcher(Files.readString(Path.of("settings.gradle"), StandardCharsets.UTF_8)).results().map(m -> m.group(1)).toList();
+    }
+
     /** どのモジュールも同じ形にする: 直下のフォルダーは {@code src} だけ、その直下は {@code main}・{@code test}・{@code benchmark} だけ。 */
     @Test
     void everyModuleHasOnlyMainTestAndBenchmark() throws IOException {
-        List<String> modules = List.of("core", "core-demo", "core-gl", "core-lwjgl", "core-vulkan", "core-desktop"), bad = new ArrayList<>();
+        List<String> modules = modules(), bad = new ArrayList<>();
+        assertTrue(modules.size() >= 6, "空振りの合格を防ぐ: " + modules);
         for (String module : modules) {
             for (String d : foldersIn(Path.of(module))) {
                 if (!Set.of("src", "build", "bin", "out").contains(d) && !d.startsWith(".")) bad.add(module + "/" + d + ": src の中に置く（ビルドの設定は gradle/ へ）");
@@ -107,6 +119,34 @@ class FolderShapeGuardTest {
             }
         }
         assertEquals(List.of(), bad);
+    }
+
+    /** どの Java のソースの根も、この番人が見ている（モジュールや生成器を足したら、ここで落ちる）。 */
+    @Test
+    void everyJavaTreeIsWatched() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (String module : modules()) {
+            try (Stream<Path> s = Files.walk(Path.of(module, "src"), 4)) {
+                for (Path p : (Iterable<Path>) s.filter(d -> d.endsWith("java") && Files.isDirectory(d.resolve("io")))::iterator) {
+                    String tree = RatchetSupport.rel(Path.of(""), p);
+                    boolean shape = tree.equals("core/src/main/java") || TOPS.stream().anyMatch(t -> t.startsWith(p));
+                    if (!TEST_TREES.contains(tree) && !(shape && TESTED_TREES.contains(tree))) bad.add(tree + ": TOPS と TESTED_TREES（本体）か TEST_TREES（試験と計測）に足す");
+                }
+            }
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    private static List<String> vagueNames(Set<String> folders) {
+        return folders.stream().filter(f -> VAGUE.contains(f.substring(f.lastIndexOf('/') + 1))).map(f -> f + ": 名前だけで中身が分からない（何のかを足す）").toList();
+    }
+
+    @Test
+    void folderNamesSayWhatTheyHold() throws IOException {
+        Set<String> all = new TreeSet<>(folders().keySet());
+        for (String t : TEST_TREES) all.addAll(tree(t).keySet());
+        assertEquals(List.of(), vagueNames(all));
+        assertEquals(1, vagueNames(Set.of("css/values", "css/layout_values", "values/css")).size());
     }
 
     private static List<String> foldersIn(Path dir) throws IOException {
@@ -119,7 +159,7 @@ class FolderShapeGuardTest {
     void everyFolderIsSmallAndHasACoordinatorAtItsTop() throws IOException {
         Map<String, List<String>> folders = folders();
         assertTrue(folders.size() > 100, "空振りの合格を防ぐ: " + folders.size());
-        for (String top : MODULES.values()) assertTrue(folders.containsKey(top), "空振りの合格を防ぐ: " + top);
+        for (Path top : TOPS) assertTrue(folders.containsKey(top.getFileName().toString()), "空振りの合格を防ぐ: " + top);
         assertEquals(List.of(), badShape(folders));
     }
 

@@ -31,6 +31,7 @@ dependencies {
 // ---- テストの体制（2026-11-19。CONTRIBUTING.md「テストの回し方」）----
 //   ./gradlew :core:quickTest              開発中の確認。@Tag("slow")（種を多数回すファズ型）と @Tag("timing") を外し、JVM を分けて並列
 //   ./gradlew :core:test                   全件。slow を含めて並列で流し、続けて timing だけを直列の timingTest で流す
+//   ./gradlew :core:structureCheck         置き場・層・文書の番人だけ（CONTRIBUTING.md の「フォルダーの分け方」）。push 前のフックも回す
 //   ./gradlew :core:test --tests '*Foo*'   絞り込み（timingTest も同じ絞り込みで続く。該当なしは素通り）
 // 並列はテストのクラスを JVM ごとに振り分けるだけで、1 つの JVM の中は従来どおり直列（static な状態を書き換えるテストがあるため、
 // JUnit のスレッド並列は使わない）。本数は -Ptest.forks=N（既定はコア数 / 6、1〜4。2 コアの CI では 1 本＝従来どおり。各テストが内部でワーカーを立てるので、24 コアで 4 本と 6 本は同じ時間〔約 160 秒〕で 4 本の方が CPU の取り合いが少ない）。
@@ -47,9 +48,8 @@ def rootDir = rootProject.projectDir
 ext.repoFilesReadByTests = files(
         { rootDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.md') || it.name.endsWith('.gradle') || it.name in ['gradle.properties', 'LICENSE', 'NOTICE', 'THIRD_PARTY_LICENSES.txt', '.gitignore']) } },
         // ビルドの設定を文字で読む番人（KernelBaselineTest・ModuleDependencyGuardTest ほか）
-        { ['core', 'core-demo', 'core-gl', 'core-lwjgl', 'core-vulkan', 'core-desktop'].collectMany { m -> ['build.gradle', 'dev.gradle'].collect { new File(rootDir, "${m}/${it}") } }.findAll { it.exists() } },
+        { rootProject.subprojects.collectMany { m -> m.projectDir.listFiles().findAll { it.isFile() && (it.name.endsWith('.gradle') || it.name.endsWith('.md')) } } },
         fileTree(new File(rootDir, 'gradle')) { include '*.gradle' },
-        { new File(rootDir, 'core').listFiles().findAll { it.isFile() && it.name.endsWith('.md') } },
         ['core/src/main/java', 'core-gl/src/main/java', 'core-vulkan/src/main/java', 'core-lwjgl/src/main/java', 'core-desktop/src/main/java',
          'core/src/main/generators', 'core-demo/src', 'core/src/benchmark', 'core-desktop/src/benchmark',
          'core/src/test/java', 'core-gl/src/test/java', 'core-lwjgl/src/test/java', 'core-vulkan/src/test/java', 'core-desktop/src/test/java',
@@ -58,8 +58,13 @@ ext.repoFilesReadByTests = files(
                 // Office が開いている文書の鍵のファイル（~$*.pptx など）と、scripts の下の単独のビルド（consumer-check・wpt-js）の
                 // Gradle の状態と出力は試験が読まず、使っている間は読めない（ハッシュで落ちる）
                 .collect { dir -> fileTree(dir) { exclude '**/~$*', '**/.gradle/**', '**/build/**', '**/node_modules/**', '**/chs/**', '**/video/media/**' } })
+// フォルダーの形の番人（FolderShapeGuardTest）が読む、モジュールと src の直下のフォルダーの名前。入力に申告していないフォルダーを足しただけでも試験が走るように渡す
+def moduleFolders = rootProject.subprojects.collectMany { m -> [m.projectDir, new File(m.projectDir, 'src')] }.collectMany { dir ->
+    (dir.listFiles() ?: [] as File[]).findAll { it.isDirectory() && !(it.name in ['build', 'bin', 'out']) && !it.name.startsWith('.') }.collect { "${dir.parentFile.name}/${dir.name}/${it.name}".toString() }
+}.sort()
 def configureCoreTest = { Test t, List<String> includeTagList, List<String> excludeTagList, int forks ->
     t.inputs.files(repoFilesReadByTests).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('repoFilesReadByTests')
+    t.inputs.property 'moduleFolders', moduleFolders
     t.testClassesDirs = sourceSets.test.output.classesDirs
     t.classpath = sourceSets.test.runtimeClasspath
     t.useJUnitPlatform {
@@ -105,6 +110,14 @@ tasks.register('quickTest', Test) {
     description = '開発中の確認: @Tag("slow") と @Tag("timing") を外した全テストを並列で流す（push 前は test / ci-linux.ps1）'
     configureCoreTest(it, [], (excludedTags + ['slow', 'timing']).unique(), testForks)
     dependsOn 'verifyCoreDependencyGraph'
+}
+
+// 並べるのは、フォルダーとファイルを足す・動かすだけで結果が変わり、すぐ終わる番人
+tasks.register('structureCheck', Test) {
+    group = 'verification'
+    description = 'フォルダーとファイルの置き場・層の向き・文書の中の道と段の一覧を見る（ファイルを足した・動かしたとき）'
+    configureCoreTest(it, [], (excludedTags + ['slow', 'timing']).unique(), 1)
+    filter { ['FolderShapeGuardTest', 'PlacementGuardTest', 'LayerDependencyRatchetTest', 'PackageCycleRatchetTest', 'RepositoryPathsTest', 'DocConsistencyTest', 'StageIndexGuardTest'].each { includeTestsMatching "*.${it}" } }
 }
 
 tasks.named('test') { dependsOn 'verifyCoreDependencyGraph' }

@@ -60,7 +60,7 @@ measuring('memoryAndLatencyGate', "${own}.regression_gates.MemoryAndLatencyGate"
         [flags: ['gate.update', 'gate.stages', 'gate.categories'], values: ['gate.backend', 'gate.only', 'gate.base']])
 
 // 起動の検査: JVM の起動から初回フレームまでと、続く 200 フレームの合計を、公開済みの基準の版と交互に測って比べる（StartupGateMain）。
-// 時間を見るので GitHub の CI では回さず、開発機と scripts/ci-linux の -Full で回す。基準の版は start-up.txt の base の行。
+// 時間を見るので GitHub の CI では回さず、開発機と scripts/ci-linux.ps1 の -Full で回す。基準の版は start-up.txt の base の行。
 //   ./gradlew :core:startupGate [-Pstartup.base=2.0.0-rc.12]
 configurations {
     startupBase {

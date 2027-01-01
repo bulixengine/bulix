@@ -162,14 +162,24 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 
 ### フォルダーの分け方
 
-`FolderShapeGuardTest` と `PackageCycleRatchetTest` が、全モジュールで見る（計画書 §3.6 の BX-419）。
+置き場の決まりと手順は、ここだけに書く（ほかの文書はここを指す）。足した・動かしたときは `./gradlew :core:structureCheck`
+（数十秒）を回す。push 前のフックと CI も同じ番人を回す。
 
-1. **1 つのフォルダーは 20 型まで。** 超えたら、関心事ごとの葉のフォルダーに分ける。公開の面は、分けると利用者のコードが変わるので数えない。
-2. **枝の直下には、取りまとめの型か、葉が共通に使う型だけを置く。** 参照は根から葉へだけで、フォルダーの間に循環を作らない。
-3. **名前だけで中身が分かるようにする。** `part`・`value`・`model` のような、親を見ないと分からない 1 語を使わない。
-4. **どのフォルダーにも案内 `package-info.java` を置く。** 何の置き場か・入口の型・次に読むフォルダーを書く。
+#### 決まり
 
-**どのモジュールも同じ形にする。** モジュールの直下のフォルダーは `src` だけ、`src` の直下は次の 3 つだけにする。
+1. **1 つのフォルダーは 20 型まで。** 超えたら、関心事ごとの葉のフォルダーに分ける。本体・試験・計測・見本・生成器のどれも同じ。
+   公開の面（`web`・`host`・`ui` ほか）だけは、分けると利用者のコードが変わるので数えない。道具のフォルダーは 20 ファイルまで。
+2. **枝の直下には、取りまとめの型か、葉が共通に使う型だけを置く。** 取りまとめは葉を呼ぶだけにし、上から読めば流れが分かるようにする。
+   葉が共通に継ぐ型・実装する口（`RenderBackend`・`CssText`・`Pixmap`）は直下に置いてよい。
+3. **参照は根から葉へだけ。** フォルダーの間に循環を作らない。葉どうしで使う型は、いちばん下の葉に置く。
+4. **名前だけで中身が分かるようにする。** `part`・`value`・`model`・`node`・`util`・`common` のような、親を見ないと分からない 1 語を使わない。
+5. **どのフォルダーにも案内 `package-info.java` を置く。** 何の置き場か・入口の型・次に読むフォルダーを書く。試験は、本体に同じ名前の
+   フォルダーが無い所だけに置く。どこから読むかに迷ったら、`core/package-info.java` の「次に読む」を辿る。
+6. **層がホストから受け取る値は、層ごとの入口の型 1 つにまとめる**（`BaseServices`・`DocumentServices`）。使う側へ配るのも、その型が行う。
+
+#### モジュールの形
+
+モジュールの直下のフォルダーは `src` だけ、`src` の直下は次の 3 つだけにする。
 
 | フォルダー | 中身 | 公開物に入るか |
 |---|---|---|
@@ -179,28 +189,57 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 
 使い方の見本は `core-demo`（開発だけのモジュール）、開発だけのビルドの設定は `gradle/core-*.gradle` に置く（`core/dev.gradle` はそれを読む取りまとめ）。
 
-試験の資料（`core/src/test/resources`）は、番人の台帳を `architecture_guards/`、Chrome の記録を `chrome_comparison/<題目>/` に置く。道具の置き場は
-[道具の案内](scripts/README.md) に書く。
+#### 置き場の早見表
 
-どこから読むかに迷ったら、`core/package-info.java` の「次に読む」を辿る。
-
-試験のフォルダーも 20 型までで、置き場は次のように決める。
-
-| 試すもの | 置き場（`io.github.bulixengine` の下） |
+| 足すもの | 置き場 |
 |---|---|
-| 1 つの型 | その型と同じフォルダー（例: `core/l4_paint/gpu_renderer`） |
-| 頁を動かして見る、型をまたぐ動作 | `whole_page/<関心事>` |
-| 公開の口の約束 | `web/<関心事>`・`host/<関心事>` |
-| Chrome の記録との比較 | `chrome_comparison/<関心事>` |
-| ソース・文書・公開物の形 | `architecture_guards/<関心事>` |
+| 本体の型 | 層（上の表）→ 関心事のフォルダー |
+| 1 つの型の試験 | その型と同じ名前のフォルダー（例: `core/l4_paint/gpu_renderer`） |
+| 頁を動かして見る、型をまたぐ試験 | `whole_page/<関心事>` |
+| 公開の口の約束の試験 | `web/<関心事>`・`host/<関心事>` |
+| Chrome の記録との比較 | 試験は `chrome_comparison/<関心事>`、記録は下の表の `chrome_comparison/`、記録を取る道具は `scripts/chrome-recordings` |
+| ソース・文書・公開物の形の番人 | `architecture_guards/<関心事>` |
 | OpenGL と Vulkan の両方で通す検証 | `test_support/renderer_checks`（`core/src/test/fixtures`） |
+| 計測 | `core/src/benchmark`（[計測の案内](core/src/benchmark/README.md)。ゲームの画面の計測だけは `core-desktop/src/benchmark`） |
+| 道具・スクリプト | `scripts/<役割>`（[道具の案内](scripts/README.md)）。直下は、開発者が手で打つ物だけ |
+| 使い方の見本 | `core-demo`（[見本の案内](core-demo/README.md)） |
+| 文書 | `docs/`（計画書は `docs/plan/`） |
+
+試験の資料（`core/src/test/resources`）の直下は、次のフォルダーと、手で足す表 2 つ（`regression-catalog.txt`・`mutation-seeds.txt`）だけにする。
+
+| フォルダー | 中身 |
+|---|---|
+| `architecture_guards/` | 番人の台帳（上限と例外の表） |
+| `chrome_comparison/` | Chrome の記録。題目ごとに 1 つのフォルダー |
+| `fidelity/` | 再現度の頁の期待の画素 |
+| `fonts/` | 試験だけが読む書体 |
+| `golden/` | 人が確かめた期待の画素と表示 |
+| `host/` | ホストの口の試験が読む頁と資料 |
+| `media/` | 動画・音・画像の見本 |
+| `wpt/` | WPT の一覧・スモークの組・構文の表 |
+
+#### 取りまとめと中身
 
 **検証は、取りまとめと中身を分ける。** 取りまとめ（`…Contract`）には、何を確かめるかが名前で読めるメソッドを並べ、中身は 1 行の呼び出しだけにする。
 場面・手順・期待する値は、葉の `…Check` に書く。OpenGL と Vulkan の試験は取りまとめを継ぎ、装置（`GlUnderTest`・`VkUnderTest`）を渡すだけにする。
 片方の装置だけの検証を足すときも、もう片方で通せるなら取りまとめへ足す。
 
-**計測は全て `core/src/benchmark` に置く。** 何を知りたいときにどれを走らせるかは [計測の案内](core/src/benchmark/README.md) に書く。
 合否を出す検査（`regression_gates` の直下の 3 つ）も、「測る・基準と比べる・知らせる」を呼ぶだけの取りまとめにし、中身は下のフォルダーに置く。
+
+#### 手順
+
+| いつ | すること | 守らせるもの |
+|---|---|---|
+| 足す前 | 早見表で置き場を決め、そのフォルダーの案内を読む。合う所が無ければ、近い所へ混ぜずに葉を 1 つ作り、案内を書く | `FolderShapeGuardTest`・`PlacementGuardTest` |
+| 20 型を超えた | **同じコミットで**分ける。関心事で葉を切り、取りまとめを根に残す。上限を上げない。数合わせに、関係の無い型を隣へ移さない | `FolderShapeGuardTest` |
+| 分けたら葉が根を見ていた | 両方が使う部分を、純粋関数か値の型にして下の葉へ移す。循環の表（`package-cycles.txt`）に足さない | `PackageCycleRatchetTest` |
+| 同じ処理が 2 か所に見えた | 1 つの入口にまとめる。分けた直後がいちばん見つけやすい（`scripts/code-inspection`） | 人が見る |
+| 動かす・名前を変える | 動かすだけのコミットと、中身を変えるコミットを分ける。文書・CI・`.gitignore`・注釈の道も同じコミットで直す | `RepositoryPathsTest`・`DocConsistencyTest` |
+| 動かした後、コミットの前 | `git diff --cached --name-status -M` の `D` の行を見る。`.gitignore` に当たるのに `git add -f` で追跡している物は、動かすと黙って追跡から外れる | 人が見る |
+| モジュール・生成器を足す | `settings.gradle`・番人の根の一覧・CI の一覧（`build.yml`・`full-tests.yml`・`ci-linux.sh`・`ci-aborted-tests.txt`）へ足す | `FolderShapeGuardTest#everyJavaTreeIsWatched`。CI の一覧は人が見る |
+| 段を終える | 増えたフォルダーの案内と、置き場の早見表が今の形と合うかを見る。番人の上限・例外は増やさない | `:core:structureCheck` |
+
+番人に落ちたら、番人を緩めずに置き場を直す。決まりの側が合わないと分かったら、ここの文と番人を同じコミットで直し、理由をコミットの本文に書く。
 
 ### ファイルの分け方
 
@@ -264,7 +303,7 @@ CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・l
   | `-Full` | 上記に加えて増分と全再計算の交互 A/B、遅延の全件。描画器の切り替え・確保量・ヒープ・計測の基準値に触れた変更で使う |
 
   作業ツリーを内容で同期し、削除したソースは取り除く。各モジュールのビルド出力を残し、成功済みのテストは Gradle が入力を照合して再利用する。性能計測は毎回直列で行う。他のビルドと重ねない。各段の秒数と終了コードは WSL の `~/.cache/efl-ci/last.log` に残る。
-- **push 前フック**: `powershell -File scripts/install-hooks.ps1`（clone ごとに 1 回）。以降 `git push` で `./gradlew build -x test` が走る。`EFL_PREPUSH_LINUX=1 git push` で Linux の全件も回す。急ぐときは `git push --no-verify`。
+- **push 前フック**: `powershell -File scripts/install-hooks.ps1`（clone ごとに 1 回）。以降 `git push` で `./gradlew build -x test :core:structureCheck` が走る。`EFL_PREPUSH_LINUX=1 git push` で Linux の全件も回す。急ぐときは `git push --no-verify`。
 - **CI が赤くなったら**: ジョブの「Summarize test failures」のサマリーと注釈に、失敗したテスト名とメッセージが出る（ログを開かなくても読める。注釈は API の `check-runs/<id>/annotations` でも取れる）。
 
 ## テスト

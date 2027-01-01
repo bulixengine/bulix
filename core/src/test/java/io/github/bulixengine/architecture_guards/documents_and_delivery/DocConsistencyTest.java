@@ -60,7 +60,7 @@ class DocConsistencyTest {
      * {@code docs/plan/archive/} は過去の計画の原文（当時のパス・消えた型へのリンクをそのまま残す読み物）なので見ない。{@code docs/report/} は
      * 追跡しない置き場（{@code .gitignore}）なので見ない。
      */
-    private static List<Path> trackedDocs() throws IOException {
+    static List<Path> trackedDocs() throws IOException {
         List<Path> out = new ArrayList<>();
         try (Stream<Path> s = Files.list(ROOT)) {
             s.filter(p -> p.toString().endsWith(".md")).sorted().forEach(out::add);

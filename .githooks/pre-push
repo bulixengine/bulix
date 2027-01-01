@@ -1,7 +1,8 @@
 #!/bin/sh
 # push する前の確認。CI（GitHub Actions）が赤くなる典型原因を、手元で先に見つける。
 #
-#   既定:                  ./gradlew build -x test   （全モジュールのコンパイル・JAR・SPIR-V・各種検査。テストは除く。数十秒）
+#   既定:                  ./gradlew build -x test :core:structureCheck
+#                          （全モジュールのコンパイル・JAR・SPIR-V・各種検査と、フォルダーとファイルの置き場の番人。ほかのテストは除く。数十秒）
 #   EFL_PREPUSH_LINUX=1:   さらに scripts/ci-linux.ps1（WSL の Linux で CI と同じ build test を実行。数分）
 #   スキップ:              git push --no-verify
 #
@@ -17,10 +18,10 @@ case "$(uname -s)" in
   *) GRADLE="./gradlew" ;;
 esac
 
-echo "[pre-push] $GRADLE build -x test"
+echo "[pre-push] $GRADLE build -x test :core:structureCheck"
 log="$(mktemp)"
 # javadoc の警告が大量に出るので、成功時は出力を捨て、失敗したときだけ見せる
-if ! $GRADLE build -x test --console=plain -q > "$log" 2>&1; then
+if ! $GRADLE build -x test :core:structureCheck --console=plain -q > "$log" 2>&1; then
   cat "$log"
   rm -f "$log"
   echo "[pre-push] build に失敗しました。直してから push してください（無視: git push --no-verify）" >&2
