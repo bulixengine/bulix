@@ -133,7 +133,7 @@ Numbers below come from the current-path section of [BENCHMARK.html](docs/BENCHM
   - **After about one second** (600 frames run back to back), only 40 of the 65 are at or below 1.15×, and **`:core` uses more CPU in the other 25**: text, style, hover, and width changes on the showcase page (1.36–2.09× with OpenGL, 1.51–2.84× with the CPU renderer) and hover on a list (1.43–1.49×). Most of the difference is the JIT compiler still working on its own threads.
   - **The two sides are not warmed up equally:** Chrome is measured after 60 frames. Giving Chrome 8,000 frames as well, on six of the scenes closest to parity, barely changed its time (0.69–0.89×). See [the plan §4](docs/plan/ENGINE_REARCHITECTURE_PLAN.md).
   - **Opening a page** is even in a warm JVM (0.83–0.92×). The first page opened in a process is about even with OpenGL (0.89–1.19×) but about 14–15× slower than Chrome with the CPU renderer, because the JVM is still loading and compiling classes.
-  - **Cold start** (measured 2026-11-30): process start to first frame takes `438 ms` on JDK 21 without system fonts (`543 ms` with them) vs `290 ms` for Chrome. An optional AOT cache (JEP 483, JDK 24+) cuts it to `219 ms`; see [core/README.md](core/README.md).
+  - **Cold start** (measured 2026-11-30): process start to first frame takes `438 ms` on JDK 21 without system fonts (`543 ms` with them) vs `290 ms` for Chrome. An optional AOT cache (JDK 25+) cuts it to `219 ms`. A desktop app packaged with its own runtime and the cache shows the same page in a real window after `502 ms`, against `702 ms` without the cache; see [core/README.md](core/README.md).
 - **Resizing** (measured 2026-12-04, median of 5 runs, including drawing): a width change of the showcase page takes `1.10 ms` per frame; a 2,000-row list `1.99 ms`; 2,000 rows that each have a different design `8.5 ms` (re-measured 2026-12-29 after stage BX-355).
 - **Retained heap:** about 12.4 MB / 2.7 MB for the 2,000-row benchmark documents (view-retained heap, measured by `memoryAndLatencyGate`). The comparison with Chrome's heap has not been re-measured on the current path yet.
 - **Process memory** (measured 2026-12-04, private working set, median of 5 runs; one JVM process on JDK 25 defaults vs. all 13 headless Chrome processes): the showcase page takes `132 MB` (Chrome: `191 MB`); 2,000 rows that each have a different design `186 MB` (Chrome: `213 MB`). Most of the JVM figure is the runtime itself; the retained heap is 12–23 MB.
@@ -150,7 +150,7 @@ Layout and rendering differences against real browsers are tracked mechanically 
 
 ## Using the Standalone Engine (`:core`)
 
-For the full engine guide, AOT cache instructions, and verified runnable snippets, see [core/README.md](core/README.md) and [docs/standalone-viewer.html](docs/standalone-viewer.html).
+For the full engine guide, how to package a desktop app that starts fast, and verified runnable snippets, see [core/README.md](core/README.md) and [docs/standalone-viewer.html](docs/standalone-viewer.html).
 
 ### Publishing & Gradle Dependencies
 
@@ -381,7 +381,7 @@ Development happens on the [`dev`](https://github.com/bulixengine/bulix/tree/dev
 ## Documentation Map
 
 - **Using the engine (`:core`, no Minecraft):**
-  - [core/README.md](core/README.md) — Installation, Gradle setup, AOT cache, and compilable Java quick starts (English).
+  - [core/README.md](core/README.md) — Installation, Gradle setup, faster start-up and packaging, and compilable Java quick starts (English).
   - [docs/standalone-viewer.html](docs/standalone-viewer.html) — Running HTML in a desktop window (Win32 / GLFW) or as a headless PNG without Minecraft, the demos, and hosting the engine yourself (Japanese).
   - [docs/migration.html](docs/migration.html) — Migration notes and breaking changes (English).
 - **Using the Minecraft mod:** the [EnderFrameLib guides](https://nishiyu24.github.io/EnderFrameLib/minecraft.html) — installation, `UIState`, client-driven UIs, `/enderframe` commands and the DevKit.

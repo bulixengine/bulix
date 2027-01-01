@@ -47,6 +47,12 @@
 ./gradlew :core:runViewer --args=&quot;page.html 1280 800 --png out.png --after 5000&quot;
 </code></pre>
 <p>オフライン環境では <code>--offline</code> を付けます。</p>
+<p><code>--close-after 1000</code> を付けると、最初のフレームを出した時刻（<code>first-frame</code> と壁時計の ms）を標準出力へ書き、その 1000 ms 後に自分で閉じます。起動の計測と、次の配布の形の訓練に使います。</p>
+<h3>Java を入れていない PC へ配る形にする</h3>
+<p>単体ビューアを、Java の実行環境と、起動を速くする保存ファイルごと 1 つのフォルダーに組み、配る書庫（Windows は zip、Linux は tar.gz）にします。組む間に窓が 1 度開いて閉じます。自分のアプリの組み方は <a href="../core/README.md">core/README.md</a> の「Ship a desktop app that starts fast」にあります。</p>
+<pre><code class="language-bash">./gradlew :core-desktop:packageViewer            # Java 25 と AOT キャッシュ。core-desktop/build/packaged-viewer/java25/ にできる
+./gradlew :core-desktop:packageViewerOnJava21    # Java 21 と AppCDS。core-desktop/build/packaged-viewer/java21/ にできる
+</code></pre>
 <h3>Windows: LWJGL の窓を使わない単体ビューア（Java 25）</h3>
 <p><code>:core-desktop</code> を載せた単体ビューアは、Windows では Win32 の窓を FFM（<code>java.lang.foreign</code>）で直に開き、窓の DC に WGL で OpenGL 3.2 core のコンテキストを作って GPU で描きます（GL の関数は FFM で呼ぶ。呼び出しの部品は <code>scripts/file-generation/GenGlBindings.java</code> が Khronos の <code>gl.xml</code> から生成）。OpenGL 3.2 を作れない環境では CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体も純 Java の読み手と塗りです）。<code>&lt;video&gt;</code> は Java の分離器と OS のデコーダ（Media Foundation）で、音は <code>javax.sound.sampled</code> で再生します。Windows 以外は GLFW の窓（<code>:core-lwjgl</code>）で開きます。</p>
 <pre><code class="language-bash">./gradlew :core-desktop:runViewer --args=&quot;C:/path/to/page.html 1280 800&quot;

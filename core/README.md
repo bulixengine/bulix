@@ -39,7 +39,7 @@ All numbers come from [BENCHMARK.html](../docs/BENCHMARK.html) (section "公開�
 Where `:core` is behind:
 
 - **Restyling is single-threaded.** A document-wide font-size change on a 2,000-row document whose rows each have a different design takes `28.92 ms` (0.74× Chrome's CPU time per frame, re-measured 2026-12-15 after stage BX-336), and `BulixEngine.builder().workerThreads(n)` does not change it (parallel restyling is planned after GA). Changing the inherited `color` on `body` of the same document takes `1.93 ms` since stage BX-220 (measured 2026-12-03; about half of Chrome's CPU time per frame in the BX-331 comparison).
-- **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see the AOT cache section below).
+- **Cold start** (process start → first frame, JDK 21, measured 2026-11-30): `438 ms` without system fonts and `543 ms` with them, against `290 ms` for Chrome (see "Faster Cold Start" below for the AOT cache and for packaged apps).
 - **Retained heap**: about 12.4 MB and 2.7 MB for the 2,000-row benchmark documents. The comparison with Chrome's heap has not been re-measured on the current path.
 
 Measured 2026-12-04 (median of 5 runs): **resizing** the showcase page takes `1.10 ms` per frame including drawing, and a 2,000-row list `1.99 ms`. **Process memory** (private working set, one JVM process on JDK 25 defaults vs. all headless Chrome processes) is `132 MB` for the showcase page (Chrome: `191 MB`) and `186 MB` for the 2,000-row document with varied designs (Chrome: `213 MB`); most of the JVM figure is the runtime itself.
@@ -462,20 +462,88 @@ BulixEngine.prewarm(); // returns at once
 
 Measured on Windows with JDK 21 and system fonts (2026-12-26, new JVM for each run, median of 7 alternating rounds, `ColdStartMain`): opening the showcase page and drawing its first frame takes `631 ms` without the call and `116 ms` after it has finished. The prewarm itself takes about `694 ms` in the background.
 
-### AOT cache (optional, JDK 24+)
+### Ship a desktop app that starts fast
 
-The engine itself targets Java 21, but on JDK 24+ you can ship an AOT cache (JEP 483) to cut process-to-first-frame time by roughly 2x — no code change:
+Much of a start goes into loading and linking classes. The JDK can do that once, when you build the app, and keep the result in a file: an **AOT cache** on Java 25, an **AppCDS archive** on Java 21. Ship that file inside the app, next to its own Java runtime. The code does not change.
+
+Process start to a visible window, and to the first frame with the page in it (showcase page, 800×600, Windows, system fonts, median of 7 alternating rounds, 2027-01-01, `./gradlew :core-desktop:packagedStartAb`; the Java 25 rows use the Win32 window, the Java 21 rows the GLFW window):
+
+| | Window | Page |
+| :--- | ---: | ---: |
+| Java 25, started with `java` | `508 ms` | `702 ms` |
+| Java 25 + AOT cache, packaged as below | `415 ms` | `502 ms` |
+| Java 21, started with `java` | `436 ms` | `845 ms` |
+| Java 21 + AppCDS, packaged as below | `345 ms` | `525 ms` |
+
+You need a JDK 25 (`jlink` and `jpackage` are in its `bin` folder), your app as a named module (`my.app` here), and every JAR it needs, its own included, in one folder `libs`. Build on the OS you ship for. The app must be able to end by itself, because the JVM writes the file when the app ends normally:
+
+```java
+package my.app;
+
+import io.github.bulixengine.api.BulixEngine;
+
+public class Main {
+    public static void main(String[] args) {
+        boolean training = args.length > 0 && args[0].equals("--train");
+        BulixEngine.html("<h1>Hello</h1>").size(1024, 768).openWindow(view -> {
+            // Use the features your first screen needs here: only classes loaded in this run are saved
+            if (training) view.window().setTimeout(() -> System.exit(0), 1_000);
+        });
+    }
+}
+```
+
+The same lines work in PowerShell and in a Linux shell (Java 25 on Windows; the table below has the other targets):
+
+```shell
+# 1. Link the app, the engine and the JDK modules they use into one runtime
+jlink --module-path libs --add-modules "my.app,io.github.bulixengine.desktop" --no-header-files --no-man-pages --output runtime
+
+# 2. Train: run the app once with that runtime (it opens its window and ends)
+./runtime/bin/java "-XX:AOTCacheOutput=runtime/lib/app.aot" "-Xmx512m" "--enable-native-access=io.github.bulixengine.desktop,io.github.bulixengine.vulkan" -m my.app/my.app.Main --train
+
+# 3. Add the launcher: the options of step 2, with the file now read instead of written
+jpackage --type app-image --name MyApp --module my.app/my.app.Main --runtime-image runtime --java-options '-XX:AOTCache=$APPDIR/../runtime/lib/app.aot' --java-options "-Xmx512m" --java-options "--enable-native-access=io.github.bulixengine.desktop,io.github.bulixengine.vulkan" --dest dist
+```
+
+Then pack the folder `dist/MyApp`: a zip on Windows, a `tar.gz` on Linux (it keeps the executable bit). If you use an SLF4J provider such as `org.slf4j.simple`, add its module in step 1 too.
+
+| Target | Step 1 | Steps 2 and 3 |
+| :--- | :--- | :--- |
+| Java 25 on Windows | as above | as above |
+| Java 25 on Linux (GLFW window) | add `io.github.bulixengine.lwjgl` | add `,org.lwjgl` at the end of `--enable-native-access=…` |
+| Java 21 (GLFW window) | `io.github.bulixengine.lwjgl` instead of `io.github.bulixengine.desktop`, `jdk.crypto.ec` for https pages, and the option `--generate-cds-archive` | `-XX:ArchiveClassesAtExit=runtime/lib/app.jsa` in step 2 and `-XX:SharedArchiveFile=$APPDIR/../runtime/lib/app.jsa` in step 3, instead of the two AOT options; no `--enable-native-access` |
+
+For the GLFW window, name LWJGL in your `module-info.java`, because `bulix-lwjgl` only uses it when it is there: `requires org.lwjgl.natives; requires org.lwjgl.glfw.natives; requires org.lwjgl.opengl.natives;`. The natives JARs of the target OS go into `libs` with the others.
+
+When the file does not fit, the JVM says nothing and starts at the normal speed. These rules keep it fitting:
+
+- **Link the JARs; do not ship them as files.** Java 25 refuses the file when the modification time of a JAR has changed, and unpacking a zip changes it (zip times have 2-second steps and no time zone).
+- **Set `-Xmx`.** Without it, a PC with 128 GB of memory or more gets a heap above 32 GB, where the JVM lays out objects differently and refuses the file. For the same reason, use the same garbage collector in steps 2 and 3.
+- **Use one kind of file.** A JVM that is given both an AOT cache and an AppCDS archive does not start.
+- **Build it again for every release, every OS and every JDK update.**
+- **Train with a real window.** A run that only renders to an image leaves the window's classes out. On a build server without a screen, run step 2 under Xvfb.
+
+**Check it** once the app is packed, unpacked somewhere else and started from there: set the environment variable `JAVA_TOOL_OPTIONS` to `-Xlog:class+load:file=classes.log`, start the app, close it, and look at the `io.github.bulixengine` lines of `classes.log`. They end in `source: shared objects file` (Java 21: `source: shared objects file (top)`), except for a few classes the training did not reach. If all of them end in `source: jrt:/…`, the file was refused.
+
+**If your app or one of its libraries is not a named module**, keep the JARs on the class path. Run `jpackage` with `--input libs`, `--main-jar`, `--main-class` and a runtime linked from JDK modules only; train by starting that launcher with the option of step 2 in `JAVA_TOOL_OPTIONS`, writing the file into `libs`; then run `jpackage` again with the option of step 3 (`$APPDIR/app.aot` or `$APPDIR/app.jsa`). On Java 25, give every JAR a modification time in whole seconds before you start, and ship a `tar.gz`: a zip shifts the times in another time zone. AppCDS on Java 21 has neither limit.
+
+This repository builds `StandaloneViewer` this way: `./gradlew :core-desktop:packageViewer` (Java 25) and `./gradlew :core-desktop:packageViewerOnJava21`. `checkPackagedViewer` and `checkPackagedViewerOnJava21` unpack the archive elsewhere, start it, and fail when the file is not used.
+
+### AOT cache without packaging (JDK 25+)
+
+A program that you start with `java` from JARs can use the cache too:
 
 ```
 java -XX:AOTCacheOutput=app.aot -cp <your classpath as jars> YourMain     # training run (once, per build)
 java -XX:AOTCache=app.aot        -cp <same jars>             YourMain     # normal runs
 ```
 
-Measured on Windows (`./gradlew :core:coldStartAb`, median of 7 alternating rounds, 800x600, no system fonts): process start to first frame on the showcase page is 443 ms on JDK 21, 385 ms on JDK 25, and `219 ms` on JDK 25 with the cache; a 2,000-row list goes from 630 ms (JDK 21) to 303 ms. The cache must be built from the same jars (directories are rejected) and the same JDK.
+Measured on Windows (`./gradlew :core:coldStartAb`, median of 7 alternating rounds, 800x600, no window, no system fonts, 2026-11-30): process start to first frame on the showcase page is 443 ms on JDK 21, 385 ms on JDK 25, and `219 ms` on JDK 25 with the cache; a 2,000-row list goes from 630 ms (JDK 21) to 303 ms. With system fonts, the showcase page takes `477 / 421 / 202 ms` open + first frame (`0.42x`). The cache must be built from the same jars (directories are rejected) and the same JDK. Minecraft 1.21.1 runs on Java 21, so the mod does not benefit.
 
-To reproduce in this repository: `./gradlew :core:coldStartAb` trains a cache with a JDK 25 toolchain (only that task uses JDK 25; the engine and the mod still build and run on Java 21) and alternates fresh JVMs on JDK 21, JDK 25, and JDK 25 + cache. With system fonts, the showcase page takes `477 / 421 / 202 ms` open + first frame (`0.42x`). The cache is only used at runtime on the JDK that built it; Minecraft 1.21.1 runs on Java 21, so the mod does not benefit.
+### System font catalog
 
-System fonts: the first start scans the OS font folders (opening every font file with the pure-Java sfnt reader) and writes a catalog to the per-user cache folder (`%LOCALAPPDATA%\Bulix`, `~/Library/Caches/Bulix`, or `$XDG_CACHE_HOME/bulix`). Later starts read the catalog instead (about 25 ms) as long as the font folders' modification times are unchanged; installing or removing a font invalidates it. To control the location, build the resolver yourself with `SystemFonts.load(roots, catalogPath, locale)` (`null` disables the catalog).
+The first start scans the OS font folders (opening every font file with the pure-Java sfnt reader) and writes a catalog to the per-user cache folder (`%LOCALAPPDATA%\Bulix`, `~/Library/Caches/Bulix`, or `$XDG_CACHE_HOME/bulix`). Later starts read the catalog instead (about 25 ms) as long as the font folders' modification times are unchanged; installing or removing a font invalidates it. To control the location, build the resolver yourself with `SystemFonts.load(roots, catalogPath, locale)` (`null` disables the catalog).
 
 ---
 

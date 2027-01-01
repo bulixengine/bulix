@@ -32,6 +32,7 @@ Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwj
                                          # クラスパス・モジュールパス × JDK 21（core・core+gl+lwjgl）・25（core+gl+vulkan+desktop）の 6 通りで回す
 ./gradlew -p scripts/release/consumer-check windowChecks -Pbulix.version=<版>   # Windows: GLFW・Win32 の実窓を開き、駆動（window-drive.ps1）の入力で初回表示・クリック・更新・終了を確かめる（窓に触れない）
 ./gradlew :core:wptJsSmoke               # GraalJS で WPT の原文を回す（単独のビルド scripts/web-platform-tests/wpt-js。build/repo の公開物だけを読む）
+./gradlew :core-desktop:checkPackagedViewer :core-desktop:checkPackagedViewerOnJava21   # 単体のアプリの見本を、起動用の保存ファイルを入れて組み、使われていなければ落とす（窓が開く。組むだけは packageViewer）
 bash scripts/release/publish-candidate.sh <版>   # 配布候補: クリーンな作業木から空の置き場所 build/candidates/<版> へ 1 度だけ発行し、検査と外部利用例を回す（同じ版を上書きしない）
 ```
 

@@ -14,6 +14,7 @@
 | デモの一覧の画面のどの段が重いか | `:core:catalogProfile` | `stage_profiling/CatalogProfileMain` |
 | 保持ヒープを何が持っているか | `:core:heapBreakdown` | `java/io/github/bulixengine/core/l5_host/live_view/V3HeapBreakdownMain`（ビューの非公開の欄を読むので、そのパッケージに置く） |
 | 冷えた JVM の起動と AOT キャッシュの効き | `:core:coldStartAb` | `cold_start/ColdStartAbMain` |
+| 配る形の単体のアプリの、窓と中身が出るまで | `:core-desktop:packagedStartAb` | `core-desktop/src/benchmark` の `app_start/PackagedStartMain` |
 | 1 段だけの速さ（JMH） | `:core:jmh` | `microbenchmarks/` |
 | Chrome ほかのエンジンとの差 | [`other_engines/run-matrix.sh`](other_engines/README.md) | `engine_comparison/CompareRunMain` |
 | プロセスの全体のメモリ | `other_engines/run-matrix.sh … rss` | `process_memory/RssProbeMain` |

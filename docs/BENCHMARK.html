@@ -2885,6 +2885,10 @@ CPU 時間は Chrome の 0.74 倍）。2,000 行のリスト: <code>4.20 ms</cod
 <li>AOT キャッシュ（2026-11-30。JEP 483。<code>:core:coldStartAb</code>・7 回の交互の中央値・書体なし）: showcase は JDK 21 / JDK 25 / JDK 25 + キャッシュで
 開く＋最初のフレーム <code>371 / 318 / 151 ms</code>、プロセスの起動から <code>443 / 385 / 219 ms</code>。JDK 25 + キャッシュの showcase はプロセスの起動から <code>219 ms</code>。2,000 行のリストはプロセスの起動から <code>630 / 496 / 303 ms</code>。
 OS の書体の showcase は開く＋最初のフレーム <code>477 / 421 / 202 ms</code>（0.42x）</li>
+<li>単体のアプリの起動（2027-01-01・BX-407A。<code>:core-desktop:packagedStartAb</code>・プロセスの起動から、見える窓が出るまで / 中身の入った最初のフレームまで・
+showcase を 800×600・OS の書体・形を交互に 7 回の中央値。Java 25 は Win32 の窓、Java 21 は GLFW の窓で、どちらも GPU で描く）:
+Java 25 を <code>java</code> で起動 <code>508 ms</code> / <code>702 ms</code>、Java 25 + AOT キャッシュを入れて配る形 <code>415 ms</code> / <code>502 ms</code>、
+Java 21 を <code>java</code> で起動 <code>436 ms</code> / <code>845 ms</code>、Java 21 + AppCDS を入れて配る形 <code>345 ms</code> / <code>525 ms</code></li>
 <li>裏での下準備 <code>BulixEngine.prewarm()</code>（2026-12-26・BX-376。<code>ColdStartMain</code>・<code>-Dcold.prewarm=join</code> の有無を交互に 7 回・新しい JVM の JDK 21・OS の書体・中央値）:
 showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備が済んだ後 <code>116 ms</code>（0.18x）。下準備そのものは裏で <code>694 ms</code></li>
 <li>幅の変更（2026-12-04。<code>pair</code> 5 回の中央値。Chrome は文書を iframe に入れて幅を 800 / 799px で往復させ、描画まで含む 1 フレーム）: showcase <code>1.10 ms</code>

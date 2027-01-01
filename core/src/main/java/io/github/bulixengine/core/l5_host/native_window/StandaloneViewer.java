@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l5_host.native_window;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l5_host.view_surface.view_ports.ViewClock;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.spi.window.WindowSpec;
@@ -13,6 +14,7 @@ import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;
 import io.github.bulixengine.core.l1_base.text.font.FontSources;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 
+import java.io.PrintStream;
 import java.nio.file.Path;
 
 /**
@@ -26,12 +28,16 @@ import java.nio.file.Path;
  * java ... StandaloneViewer page.html 800 600 --png out.png [--after 5000]  (ウィンドウなしで CPU 描画して PNG に保存。--after はその ms 後の見た目)
  * java ... StandaloneViewer page.html 800 600 --window glfw                 (窓の系を選ぶ)
  * java ... StandaloneViewer page.html 800 600 --render software             (CPU で描く。gpu は GPU で描けなければ開かない)
+ * java ... StandaloneViewer page.html 800 600 --close-after 1000            (最初のフレームの時刻を書き、その ms 後に閉じる。起動の訓練と計測)
  * </pre>
  *
  * ホバー・押下・クリック・ホイールスクロール・キー入力（Tab・フォーム）・タイマー・{@code transition} / {@code @keyframes} が動く。
  * 変化が無いあいだは描き直さない（CPU / GPU を使わない）。
  */
 public final class StandaloneViewer {
+    /** {@code --close-after} の無いとき: 人が閉じるまで開いておく。 */
+    private static final long STAY_OPEN = -1;
+
     private StandaloneViewer() {}
 
     public static void main(String[] args) throws Exception {
@@ -71,7 +77,7 @@ public final class StandaloneViewer {
      */
     public static void launch(String[] args, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
         if (args.length < 1) {
-            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|wayland|glfw] [--render auto|software|gpu|vulkan] [--frameless]");
+            System.err.println("usage: StandaloneViewer <file|url> [width height [resizable]] [--png out.png] [--after ms] [--resizable] [--window win32|wayland|glfw] [--render auto|software|gpu|vulkan] [--frameless] [--close-after ms]");
             System.exit(2);
         }
         String source = args[0];
@@ -90,7 +96,7 @@ public final class StandaloneViewer {
             resizable = Boolean.parseBoolean(args[3]);
             pos = 4;
         }
-        long after = 0;
+        long after = 0, closeAfter = STAY_OPEN;
         boolean decorated = true;
         for (int i = pos; i < args.length; i++) {
             if ("--png".equals(args[i]) && i + 1 < args.length) {
@@ -103,6 +109,8 @@ public final class StandaloneViewer {
                 decorated = false; // OS の枠と題の棒なし（頁が app-region: drag で題の棒を描く。BX-259 ②）
             } else if ("--after".equals(args[i]) && i + 1 < args.length) {
                 after = Long.parseLong(args[++i]);
+            } else if ("--close-after".equals(args[i]) && i + 1 < args.length) {
+                closeAfter = Long.parseLong(args[++i]);
             } else if ("--resizable".equals(args[i])) {
                 if (i + 1 < args.length && (args[i + 1].equalsIgnoreCase("true") || args[i + 1].equalsIgnoreCase("false"))) {
                     resizable = Boolean.parseBoolean(args[++i]);
@@ -124,7 +132,7 @@ public final class StandaloneViewer {
                 writePng(html, w, h, Path.of(png), after, fonts, images, setup);
                 System.out.println("wrote " + png);
             } else {
-                run(html, w, h, resizable, decorated, windowSystem, render, fonts, images, setup);
+                run(html, w, h, resizable, decorated, windowSystem, render, closeAfter, fonts, images, setup);
             }
         }
     }
@@ -164,7 +172,7 @@ public final class StandaloneViewer {
      * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（BX-273。計画書 §3.5c）。
      */
     private static void run(String html, int w, int h, boolean resizable, boolean decorated, String windowSystem, WindowSpec.Render render,
-                            FontSources fonts,
+                            long closeAfterMs, FontSources fonts,
                             ImageProvider.Web images,
                             java.util.function.Consumer<StandaloneHost> setup) {
         try (WindowApp app = new WindowApp(WindowSystem.load(windowSystem), Clock.SYSTEM)) {
@@ -173,7 +181,26 @@ public final class StandaloneViewer {
                     view, fonts);
             ViewerPage.playVideos(images);
             view.post(() -> setup.accept(view));
-            app.run();
+            if (closeAfterMs == STAY_OPEN) app.run();
+            else runThenClose(app, Clock.SYSTEM, closeAfterMs, System.out);
+        }
+    }
+
+    /**
+     * 人の手なしで終わる起動（配布物の起動用の保存ファイルの訓練と、起動の計測。BX-407A）: 最初のフレームを出したら {@code first-frame <壁時計の ms>} を
+     * {@code out} へ書き、{@code closeAfterMs} 後に、頁の「閉じる」と同じ道で全ての窓を閉じる。
+     */
+    static void runThenClose(WindowApp app, Clock clock, long closeAfterMs, PrintStream out) {
+        double closeAt = Double.POSITIVE_INFINITY;
+        while (!app.windows().isEmpty()) {
+            boolean drew = app.step();
+            if (drew && closeAt == Double.POSITIVE_INFINITY) {
+                out.println("first-frame " + clock.millis());
+                closeAt = clock.now() + closeAfterMs;
+            }
+            double left = closeAt - clock.now();
+            if (left <= 0) app.windows().forEach(w -> w.view().windowControls().close());
+            else if (!drew && !app.windows().isEmpty()) app.system().waitEvents(Math.min(app.idleWaitMs(), ViewClock.sleepMs(left)));
         }
     }
 }

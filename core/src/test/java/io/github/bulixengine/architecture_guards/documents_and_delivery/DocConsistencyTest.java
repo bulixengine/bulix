@@ -37,12 +37,13 @@ import org.xml.sax.helpers.DefaultHandler;
  *
  * <p>2026-11-17 の点検で、{@code core/README.md} が存在しないクラス（{@code api.ui.React}・{@code useState}）を例示し、
  * 設計書が存在しないファイル（{@code core/MEASUREMENT.md}・{@code STANDALONE_RENDERING.md}）へリンクし、性能値が文書ごとに
- * 食い違っていた。どれも利用者が「無いものを探す」ことになるので、次の 3 つを検査する。</p>
+ * 食い違っていた。どれも利用者が「無いものを探す」ことになるので、次の 4 つを検査する。</p>
  * <ol>
  *   <li>追跡している Markdown と HTML の相対リンクが実在し、追跡対象外（{@code .gitignore}）の文書を指していない</li>
  *   <li>{@code core/README.md} の {@code java} のコード例がコンパイルできる</li>
  *   <li>README（リポジトリ直下と {@code core/}）に書いた性能値（{@code `… ms`}）が、出所である {@code BENCHMARK.html} の
  *   「今の経路」の節にある（計画書 §1.8 決定 Z）。WPT の合格数がラチェットの一覧の実数と一致する</li>
+ *   <li>{@code core/README.md} の単体のアプリの組み方が、見本の組み立てと同じ引数を使う（BX-407A）</li>
  * </ol>
  * 作業ディレクトリはリポジトリ直下（{@code core/dev.gradle} の {@code test} が設定する）。
  */
@@ -233,6 +234,43 @@ class DocConsistencyTest {
     private static String firstLine(String block) {
         for (String line : block.split("\n")) if (!line.isBlank()) return line.trim();
         return "";
+    }
+
+    // ---- README の、単体のアプリの組み方 ----
+
+    private static final Pattern PACKAGING_OPTION = Pattern.compile("(?<![\\w-])(?:--[a-z][a-z-]+|-XX:\\w+=|-Xmx)");
+
+    /** README の手順（{@code shell} の例と、版ごとの違いの表）が使う引数。 */
+    static Set<String> packagingOptions(String readme) {
+        String text = readme.replace("\r\n", "\n");
+        int start = text.indexOf("### Ship a desktop app that starts fast"), end = text.indexOf("\n### ", start + 1);
+        if (start < 0 || end < 0) return Set.of();
+        Set<String> out = new LinkedHashSet<>();
+        boolean steps = false;
+        for (String line : text.substring(start, end).split("\n")) {
+            if (line.startsWith("```")) steps = line.startsWith("```shell");
+            else if (steps && !line.startsWith("#") || line.startsWith("|")) PACKAGING_OPTION.matcher(line).results().forEach(m -> out.add(m.group()));
+        }
+        out.remove("--train"); // 例のアプリ自身の引数
+        return out;
+    }
+
+    /**
+     * 利用者に書いた組み方（BX-407A）は、CI が組んで起動している見本（{@code gradle/packaged-viewer.gradle}）と同じ引数を使う。見本だけを直して手順を
+     * 忘れると、書いたとおりに組んだアプリが黙って元の速さで動く。
+     */
+    @Test
+    void readmePackagingStepsUseTheOptionsOfTheSampleBuild() throws IOException {
+        Set<String> steps = packagingOptions(Files.readString(CORE_README, StandardCharsets.UTF_8));
+        String build = "";
+        for (String script : List.of("gradle/packaged-viewer.gradle", "core-desktop/dev.gradle")) {
+            build += Files.readString(ROOT.resolve(script), StandardCharsets.UTF_8);
+        }
+        for (String option : List.of("-XX:AOTCacheOutput=", "-XX:AOTCache=", "-XX:ArchiveClassesAtExit=", "-XX:SharedArchiveFile=", "-Xmx",
+                "--generate-cds-archive", "--runtime-image", "--enable-native-access", "--add-modules")) {
+            assertTrue(steps.contains(option), "core/README.md の組み方に " + option + " が無い: " + steps);
+        }
+        for (String option : steps) assertTrue(build.contains("'" + option), "core/README.md の組み方の " + option + " を、見本の組み立てが使っていない");
     }
 
     // ---- README の性能値 ----

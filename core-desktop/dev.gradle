@@ -202,3 +202,58 @@ if (System.getProperty('idea.sync.active') == 'true') writeDemoRunConfigs()
 
 // 画面・GPU の有無を試験の入力にする（BX-372）
 apply from: rootProject.file('gradle/device-tests.gradle')
+
+// 起動用の保存ファイルを入れて配る単体ビューアの見本（BX-407A）。Java 25 は AOT キャッシュで、窓は runViewer と同じ選び方（Windows は Win32、ほかは GLFW）。
+// Java 21 は、そこに留まるアプリの形（AppCDS と GLFW の窓）。起動する型がエンジンの中にあり LWJGL を requires できないので、見本は --add-modules で足す
+// （利用者のアプリは module-info の requires で足すので、起動の引数は要らない。core/README.md）
+configurations {
+    viewerOnJava21 { canBeConsumed = false; canBeResolved = true; attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME)) } }
+}
+dependencies {
+    viewerOnJava21 project(':core-lwjgl')
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { viewerOnJava21 "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
+    viewerOnJava21 'org.slf4j:slf4j-simple:2.0.9'
+}
+def packagedOnWindows = System.getProperty('os.name').toLowerCase().contains('win')
+def lwjglWindow = ['org.lwjgl', 'org.lwjgl.glfw', 'org.lwjgl.opengl'].collectMany { [it, it + '.natives'] }
+ext.packagedViewers = [
+        [java: 25, suffix: '',
+         jars: files(tasks.named('jar'), configurations.runtimeClasspath, configurations.viewerRuntime),
+         modules: ['io.github.bulixengine.desktop', 'org.slf4j.simple'] + (packagedOnWindows ? [] : ['io.github.bulixengine.lwjgl'] + lwjglWindow),
+         jvmArgs: ['--enable-native-access=io.github.bulixengine.desktop,io.github.bulixengine.vulkan' + (packagedOnWindows ? '' : ',org.lwjgl')] +
+                 (packagedOnWindows ? [] : ['--add-modules=' + lwjglWindow.join(',')])],
+        [java: 21, suffix: 'OnJava21',
+         jars: files(configurations.viewerOnJava21),
+         modules: ['io.github.bulixengine.lwjgl', 'org.slf4j.simple', 'jdk.crypto.ec'] + lwjglWindow, // jdk.crypto.ec は https の頁に要る（Java 22 からは java.base の中）
+         jvmArgs: ['--add-modules=' + lwjglWindow.join(',')]],
+]
+apply from: rootProject.file('gradle/packaged-viewer.gradle')
+
+// 単体のアプリの起動を、素の java と配る形で交互に測る（BX-407A。PackagedStartMain）。ほかの PC の仕事を止めて回す
+//   ./gradlew :core-desktop:packagedStartAb --priority=normal [-Pstart.rounds=7]
+//   -Pstart.also="前の版=<前の版の BulixViewer の実行ファイル>"   前の版のアプリも、同じ巡で測る
+tasks.register('packagedStartAb', JavaExec) {
+    group = 'verification'
+    description = '単体のアプリを起動してから窓と中身が出るまでを、素の java と、保存ファイルを入れて配る形で交互に測る（BX-407A）'
+    dependsOn 'assemblePackagedViewer', 'assemblePackagedViewerOnJava21', 'jar', configurations.viewerOnJava21
+    classpath = sourceSets.benchmark.output
+    mainClass = 'io.github.bulixengine.benchmark.app_start.PackagedStartMain'
+    workingDir = rootProject.projectDir
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dstdout.encoding=UTF-8'
+    def java = { int feature -> javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(feature) }.get().executablePath.asFile }
+    def packaged = { int feature -> layout.buildDirectory.file("packaged-viewer/java${feature}/app/BulixViewer/" + (packagedOnWindows ? 'BulixViewer.exe' : 'bin/BulixViewer')).get().asFile }
+    def page = [rootProject.file('core/src/test/fixtures/resources/documents/showcase.html'), '800', '600', '--close-after', '300']
+    def viewer = 'io.github.bulixengine.core.l5_host.native_window.StandaloneViewer'
+    def own = files(tasks.named('jar'), configurations.runtimeClasspath, configurations.viewerRuntime), on21 = configurations.viewerOnJava21
+    def forms = layout.buildDirectory.file('packaged-viewer/forms.tsv')
+    doFirst {
+        def lines = [
+                ['java21', java(21), '-cp', on21.asPath, viewer] + page,
+                ['java21+AppCDS', packaged(21)] + page,
+                ['java25', java(25), '--enable-native-access=ALL-UNNAMED', '-cp', own.asPath, viewer] + page,
+                ['java25+AOT', packaged(25)] + page]
+        if (project.hasProperty('start.also')) lines << (project.property('start.also').toString().split('=', 2).toList() + page)
+        forms.get().asFile.setText(lines.collect { it.join('\t') }.join('\n') + '\n', 'UTF-8')
+        args forms.get().asFile, project.findProperty('start.rounds') ?: 7
+    }
+}

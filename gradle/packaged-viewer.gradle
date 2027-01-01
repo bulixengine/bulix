@@ -1,0 +1,121 @@
+// 起動用の保存ファイルを入れた単体のアプリの見本（BX-407A）。StandaloneViewer を、Java の実行環境ごと 1 つのフォルダーに組む。
+// core-desktop/dev.gradle が、Java の版ごとの違いだけを packagedViewers に入れてから読む。Java 21 の側は、どのタスクの名前にも OnJava21 が付く。
+//   ./gradlew :core-desktop:packageViewer        build/packaged-viewer/java25 に、BulixViewer と、配る書庫（Windows は zip、Linux は tar.gz）を作る
+//   ./gradlew :core-desktop:checkPackagedViewer  書庫を別の場所で展開して起動し、エンジンのクラスが保存ファイルから来たことを見る
+// 窓を開くので、画面の無い Linux では scripts/continuous-integration/x11-headless.sh を前に付ける。
+//
+// 手順は core/README.md の「Ship a desktop app that starts fast」と同じ 4 つ（DocConsistencyTest が引数を照らす）: リンク → 訓練 → jpackage → 書庫。
+// どれかが崩れても、JVM は黙って元の速さで動く。だから形を次のとおりに決め、検査は読み込み元のログで見る。
+//   - 全てのモジュールを実行環境へリンクし、JAR を置かない。JVM は JAR の更新時刻を 1 秒まで照らすが、zip の時刻は 2 秒刻みで、時差のある国では
+//     数時間ずれる（エクスプローラーは zip の時刻を現地の時刻と読む）。実行環境の中身の時刻は照らさない
+//   - 最大ヒープを決める。決めないと、メモリが 128 GB 以上の PC で 32 GB を超え、参照の形（圧縮の有無）が訓練と変わる
+//   - 保存ファイルは実行環境の lib に置く。Windows と Linux の両方で、起動の設定から同じ道（$APPDIR/../runtime/lib）で指せる
+import java.util.concurrent.TimeUnit
+
+def viewerMain = 'io.github.bulixengine.core/io.github.bulixengine.core.l5_host.native_window.StandaloneViewer'
+def page = rootProject.file('core/src/test/fixtures/resources/documents/showcase.html')
+def onWindows = System.getProperty('os.name').toLowerCase().contains('win')
+def appName = 'BulixViewer'
+
+/** {@code command} を {@code log} のフォルダーで動かし、出力を {@code log} へ書いて返す。時間切れと 0 以外の終わりは、出力の末尾を付けて落とす。 */
+def run = { List<?> command, File log, Map<String, String> env = [:] ->
+    log.parentFile.mkdirs()
+    def builder = new ProcessBuilder(command.collect { it.toString() }).directory(log.parentFile).redirectErrorStream(true).redirectOutput(log)
+    builder.environment().remove('JAVA_TOOL_OPTIONS')
+    builder.environment().putAll(env)
+    def process = builder.start()
+    boolean ended = process.waitFor(2, TimeUnit.MINUTES)
+    if (!ended) { process.descendants().each { it.destroyForcibly() }; process.destroyForcibly() }
+    def text = log.getText('UTF-8')
+    if (!ended || process.exitValue() != 0) {
+        throw new GradleException("${new File(command[0].toString()).name} が${ended ? "終了コード ${process.exitValue()} で" : '2 分で'}終わらなかった（${log}）:\n${text.readLines().takeRight(20).join('\n')}")
+    }
+    return text
+}
+def java = { File runtime -> new File(runtime, onWindows ? 'bin/java.exe' : 'bin/java') }
+def launcher = { File app -> new File(app, onWindows ? "${appName}.exe" : "bin/${appName}") }
+def runtimeOf = { File app -> new File(app, onWindows ? 'runtime' : 'lib/runtime') }
+
+project.ext.packagedViewers.each { sample ->
+    def outDir = layout.buildDirectory.dir("packaged-viewer/java${sample.java}")
+
+    // 保存ファイルの種類ごとの違い: 名前・作る引数・使う引数・保存ファイルから来たクラスの印・リンクに足す引数
+    def saved = sample.java >= 25
+            ? [file: 'app.aot', make: '-XX:AOTCacheOutput=', use: '-XX:AOTCache=', mark: 'source: shared objects file', link: []]
+            : [file: 'app.jsa', make: '-XX:ArchiveClassesAtExit=', use: '-XX:SharedArchiveFile=', mark: 'source: shared objects file (top)', link: ['--generate-cds-archive']]
+    def jvmArgs = ['-Xmx512m'] + sample.jvmArgs
+
+    def assemble = tasks.register("assemblePackagedViewer${sample.suffix}") {
+        description = '単体ビューアを、Java の実行環境と起動用の保存ファイルを入れた 1 つのフォルダーに組む'
+        def jars = sample.jars
+        def jdk = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(sample.java) }
+        inputs.files(jars).withNormalizer(ClasspathNormalizer).withPropertyName('modules')
+        inputs.file(page).withPathSensitivity(PathSensitivity.NAME_ONLY).withPropertyName('page')
+        inputs.property('arguments', jvmArgs + sample.modules)
+        inputs.property('jdk', jdk.map { it.metadata.jvmVersion })
+        outputs.dir(outDir.map { it.dir('app') })
+        doLast {
+            def out = outDir.get().asFile, tools = new File(jdk.get().metadata.installationPath.asFile, 'bin'), logs = new File(out, 'logs')
+            def runtime = new File(out, 'runtime'), app = new File(out, 'app')
+            delete runtime, app
+            // 1. エンジンと依存を、要る標準のモジュールだけの実行環境へリンクする
+            def modulePath = jars.files.findAll { it.name.endsWith('.jar') }.join(File.pathSeparator)
+            run([new File(tools, 'jlink'), '--module-path', modulePath, '--add-modules', sample.modules.join(','),
+                 '--no-header-files', '--no-man-pages'] + saved.link + ['--output', runtime], new File(logs, 'link.log'))
+            // 2. その実行環境で 1 度動かして閉じる（訓練）。閉じるときに JVM が保存ファイルを書く
+            def file = new File(runtime, "lib/${saved.file}")
+            run([java(runtime), "${saved.make}${file}"] + jvmArgs + ['-m', viewerMain, page, '800', '600', '--close-after', '1000'], new File(logs, 'training.log'))
+            if (!file.isFile()) throw new GradleException("訓練が保存ファイルを作らなかった: ${new File(logs, 'training.log')}")
+            // 3. 起動役を付ける。JVM の引数は訓練と同じ物に、保存ファイルを使う指定を足す
+            def pages = new File(out, 'page')
+            copy { from page; into pages }
+            def options = (["${saved.use}\$APPDIR/../runtime/lib/${saved.file}"] + jvmArgs).collectMany { ['--java-options', it] }
+            run([new File(tools, 'jpackage'), '--type', 'app-image', '--name', appName, '--module', viewerMain, '--runtime-image', runtime, '--input', pages,
+                 '--arguments', "\$APPDIR/${page.name}", '--arguments', '1280', '--arguments', '800'] + options + ['--dest', app], new File(logs, 'package.log'))
+            delete runtime, pages
+        }
+    }
+
+    def archive = tasks.register("packageViewer${sample.suffix}", onWindows ? Zip : Tar) {
+        group = 'distribution'
+        description = "単体ビューアの見本を、起動用の保存ファイルを入れて配る書庫にする（Java ${sample.java}。BX-407A）"
+        from(assemble)
+        destinationDirectory = outDir
+        archiveFileName = "${appName}-java${sample.java}-${onWindows ? 'windows.zip' : 'linux.tar.gz'}"
+        useFileSystemPermissions() // 既定では権限をそろえ、Linux の起動役と java の実行権が落ちる（展開しても起動できない）
+        if (!onWindows) compression = Compression.GZIP
+    }
+
+    /** 組んだアプリを 1 度動かし、読み込んだエンジンのクラスを保存ファイルから来た数と、ほかから来た名前に分ける。 */
+    def sources = { File app, File log ->
+        run([launcher(app), page, '800', '600', '--close-after', '500'], new File(log.parentFile, "${log.name}.out"),
+                [JAVA_TOOL_OPTIONS: "-Xlog:class+load:file=${log.name}:none".toString()])
+        def engine = log.readLines('UTF-8').findAll { it.startsWith('io.github.bulixengine.') && it.contains(' source: ') && !it.contains('$$Lambda') }
+        return [saved: engine.count { it.contains(saved.mark) }, other: engine.findAll { !it.contains(saved.mark) }]
+    }
+
+    tasks.register("checkPackagedViewer${sample.suffix}") {
+        group = 'verification'
+        description = "配る書庫を別の場所で展開して起動し、起動用の保存ファイルが使われていなければ落とす（Java ${sample.java}。BX-407A）"
+        dependsOn archive
+        outputs.upToDateWhen { false }
+        doLast {
+            def elsewhere = outDir.get().dir('moved to another folder').asFile, logs = outDir.get().dir('logs').asFile
+            delete elsewhere
+            def packed = archive.get().archiveFile.get().asFile
+            copy { from(onWindows ? zipTree(packed) : tarTree(packed)); into elsewhere }
+            def app = new File(elsewhere, appName)
+            def used = sources(app, new File(logs, 'classes.log'))
+            logger.lifecycle("保存ファイルから ${used.saved} クラス、ほかから ${used.other.size()} クラス（エンジンのクラスだけ）")
+            // 使えないと分かった保存ファイルを、JVM は丸ごと捨てる（全て 0 になる）。1 割は、訓練で触れなかったクラス（窓の上にあったポインタの入力など）の分
+            if (used.saved < 9 * used.other.size() || used.saved == 0) {
+                throw new GradleException("起動用の保存ファイルが使われていない（保存ファイルから ${used.saved}、ほかから ${used.other.size()}）。例: ${used.other.take(3)}")
+            }
+            // 対照: 保存ファイルを外すと「使われていない」と分かるか（検査が何でも通す形になっていないか）
+            delete new File(runtimeOf(app), "lib/${saved.file}")
+            def without = sources(app, new File(logs, 'classes-without-the-saved-file.log'))
+            if (without.saved != 0) throw new GradleException("保存ファイルを外しても、使われていると数えた（${without.saved} クラス）。検査が効いていない")
+            delete elsewhere
+        }
+    }
+}
