@@ -4,8 +4,8 @@ import io.github.bulixengine.core.l2_document.css.at_rule_types.KeyframeBlock;
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l2_document.css.at_rule_types.PositionTryRule;
 import org.junit.jupiter.api.Test;
 

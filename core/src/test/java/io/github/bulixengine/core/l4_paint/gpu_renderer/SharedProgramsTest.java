@@ -8,8 +8,8 @@ import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDev
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourcePool;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuShared;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

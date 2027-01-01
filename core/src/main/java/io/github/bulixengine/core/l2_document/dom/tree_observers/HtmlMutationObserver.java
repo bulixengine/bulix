@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l2_document.dom.tree_observers;
 
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.observer.MutationCallback;
+import io.github.bulixengine.api.observer.MutationObserver;
+import io.github.bulixengine.api.observer.MutationObserverInit;
+import io.github.bulixengine.api.observer.MutationRecord;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.Microtasks;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.MutationCallback;
-import io.github.bulixengine.web.MutationObserver;
-import io.github.bulixengine.web.MutationObserverInit;
-import io.github.bulixengine.web.MutationRecord;
-import io.github.bulixengine.web.Node;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -117,7 +117,7 @@ public final class HtmlMutationObserver implements MutationObserver, Microtasks.
         try {
             callback.call(copy, this);
         } catch (Exception e) {
-            errors.report(io.github.bulixengine.host.ErrorReport.Source.OBSERVER, "MutationObserver", e);
+            errors.report(io.github.bulixengine.api.ErrorReport.Source.OBSERVER, "MutationObserver", e);
         }
     }
 }

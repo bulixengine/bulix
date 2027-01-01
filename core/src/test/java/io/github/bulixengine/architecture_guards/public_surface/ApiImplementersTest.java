@@ -27,15 +27,15 @@ import org.junit.jupiter.api.Test;
  * {@code api-implementers.txt} に実装する者（利用者・装置）と理由を書くか、{@code @ApiStatus.NonExtendable} を付けるかのどちらか一方に
  * する。台帳の型へ抽象メソッドを足す・戻り値を変えるのは外の実装を壊すので、署名の表（{@link ApiSignatureTest}）の型の行にも区分を出す。</p>
  *
- * <p>あわせて、安定度（{@code inspect}・{@code testing} は試験中）・初出の版（公開した版の範囲）・配列を持つ record の比べ方の説明を検査する。</p>
+ * <p>あわせて、安定度（{@code api.devtools}・{@code api.testing} は試験中）・初出の版（公開した版の範囲）・配列を持つ record の比べ方の説明を検査する。</p>
  */
 class ApiImplementersTest {
 
     static final Path LEDGER = Path.of("core/src/test/resources/architecture_guards/api-implementers.txt");
-    /** 実装する者の欄に書ける値。装置は {@code platform} の契約（窓・GPU・動画・OS 呼び出し）の実装者。 */
+    /** 実装する者の欄に書ける値。装置は {@code spi} の装置の棚（{@link PublicFaces#DEVICES}）の契約（窓・GPU・動画・OS 呼び出し）の実装者。 */
     static final Set<String> ROLES = Set.of("利用者", "装置");
     /** 試験中の面（計画書 §2.5 の BX-359 の表）。最上位の型は全て {@code @ApiStatus.Experimental}、ほかの面には付けない。 */
-    static final Set<String> EXPERIMENTAL_FACES = Set.of("inspect", "testing");
+    static final Set<String> EXPERIMENTAL_FACES = Set.of("api.devtools", "api.testing");
     /** 最初に配布する版。{@code @ApiStatus.AvailableSince} はこの版から今の版までに収める。 */
     static final String FIRST_RELEASE = "2.0";
 
@@ -98,7 +98,9 @@ class ApiImplementersTest {
             String role = e.getValue()[0];
             if (!types.containsKey(e.getKey())) bad.add("公開の型に無い: " + e.getKey());
             if (!ROLES.contains(role)) bad.add("実装する者は " + ROLES + " のどれか: " + e.getKey() + " | " + role);
-            if ("装置".equals(role) && !e.getKey().startsWith(PublicFaces.ROOT + "platform.")) bad.add("装置の口は platform の型だけ: " + e.getKey());
+            String shelf = e.getKey().substring(PublicFaces.ROOT.length(), e.getKey().lastIndexOf('.'));
+            // クリップボードは窓の系が持つが、ビューへ渡す入力の口なので api.input にある
+            if ("装置".equals(role) && !PublicFaces.DEVICES.contains(shelf) && !shelf.equals("api.input")) bad.add("装置の口は spi の装置の棚と api.input だけ: " + e.getKey());
             if (e.getValue()[1].isEmpty()) bad.add("理由が無い: " + e.getKey());
         }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
@@ -110,7 +112,7 @@ class ApiImplementersTest {
         List<String> bad = new ArrayList<>();
         for (Class<?> c : ApiSignatureTest.exposedTypes().values()) {
             ApiMarks.Marks m = marks.getOrDefault(c.getName(), ApiMarks.Marks.NONE);
-            String face = c.getName().substring(PublicFaces.ROOT.length()).split("\\.")[0];
+            String face = c.getPackageName().substring(PublicFaces.ROOT.length());
             boolean topLevel = c.getEnclosingClass() == null;
             if (EXPERIMENTAL_FACES.contains(face) && topLevel && !m.experimental()) bad.add("試験中の面の型に @ApiStatus.Experimental が無い: " + c.getName());
             if (!EXPERIMENTAL_FACES.contains(face) && m.experimental()) bad.add("安定の面に @ApiStatus.Experimental がある: " + c.getName());
@@ -155,8 +157,8 @@ class ApiImplementersTest {
      * 配列を要素に持つ公開の record。既定の {@code equals} は配列を参照の同一性で比べるので、どれも Javadoc に比べ方（写さずに持ち
      * 「参照の同一性」で比べて渡した後に書き換えない、か、写して「中身で比べる」か）を書く。足すときはここと説明を一緒に直す。
      */
-    static final Set<String> ARRAY_RECORDS = Set.of("extension.EncodedImage", "extension.SurfaceImage",
-            "platform.gpu.GpuBindings", "platform.gpu.VertexLayout");
+    static final Set<String> ARRAY_RECORDS = Set.of("spi.image.EncodedImage", "spi.image.SurfaceImage",
+            "spi.gpu.GpuBindings", "spi.gpu.description.VertexLayout");
 
     @Test
     void recordsWithArraysDocumentThatTheyCompareByIdentity() throws Exception {

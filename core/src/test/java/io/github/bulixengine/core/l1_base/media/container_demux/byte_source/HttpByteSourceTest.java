@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.api.HttpFetcher.StreamHead;
 import io.github.bulixengine.core.l1_base.media.container_demux.Demuxers;
 import io.github.bulixengine.core.l1_base.media.container_demux.FrameMd5;
 import io.github.bulixengine.core.l1_base.media.container_demux.mp4.Mp4DemuxerTest;
-import io.github.bulixengine.host.HttpFetcher.StreamHead;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;

@@ -1,6 +1,6 @@
 package io.github.bulixengine.test_support.renderer_checks.retained_layers;
 
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 
 import java.util.List;

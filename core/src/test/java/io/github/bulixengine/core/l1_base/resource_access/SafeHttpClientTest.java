@@ -4,7 +4,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
-import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.api.NetworkPolicy;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -64,8 +64,8 @@ class SafeHttpClientTest {
 
     @Test
     void domainRulesAndAddressClassification() throws Exception {
-        assertTrue(io.github.bulixengine.host.NetworkPolicy.matchesDomain("example.com", "example.com"));
-        assertFalse(io.github.bulixengine.host.NetworkPolicy.matchesDomain("example.com", "evil.org"));
+        assertTrue(io.github.bulixengine.api.NetworkPolicy.matchesDomain("example.com", "example.com"));
+        assertFalse(io.github.bulixengine.api.NetworkPolicy.matchesDomain("example.com", "evil.org"));
         assertFalse(SafeHttpClient.isPublicAddress(InetAddress.getByName("127.0.0.1")));
         assertFalse(SafeHttpClient.isPublicAddress(InetAddress.getByName("192.168.1.1")));
         assertTrue(SafeHttpClient.isPublicAddress(InetAddress.getByName("8.8.8.8")));

@@ -3,14 +3,14 @@ import io.github.bulixengine.core.l5_host.native_window.TestWindowRenderer;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.native_window.WindowApp;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowSystem;
 import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.FrameRequestCallback;
-import io.github.bulixengine.web.Window;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.FrameRequestCallback;
+import io.github.bulixengine.api.dom.Window;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +61,7 @@ class Win32WindowedViewTest {
 
             StandaloneHost view = win.view();
             List<String> keys = new ArrayList<>();
-            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
+            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.api.event.KeyboardEvent) e).getKey()));
             long at = Win32Capture.point(Math.round(10 * s), Math.round(60 * s));
             w.post(Win32.WM_MOUSEMOVE, 0, at);
             w.post(Win32.WM_LBUTTONDOWN, 1, at);
@@ -92,7 +92,7 @@ class Win32WindowedViewTest {
             List<String> log = new ArrayList<>();
             for (String type : List.of("mousedown", "click", "wheel")) {
                 win.view().document().addEventListener(type, e -> {
-                    var m = (io.github.bulixengine.web.MouseEvent) e;
+                    var m = (io.github.bulixengine.api.event.MouseEvent) e;
                     log.add(e.getType() + (m.isCtrlKey() ? " ctrl" : "") + (m.isShiftKey() ? " shift" : ""));
                 });
             }

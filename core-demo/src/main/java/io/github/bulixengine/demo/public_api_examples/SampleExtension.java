@@ -1,16 +1,16 @@
 package io.github.bulixengine.demo.public_api_examples;
 
-import io.github.bulixengine.extension.ElementBehavior;
-import io.github.bulixengine.extension.ElementTemplate;
-import io.github.bulixengine.extension.Extension;
-import io.github.bulixengine.extension.ExtensionContext;
-import io.github.bulixengine.extension.SurfaceImage;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.spi.Extension;
+import io.github.bulixengine.spi.ExtensionContext;
+import io.github.bulixengine.spi.element.ElementBehavior;
+import io.github.bulixengine.spi.element.ElementTemplate;
+import io.github.bulixengine.spi.image.SurfaceImage;
 
 /**
- * 外部の利用者が公開の面（{@code extension}・{@code host}・{@code web}）だけで書く拡張のサンプル（BX-363A・BX-363B）。このファイルは公開の
+ * 外部の利用者が公開の面（{@code api} と {@code spi}）だけで書く拡張のサンプル（BX-363A・BX-363B）。このファイルは公開の
  * パッケージと JDK しか参照しない。エンジン内部のパッケージに触れずに、独自タグ・振る舞い・既定のスタイル・ホストの値を差し込める。
  *
  * <p>使い方: {@code View.Builder#extension(new SampleExtension())} でビューに入れる（クラスパスにあるだけでは効かない）。文書では

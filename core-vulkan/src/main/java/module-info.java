@@ -8,5 +8,5 @@ module io.github.bulixengine.vulkan {
 
     exports io.github.bulixengine.vulkan to io.github.bulixengine.desktop;
 
-    provides io.github.bulixengine.platform.gpu.GpuBackendProvider with io.github.bulixengine.vulkan.VkBackendProvider;
+    provides io.github.bulixengine.spi.gpu.GpuBackendProvider with io.github.bulixengine.vulkan.VkBackendProvider;
 }

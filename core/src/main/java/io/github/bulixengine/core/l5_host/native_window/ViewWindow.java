@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l5_host.native_window;
 
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api_bridge.ViewSpec;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l5_host.EngineRuntime;
 import io.github.bulixengine.core.l5_host.view_surface.EngineSurface;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.internal.ViewSpec;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowSystem;
 
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.host_media;
 
-import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.platform.media.VideoStream;
+import io.github.bulixengine.spi.media.VideoDecoder;
+import io.github.bulixengine.spi.media.VideoStream;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoSource;
 
@@ -10,10 +10,10 @@ import io.github.bulixengine.core.l1_base.media.os_decoder.OsVideoSource;
 import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.ByteSource;
 import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.ChannelByteSource;
 import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.StreamByteSource;
-import io.github.bulixengine.host.HttpFetcher;
-import io.github.bulixengine.host.MediaResource;
-import io.github.bulixengine.host.OfficialDecoders;
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.api.HttpFetcher;
+import io.github.bulixengine.api.MediaResource;
+import io.github.bulixengine.api.OfficialDecoders;
+import io.github.bulixengine.spi.media.NativeCall;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;

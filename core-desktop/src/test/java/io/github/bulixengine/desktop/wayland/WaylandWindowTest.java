@@ -4,11 +4,11 @@ import io.github.bulixengine.desktop.wayland.keyboard.Xkb;
 import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlEvent;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -245,17 +245,17 @@ class WaylandWindowTest {
         WaylandWindow w = (WaylandWindow) system.open(spec(), r);
         int s = w.bufferScale();
         TestWindowRenderer.open(w.target(), 160, 100, s).present(); // バッファを渡して窓を出す（出ていない窓は最大化されない）
-        w.perform(io.github.bulixengine.platform.window.PlatformWindow.Command.MAXIMIZE);
+        w.perform(io.github.bulixengine.spi.window.PlatformWindow.Command.MAXIMIZE);
         waitFor(() -> r.log.contains("state MAXIMIZED"));
         assertTrue(w.pixelWidth() > 160 * s, "最大化で画面の大きさになる: " + w.pixelWidth());
         assertTrue(r.log.contains("resized " + w.pixelWidth() + "x" + w.pixelHeight()), r.log.toString());
         draw(w); // 受け手（WindowedView）は resized の中で新しい大きさを描いて commit する。コンポジタは次の configure をその後に送る
-        w.perform(io.github.bulixengine.platform.window.PlatformWindow.Command.RESTORE);
+        w.perform(io.github.bulixengine.spi.window.PlatformWindow.Command.RESTORE);
         waitFor(() -> r.log.contains("state NORMAL"));
         waitFor(() -> w.pixelWidth() == 160 * s);
         draw(w);
         assertEquals(100 * s, w.pixelHeight(), "元の大きさに戻る");
-        w.perform(io.github.bulixengine.platform.window.PlatformWindow.Command.CLOSE);
+        w.perform(io.github.bulixengine.spi.window.PlatformWindow.Command.CLOSE);
         assertTrue(w.closeRequested(), "閉じるは閉じる求めの印");
         system.connection().checkError();
     }

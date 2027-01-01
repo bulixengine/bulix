@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.PointerSample;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
-import io.github.bulixengine.web.Document;
+import io.github.bulixengine.api.dom.Document;
 import org.jetbrains.annotations.Nullable;
 
 /**

@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l2_document.dom.event_objects;
 
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.DataTransfer;
-import io.github.bulixengine.web.DataTransferItem;
-import io.github.bulixengine.web.DataTransferItemList;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.File;
-import io.github.bulixengine.web.FileList;
-import io.github.bulixengine.web.FunctionStringCallback;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.transfer.DataTransfer;
+import io.github.bulixengine.api.transfer.DataTransferItem;
+import io.github.bulixengine.api.transfer.DataTransferItemList;
+import io.github.bulixengine.api.transfer.File;
+import io.github.bulixengine.api.transfer.FileList;
+import io.github.bulixengine.api.transfer.FunctionStringCallback;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.Iterator;

@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuPipeline;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuPipeline;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.util.HashMap;
 import java.util.Map;
 

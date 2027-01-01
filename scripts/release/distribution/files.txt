@@ -29,6 +29,9 @@ core-desktop/build.gradle
 # Maven Central へ送る道具
 scripts/release/CentralBundle.java
 
+# 名前の変わった公開のパッケージを、利用者のコードで直す道具（docs/migration.html が案内する）
+scripts/release/renamed-packages/
+
 # 許諾と利用者向けの文書
 LICENSE
 NOTICE

@@ -1,14 +1,14 @@
 package io.github.bulixengine.core.l1_base.media;
 
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
-import io.github.bulixengine.web.HTMLMediaElement;
-import io.github.bulixengine.web.HTMLVideoElement;
+import io.github.bulixengine.api.html.HTMLMediaElement;
+import io.github.bulixengine.api.html.HTMLVideoElement;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.nio.ByteBuffer;

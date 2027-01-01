@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l2_document.dom.event_dispatch;
 
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.EventDispatcher.EventListenerEntry;
-import io.github.bulixengine.web.AbortSignal;
-import io.github.bulixengine.web.AddEventListenerOptions;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.EventListener;
-import io.github.bulixengine.web.EventListenerOptions;
+import io.github.bulixengine.api.event.AbortSignal;
+import io.github.bulixengine.api.event.AddEventListenerOptions;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.EventListener;
+import io.github.bulixengine.api.event.EventListenerOptions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

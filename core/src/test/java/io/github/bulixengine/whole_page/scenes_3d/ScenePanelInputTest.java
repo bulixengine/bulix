@@ -4,22 +4,22 @@ import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.extension.scene3d.Viewport3D;
-import io.github.bulixengine.extension.scene3d.Scene3D;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Panel3D;
-import io.github.bulixengine.extension.scene3d.Camera;
+import io.github.bulixengine.api.scene3d.Viewport3D;
+import io.github.bulixengine.api.scene3d.Scene3D;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Panel3D;
+import io.github.bulixengine.api.scene3d.Camera;
 import io.github.bulixengine.core.l5_host.user_input.InputFacts;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 import io.github.bulixengine.test_support.page_samples.TestScenes;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -290,7 +290,7 @@ class ScenePanelInputTest {
             v.draw();
             v.draw();
             for (int at : new int[]{0, 5, 11}) {
-                ((io.github.bulixengine.web.HTMLInputElement) v.node("t")).setSelectionRange(at, at);
+                ((io.github.bulixengine.api.form.HTMLInputElement) v.node("t")).setSelectionRange(at, at);
                 v.host.ui().edits().focus(v.node("t"), false);
                 v.draw();
                 float[] c = v.host.imeCursorRect();
@@ -327,12 +327,12 @@ class ScenePanelInputTest {
                 StringBuilder log = new StringBuilder();
                 v.node("b").setAttribute("draggable", "true");
                 v.node("b").addEventListener("dragstart", e -> {
-                    ((io.github.bulixengine.web.DragEvent) e).getDataTransfer().setData("text/plain", "card");
+                    ((io.github.bulixengine.api.transfer.DragEvent) e).getDataTransfer().setData("text/plain", "card");
                     log.append("start ");
                 });
-                v.node("o").addEventListener("dragover", io.github.bulixengine.web.Event::preventDefault);
+                v.node("o").addEventListener("dragover", io.github.bulixengine.api.event.Event::preventDefault);
                 v.node("o").addEventListener("drop", e -> {
-                    var d = (io.github.bulixengine.web.DragEvent) e;
+                    var d = (io.github.bulixengine.api.transfer.DragEvent) e;
                     log.append("drop ").append(d.getDataTransfer().getData("text/plain")).append(" at ").append(Math.round(d.getClientX())).append(' ');
                 });
                 v.node("b").addEventListener("dragend", e -> log.append("end"));

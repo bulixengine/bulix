@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.dom.document_object;
 
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.DOMParser;
+import io.github.bulixengine.api.dom.Document;
 import io.github.bulixengine.core.l2_document.dom.document_context.NodeServices;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.DOMParser;
-import io.github.bulixengine.web.Document;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;

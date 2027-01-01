@@ -145,7 +145,7 @@ class VideoWindowTest {
         VideoSource unsupportedFormat = new VideoSource() {
             @Override
             public VideoFeed open(String src) throws java.io.IOException {
-                throw new io.github.bulixengine.platform.media.UnsupportedVideoException("この OS に VP9 のデコーダが無い");
+                throw new io.github.bulixengine.spi.media.UnsupportedVideoException("この OS に VP9 のデコーダが無い");
             }
 
             @Override
@@ -210,7 +210,7 @@ class VideoWindowTest {
     }
 
     /** 書かれた音と呼ばれた操作を覚える出口。 */
-    static final class RecordingSink implements io.github.bulixengine.platform.media.AudioOutput {
+    static final class RecordingSink implements io.github.bulixengine.spi.media.AudioOutput {
         final List<String> calls = new ArrayList<>();
         final boolean opens;
         int bytes;

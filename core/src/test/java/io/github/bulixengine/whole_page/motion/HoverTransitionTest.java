@@ -2,8 +2,8 @@ package io.github.bulixengine.whole_page.motion;
 
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.AddEventListenerOptions;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.event.AddEventListenerOptions;
+import io.github.bulixengine.api.event.Event;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ class HoverTransitionTest {
             "pointerover", "mouseover", "pointerenter", "mouseenter");
 
     private static String id(Event e) {
-        return e.getTarget() instanceof io.github.bulixengine.web.Element el ? el.getId() : "?";
+        return e.getTarget() instanceof io.github.bulixengine.api.dom.Element el ? el.getId() : "?";
     }
 
     @Test

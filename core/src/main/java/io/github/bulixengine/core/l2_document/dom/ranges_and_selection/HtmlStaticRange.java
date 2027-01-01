@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.ranges_and_selection;
 
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.selection.StaticRange;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.StaticRange;
 import java.util.Objects;
 
 /**

@@ -5,6 +5,6 @@
 module example.consumer {
     requires io.github.bulixengine.core;
 
-    uses io.github.bulixengine.platform.gpu.GpuBackendProvider;
-    uses io.github.bulixengine.platform.window.WindowSystem;
+    uses io.github.bulixengine.spi.gpu.GpuBackendProvider;
+    uses io.github.bulixengine.spi.window.WindowSystem;
 }

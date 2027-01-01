@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
+import io.github.bulixengine.api.input.KeyCodes;
 import io.github.bulixengine.core.l2_document.dom.dom_types.MaskedText;
 import io.github.bulixengine.core.l2_document.dom.form_controls.TextControlSelection;
-import io.github.bulixengine.platform.window.KeyCodes;
 
 /**
  * テキスト欄（{@code input} / {@code textarea}）の編集規則（Minecraft の {@code EditBox} に依存しない純 Java）。

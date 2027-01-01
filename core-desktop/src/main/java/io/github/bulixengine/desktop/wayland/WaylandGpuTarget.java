@@ -3,12 +3,12 @@ package io.github.bulixengine.desktop.wayland;
 import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame;
 import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandTitleBar;
 import io.github.bulixengine.desktop.wayland.native_calls.Egl;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.gl.GlSurface;
-import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
-import io.github.bulixengine.platform.gpu.GpuSurface;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.spi.gpu.ForwardingGpuSurface;
+import io.github.bulixengine.spi.gpu.GpuSurface;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.window.PresentTarget;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
 
 /**

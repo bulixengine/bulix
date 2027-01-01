@@ -1,11 +1,11 @@
 package io.github.bulixengine.whole_page.motion;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 import org.junit.jupiter.api.Test;
 
 /**

@@ -4,13 +4,13 @@ import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.NodePart.LightKind;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.NodePart;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
-import io.github.bulixengine.extension.scene3d.AmbientLight;
-import io.github.bulixengine.extension.scene3d.DirectionalLight;
-import io.github.bulixengine.extension.scene3d.Light;
-import io.github.bulixengine.extension.scene3d.PointLight;
-import io.github.bulixengine.extension.scene3d.Quaternion;
-import io.github.bulixengine.extension.scene3d.SpotLight;
-import io.github.bulixengine.extension.scene3d.Vector3;
+import io.github.bulixengine.api.scene3d.light.AmbientLight;
+import io.github.bulixengine.api.scene3d.light.DirectionalLight;
+import io.github.bulixengine.api.scene3d.light.Light;
+import io.github.bulixengine.api.scene3d.light.PointLight;
+import io.github.bulixengine.api.scene3d.math.Quaternion;
+import io.github.bulixengine.api.scene3d.light.SpotLight;
+import io.github.bulixengine.api.scene3d.math.Vector3;
 
 /** ライトの物の実装（設定は世界の {@link NodePart.Light} が持ち、照らす向きはノードの -Z）。 */
 public abstract sealed class LightImpl extends NodeImpl implements Light {

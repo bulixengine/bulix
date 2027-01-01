@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * BX-365A: 公式のモジュール（GL・LWJGL・Vulkan・デスクトップ）の本体は、外の利用者と同じく公開の面（{@link PublicFaces#PACKAGES}。
- * 装置の契約は {@code platform}）だけで書く。エンジンの内部（{@code core.*}）の型を import・完全名・静的 import で
+ * 装置の契約は {@code spi}）だけで書く。エンジンの内部（{@code core.*}）の型を import・完全名・静的 import で
  * 参照しない・内部のパッケージに型を置かない（同じパッケージの名前で内部へ届かない）。注釈と文字列の中の名前は数えない。
  *
  * <p>エンジンの描画器・窓の描画器・動画の復号器はエンジンが装置の契約の上に組み（{@code GpuBackends}・{@code WindowRenderer}・
@@ -30,7 +30,7 @@ class OfficialModulesUsePublicFacesTest {
     static final List<String> OFFICIAL_MAIN_ROOTS = List.of(
             "core-gl/src/main/java", "core-lwjgl/src/main/java", "core-vulkan/src/main/java", "core-desktop/src/main/java");
 
-    private static final Pattern INTERNAL_REF = Pattern.compile("\\bio\\.github\\.bulixengine\\.(core|common|internal)\\b(\\.\\w+)*");
+    private static final Pattern INTERNAL_REF = Pattern.compile("\\bio\\.github\\.bulixengine\\.(core|common|api_bridge)\\b(\\.\\w+)*");
     /** モジュールの記述子の {@code requires}（モジュールの名前 {@code io.github.bulixengine.core} はパッケージの参照でない。BX-367D）。 */
     private static final Pattern REQUIRES = Pattern.compile("\\brequires\\s+(?:(?:static|transitive)\\s+)*[\\w.]+\\s*;");
     private static final Pattern PACKAGE_DECL = Pattern.compile("^\\s*package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
@@ -43,7 +43,7 @@ class OfficialModulesUsePublicFacesTest {
             assertTrue(Files.isDirectory(dir), "公式のモジュールのソースが無い: " + root);
             bad.addAll(internalReferences(dir, root));
         }
-        assertEquals(List.of(), bad, "公式のモジュールがエンジンの内部を参照している（装置の契約 platform か、公開の面へ移す）");
+        assertEquals(List.of(), bad, "公式のモジュールがエンジンの内部を参照している（装置の契約 spi か、公開の面 api へ移す）");
     }
 
     @Test
@@ -54,10 +54,10 @@ class OfficialModulesUsePublicFacesTest {
                 "c/C.java", "package io.github.bulixengine.desktop;\nimport static io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys.*;\nclass C {}",
                 "d/D.java", "package io.github.bulixengine.core.l4_paint.gl;\nclass D {}",
                 "e/E.java", "package io.github.bulixengine.lwjgl;\n/** {@link io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend} */\n"
-                        + "class E { String s = \"io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys\"; io.github.bulixengine.platform.gpu.GpuSurface ok; }",
+                        + "class E { String s = \"io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys\"; io.github.bulixengine.spi.gpu.GpuSurface ok; }",
                 "f/module-info.java", "module m { requires io.github.bulixengine.core; requires static transitive io.github.bulixengine.core;\n"
                         + "uses io.github.bulixengine.core.l1_base.raster.image_decoding.ImageDecoder; }",
-                "g/G.java", "package io.github.bulixengine.gl;\nclass G { io.github.bulixengine.internal.EnginePlatform p; }"),
+                "g/G.java", "package io.github.bulixengine.gl;\nclass G { io.github.bulixengine.api_bridge.EnginePlatform p; }"),
                 dir -> {
                     List<String> found = internalReferences(dir, "x");
                     assertEquals(6, found.size(), found.toString());

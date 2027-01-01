@@ -2,10 +2,10 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 
 /**
  * GL のコンテキスト（{@link GlPlatform}）の上の {@link GpuSurface}: {@link GlDevice} の所有・コンテキストの切り替え・

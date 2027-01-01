@@ -1,7 +1,7 @@
 package io.github.bulixengine.wptjs;
 
-import io.github.bulixengine.host.ScriptHost;
-import io.github.bulixengine.web.Window;
+import io.github.bulixengine.api.ScriptHost;
+import io.github.bulixengine.api.dom.Window;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;

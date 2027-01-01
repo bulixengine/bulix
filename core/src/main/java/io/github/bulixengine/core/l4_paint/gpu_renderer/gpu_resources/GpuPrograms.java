@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources;
 
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuPipeline;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuPipeline;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
+import io.github.bulixengine.spi.gpu.description.ShaderProgram;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

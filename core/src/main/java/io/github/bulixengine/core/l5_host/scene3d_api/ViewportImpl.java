@@ -9,20 +9,20 @@ import io.github.bulixengine.core.l1_base.scene3d.draw_batches.InstancedBatcher;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.draw_batches.Scene3DUploadPlan;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
-import io.github.bulixengine.extension.scene3d.Vector3;
-import io.github.bulixengine.extension.scene3d.ViewportStats;
+import io.github.bulixengine.api.scene3d.math.Vector3;
+import io.github.bulixengine.api.scene3d.ViewportStats;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.node_geometry.SceneViewport;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DArena;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.ToneMap3D;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.extension.scene3d.Camera;
-import io.github.bulixengine.extension.scene3d.Intersection;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.ToneMapping;
-import io.github.bulixengine.extension.scene3d.Viewport3D;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.scene3d.Camera;
+import io.github.bulixengine.api.scene3d.Intersection;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.material.ToneMapping;
+import io.github.bulixengine.api.scene3d.Viewport3D;
+import io.github.bulixengine.api.dom.Element;
 
 /** {@link Viewport3D} の実装: 値はどれも窓の状態 {@link ViewportState} に置き、ここには写しを持たない。 */
 final class ViewportImpl implements Viewport3D {

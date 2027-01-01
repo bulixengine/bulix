@@ -38,7 +38,7 @@ public record DocumentServices(Function<String, String> i18nResolver, BiFunction
                                Function<String, String> resourceTextResolver, ParseLimits parseLimits, HostVocabulary vocabulary) implements BindingHooks {
     /**
      * 内部の文脈（既定の文脈・試験が作る文脈）の既定の語彙: 3D の窓 {@code <viewport-3d>} と板だけ（BX-363C。公開のビューは空から始め、公式の 3D 拡張
-     * {@code host.OfficialExtensions#scene3d} を入れたときだけ持つ）。
+     * {@code api.OfficialExtensions#scene3d} を入れたときだけ持つ）。
      */
     public static final HostVocabulary INTERNAL_VOCABULARY = HostVocabulary.EMPTY
             .withElement(Scene3DElement.NAME, Scene3DElement.DEFINITION).withElement(Scene3DElement.PANEL_NAME, Scene3DElement.PANEL);

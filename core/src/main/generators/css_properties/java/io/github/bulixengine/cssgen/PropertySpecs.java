@@ -16,7 +16,7 @@ import static io.github.bulixengine.cssgen.PropertySpec.ValueType.*;
 /**
  * CSS プロパティの知識の唯一の出所（BX-316。計画書 §1.3 決定 CQ）。プロパティを足すときに手で直すのはこの表だけで、ビルド
  * （{@code :core:generateCssSources}）が登録表 {@code PropertyTable}・名前の定数 {@code CssProperty}・添字の定数 {@code CssPropertyIndex}・
- * 型付きスタイル群（{@code InheritedStyle} ほか）・{@code StyleProperties}・{@code StyleDiff}・公開の型付き API（{@code ui.css} の
+ * 型付きスタイル群（{@code InheritedStyle} ほか）・{@code StyleProperties}・{@code StyleDiff}・公開の型付き API（{@code api.ui.css} の
  * {@code Keyword} と {@code Css}）を生成する。
  *
  * <p>宣言する知識: 初期値・継承・値の型・補間できるか・無効化（レイアウト / 描画）・ショートハンドの展開・キーワードの列挙・

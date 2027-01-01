@@ -10,12 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.extension.HostDrawing;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.extension.IntrinsicSize;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.HostGpu;
+import io.github.bulixengine.spi.element.HostDrawing;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.spi.element.IntrinsicSize;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.HostGpu;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -109,10 +109,10 @@ class HostStateTest {
         return out;
     }
 
-    private static io.github.bulixengine.extension.SurfaceImage checker(int w, int h) {
+    private static io.github.bulixengine.spi.image.SurfaceImage checker(int w, int h) {
         int[] px = new int[w * h];
         for (int i = 0; i < px.length; i++) px[i] = (i % w / 4 + i / w / 4 & 1) == 0 ? 0xFFFF8800 : 0xFF0044FF;
-        return io.github.bulixengine.extension.SurfaceImage.of(w, h, px);
+        return io.github.bulixengine.spi.image.SurfaceImage.of(w, h, px);
     }
 
     private void compare(boolean core) {
@@ -218,7 +218,7 @@ class HostStateTest {
     @Test
     void aPainterMayDrawAnotherViewAndShowIt() {
         openHost(true);
-        io.github.bulixengine.platform.gpu.HostTurn turn = Runnable::run;
+        io.github.bulixengine.spi.gpu.HostTurn turn = Runnable::run;
         try (HostileGl host = new HostileGl(); View inner = BulixEngine.html("<body id=b style='margin:0;background:#f00'></body>").size(8, 8).manualTime()
                 .target(BulixEngine.Target.GPU).hostDevice(HostGpu.openGl(turn)).build();
              View outer = BulixEngine.html("<body style='margin:0;background:#036'><x-host style='display:block'></x-host></body>").size(32, 32).manualTime().target(BulixEngine.Target.GPU)

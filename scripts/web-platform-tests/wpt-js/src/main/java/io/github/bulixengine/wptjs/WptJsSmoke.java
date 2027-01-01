@@ -1,10 +1,10 @@
 package io.github.bulixengine.wptjs;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -21,7 +21,7 @@ import java.util.function.Function;
 import org.graalvm.polyglot.proxy.ProxyExecutable;
 
 /**
- * BX-361C: 固定した WPT の原文を、利用者と同じ公開 Java API（{@code host}・{@code web}）の上で GraalJS から動かす（計画書 §2.5 の
+ * BX-361C: 固定した WPT の原文を、利用者と同じ公開 Java API（{@code api}）の上で GraalJS から動かす（計画書 §2.5 の
  * BX-361C。開発用の試験）。一覧は {@code wpt-js/selection.tsv}、WPT の版は夜間の検査と同じ {@code denominator.tsv} の先頭の SHA。
  *
  * <ul>

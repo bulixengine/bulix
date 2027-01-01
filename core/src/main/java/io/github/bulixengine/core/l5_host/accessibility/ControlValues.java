@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l2_document.dom.dom_types.MaskedText;
 import io.github.bulixengine.core.l2_document.dom.form_controls.NumberRange;
 import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
 import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
-import io.github.bulixengine.host.AccessibilityRole;
+import io.github.bulixengine.api.accessibility.AccessibilityRole;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigDecimal;

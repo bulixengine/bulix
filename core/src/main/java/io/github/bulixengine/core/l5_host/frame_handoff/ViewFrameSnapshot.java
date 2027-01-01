@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.frame_handoff;
 
+import io.github.bulixengine.api.frame.WindowRegion;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.ExcludedNodes;
@@ -17,10 +18,10 @@ import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneQuery
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.VisibleBounds;
 import io.github.bulixengine.core.l5_host.host_media.AppRegions;
 import io.github.bulixengine.core.l5_host.host_media.NodeHandle;
-import io.github.bulixengine.host.ElementHandle;
-import io.github.bulixengine.host.FrameSnapshot;
-import io.github.bulixengine.host.HitResult;
-import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.api.frame.ElementHandle;
+import io.github.bulixengine.api.frame.FrameSnapshot;
+import io.github.bulixengine.api.frame.HitResult;
+import io.github.bulixengine.api.dom.DOMRect;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -82,7 +83,7 @@ public final class ViewFrameSnapshot implements FrameSnapshot {
     }
 
     /** 受け取ったフレーム {@code frame} がビュー {@code owner} のものであることを確かめて返す（他のビューのものは {@code IllegalArgumentException}）。 */
-    public static ViewFrameSnapshot owned(Object owner, io.github.bulixengine.host.FrameSnapshot frame) {
+    public static ViewFrameSnapshot owned(Object owner, io.github.bulixengine.api.frame.FrameSnapshot frame) {
         java.util.Objects.requireNonNull(frame, "frame");
         if (!(frame instanceof ViewFrameSnapshot s) || s.view != owner) throw new IllegalArgumentException("他のビューのフレーム");
         return s;
@@ -154,7 +155,7 @@ public final class ViewFrameSnapshot implements FrameSnapshot {
     }
 
     @Override
-    public io.github.bulixengine.platform.window.WindowEvents.Region regionAt(double x, double y) {
+    public WindowRegion regionAt(double x, double y) {
         return AppRegions.regionAt(frame, null, x, y);
     }
 

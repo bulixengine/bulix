@@ -2,9 +2,9 @@ package io.github.bulixengine.whole_page.user_input;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.input.HostInput;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;

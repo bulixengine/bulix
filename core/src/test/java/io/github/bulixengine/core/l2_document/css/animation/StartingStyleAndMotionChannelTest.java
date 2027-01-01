@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l2_document.css.animation;
 
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.property_values.transform_and_filter.TransitionTiming;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l2_document.css.keyword_types.AnimationSpec;
 import org.junit.jupiter.api.Test;
 

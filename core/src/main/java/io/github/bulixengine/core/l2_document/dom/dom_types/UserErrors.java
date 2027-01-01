@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.dom_types;
 
-import io.github.bulixengine.host.ErrorReport;
+import io.github.bulixengine.api.ErrorReport;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;

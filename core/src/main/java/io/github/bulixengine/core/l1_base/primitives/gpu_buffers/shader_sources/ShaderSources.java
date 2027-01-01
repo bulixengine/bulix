@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources;
 
-import io.github.bulixengine.platform.gpu.Glsl;
+import io.github.bulixengine.spi.gpu.description.Glsl;
 
 /**
  * GLSL シェーダーの源を 1 か所（このパッケージ）に集めたもの（ENGINE_REARCHITECTURE_PLAN BX-127）。ここは記録の表の読み口と矩形（SDF 図形）。
  * 層の合成は {@link LayerShaderSources}、3D と Bloom は {@link Scene3DShaderSources}（BX-242 で分けた）。版の行（{@code #version}）は付けない: 実行時に
- * {@link Glsl} が API ごとの前置きを付ける。ここ以外の本体ファイルに GLSL の main 関数を書いてはならない
+ * {@code Glsl} が API ごとの前置きを付ける。ここ以外の本体ファイルに GLSL の main 関数を書いてはならない
  * （{@code PortabilityRatchetTest} が数える）。
  */
 public final class ShaderSources {

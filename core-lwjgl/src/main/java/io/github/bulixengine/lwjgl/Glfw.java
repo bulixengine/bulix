@@ -1,6 +1,6 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;

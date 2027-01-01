@@ -5,14 +5,14 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementReg
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.ListenerTarget;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.NodeList;
-import io.github.bulixengine.web.AddEventListenerOptions;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.EventListener;
-import io.github.bulixengine.web.EventListenerOptions;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.NodeList;
+import io.github.bulixengine.api.event.AddEventListenerOptions;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.EventListener;
+import io.github.bulixengine.api.event.EventListenerOptions;
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.EventDispatcher.EventListenerEntry;
 import org.jetbrains.annotations.Nullable;
 

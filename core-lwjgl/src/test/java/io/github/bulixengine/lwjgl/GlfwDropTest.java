@@ -3,9 +3,9 @@ package io.github.bulixengine.lwjgl;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.WindowEvents;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -76,7 +76,7 @@ class GlfwDropTest {
         assertEquals(List.of("enter", "over", "leave"), log);
     }
 
-    private static byte[] read(io.github.bulixengine.platform.window.DragFile file) {
+    private static byte[] read(io.github.bulixengine.api.input.DragFile file) {
         try {
             return file.readBytes();
         } catch (java.io.IOException e) {

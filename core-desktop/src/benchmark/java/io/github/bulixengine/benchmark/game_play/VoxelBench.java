@@ -1,14 +1,14 @@
 package io.github.bulixengine.benchmark.game_play;
 
 import com.sun.management.ThreadMXBean;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.OfficialExtensions;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.api.frame.ResourceUsage;
 import io.github.bulixengine.demo.voxel.VoxelGame;
 import io.github.bulixengine.demo.voxel.VoxelReplay;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.OfficialExtensions;
-import io.github.bulixengine.host.ResourceUsage;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.HostGpu;
+import io.github.bulixengine.spi.gpu.HostGpu;
 import java.lang.management.BufferPoolMXBean;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;

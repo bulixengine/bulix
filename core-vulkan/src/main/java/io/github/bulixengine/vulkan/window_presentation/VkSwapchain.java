@@ -8,8 +8,8 @@ import static io.github.bulixengine.vulkan.native_calls.VkStack.putPtr;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.vulkan.gpu_device.VkContext;
 import io.github.bulixengine.vulkan.gpu_device.VkDevice;
 import io.github.bulixengine.vulkan.gpu_device.VkMappedBuffer;

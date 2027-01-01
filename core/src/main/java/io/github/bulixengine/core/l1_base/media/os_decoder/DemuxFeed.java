@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l1_base.media.container_demux.mp4.AvcAnnexB;
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.Demuxer;
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaPacket;
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaTrack;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 

@@ -7,7 +7,7 @@ import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.gl.GlDevice;
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.scene3d_on_gpu.Scene3DRenderer;
 import io.github.bulixengine.test_support.renderer_checks.scenes_3d.Scene3DSamples;
 import io.github.bulixengine.test_support.renderer_checks.scenes_3d.SceneMotionCheck;

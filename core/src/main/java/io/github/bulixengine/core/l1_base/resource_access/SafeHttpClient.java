@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l1_base.resource_access;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.host.HttpFetcher;
-import io.github.bulixengine.host.NetworkPolicy;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.api.HttpFetcher;
+import io.github.bulixengine.api.NetworkPolicy;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;

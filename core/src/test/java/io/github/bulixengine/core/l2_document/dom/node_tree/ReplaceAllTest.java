@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.observer.MutationObserver;
+import io.github.bulixengine.api.observer.MutationObserverInit;
+import io.github.bulixengine.api.observer.MutationRecord;
+import io.github.bulixengine.api.selection.Range;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
-import io.github.bulixengine.web.MutationObserver;
-import io.github.bulixengine.web.MutationObserverInit;
-import io.github.bulixengine.web.MutationRecord;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Range;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +38,7 @@ class ReplaceAllTest {
         return out;
     }
 
-    private static List<Node> nodes(io.github.bulixengine.web.NodeList list) {
+    private static List<Node> nodes(io.github.bulixengine.api.dom.NodeList list) {
         return java.util.stream.IntStream.range(0, list.getLength()).mapToObj(list::item).toList();
     }
 

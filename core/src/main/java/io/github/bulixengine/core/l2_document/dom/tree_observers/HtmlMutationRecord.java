@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.dom.tree_observers;
 
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.NodeList;
+import io.github.bulixengine.api.observer.MutationRecord;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeLists;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.MutationRecord;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.NodeList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

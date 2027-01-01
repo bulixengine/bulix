@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import static io.github.bulixengine.host.AccessibilityRole.*;
+import static io.github.bulixengine.api.accessibility.AccessibilityRole.*;
 
 import io.github.bulixengine.core.l2_document.dom.focus_and_activation.ClickActivation;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
-import io.github.bulixengine.host.AccessibilityRole;
-import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.api.accessibility.AccessibilityRole;
+import io.github.bulixengine.api.form.HTMLInputElement;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;

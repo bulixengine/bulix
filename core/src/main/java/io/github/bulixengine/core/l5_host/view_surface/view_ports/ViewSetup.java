@@ -4,18 +4,18 @@ import io.github.bulixengine.core.l5_host.host_media.VideoDecoderBridge;
 import io.github.bulixengine.core.l5_host.document_loading.SheetLoader;
 import io.github.bulixengine.core.l5_host.view_surface.engine_resources.EngineResources;
 import io.github.bulixengine.core.l5_host.view_surface.extension_install.ExtensionInstaller;
-import io.github.bulixengine.internal.ViewSpec;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.HostGpu;
-import io.github.bulixengine.extension.ImageSource;
-import io.github.bulixengine.extension.EncodedImage;
-import io.github.bulixengine.extension.HostImage;
-import io.github.bulixengine.extension.SurfaceImage;
-import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.api_bridge.ViewSpec;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.HostGpu;
+import io.github.bulixengine.spi.image.ImageSource;
+import io.github.bulixengine.spi.image.EncodedImage;
+import io.github.bulixengine.spi.image.HostImage;
+import io.github.bulixengine.spi.image.SurfaceImage;
+import io.github.bulixengine.spi.media.VideoDecoder;
 import io.github.bulixengine.core.l5_host.engine_context.HostServices;
 import io.github.bulixengine.core.l3_layout.LayoutWorkers;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.platform.gpu.GpuBackendProvider;
+import io.github.bulixengine.spi.gpu.GpuBackendProvider;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageStore;
@@ -25,8 +25,8 @@ import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.font.WebFonts;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
-import io.github.bulixengine.host.ErrorReport;
-import io.github.bulixengine.host.ViewFont;
+import io.github.bulixengine.api.ErrorReport;
+import io.github.bulixengine.api.ViewFont;
 import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -137,8 +137,8 @@ public final class ViewSetup {
      * 解析の前の変換（{@code view.load(source, transform)}。論理の側で 1 回）。例外か {@code null} なら受け手の {@code onLoadFailed} へ知らせて
      * null（文書を替えない）。
      */
-    public static String transform(String source, io.github.bulixengine.host.DocumentTransform transform,
-                            List<io.github.bulixengine.host.ViewLifecycleListener> listeners) {
+    public static String transform(String source, io.github.bulixengine.api.DocumentTransform transform,
+                            List<io.github.bulixengine.api.ViewLifecycleListener> listeners) {
         try {
             String html = transform.toHtml(source);
             if (html == null) throw new IllegalStateException("文書の変換が null を返した");

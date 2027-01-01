@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l2_document.dom.tree_observers;
 
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.observer.MutationObserverInit;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeSlot;
-import io.github.bulixengine.web.MutationObserverInit;
-import io.github.bulixengine.web.Node;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

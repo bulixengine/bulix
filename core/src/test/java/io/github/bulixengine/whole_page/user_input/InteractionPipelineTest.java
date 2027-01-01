@@ -23,7 +23,7 @@ import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHitTe
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l1_base.text.text_types.TextSelection;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.event.Event;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

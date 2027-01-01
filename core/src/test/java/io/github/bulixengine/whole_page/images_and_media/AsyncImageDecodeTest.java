@@ -1,10 +1,10 @@
 package io.github.bulixengine.whole_page.images_and_media;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.api.NetworkPolicy;
 import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageFetcher;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageFiles;

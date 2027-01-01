@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.architecture_guards.ClassRefs;
 import io.github.bulixengine.architecture_guards.RatchetSupport;
+import io.github.bulixengine.architecture_guards.public_surface.PublicFaces;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,23 +45,27 @@ public class PackageCycleRatchetTest {
     }
 
     /**
-     * 起動用の橋のパッケージ（BX-367D。モジュールが export しない）。公開の面の型（{@code host}・{@code inspect}）が本体でこれを呼び、橋は
+     * 起動用の橋のパッケージ（BX-367D。モジュールが export しない）。公開の面の型（{@code BulixEngine}・{@code View} ほか）が本体でこれを呼び、橋は
      * 公開の面の型で口を書くので、パッケージの循環が必ずできる（橋を公開の面に置けば export され、型を書かなければ型の検査を失う）。
      * そこで橋から出る辺だけを数えない。代わりに {@link #theBridgePackageHoldsOnlyTheBridgeAndNamesOnlyPublicFaces} が、橋の中身を
      * 決めた 2 つの口に、橋の参照先を公開の面に限る（橋に実装を足して循環を隠せない）。
      */
-    static final String BRIDGE = "internal";
+    static final String BRIDGE = "api_bridge";
 
     /** 橋に置いてよいソース（起動用の口 2 つと、口が受け渡すエンジンの実体・作り方の値）。 */
     static final Set<String> BRIDGE_FILES = Set.of("EnginePlatform.java", "EngineInstance.java", "EngineSpec.java", "ViewSpec.java",
             "InspectableView.java");
 
-    /** 橋が名指してよい公開の面。 */
-    static final Set<String> BRIDGE_SEES = Set.of("host", "inspect", "web", "extension", "platform", "platform.gpu", "platform.media");
+    /**
+     * ほかの棚の型を作る口（BX-421）。{@code window.newEvent(…)}・{@code document.createRange()}・{@code scene.mesh(…)} は、作る物の棚を名指し、作られた型は節や窓の棚を
+     * 名指す。Web の標準と three.js の形を保つ限り、ここは必ず輪になるので、この 3 つのソースから出る辺だけを数えない。{@link #factoriesAreTheOnlyReasonForCycles} が、
+     * 要らない行を残さないことと、ここに実装を足していないことを見る。
+     */
+    static final Set<String> FACTORIES = Set.of("api/dom/Window.java", "api/dom/Document.java", "api/scene3d/Scene.java");
 
-    /** パッケージの依存グラフ（パッケージ → 参照先のパッケージ。本体にあるパッケージだけ。橋から出る辺を除く）。 */
+    /** パッケージの依存グラフ（パッケージ → 参照先のパッケージ。本体にあるパッケージだけ。橋と作る口から出る辺を除く）。 */
     public static Map<String, Set<String>> graph() throws IOException {
-        Map<String, Set<String>> g = PackageGraph.graph(root());
+        Map<String, Set<String>> g = PackageGraph.graph(root(), FACTORIES);
         g.computeIfPresent(BRIDGE, (k, v) -> new TreeSet<>());
         return g;
     }
@@ -71,13 +76,31 @@ public class PackageCycleRatchetTest {
         Set<String> files = new TreeSet<>();
         Set<String> refs = new TreeSet<>();
         for (Path f : RatchetSupport.javaFiles(dir)) {
-            files.add(f.getFileName().toString());
+            if (!f.endsWith("package-info.java")) files.add(f.getFileName().toString());
             refs.addAll(packageRefs(Files.readString(f)).getValue());
         }
         assertEquals(new TreeSet<>(BRIDGE_FILES), files, "橋のパッケージ " + BRIDGE + " には起動用の口だけを置く（実装は core へ）");
-        assertTrue(BRIDGE_SEES.containsAll(refs), "橋は公開の面だけを名指す（実装のパッケージを見ない）: " + refs);
-        Map<String, Set<String>> full = PackageGraph.graph(root());
+        assertTrue(refs.stream().allMatch(PackageCycleRatchetTest::isPublic), "橋は公開の面だけを名指す（実装のパッケージを見ない）: " + refs);
+        Map<String, Set<String>> full = PackageGraph.graph(root(), FACTORIES);
         assertTrue(cycles(full).stream().allMatch(c -> c.contains(BRIDGE)), "橋の辺を除かなければ循環は橋を通るものだけ: " + cycles(full));
+    }
+
+    private static boolean isPublic(String shelf) {
+        return PublicFaces.isPublic(PublicFaces.ROOT + shelf + ".X");
+    }
+
+    @Test
+    void factoriesAreTheOnlyReasonForCycles() throws IOException {
+        for (String f : FACTORIES) {
+            String src = Files.readString(root().resolve(f));
+            assertTrue(packageRefs(src).getValue().stream().allMatch(PackageCycleRatchetTest::isPublic), f + " は公開の棚だけを名指す");
+            assertTrue(src.contains("public interface "), f + " は口だけを持つ（実装は core）");
+            Set<String> others = new TreeSet<>(FACTORIES);
+            others.remove(f);
+            Map<String, Set<String>> g = PackageGraph.graph(root(), others);
+            g.computeIfPresent(BRIDGE, (k, v) -> new TreeSet<>());
+            assertTrue(cycles(g).size() > frozen().size(), f + " を数えても輪にならない（FACTORIES から外す）");
+        }
     }
 
     static List<TreeSet<String>> cycles(Map<String, Set<String>> g) {

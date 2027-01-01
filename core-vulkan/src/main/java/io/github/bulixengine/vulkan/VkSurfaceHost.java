@@ -1,9 +1,9 @@
 package io.github.bulixengine.vulkan;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 import io.github.bulixengine.vulkan.gpu_device.VkContext;
 import io.github.bulixengine.vulkan.gpu_device.VkDevice;
 import io.github.bulixengine.vulkan.window_presentation.VkSwapchain;

@@ -5,8 +5,8 @@ import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.dom_types.AsciiWhitespace;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.TreeOps;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.Node;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +40,7 @@ public final class RenderedText {
     /** {@code outerText = value}: 要素そのものを、改行を {@code <br>} にした文字の節で置き換える。親が無ければ {@code NoModificationAllowedError}。 */
     public static void replaceOuter(HtmlNode el, String value) {
         Node parent = el.getParentNode();
-        if (parent == null) throw new io.github.bulixengine.web.DOMException("親の無い要素の outerText は書けない", "NoModificationAllowedError");
+        if (parent == null) throw new io.github.bulixengine.api.dom.DOMException("親の無い要素の outerText は書けない", "NoModificationAllowedError");
         for (HtmlNode n : lines((HtmlNode) parent, value)) parent.insertBefore(n, el);
         parent.removeChild(el);
     }
@@ -49,7 +49,7 @@ public final class RenderedText {
     private static List<HtmlNode> lines(HtmlNode parent, String value) {
         List<HtmlNode> out = new ArrayList<>();
         String v = value == null ? "" : value;
-        var doc = parent.getOwnerDocument() != null ? parent.getOwnerDocument() : (io.github.bulixengine.web.Document) parent;
+        var doc = parent.getOwnerDocument() != null ? parent.getOwnerDocument() : (io.github.bulixengine.api.dom.Document) parent;
         StringBuilder text = new StringBuilder();
         for (int i = 0; i <= v.length(); i++) {
             char ch = i < v.length() ? v.charAt(i) : '\n';

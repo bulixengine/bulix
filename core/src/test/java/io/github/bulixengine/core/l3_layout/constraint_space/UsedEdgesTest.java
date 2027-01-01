@@ -4,8 +4,8 @@ import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.flow_placement.WritingModeConverter;
 import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l2_document.css.computed_style.WritingModes;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

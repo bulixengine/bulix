@@ -1,13 +1,13 @@
 package io.github.bulixengine.chrome_comparison.styles_and_resources;
 
-import io.github.bulixengine.extension.EncodedImage;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.CSSStyleRule;
-import io.github.bulixengine.web.CSSStyleSheet;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Window;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.cssom.CSSStyleRule;
+import io.github.bulixengine.api.cssom.CSSStyleSheet;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Window;
+import io.github.bulixengine.spi.image.EncodedImage;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

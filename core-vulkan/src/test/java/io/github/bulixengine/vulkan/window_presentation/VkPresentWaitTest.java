@@ -3,10 +3,10 @@ package io.github.bulixengine.vulkan.window_presentation;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
 import io.github.bulixengine.vulkan.gpu_device.FaultyVk;
 import io.github.bulixengine.vulkan.gpu_device.VkContext;

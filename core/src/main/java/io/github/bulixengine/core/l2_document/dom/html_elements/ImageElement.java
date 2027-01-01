@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.html_elements;
 
+import io.github.bulixengine.api.html.HTMLImageElement;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeDocument;
 import io.github.bulixengine.core.l2_document.dom.resource_loading.ImageLoad;
-import io.github.bulixengine.web.HTMLImageElement;
 import org.jetbrains.annotations.Nullable;
 
 /** {@code <img>}。読み込みと答えは {@link ImageLoad} が持ち、ここは属性の変化と文書の出入りを渡して、公開の型を足すだけ。 */

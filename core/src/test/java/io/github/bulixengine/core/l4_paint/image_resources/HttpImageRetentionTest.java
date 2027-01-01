@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.api.NetworkPolicy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

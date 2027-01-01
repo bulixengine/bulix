@@ -2,9 +2,9 @@ package io.github.bulixengine.core.l5_host.native_window;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowSystem;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;

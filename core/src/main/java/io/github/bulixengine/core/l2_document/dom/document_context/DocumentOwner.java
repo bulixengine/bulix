@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l2_document.dom.document_context;
 
+import io.github.bulixengine.api.event.Event;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageAnswer;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageChoice;
 import io.github.bulixengine.core.l1_base.media.image_request.ImageRequest;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.Event;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;

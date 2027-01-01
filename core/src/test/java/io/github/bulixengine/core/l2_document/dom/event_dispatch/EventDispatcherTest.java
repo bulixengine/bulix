@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.event_dispatch;
 
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.MouseEvent;
 import io.github.bulixengine.core.l2_document.dom.focus_and_activation.DefaultActionContext;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentOwner;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
@@ -160,7 +160,7 @@ public class EventDispatcherTest {
         HtmlNode btn = form.children().get(0);
 
         List<Object> submitters = new ArrayList<>();
-        form.addEventListener("submit", ev -> submitters.add(((io.github.bulixengine.web.SubmitEvent) ev).getSubmitter()));
+        form.addEventListener("submit", ev -> submitters.add(((io.github.bulixengine.api.form.SubmitEvent) ev).getSubmitter()));
 
         MouseEvent click = CoreEvent.click(5, 5, 0);
         btn.dispatchEvent(click);

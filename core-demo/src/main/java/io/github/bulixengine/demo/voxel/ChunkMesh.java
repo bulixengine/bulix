@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.extension.scene3d.BufferAttribute;
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.BufferAttribute;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
 import java.util.Arrays;
 
 /**

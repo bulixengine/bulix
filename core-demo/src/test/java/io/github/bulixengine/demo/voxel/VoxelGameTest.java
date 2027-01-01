@@ -2,17 +2,17 @@ package io.github.bulixengine.demo.voxel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Scene3D;
-import io.github.bulixengine.extension.scene3d.TextureAtlas;
-import io.github.bulixengine.extension.scene3d.TextureFilter;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.OfficialExtensions;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.OfficialExtensions;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.MouseButton;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Scene3D;
+import io.github.bulixengine.api.scene3d.TextureAtlas;
+import io.github.bulixengine.api.scene3d.material.TextureFilter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;

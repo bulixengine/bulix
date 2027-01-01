@@ -1,5 +1,5 @@
 package io.github.bulixengine.whole_page.partial_repaint;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.assertTrue;

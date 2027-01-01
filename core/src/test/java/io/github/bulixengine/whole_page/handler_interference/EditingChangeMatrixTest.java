@@ -4,8 +4,8 @@ import static io.github.bulixengine.whole_page.handler_interference.HandlerMatri
 
 import io.github.bulixengine.whole_page.handler_interference.HandlerMatrix.Act;
 import io.github.bulixengine.whole_page.handler_interference.HandlerMatrix.Op;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.KeyMods;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.KeyMods;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

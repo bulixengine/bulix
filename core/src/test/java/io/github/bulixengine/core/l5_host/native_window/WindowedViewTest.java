@@ -3,14 +3,14 @@ package io.github.bulixengine.core.l5_host.native_window;
 import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowSystem;
 
-import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.api.event.KeyboardEvent;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import org.junit.jupiter.api.Test;
@@ -77,7 +77,7 @@ class WindowedViewTest {
             List<String> log = new ArrayList<>();
             for (String type : List.of("mousemove", "mousedown", "click", "wheel")) {
                 win.view().document().addEventListener(type, e -> {
-                    var m = (io.github.bulixengine.web.MouseEvent) e;
+                    var m = (io.github.bulixengine.api.event.MouseEvent) e;
                     log.add(type + (m.isCtrlKey() ? " ctrl" : "") + (m.isAltKey() ? " alt" : ""));
                 });
             }

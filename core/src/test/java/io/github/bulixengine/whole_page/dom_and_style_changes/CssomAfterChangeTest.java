@@ -3,12 +3,12 @@ package io.github.bulixengine.whole_page.dom_and_style_changes;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.ResizeObserverEntry;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.observer.ResizeObserverEntry;
+import io.github.bulixengine.api.html.HTMLElement;
 
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.ResizeObserver;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.observer.ResizeObserver;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;

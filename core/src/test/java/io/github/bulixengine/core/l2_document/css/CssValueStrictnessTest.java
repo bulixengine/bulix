@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.css;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.Element;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

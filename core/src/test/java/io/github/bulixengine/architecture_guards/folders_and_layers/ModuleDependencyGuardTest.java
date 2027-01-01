@@ -59,7 +59,9 @@ class ModuleDependencyGuardTest {
         try (var s = Files.list(corePkgRoot.resolve("core"))) {
             s.filter(d -> Files.isDirectory(d) && !d.endsWith("l5_host")).forEach(d -> lower.addAll(filesIn(d)));
         }
-        Pattern outwardApi = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?io\\.github\\.bulixengine\\.(?:core\\.l5_host\\.|api\\.(?!(?:dom|event)\\.))");
+        // 公開の面のうち、下の層が見てよいのは Web の標準の棚・取り寄せと誤りの通知・GPU の種類だけ（ビュー・診断・試験の道具・橋は見ない）。装置の契約 spi は L1〜L4 が使う
+        Pattern outwardApi = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?io\\.github\\.bulixengine\\.(?:core\\.l5_host\\.|api_bridge\\."
+                + "|api\\.(?!(?:dom|event|transfer|cssom|selection|canvas|form|html|observer)\\.|(?:ErrorReport|HttpFetcher|NetworkPolicy|frame\\.GpuApi)\\b))");
         for (Path f : lower) {
             String code = RatchetSupport.stripCommentsAndStrings(Files.readString(f, StandardCharsets.UTF_8), false);
             if (outwardApi.matcher(code).find()) {
@@ -169,7 +171,7 @@ class ModuleDependencyGuardTest {
     /**
      * BX-261・BX-263 ⑦: エンジンのモジュール（{@code :mod} を除く）は、ネイティブの橋（JNA）・外部のプログラムの起動・
      * ローカルの HTTP サーバーを持たない。動画の DLL・ループバックの中継・yt-dlp は MOD の実装（{@code client.media}）だけにあり、
-     * エンジンは復号の口 {@code platform.media.VideoDecoder} だけを読む（計画書 §3.8 BX-261）。注釈と文字列は数えない。
+     * エンジンは復号の口 {@code spi.media.VideoDecoder} だけを読む（計画書 §3.8 BX-261）。注釈と文字列は数えない。
      */
     static final Pattern NATIVE_BRIDGE_OR_PROCESS = Pattern.compile(
             "\\bcom\\s*\\.\\s*sun\\s*\\.\\s*(jna|net\\s*\\.\\s*httpserver)\\b|\\bProcessBuilder\\b|\\bRuntime\\s*\\.\\s*getRuntime\\s*\\(\\s*\\)\\s*\\.\\s*exec\\b");

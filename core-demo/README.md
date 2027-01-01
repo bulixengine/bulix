@@ -17,7 +17,7 @@ IntelliJ の実行構成（`.run/demo - *.run.xml`）を作る（App を足せ�
 | `runShowcase` | `showcase` | `showcase/showcase.html` | VOIDWAVE 調のギミックサイト。仕掛けは全部 Java から DOM の API で付ける（下の表） |
 | `runCatalog` | `catalog` | `catalog/catalog.html` | 長いスクロール・多数のカード・文字の多い箱。レイアウトと文字の計測向け |
 | `runNoHtmlSite` | `nohtml` | （なし） | HTML も CSS の文字列も使わず、`UI` の DOM ビルダーと型付きスタイルだけで組むサイト |
-| `runScene3D` | `scene3d` | `scene3d/scene3d.html` | `<viewport-3d>` に映す PBR・glTF・骨で揺れる草・影・壊せるブロックの地形と、同じ世界を真上から映す 2 枚目の窓（公開 API `extension.scene3d` で組み立てる） |
+| `runScene3D` | `scene3d` | `scene3d/scene3d.html` | `<viewport-3d>` に映す PBR・glTF・骨で揺れる草・影・壊せるブロックの地形と、同じ世界を真上から映す 2 枚目の窓（公開 API `api.scene3d` で組み立てる） |
 | `runVoxel` | `voxel` | `voxel/voxel.html` | ブロックの世界で遊ぶ小さなゲーム: 走る・跳ぶ・泳ぐ、押し続けて掘る・拾う・置く、工作、動物、TNT、草原・森・砂漠・雪山・海・洞窟と村、昼夜・雲・松明の光・影、HUD・持ち物（E）・メニュー（Esc）、3D の中の看板のフォーム（H）。塊の地形・光・形は別のスレッドで組む。`--at x,y,z,yaw,pitch` で始める所、`--hour 18.5` で時刻を選ぶ。同じ場面と台本（`VoxelReplay`）を計測器 `:core-desktop:voxelBench` が使う |
 | `runDragDrop` | `dnd` | `dnd/` | ビューの中のドラッグ＆ドロップの、いちばん小さい見本（並べ替えの一覧とファイルの置き場） |
 | `runEyePause` | `eyepause` | `eyepause/eyepause.html` | イージングと `animation-play-state` で動きを止めるボタン（WCAG 2.2.2） |

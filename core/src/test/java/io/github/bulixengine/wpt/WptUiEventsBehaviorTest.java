@@ -1,14 +1,14 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.MouseEvent;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.MouseButton;
 import io.github.bulixengine.wpt.WptHarness.WptCase;
 import java.util.ArrayList;
 import java.util.List;

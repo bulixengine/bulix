@@ -3,10 +3,10 @@ package io.github.bulixengine.core.l2_document.dom.node_tree;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import org.jetbrains.annotations.Nullable;
 
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -517,20 +517,20 @@ public final class TreeOps {
 
     /** 前（{@code step} が -1）か後（1）の兄弟の要素（{@code previousElementSibling}・{@code nextElementSibling}）。 */
     @Nullable
-    public static io.github.bulixengine.web.Element siblingElement(HtmlNode n, int step) {
+    public static io.github.bulixengine.api.dom.Element siblingElement(HtmlNode n, int step) {
         HtmlNode p = n.parent;
         if (p == null) return null;
         int idx = n.indexInParent();
         if (idx < 0) return null;
         for (int i = idx + step; i >= 0 && i < p.children.size(); i += step) {
-            if (p.children.get(i) instanceof io.github.bulixengine.web.Element el) return el;
+            if (p.children.get(i) instanceof io.github.bulixengine.api.dom.Element el) return el;
         }
         return null;
     }
 
     static HtmlNode scanById(HtmlNode scope, String targetId, boolean elementOnly) {
         for (HtmlNode child : scope.children) {
-            if (targetId.equals(child.getId()) && (!elementOnly || child instanceof io.github.bulixengine.web.Element)) {
+            if (targetId.equals(child.getId()) && (!elementOnly || child instanceof io.github.bulixengine.api.dom.Element)) {
                 return child;
             }
             HtmlNode found = scanById(child, targetId, elementOnly);

@@ -1,9 +1,9 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Group;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.Group;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.Material;
 import java.util.Random;
 
 /** 草原の動物: 地面を歩き、草を食べ、近くの人を見て、叩かれると逃げる。遠く離れた動物は、人の近くの草地へ移す。 */

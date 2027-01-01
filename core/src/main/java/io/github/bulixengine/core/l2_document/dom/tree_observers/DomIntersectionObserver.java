@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l2_document.dom.tree_observers;
 
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.observer.IntersectionObserver;
+import io.github.bulixengine.api.observer.IntersectionObserverCallback;
+import io.github.bulixengine.api.observer.IntersectionObserverEntry;
+import io.github.bulixengine.api.observer.IntersectionObserverInit;
 import io.github.bulixengine.core.l2_document.dom.document_context.CssomView;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.IntersectionObserver;
-import io.github.bulixengine.web.IntersectionObserverCallback;
-import io.github.bulixengine.web.IntersectionObserverEntry;
-import io.github.bulixengine.web.IntersectionObserverInit;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;

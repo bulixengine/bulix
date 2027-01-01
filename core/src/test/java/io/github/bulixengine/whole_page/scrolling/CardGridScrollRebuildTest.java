@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.test_support.NoPaintRenderer;
 import io.github.bulixengine.benchmark.regression_gates.memory_and_latency.GateDocuments;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;
 import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;

@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l1_base.scene3d.material;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.Scene3DKind;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.BlendMode3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.DrawState;
-import io.github.bulixengine.platform.gpu.BlendOp;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
 
 /**
  * 3D マテリアル記述子。{@code baseColorMap} があるときは、基本色（{@code baseColorArgb}）に画像の色を掛ける（glTF の baseColorTexture と同じ）。

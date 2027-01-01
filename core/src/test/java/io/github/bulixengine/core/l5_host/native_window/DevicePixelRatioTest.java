@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l5_host.native_window;
 
 import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowSpec;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import org.junit.jupiter.api.Test;
 

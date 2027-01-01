@@ -10,12 +10,41 @@
 <header><strong>Bulix</strong> / Docs</header>
 <main>
 <nav aria-label="Contents"><details open=""><summary>Contents</summary>
+<a href="#packages">Packages in 2.0.0-rc.13</a>
 <a href="#section-1">Migration notes</a>
 <a href="#section-2">Breaking changes (Rendering &amp; CSS engine)</a>
 </details></nav>
 <article>
 <h1>Migration &amp; Breaking Changes</h1>
 <p class="intro">Check the UI state, DOM and CSS changes that affect your application before upgrading.</p>
+<h2 id="packages">Packages in 2.0.0-rc.13</h2>
+<p>The public packages were sorted by use. <code>api</code> holds what you call, and <code>spi</code> holds what you implement and plug in. Names, members and behavior of the types are the same, with two exceptions:</p>
+<ul>
+<li><code>WindowEvents.Region</code> is now the top-level type <code>api.frame.WindowRegion</code>.</li>
+<li><code>EventInit</code> is no longer <code>sealed</code>. It is marked <code>@ApiStatus.NonExtendable</code> instead.</li>
+</ul>
+<p>To update your code, get this repository, run the tool on your source folder, and compile. It needs only a JDK:</p>
+<pre><code>java scripts/release/renamed-packages/RewriteImports.java --dry-run path/to/your/src   # lists the files it would change
+java scripts/release/renamed-packages/RewriteImports.java path/to/your/src</code></pre>
+<p>It rewrites imports, static imports, full names and file names under <code>META-INF/services</code>. Every type is listed in <code>scripts/release/renamed-packages/moved-types.tsv</code>. Strings that hold only a package name, such as a prefix you compare class names with, are not changed: look for them yourself.</p>
+<table>
+<thead><tr><th>Before</th><th>Now</th></tr></thead>
+<tbody>
+<tr><td><code>extension</code></td><td><code>spi.element</code> (12 types), <code>spi</code> (5 types), <code>spi.image</code> (4 types), <code>spi.font</code> (HostFont, HostTextRun)</td></tr>
+<tr><td><code>extension.scene3d</code></td><td><code>api.scene3d</code> (20 types), <code>api.scene3d.material</code> (10 types), <code>api.scene3d.math</code> (6 types), <code>api.scene3d.light</code> (5 types), <code>api.scene3d.animation</code> (4 types), <code>api.scene3d.camera</code> (OrthographicCamera, PerspectiveCamera)</td></tr>
+<tr><td><code>host</code></td><td><code>api</code> (17 types), <code>api.input</code> (12 types), <code>api.frame</code> (9 types), <code>api.accessibility</code> (5 types), <code>api.event</code> (Subscription)</td></tr>
+<tr><td><code>inspect</code></td><td><code>api.devtools</code></td></tr>
+<tr><td><code>platform</code></td><td><code>api.frame</code> (GpuApi), <code>spi.lifetime</code> (OwnedResources)</td></tr>
+<tr><td><code>platform.gpu</code></td><td><code>spi.gpu.description</code> (18 types), <code>spi.gpu</code> (14 types)</td></tr>
+<tr><td><code>platform.media</code></td><td><code>spi.media</code></td></tr>
+<tr><td><code>platform.window</code></td><td><code>api.input</code> (6 types), <code>spi.window</code> (6 types)</td></tr>
+<tr><td><code>testing</code></td><td><code>api.testing</code></td></tr>
+<tr><td><code>ui</code></td><td><code>api.ui</code> (16 types), <code>api.signal</code> (9 types)</td></tr>
+<tr><td><code>ui.css</code></td><td><code>api.ui.css</code></td></tr>
+<tr><td><code>web</code></td><td><code>api.dom</code> (19 types), <code>api.event</code> (17 types), <code>api.transfer</code> (14 types), <code>api.form</code> (12 types), <code>api.observer</code> (11 types), <code>api.html</code> (10 types), <code>api.cssom</code> (9 types), <code>api.canvas</code> (4 types), <code>api.selection</code> (4 types)</td></tr>
+</tbody>
+</table>
+<hr />
 <h2 id="section-1">Migration notes</h2>
 <h3>Headless state</h3>
 <ul>

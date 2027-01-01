@@ -14,7 +14,7 @@ import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlSelection;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
 /**

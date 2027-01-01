@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
  *       {@code 型$入れ子}・{@code 型#メンバー} の行を足す。消えた型・メンバーの行は残さない。</li>
  *   <li>行は「面・移す段・移行先（削除なら {@code 削除:} と理由）・利用例の試験」を持つ。試験はコンパイルしたクラスがその型
  *       （メンバーの行ならそのメンバー）を実際に参照する（名前だけの割り当てを許さない）。段で型を移すときは、この試験も一緒に移す。</li>
- *   <li>署名の依存は面の向き（{@link PublicFaces#ALLOWED}）に従う: 例えば {@code ui} は {@code web} だけを、{@code web} はどの面も見ない。</li>
+ *   <li>署名の依存は面の向き（{@link PublicFaces#ALLOWED}）に従う: 例えば {@code api.ui} は Web の標準の棚と {@code api.signal} だけを、{@code api.dom} は Web の標準の棚だけを見る。</li>
  * </ul>
  */
 class PublicApiMigrationTest {
@@ -86,7 +86,7 @@ class PublicApiMigrationTest {
             if (r.destination().startsWith("削除") && !r.destination().startsWith("削除:")) bad.add("削除は「削除: 理由」と書く: " + r.key());
             if (r.test().isBlank()) bad.add("利用例の試験が無い: " + r.key());
             if (PublicFaces.DONE_STAGES.contains(r.stage())) {
-                if (!r.key().startsWith(r.face() + ".")) bad.add("済んだ段 " + r.stage() + " の型が面 " + r.face() + " のパッケージに無い: " + r.key());
+                if (!PublicFaces.shelfOf(r.type()).equals(r.face())) bad.add("済んだ段 " + r.stage() + " の型が面 " + r.face() + " のパッケージに無い: " + r.key());
                 if (!r.destination().startsWith("済み")) bad.add("済んだ段 " + r.stage() + " の移行先は「済み」で始める: " + r.key());
             }
             byStage.merge(r.stage(), 1, Integer::sum);
@@ -102,12 +102,12 @@ class PublicApiMigrationTest {
 
     /**
      * 公開のパッケージに {@code @ApiStatus.Internal} を付けた宣言（公開の型に漏れた内部の口）を置かない（BX-367D）。起動用の橋は
-     * モジュールが export しないパッケージ {@code internal} に置き、公開の型の本体からだけ参照する（{@link PublicApiLeakTest}）。
+     * モジュールが export しないパッケージ {@code api_bridge} に置き、公開の型の本体からだけ参照する（{@link PublicApiLeakTest}）。
      * 拾う式そのものは {@link #internalMarkFindsTypesAndMembersPastAnnotations} が見張る。
      */
     @Test
     void publicFacesDeclareNothingInternal() throws IOException {
-        assertEquals(List.of(), internalMarked(), "公開のパッケージの @ApiStatus.Internal（出さないパッケージ io.github.bulixengine.internal へ移す）");
+        assertEquals(List.of(), internalMarked(), "公開のパッケージの @ApiStatus.Internal（出さないパッケージ io.github.bulixengine.api_bridge へ移す）");
     }
 
     /** 公開のパッケージのソース（手書きと生成物）で {@code @ApiStatus.Internal} を付けた宣言の台帳の鍵。 */
@@ -284,15 +284,15 @@ class PublicApiMigrationTest {
 
     @Test
     void directionCheckCatchesReturnGenericAndSupertype() {
-        Map<Class<?>, String> face = Map.of(FixtureWeb.class, "web", FixtureHost.class, "host", FixtureUi.class, "ui", FixtureWebSeesUi.class, "web");
+        Map<Class<?>, String> face = Map.of(FixtureWeb.class, "api.dom", FixtureHost.class, "api", FixtureUi.class, "api.ui", FixtureWebSeesUi.class, "api.dom");
         Function<Class<?>, String> tf = face::get;
         List<String> ui = directionViolations(FixtureUi.class, tf, (t, m) -> tf.apply(t));
         assertEquals(1, ui.size(), ui.toString());
-        assertTrue(ui.get(0).contains("#wrongWay（ui）→") && ui.get(0).contains("FixtureHost（host）"), ui.toString());
+        assertTrue(ui.get(0).contains("#wrongWay（api.ui）→") && ui.get(0).contains("FixtureHost（api）"), ui.toString());
         List<String> web = directionViolations(FixtureWebSeesUi.class, tf, (t, m) -> tf.apply(t));
-        assertEquals(1, web.size(), "web が上位の型で ui を見る: " + web);
-        // メンバーの行で面を替えれば、そのメンバーの依存はその面で見る（host は web を見てよい）
-        assertEquals(List.of(), directionViolations(FixtureUi.class, tf, (t, m) -> m.equals("wrongWay") ? "host" : tf.apply(t)));
+        assertEquals(1, web.size(), "api.dom が上位の型で api.ui を見る: " + web);
+        // メンバーの行で面を替えれば、そのメンバーの依存はその面で見る（api は api.dom を見てよい）
+        assertEquals(List.of(), directionViolations(FixtureUi.class, tf, (t, m) -> m.equals("wrongWay") ? "api" : tf.apply(t)));
     }
 
     @Test
@@ -313,13 +313,13 @@ class PublicApiMigrationTest {
 
     @Test
     void usageCheckNeedsARealReference() {
-        Row type = new Row("api.dom.Node", "web", "BX-361A", "x", "T");
+        Row type = new Row("api.dom.Node", "api.dom", "BX-361A", "x", "T");
         assertTrue(names("(Lio/github/bulixengine/api/dom/Node;)V", "io/github/bulixengine/api/dom/Node"));
         assertTrue(!names("Lio/github/bulixengine/api/dom/NodeList;", "io/github/bulixengine/api/dom/Node"), "前方の一致は数えない");
         assertTrue(names("io/github/bulixengine/api/dom/Node$Inner", "io/github/bulixengine/api/dom/Node"), "入れ子の参照は外側の利用");
         ClassRefs.Refs none = new ClassRefs.Refs(Set.of(), Set.of(), Set.of("io/github/bulixengine/api/dom/NodeList"));
         assertTrue(!uses(none, type, n -> null));
-        Row member = new Row("api.dom.Element#play", "web", "BX-361A", "x", "T");
+        Row member = new Row("api.dom.Element#play", "api.dom", "BX-361A", "x", "T");
         ClassRefs.Refs other = new ClassRefs.Refs(Set.of(new ClassRefs.Member("io/github/bulixengine/api/dom/Element", "pause", "()V", false)),
                 Set.of(), Set.of("io/github/bulixengine/api/dom/Element"));
         assertTrue(!uses(other, member, PublicApiMigrationTest::loadable), "型を使っても、そのメンバーを呼ばなければ数えない");

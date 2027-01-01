@@ -2,9 +2,9 @@ package io.github.bulixengine.demo.voxel;
 
 import static io.github.bulixengine.demo.voxel.Block.*;
 
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.MouseEvent;
 
 /** 持ち物（36 個の升。初めの 9 個は画面の下の列）と、その画面: 升をクリックして持ち上げる・置く・混ぜる、材料から作る。 */
 final class Bag {

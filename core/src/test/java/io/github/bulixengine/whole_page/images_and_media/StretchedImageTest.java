@@ -1,8 +1,8 @@
 package io.github.bulixengine.whole_page.images_and_media;
 
-import io.github.bulixengine.extension.SurfaceImage;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.spi.image.SurfaceImage;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

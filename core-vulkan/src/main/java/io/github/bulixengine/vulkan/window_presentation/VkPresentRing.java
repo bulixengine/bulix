@@ -3,7 +3,7 @@ package io.github.bulixengine.vulkan.window_presentation;
 import static io.github.bulixengine.vulkan.native_calls.VkConst.*;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putInt;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.vulkan.gpu_device.VkCommands;
 import io.github.bulixengine.vulkan.gpu_device.VkContext;
 import io.github.bulixengine.vulkan.gpu_device.VkDevice;

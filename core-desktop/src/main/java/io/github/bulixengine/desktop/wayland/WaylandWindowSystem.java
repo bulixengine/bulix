@@ -1,16 +1,16 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.api.input.Clipboard;
 import io.github.bulixengine.desktop.wayland.native_calls.Egl;
 import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowSystem;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 

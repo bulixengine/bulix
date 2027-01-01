@@ -1,7 +1,7 @@
 package io.github.bulixengine.whole_page.motion;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;

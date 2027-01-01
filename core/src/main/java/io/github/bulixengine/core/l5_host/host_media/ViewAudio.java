@@ -5,8 +5,8 @@ import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.Exclud
 import io.github.bulixengine.core.l4_paint.paint_item.PaintItem;
 import io.github.bulixengine.core.l4_paint.paint_item.item_content.VideoContent;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
-import io.github.bulixengine.host.ElementHandle;
-import io.github.bulixengine.platform.media.AudioOutput;
+import io.github.bulixengine.api.frame.ElementHandle;
+import io.github.bulixengine.spi.media.AudioOutput;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;

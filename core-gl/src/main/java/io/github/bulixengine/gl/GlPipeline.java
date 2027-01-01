@@ -1,7 +1,7 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.platform.gpu.GpuPipeline;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
+import io.github.bulixengine.spi.gpu.GpuPipeline;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
 
 /**
  * {@link GlDevice} の描く口: シェーダーのプログラムと、描くときの設定（{@link GlPassState} が GL へ設定する）。プログラムは、シェーダーと頂点の並びが

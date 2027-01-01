@@ -133,7 +133,7 @@ class PortabilityRatchetTest {
             "core/l1_base/primitives/gpu_buffers/shader_sources/Scene3DShaderSources.java", 4);
 
     /** 版の行（GLSL の {@code #version N}）を書いてよいファイル（行頭または文字列の先頭。Javadoc の言及は数えない）。 */
-    private static final Set<String> GLSL_VERSION_FILES = Set.of("platform/gpu/Glsl.java"); // BX-365A: 前置きは装置の契約（GL の実装が本体に付ける）
+    private static final Set<String> GLSL_VERSION_FILES = Set.of("spi/gpu/description/Glsl.java"); // BX-365A: 前置きは装置の契約（GL の実装が本体に付ける）
 
     /**
      * GL のパッケージ（{@code io.github.bulixengine.gl}。BX-365A で {@code core.paint.gl} から移した）の外から、その型を参照しているファイル

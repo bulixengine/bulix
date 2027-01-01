@@ -15,10 +15,10 @@ import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.Overri
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.extension.EncodedImage;
-import io.github.bulixengine.extension.SurfaceImage;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.spi.image.EncodedImage;
+import io.github.bulixengine.spi.image.SurfaceImage;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

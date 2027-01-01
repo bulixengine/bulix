@@ -1,9 +1,9 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowSystem;
 import org.lwjgl.glfw.GLFW;
 
 /**

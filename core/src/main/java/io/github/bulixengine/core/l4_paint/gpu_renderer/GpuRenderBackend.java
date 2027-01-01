@@ -10,18 +10,18 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.scene3d_on_gpu.Scene3DRe
 import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.BlendMode;
 import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.FilterOp;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ClipShape;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 import io.github.bulixengine.core.l4_paint.renderer_ports.*;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
-import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuPipeline;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuPipeline;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderPrograms;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
@@ -45,7 +45,7 @@ import java.util.List;
  * このクラスは描画先・層のスタック（グループ・マスク・スクロールの保持層）・CPU の画素の重ね・読み戻しを持つ。
  */
 public final class GpuRenderBackend implements RenderBackend {
-    static final io.github.bulixengine.platform.gpu.GpuBuffer[] NO_BUFFERS = new io.github.bulixengine.platform.gpu.GpuBuffer[0];
+    static final io.github.bulixengine.spi.gpu.GpuBuffer[] NO_BUFFERS = new io.github.bulixengine.spi.gpu.GpuBuffer[0];
 
     public static final int DEFAULT_MAX_LAYER_DEPTH = 32; // 層の深さの上限の既定（{@link #maxLayerDepth(int)}）
 

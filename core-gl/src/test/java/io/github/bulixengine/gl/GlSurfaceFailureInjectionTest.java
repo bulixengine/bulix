@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

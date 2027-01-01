@@ -80,7 +80,7 @@ public class Document {
         return true;
     }
 
-    public io.github.bulixengine.web.Document dom() {
-        return root instanceof io.github.bulixengine.web.Document d ? d : null;
+    public io.github.bulixengine.api.dom.Document dom() {
+        return root instanceof io.github.bulixengine.api.dom.Document d ? d : null;
     }
 }

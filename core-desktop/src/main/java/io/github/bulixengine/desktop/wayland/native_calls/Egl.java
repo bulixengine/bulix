@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.wayland.native_calls;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 /**
  * Wayland の接続 1 つの EGL の画面（計画書 §3.8 BX-258 ③）: 窓の系の {@code wl_display} の {@code EGLDisplay} と OpenGL の窓の形

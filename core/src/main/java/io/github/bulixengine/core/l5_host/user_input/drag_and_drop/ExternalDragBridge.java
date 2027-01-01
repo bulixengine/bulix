@@ -4,11 +4,11 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clip
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l2_document.dom.dom_types.CoreBlob;
 import io.github.bulixengine.core.l2_document.dom.event_objects.DragDataStore;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DragFile;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.web.File;
-import io.github.bulixengine.web.FilePropertyBag;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DragFile;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.api.transfer.File;
+import io.github.bulixengine.api.transfer.FilePropertyBag;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;

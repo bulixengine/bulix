@@ -61,12 +61,17 @@ public final class PackageGraph {
 
     /** {@code root}（{@code io/github/bulixengine} の木）のパッケージの依存グラフ（パッケージ → 参照先のパッケージ。木にあるパッケージだけ）。 */
     public static Map<String, Set<String>> graph(Path root) throws IOException {
+        return graph(root, Set.of());
+    }
+
+    /** {@link #graph(Path)} と同じ。{@code uncounted}（{@code root} からの道）のソースは、参照先を数えない。 */
+    public static Map<String, Set<String>> graph(Path root, Set<String> uncounted) throws IOException {
         Map<String, Set<String>> g = new TreeMap<>();
         List<Path> files = RatchetSupport.javaFiles(root);
         for (Path f : files) {
             var e = packageRefs(Files.readString(f));
             if (e == null) continue;
-            g.computeIfAbsent(e.getKey(), k -> new TreeSet<>()).addAll(e.getValue());
+            g.computeIfAbsent(e.getKey(), k -> new TreeSet<>()).addAll(uncounted.contains(RatchetSupport.rel(root, f)) ? Set.of() : e.getValue());
         }
         for (Set<String> refs : g.values()) refs.retainAll(g.keySet());
         return g;

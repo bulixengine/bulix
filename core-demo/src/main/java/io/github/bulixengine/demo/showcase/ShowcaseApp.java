@@ -1,12 +1,12 @@
 package io.github.bulixengine.demo.showcase;
 
-import io.github.bulixengine.web.KeyboardEvent;
-import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.IntersectionObserver;
-import io.github.bulixengine.web.IntersectionObserverInit;
+import io.github.bulixengine.api.event.KeyboardEvent;
+import io.github.bulixengine.api.event.MouseEvent;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.observer.IntersectionObserver;
+import io.github.bulixengine.api.observer.IntersectionObserverInit;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
 import io.github.bulixengine.demo.DemoLaunch;

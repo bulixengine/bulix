@@ -1,9 +1,9 @@
 package io.github.bulixengine.whole_page.style_values;
 
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

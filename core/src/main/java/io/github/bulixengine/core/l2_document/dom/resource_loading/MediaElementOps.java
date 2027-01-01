@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.resource_loading;
 
+import io.github.bulixengine.api.html.MediaError;
 import io.github.bulixengine.core.l1_base.media.MediaOutcome;
 import io.github.bulixengine.core.l1_base.media.MediaPlayback;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.DocumentLink;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeSlot;
-import io.github.bulixengine.web.MediaError;
 import org.jetbrains.annotations.Nullable;
 
 /**

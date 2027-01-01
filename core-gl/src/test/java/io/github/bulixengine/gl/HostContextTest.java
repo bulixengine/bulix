@@ -1,6 +1,6 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.platform.gpu.HostGpu;
-import io.github.bulixengine.platform.gpu.HostTurn;
+import io.github.bulixengine.spi.gpu.HostGpu;
+import io.github.bulixengine.spi.gpu.HostTurn;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
@@ -73,8 +73,8 @@ class HostContextTest {
     void aPublicViewOnTheHostContextIsReadableAsSoonAsRenderReturns() {
         requireGl();
         GLCapabilities hostCaps = makeHostCurrent();
-        try (io.github.bulixengine.host.View v = io.github.bulixengine.host.BulixEngine.html(HTML).size(8, 16).manualTime()
-                .target(io.github.bulixengine.host.BulixEngine.Target.GPU)
+        try (io.github.bulixengine.api.View v = io.github.bulixengine.api.BulixEngine.html(HTML).size(8, 16).manualTime()
+                .target(io.github.bulixengine.api.BulixEngine.Target.GPU)
                 .hostDevice(HostGpu.openGl(TURN)).build()) {
             v.stepLogic(0);
             assertTrue(v.render(v.frames().committed().orElseThrow(), 0));
@@ -89,7 +89,7 @@ class HostContextTest {
             assertEquals(0xFF0000FF, raw[15 * 8 + 4], "下は青");
 
             // 別の細かさの追加の出力も、戻った時点で読める（大きさは CSS px × 細かさ）
-            io.github.bulixengine.host.ViewOutput out = v.openOutput(2f);
+            io.github.bulixengine.api.ViewOutput out = v.openOutput(2f);
             assertTrue(out.render(v.frames().committed().orElseThrow(), 0));
             var t2 = out.texture().orElseThrow();
             assertEquals(16, t2.width());
@@ -135,7 +135,7 @@ class HostContextTest {
             for (int f = 0; f < 6; f++) {
                 int at = f;
                 for (var v : java.util.List.of(plain, used)) {
-                    ((io.github.bulixengine.web.HTMLElement) v.window().getDocument().getElementById("m")).getStyle().setProperty("left", 4 + 9 * at + "px");
+                    ((io.github.bulixengine.api.html.HTMLElement) v.window().getDocument().getElementById("m")).getStyle().setProperty("left", 4 + 9 * at + "px");
                     v.stepLogic(f * 16);
                     assertTrue(v.render(v.frames().committed().orElseThrow(), f * 16));
                 }
@@ -156,12 +156,12 @@ class HostContextTest {
         }
     }
 
-    private static io.github.bulixengine.host.View hostView(String html) {
-        return io.github.bulixengine.host.BulixEngine.html(html).size(64, 64).manualTime().target(io.github.bulixengine.host.BulixEngine.Target.GPU)
+    private static io.github.bulixengine.api.View hostView(String html) {
+        return io.github.bulixengine.api.BulixEngine.html(html).size(64, 64).manualTime().target(io.github.bulixengine.api.BulixEngine.Target.GPU)
                 .hostDevice(HostGpu.openGl(TURN)).build();
     }
 
-    private static int[] level(io.github.bulixengine.host.View v, int level) {
+    private static int[] level(io.github.bulixengine.api.View v, int level) {
         int[] px = new int[(64 >> level) * (64 >> level)];
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, (int) v.texture().orElseThrow().handle());
         GL11.glGetTexImage(GL11.GL_TEXTURE_2D, level, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, px);

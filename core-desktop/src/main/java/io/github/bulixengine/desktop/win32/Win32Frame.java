@@ -2,7 +2,8 @@ package io.github.bulixengine.desktop.win32;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.api.frame.WindowRegion;
+import io.github.bulixengine.spi.window.WindowEvents;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -94,7 +95,7 @@ final class Win32Frame {
 
     /**
      * {@code WM_NCHITTEST}: OS の枠と題の棒は OS の答えのまま、窓の中は頁の {@code app-region: drag} を題の棒、最大化のボタン
-     * （{@link WindowEvents.Region#MAXIMIZE_BUTTON}。大きさを変えられる窓だけ）を {@code HTMAXBUTTON}（Windows 11 のスナップの配置）として
+     * （{@link WindowRegion#MAXIMIZE_BUTTON}。大きさを変えられる窓だけ）を {@code HTMAXBUTTON}（Windows 11 のスナップの配置）として
      * 答える。枠なしの大きさを変えられる窓は、最大化していなければ縁で大きさを変えさせる。{@code client} は窓の中の大きさ（画素）。
      */
     long hitTest(long hwnd, int message, long wParam, long lParam, int[] client) throws Throwable {

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.media.NativeCall;
 
 import java.io.IOException;
 import java.util.HashMap;

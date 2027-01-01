@@ -444,7 +444,7 @@ public final class SelectorMatcher {
         if (node.nodeType != NodeType.ELEMENT) return false;
         boolean editableControl = switch (node.tag) {
             case "textarea" -> true;
-            case "input" -> node instanceof io.github.bulixengine.web.HTMLInputElement input && FormRules.isTypedInto(input);
+            case "input" -> node instanceof io.github.bulixengine.api.form.HTMLInputElement input && FormRules.isTypedInto(input);
             default -> false;
         };
         if (editableControl) return io.github.bulixengine.core.l2_document.dom.form_controls.TextControls.isMutable(node);

@@ -1,21 +1,21 @@
 package io.github.bulixengine.chrome_comparison.styles_and_resources;
 
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.AddEventListenerOptions;
+import io.github.bulixengine.api.event.EventTarget;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.html.HTMLImageElement;
+import io.github.bulixengine.api.html.HTMLMediaElement;
+import io.github.bulixengine.api.html.HTMLTemplateElement;
 import io.github.bulixengine.core.l5_host.view_surface.ViewInternals;
-import io.github.bulixengine.extension.EncodedImage;
-import io.github.bulixengine.extension.HostImage;
-import io.github.bulixengine.extension.ImageSource;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.platform.media.VideoStream;
-import io.github.bulixengine.web.AddEventListenerOptions;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.EventTarget;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.HTMLImageElement;
-import io.github.bulixengine.web.HTMLMediaElement;
-import io.github.bulixengine.web.HTMLTemplateElement;
+import io.github.bulixengine.spi.image.EncodedImage;
+import io.github.bulixengine.spi.image.HostImage;
+import io.github.bulixengine.spi.image.ImageSource;
+import io.github.bulixengine.spi.media.VideoDecoder;
+import io.github.bulixengine.spi.media.VideoStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

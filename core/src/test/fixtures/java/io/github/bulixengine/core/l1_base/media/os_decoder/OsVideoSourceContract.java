@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.spi.media.NativeCall;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,7 +11,7 @@ import io.github.bulixengine.core.l1_base.media.container_demux.Demuxers;
 import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.HttpByteSource;
 import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.MediaReader;
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaTrack;
-import io.github.bulixengine.host.HttpFetcher.StreamHead;
+import io.github.bulixengine.api.HttpFetcher.StreamHead;
 import java.io.ByteArrayInputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -96,7 +96,7 @@ public abstract class OsVideoSourceContract {
             DemuxFeed expected, actual;
             try {
                 expected = (DemuxFeed) new OsVideoSource(nativeCall(), noHttp, a).open(MediaSamples.path(file).toAbsolutePath().toUri().toString());
-            } catch (io.github.bulixengine.platform.media.UnsupportedVideoException none) {
+            } catch (io.github.bulixengine.spi.media.UnsupportedVideoException none) {
                 continue; // この OS に復号器が無い
             }
             actual = (DemuxFeed) new OsVideoSource(nativeCall(), noHttp, b, () -> Long.MAX_VALUE, (name, max) -> {
@@ -168,7 +168,7 @@ public abstract class OsVideoSourceContract {
     protected void unknownContainersAreUnsupportedNotFailures() {
         byte[] page = "<!DOCTYPE html><html><body>not a video</body></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         var source = new OsVideoSource(nativeCall(), server(page), new Clock.Manual());
-        org.junit.jupiter.api.Assertions.assertThrows(io.github.bulixengine.platform.media.UnsupportedVideoException.class,
+        org.junit.jupiter.api.Assertions.assertThrows(io.github.bulixengine.spi.media.UnsupportedVideoException.class,
                 () -> source.open("https://example.test/page.html"), "動画でない応答は「この環境では再生できない」（取得の失敗と分ける）");
     }
 

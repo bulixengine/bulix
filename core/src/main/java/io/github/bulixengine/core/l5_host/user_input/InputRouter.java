@@ -11,12 +11,12 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.TextEditContro
 import io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard.UiFocus;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.pointer_state.PointerTracker;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.host.PointerState;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.api.input.PointerState;
+import io.github.bulixengine.api.input.KeyCodes;
 
-import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.api.event.KeyboardEvent;
 import io.github.bulixengine.core.l2_document.dom.form_controls.AccessKeys;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.form_controls.FormController;

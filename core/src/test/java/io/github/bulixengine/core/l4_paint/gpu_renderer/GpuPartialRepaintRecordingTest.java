@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.gpu.LoadOp;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice.Command;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ScissorSet;

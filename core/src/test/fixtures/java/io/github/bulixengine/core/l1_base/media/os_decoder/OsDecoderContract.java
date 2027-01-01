@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.spi.media.NativeCall;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

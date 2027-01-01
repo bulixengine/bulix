@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l4_paint.resource_budget;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.ResourceBudget;
-import io.github.bulixengine.host.ResourceUsage;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.frame.ResourceBudget;
+import io.github.bulixengine.api.frame.ResourceUsage;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;

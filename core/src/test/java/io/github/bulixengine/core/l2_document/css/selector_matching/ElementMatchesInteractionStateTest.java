@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.css.selector_matching;
 
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;

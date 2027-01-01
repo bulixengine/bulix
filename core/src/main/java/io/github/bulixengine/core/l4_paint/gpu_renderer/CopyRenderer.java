@@ -3,11 +3,11 @@ package io.github.bulixengine.core.l4_paint.gpu_renderer;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderPrograms;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuPipelines;
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.GpuBindings;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
+import io.github.bulixengine.spi.gpu.GpuBindings;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 

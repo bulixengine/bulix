@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape;
 
-import io.github.bulixengine.platform.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuFrame;
 
 /**
  * 描き直す範囲を、互いに重ならない {@link #MAX} 個までの矩形（GPU の鋏）にまとめる（BX-276。計画書 §3.5b）。以前は範囲の外接矩形 1 つで描いたので、

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import io.github.bulixengine.api.dom.Document;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.web.Document;
 import org.jetbrains.annotations.Nullable;
 
 /**

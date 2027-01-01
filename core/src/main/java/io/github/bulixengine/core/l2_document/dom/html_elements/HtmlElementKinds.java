@@ -1,5 +1,16 @@
 package io.github.bulixengine.core.l2_document.dom.html_elements;
 
+import io.github.bulixengine.api.form.FormData;
+import io.github.bulixengine.api.form.HTMLButtonElement;
+import io.github.bulixengine.api.form.HTMLFieldSetElement;
+import io.github.bulixengine.api.form.HTMLFormElement;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.form.HTMLObjectElement;
+import io.github.bulixengine.api.form.HTMLOutputElement;
+import io.github.bulixengine.api.form.HTMLSelectElement;
+import io.github.bulixengine.api.form.HTMLTextAreaElement;
+import io.github.bulixengine.api.html.HTMLAudioElement;
+import io.github.bulixengine.api.html.HTMLVideoElement;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.focus_and_activation.TopLayerOps;
@@ -13,17 +24,6 @@ import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;
-import io.github.bulixengine.web.FormData;
-import io.github.bulixengine.web.HTMLAudioElement;
-import io.github.bulixengine.web.HTMLButtonElement;
-import io.github.bulixengine.web.HTMLFieldSetElement;
-import io.github.bulixengine.web.HTMLFormElement;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.web.HTMLObjectElement;
-import io.github.bulixengine.web.HTMLOutputElement;
-import io.github.bulixengine.web.HTMLSelectElement;
-import io.github.bulixengine.web.HTMLTextAreaElement;
-import io.github.bulixengine.web.HTMLVideoElement;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -278,7 +278,7 @@ final class HtmlElementKinds {
     }
 
     /** {@code <style>}（BX-361D）。シートは文書のシートの源が持つ。 */
-    static final class Style extends HtmlElement implements io.github.bulixengine.web.HTMLStyleElement {
+    static final class Style extends HtmlElement implements io.github.bulixengine.api.html.HTMLStyleElement {
         Style(String tag) { super(tag); }
 
         @Override public String getMedia() { return reflect(this, "media"); }
@@ -289,11 +289,11 @@ final class HtmlElementKinds {
 
         @Override public void setDisabled(boolean disabled) { if (getSheet() != null) getSheet().setDisabled(disabled); }
 
-        @Nullable @Override public io.github.bulixengine.web.CSSStyleSheet getSheet() { return sheetOf(this); }
+        @Nullable @Override public io.github.bulixengine.api.cssom.CSSStyleSheet getSheet() { return sheetOf(this); }
     }
 
     /** {@code <link>}（BX-361D）。 */
-    static final class Link extends HtmlElement implements io.github.bulixengine.web.HTMLLinkElement {
+    static final class Link extends HtmlElement implements io.github.bulixengine.api.html.HTMLLinkElement {
         Link(String tag) { super(tag); }
 
         @Override public String getHref() { return reflect(this, "href"); }
@@ -312,17 +312,17 @@ final class HtmlElementKinds {
 
         @Override public void setDisabled(boolean disabled) { reflectBoolean(this, "disabled", disabled); }
 
-        @Nullable @Override public io.github.bulixengine.web.CSSStyleSheet getSheet() { return hasAttribute("disabled") ? null : sheetOf(this); }
+        @Nullable @Override public io.github.bulixengine.api.cssom.CSSStyleSheet getSheet() { return hasAttribute("disabled") ? null : sheetOf(this); }
     }
 
     @Nullable
-    private static io.github.bulixengine.web.CSSStyleSheet sheetOf(HtmlElement el) {
+    private static io.github.bulixengine.api.cssom.CSSStyleSheet sheetOf(HtmlElement el) {
         return el.getOwnerDocument() instanceof DocumentContext doc ? doc.sheetOf(el) : null;
     }
 
     /** {@code <dialog>}（BX-361D。開閉と Top Layer は {@link TopLayerOps}）。 */
     /** {@code <template>}（HTML §4.12.3）。中身は子でなく、断片に置く。 */
-    static final class Template extends HtmlElement implements io.github.bulixengine.web.HTMLTemplateElement {
+    static final class Template extends HtmlElement implements io.github.bulixengine.api.html.HTMLTemplateElement {
         /** 中身（読むか書くまで作らない）。 */
         @Nullable private HtmlDocumentFragment content;
 
@@ -344,7 +344,7 @@ final class HtmlElementKinds {
         }
     }
 
-    static final class Dialog extends HtmlElement implements io.github.bulixengine.web.HTMLDialogElement {
+    static final class Dialog extends HtmlElement implements io.github.bulixengine.api.html.HTMLDialogElement {
         private String returnValue = "";
 
         Dialog(String tag) { super(tag); }

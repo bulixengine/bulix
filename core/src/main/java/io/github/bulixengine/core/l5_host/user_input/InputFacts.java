@@ -4,10 +4,10 @@ import io.github.bulixengine.core.l5_host.user_input.popup_controls.Tooltips;
 import io.github.bulixengine.core.l5_host.user_input.drag_and_drop.DragSnapshot;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history.EditSnapshot;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.host.TextInputHints;
-import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.input.TextInputHints;
+import io.github.bulixengine.api.input.CursorShape;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.api.html.HTMLElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import java.util.Arrays;
 import java.util.List;
@@ -27,7 +27,7 @@ import java.util.Objects;
  */
 public record InputFacts(long document, String focusedId, HtmlNode focused, int focusedNumber, boolean focusVisible, boolean textEntry,
         HtmlNode held, int heldNumber, int selectionStart, int selectionEnd, boolean backward, String composition, int compositionCursor,
-        float[] caret, String textBefore, String textAfter, TextInputHints hints, io.github.bulixengine.host.Tooltip tooltip,
+        float[] caret, String textBefore, String textAfter, TextInputHints hints, io.github.bulixengine.api.input.Tooltip tooltip,
         boolean dragging, HtmlNode dragSource, int dragSourceNumber, List<String> dragTypes,
         String dropEffect, String effectAllowed, CursorShape dragCursor, DropEffect dropOutcome,
         HtmlNode pointerLock, int pointerLockNumber, boolean imeStranded) {
@@ -61,9 +61,9 @@ public record InputFacts(long document, String focusedId, HtmlNode focused, int 
                 lock, number(lock), router.imeStranded());
     }
 
-    private static io.github.bulixengine.host.Tooltip tooltip(Tooltips t) {
+    private static io.github.bulixengine.api.input.Tooltip tooltip(Tooltips t) {
         String text = t.text();
-        return text == null ? null : new io.github.bulixengine.host.Tooltip(text, t.x(), t.y());
+        return text == null ? null : new io.github.bulixengine.api.input.Tooltip(text, t.x(), t.y());
     }
 
     /** フォーカスのある要素の IME への助言（論理の側で属性から読む。BX-361D）。 */

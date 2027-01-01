@@ -6,10 +6,10 @@ import static io.github.bulixengine.whole_page.text_composition.InterruptedCompo
 
 import io.github.bulixengine.whole_page.text_composition.InterruptedCompositionTest.Page;
 import io.github.bulixengine.whole_page.text_composition.InterruptedCompositionTest.Wrong;
-import io.github.bulixengine.host.KeyMods;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.web.HTMLTextAreaElement;
+import io.github.bulixengine.api.input.KeyMods;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.form.HTMLTextAreaElement;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

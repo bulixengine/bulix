@@ -20,10 +20,10 @@ import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasPathsAndShadows
 import io.github.bulixengine.core.l1_base.raster.canvas_2d.CanvasRenderingContext2D;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.web.CanvasGradient;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.HTMLCanvasElement;
-import io.github.bulixengine.web.TextMetrics;
+import io.github.bulixengine.api.canvas.CanvasGradient;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.canvas.HTMLCanvasElement;
+import io.github.bulixengine.api.canvas.TextMetrics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,12 +32,12 @@ import java.util.WeakHashMap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * {@code <canvas>} の公開の 2D の文脈（{@link io.github.bulixengine.web.CanvasRenderingContext2D}。BX-366B）。要素が {@link CanvasBacking.Factory}
+ * {@code <canvas>} の公開の 2D の文脈（{@link io.github.bulixengine.api.canvas.CanvasRenderingContext2D}。BX-366B）。要素が {@link CanvasBacking.Factory}
  * （{@link CanvasContexts}）で作る（{@code core.l2_document.dom} はラスタと描画の型を知らない）。箱の組み立て（{@code ReplacedInput}）が確定した画素を写す。描くのはエンジンの内部の
  * {@link CanvasRenderingContext2D}（ソフトウェアの Canvas 2D）で、ここは Web の名前・例外・色の直列化への写しと、要素の大きさの属性への
  * 追従・描いたことの台帳への知らせ・確定した画素の写し（{@link #snapshot}）を持つ。要素ごとに 1 つ。論理の側のスレッドだけが使う。
  */
-public final class CanvasContext2D implements io.github.bulixengine.web.CanvasRenderingContext2D, CanvasBacking {
+public final class CanvasContext2D implements io.github.bulixengine.api.canvas.CanvasRenderingContext2D, CanvasBacking {
     private final CanvasElement element;
     private final CanvasRenderingContext2D ctx;
     private final CanvasPixels.Presenter presenter = new CanvasPixels.Presenter();
@@ -53,7 +53,7 @@ public final class CanvasContext2D implements io.github.bulixengine.web.CanvasRe
         this.ctx = new CanvasRenderingContext2D(size.width(), size.height());
     }
 
-    @Override public io.github.bulixengine.web.CanvasRenderingContext2D context() { return this; }
+    @Override public io.github.bulixengine.api.canvas.CanvasRenderingContext2D context() { return this; }
 
     @Override
     public void sizeAttributeSet() {

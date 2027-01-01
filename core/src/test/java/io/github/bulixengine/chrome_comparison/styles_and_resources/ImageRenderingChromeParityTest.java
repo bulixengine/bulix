@@ -2,10 +2,10 @@ package io.github.bulixengine.chrome_comparison.styles_and_resources;
 
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.test_support.page_samples.ImageRenderingSamples;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.html.HTMLElement;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

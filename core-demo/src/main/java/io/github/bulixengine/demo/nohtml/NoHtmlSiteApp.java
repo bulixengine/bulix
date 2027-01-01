@@ -1,13 +1,13 @@
 package io.github.bulixengine.demo.nohtml;
 
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.ui.Prop;
-import io.github.bulixengine.ui.Signal;
-import io.github.bulixengine.ui.VNode;
-import io.github.bulixengine.ui.WritableSignal;
-import io.github.bulixengine.ui.css.Color;
-import io.github.bulixengine.ui.css.Length;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.ui.Prop;
+import io.github.bulixengine.api.signal.Signal;
+import io.github.bulixengine.api.ui.VNode;
+import io.github.bulixengine.api.signal.WritableSignal;
+import io.github.bulixengine.api.ui.css.Color;
+import io.github.bulixengine.api.ui.css.Length;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.native_window.StandaloneViewer;
 
@@ -18,18 +18,18 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
-import static io.github.bulixengine.ui.Signals.computed;
-import static io.github.bulixengine.ui.Signals.effect;
-import static io.github.bulixengine.ui.Signals.signal;
-import static io.github.bulixengine.ui.UI.*;
-import static io.github.bulixengine.ui.css.Css.hex;
-import static io.github.bulixengine.ui.css.Css.inline;
-import static io.github.bulixengine.ui.css.Css.width;
+import static io.github.bulixengine.api.signal.Signals.computed;
+import static io.github.bulixengine.api.signal.Signals.effect;
+import static io.github.bulixengine.api.signal.Signals.signal;
+import static io.github.bulixengine.api.ui.UI.*;
+import static io.github.bulixengine.api.ui.css.Css.hex;
+import static io.github.bulixengine.api.ui.css.Css.inline;
+import static io.github.bulixengine.api.ui.css.Css.width;
 import static io.github.bulixengine.demo.nohtml.NoHtmlSiteStyles.*;
 
 /**
- * HTML ファイルも HTML 文字列も CSS 文字列も一切使わず、Java UI（{@link io.github.bulixengine.ui.UI}・{@link io.github.bulixengine.ui.Signals}）
- * と型付きスタイル ({@link io.github.bulixengine.ui.css.CssClass}) だけで 1 から Web サイトを構築するデモアプリ。
+ * HTML ファイルも HTML 文字列も CSS 文字列も一切使わず、Java UI（{@link io.github.bulixengine.api.ui.UI}・{@link io.github.bulixengine.api.signal.Signals}）
+ * と型付きスタイル ({@link io.github.bulixengine.api.ui.css.CssClass}) だけで 1 から Web サイトを構築するデモアプリ。
  *
  * <p>見た目は {@link NoHtmlSiteStyles} に集め、ここは構造と状態だけを書く。テーマはトークン（CSS 変数）の組で、
  * 切り替えは body のクラス 1 つ、アクセント色は {@code ACCENT} トークン 1 つを変えるだけで全体に及ぶ。</p>

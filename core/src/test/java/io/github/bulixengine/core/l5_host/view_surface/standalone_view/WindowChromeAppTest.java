@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.api.frame.WindowRegion;
 import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.native_window.WindowApp;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowSpec;
 
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.demo.window.WindowChromeApp;
@@ -53,10 +53,10 @@ class WindowChromeAppTest {
             Element root = view.document().getDocumentElement();
 
             double[] max = center(view, "maximize");
-            assertEquals(WindowEvents.Region.MAXIMIZE_BUTTON, w.regionAt(max[0], max[1]), "最大化のボタンを OS へ示す（スナップの配置）");
-            assertEquals(WindowEvents.Region.CAPTION, w.regionAt(40, 18), "題の棒");
+            assertEquals(WindowRegion.MAXIMIZE_BUTTON, w.regionAt(max[0], max[1]), "最大化のボタンを OS へ示す（スナップの配置）");
+            assertEquals(WindowRegion.CAPTION, w.regionAt(40, 18), "題の棒");
             double[] settings = center(view, "settings");
-            assertEquals(WindowEvents.Region.CLIENT, w.regionAt(settings[0], settings[1]), "他のボタンは頁の中");
+            assertEquals(WindowRegion.CLIENT, w.regionAt(settings[0], settings[1]), "他のボタンは頁の中");
 
             click(app, w, max);
             assertEquals(List.of(PlatformWindow.Command.MAXIMIZE), w.performed);

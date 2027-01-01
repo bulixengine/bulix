@@ -19,7 +19,7 @@ import io.github.bulixengine.core.l2_document.dom.form_controls.NumberRange;
 import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 import java.util.List;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
@@ -124,7 +124,7 @@ public final class ControlInput {
     }
 
     private static boolean isWritableNumber(HtmlNode node) {
-        return node instanceof io.github.bulixengine.web.HTMLInputElement i && i.getType().equals("number")
+        return node instanceof io.github.bulixengine.api.form.HTMLInputElement i && i.getType().equals("number")
                 && !FormRules.isDisabled(node) && !node.hasAttribute("readonly");
     }
 

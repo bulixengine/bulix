@@ -10,10 +10,10 @@ import io.github.bulixengine.core.l5_host.view_surface.standalone_view.Standalon
 import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDevice;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Texture;
-import io.github.bulixengine.extension.scene3d.TextureFilter;
+import io.github.bulixengine.api.scene3d.material.Material;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.material.Texture;
+import io.github.bulixengine.api.scene3d.material.TextureFilter;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 

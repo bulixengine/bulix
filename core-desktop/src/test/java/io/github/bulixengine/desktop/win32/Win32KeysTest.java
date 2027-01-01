@@ -1,5 +1,5 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys;
 import org.junit.jupiter.api.Test;

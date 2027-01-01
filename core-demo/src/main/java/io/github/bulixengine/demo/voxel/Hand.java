@@ -1,10 +1,10 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.extension.scene3d.Group;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Mesh;
-import io.github.bulixengine.extension.scene3d.Quaternion;
-import io.github.bulixengine.extension.scene3d.Vector3;
+import io.github.bulixengine.api.scene3d.Group;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.material.Material;
+import io.github.bulixengine.api.scene3d.math.Quaternion;
+import io.github.bulixengine.api.scene3d.math.Vector3;
 
 /** 視点の右下に見える手と、持っている物。壁に刺さらないよう、小さくして目のすぐ前に置く。 */
 final class Hand {

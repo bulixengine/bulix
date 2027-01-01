@@ -2,7 +2,7 @@ package io.github.bulixengine.whole_page.motion;
 
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.api.input.CursorShape;
 
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l1_base.primitives.Clock;

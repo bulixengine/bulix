@@ -141,23 +141,31 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 | `core/l4_paint` | 描画。断片から場面を組み、CPU か GPU で描く |
 | `core/l5_host` | ビュー。入力・フレームの進行・窓とホストへの口 |
 
-公開の面（`web`・`host` ほか）は `core` の外に置き、`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop` は公開の面だけを使う。
+公開の面（呼ぶ側の `api` と、作って差し込む側の `spi`）は `core` の外に置き、`core-gl`・`core-lwjgl`・`core-vulkan`・`core-desktop` は公開の面だけを使う。
 
 図と各層の責務は [ARCHITECTURE.html](docs/ARCHITECTURE.html) §1。
 
 **`core/` は純 Java のリーフである。** `net.minecraft` / `net.neoforged` /
 `com.mojang` / 上位パッケージを import してはならない（完全修飾名での参照も禁止）。
-`web` は `core/l2_document/dom` が実装する Web IDL の形のインターフェースなので、ここにも Minecraft の型を入れない。
+`api.dom` ほかの Web の標準の棚は `core/l2_document/dom` が実装する Web IDL の形のインターフェースなので、ここにも Minecraft の型を入れない。
 これは `ModuleDependencyGuardTest`（`:core`）が CI で強制する。逃げ道を作るのではなく、
 依存を反転させるか、値型を `core/l3_layout` などの純 Java パッケージに置いて境界で変換する。
 
-公開面は `:core` のモジュール `io.github.bulixengine.core` が export するパッケージ（`web`・`ui`・`ui.css`・`host`・`extension`・
-`extension.scene3d`・`platform`・`platform.gpu`・`platform.media`・`platform.window`・`inspect`・`testing`）だけである
-（`core/src/main/java/module-info.java`。5 成果物はどれも明示の JPMS のモジュール。BX-367D）。公開の型の署名に内部型を漏らさない。
-公開の面に `@ApiStatus.Internal` の宣言を置かない: 起動用の橋は export しない `internal` に置き、公開の型の本体から呼ぶ組を
-`PublicApiLeakTest#BRIDGE_REFERENCES` に書く。公開のパッケージを足すときは `module-info.java` の `exports`・`PublicFaces.PACKAGES`・
-`JpmsDescriptorTest#PUBLIC_PACKAGES` を同じコミットで直す。`ServiceLoader.load` を足すときは呼ぶモジュールの `uses` に、実装を足すときは
+公開の面は、`:core` のモジュール `io.github.bulixengine.core` が export する `api` と `spi` の下の棚（パッケージ）だけである
+（`core/src/main/java/module-info.java`。5 成果物はどれも明示の JPMS のモジュール。BX-367D・BX-421）。
+
+| 根 | 誰が使うか | 型の置き方 |
+|---|---|---|
+| `api` | エンジンを呼ぶ人 | 機能ごとの棚（`api.dom`・`api.input`・`api.scene3d` ほか）。直下は、始めるのに要る `BulixEngine` と `View` の周り |
+| `spi` | 独自の要素・書体・画像・GPU・窓・動画の復号を作って差し込む人 | 作る物ごとの棚（`spi.element`・`spi.gpu` ほか）。直下は登録の入口 `Extension` |
+| `api_bridge` | エンジンの中だけ。公開の型が実装を呼ぶ橋 | export しない。足さない |
+
+棚は平らに並べる。読む順は無いので、取りまとめの型は要らない。型は「使う人が何をしたいときに探すか」で棚を決める。公開の型の署名に内部の型を漏らさない。
+公開の面に `@ApiStatus.Internal` の宣言を置かない: 公開の型の本体から橋を呼ぶ組は `PublicApiLeakTest#BRIDGE_REFERENCES` に書く。
+棚を足すときは、`module-info.java` の `exports`・`PublicFaces.ALLOWED`（名指してよい棚）・`JpmsDescriptorTest#PUBLIC_PACKAGES`・案内 `package-info.java`・
+[core/README.md](core/README.md) の表を同じコミットで直す。`ServiceLoader.load` を足すときは呼ぶモジュールの `uses` に、実装を足すときは
 `provides` とクラスパス用の `META-INF/services` の両方に書く（`JpmsDescriptorTest` が照合する）。
+公開の型の置き場を変えたら、利用者のコードを直す道具の表 `scripts/release/renamed-packages/moved-types.tsv` にも行を足す。
 公開の型の破壊的変更は、`@ApiStatus.AvailableSince` の表記と合わせて扱う。
 
 ### フォルダーの分け方
@@ -168,7 +176,7 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 #### 決まり
 
 1. **1 つのフォルダーは 20 型まで。** 超えたら、関心事ごとの葉のフォルダーに分ける。本体・試験・計測・見本・生成器のどれも同じ。
-   公開の面（`web`・`host`・`ui` ほか）だけは、分けると利用者のコードが変わるので数えない。道具のフォルダーは 20 ファイルまで。
+   公開の面（`api`・`spi`）も同じ。道具のフォルダーは 20 ファイルまで。
 2. **枝の直下には、取りまとめの型か、葉が共通に使う型だけを置く。** 取りまとめは葉を呼ぶだけにし、上から読めば流れが分かるようにする。
    葉が共通に継ぐ型・実装する口（`RenderBackend`・`CssText`・`Pixmap`）は直下に置いてよい。
 3. **参照は根から葉へだけ。** フォルダーの間に循環を作らない。葉どうしで使う型は、いちばん下の葉に置く。
@@ -194,9 +202,10 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 | 足すもの | 置き場 |
 |---|---|
 | 本体の型 | 層（上の表）→ 関心事のフォルダー |
+| 公開の型 | 利用者が呼ぶ型は `api/<機能>`、利用者が作って差し込む型は `spi/<作る物>` |
 | 1 つの型の試験 | その型と同じ名前のフォルダー（例: `core/l4_paint/gpu_renderer`） |
 | 頁を動かして見る、型をまたぐ試験 | `whole_page/<関心事>` |
-| 公開の口の約束の試験 | `web/<関心事>`・`host/<関心事>` |
+| 公開の口の約束の試験 | その型の棚と同じ名前のフォルダー（例: `api/form`）。棚をまたぐ関心事は `api/content_editable`・`api/view_lifetime` |
 | Chrome の記録との比較 | 試験は `chrome_comparison/<関心事>`、記録は下の表の `chrome_comparison/`、記録を取る道具は `scripts/chrome-recordings` |
 | ソース・文書・公開物の形の番人 | `architecture_guards/<関心事>` |
 | OpenGL と Vulkan の両方で通す検証 | `test_support/renderer_checks`（`core/src/test/fixtures`） |
@@ -427,7 +436,7 @@ core/src/test/fixtures/resources/   :core 系のテストが読む実文書（do
 ## セキュリティ
 
 - **エンジン（`:core` 系）は JNA・外部プロセス・ローカルの HTTP サーバーを持たない。** 動画の復号はホストが
-  `platform.media.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
+  `spi.media.VideoDecoder` で渡し（単体アプリは `:core-desktop` が FFM で OS のデコーダを呼ぶ）、JNA と yt-dlp は MOD の実装だけにある
   （同梱の DLL とループバックの中継は BX-216 で消した）
   （`ModuleDependencyGuardTest#engineModulesHaveNoNativeBridgeProcessesOrHttpServer`）。
 

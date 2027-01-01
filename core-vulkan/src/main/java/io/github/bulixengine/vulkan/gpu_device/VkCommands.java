@@ -5,7 +5,7 @@ import static io.github.bulixengine.vulkan.native_calls.VkStack.putInt;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putLong;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putPtr;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.vulkan.native_calls.VkFunctions;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import io.github.bulixengine.vulkan.native_calls.VkStructs.*;

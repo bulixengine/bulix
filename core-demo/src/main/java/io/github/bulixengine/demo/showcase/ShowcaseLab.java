@@ -1,9 +1,9 @@
 package io.github.bulixengine.demo.showcase;
 
-import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.event.MouseEvent;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,10 +11,10 @@ import java.util.Map;
 import java.util.Random;
 
 import static io.github.bulixengine.demo.Dom.all;
-import static io.github.bulixengine.ui.UI.className;
-import static io.github.bulixengine.ui.UI.fragment;
-import static io.github.bulixengine.ui.UI.render;
-import static io.github.bulixengine.ui.UI.span;
+import static io.github.bulixengine.api.ui.UI.className;
+import static io.github.bulixengine.api.ui.UI.fragment;
+import static io.github.bulixengine.api.ui.UI.render;
+import static io.github.bulixengine.api.ui.UI.span;
 import static io.github.bulixengine.demo.showcase.ShowcaseApp.fmt;
 import static io.github.bulixengine.demo.showcase.ShowcaseApp.px;
 
@@ -55,7 +55,7 @@ final class ShowcaseLab {
         private final ShowcaseLog log;
         private final Random rnd;
         private final Element obj, anim, code;
-        private io.github.bulixengine.ui.Mount codeMount;
+        private io.github.bulixengine.api.ui.Mount codeMount;
         private final int[] value = {24, 0, 100, 135, 40};
         private String animation = "none";
 
@@ -73,7 +73,7 @@ final class ShowcaseLab {
                 int slot = i;
                 Element input = doc.getElementById(SLIDERS[i]);
                 input.addEventListener("input", e -> {
-                    value[slot] = parse(((io.github.bulixengine.web.HTMLInputElement) input).getValue(), value[slot]);
+                    value[slot] = parse(((io.github.bulixengine.api.form.HTMLInputElement) input).getValue(), value[slot]);
                     apply();
                 });
                 input.addEventListener("change", e -> log.add("input", "#" + SLIDERS[slot] + " = " + value[slot]));

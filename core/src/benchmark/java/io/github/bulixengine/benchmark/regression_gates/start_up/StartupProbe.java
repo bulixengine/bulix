@@ -1,12 +1,12 @@
 package io.github.bulixengine.benchmark.regression_gates.start_up;
 
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.input.HostInput;
 import io.github.bulixengine.benchmark.regression_gates.StartupGateMain;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
 
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
@@ -17,8 +17,8 @@ import java.util.Objects;
 /**
  * {@link StartupGateMain} の子: 新しい JVM で文書を 1 つ開き、起動から初回フレームまでと、続く {@value #FRAMES} フレームの合計を測って 1 行に出す。
  *
- * <p>暖機はしない。ワーカーの数・書体（OS）・描画（ソフトウェア）は {@code BulixEngine.html(…).build()} の既定のまま。同じクラスを
- * 基準の版の JAR の上でも動かすので、公開 API だけを使う（内部のクラスや {@code testFixtures} を使わない）。</p>
+ * <p>暖機はしない。ワーカーの数・書体（OS）・描画（ソフトウェア）は {@code BulixEngine.html(…).build()} の既定のまま。同じソースを
+ * 基準の版の JAR の上でも動かすので（{@link ProbeForBase}）、公開 API だけを使う（内部のクラスや {@code testFixtures} を使わない）。</p>
  */
 public final class StartupProbe {
     static final int FRAMES = 200;

@@ -174,7 +174,7 @@ class ScrollWhileLogicBlockedTest {
                     p.frame(1000);
                     for (StandaloneHost v : new StandaloneHost[] {p.caller, p.worker}) {
                         v.post(() -> v.document().getElementById("f").focus());
-                        if (select) v.keyDown(io.github.bulixengine.platform.window.KeyCodes.A, io.github.bulixengine.platform.window.KeyCodes.MOD_CONTROL);
+                        if (select) v.keyDown(io.github.bulixengine.api.input.KeyCodes.A, io.github.bulixengine.api.input.KeyCodes.MOD_CONTROL);
                     }
                     p.frame(1016);
                     assertFalse(p.worker.committedFrame().overlays().isEmpty(), "重ね描きがある前提: " + html);
@@ -195,7 +195,7 @@ class ScrollWhileLogicBlockedTest {
         try (Pair p = new Pair(page(600), 1f)) {
             p.frame(1000);
             for (StandaloneHost v : new StandaloneHost[] {p.caller, p.worker}) {
-                v.post(() -> v.input().scrolling().key(v.root().getNodeById("sc"), io.github.bulixengine.platform.window.KeyCodes.END, false));
+                v.post(() -> v.input().scrolling().key(v.root().getNodeById("sc"), io.github.bulixengine.api.input.KeyCodes.END, false));
             }
             p.frame(1016);
             p.block();
@@ -225,10 +225,10 @@ class ScrollWhileLogicBlockedTest {
             p.wheel(-5);
             p.frame(1016);
             p.block();
-            assertEquals(io.github.bulixengine.platform.window.CursorShape.DEFAULT, p.worker.cursorAt(50, 5));
+            assertEquals(io.github.bulixengine.api.input.CursorShape.DEFAULT, p.worker.cursorAt(50, 5));
             drawAhead(p, 1032, 1400, false, "");
             assertEquals("r10", p.worker.drawnFrame().hit(50, 5).baseId());
-            assertEquals(io.github.bulixengine.platform.window.CursorShape.POINTER, p.worker.cursorAt(50, 5));
+            assertEquals(io.github.bulixengine.api.input.CursorShape.POINTER, p.worker.cursorAt(50, 5));
             p.release();
         }
         try (StandaloneHost v = new StandaloneHost(html, W, H, FontResolver.FALLBACK); SoftwareRenderBackend b = new SoftwareRenderBackend(W, H, 1f)) {

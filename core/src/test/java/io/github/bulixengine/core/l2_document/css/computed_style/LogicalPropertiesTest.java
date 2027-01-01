@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.css.computed_style;
 
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

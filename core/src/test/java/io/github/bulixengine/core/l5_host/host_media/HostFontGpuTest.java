@@ -10,9 +10,9 @@ import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.OverrideImages;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.extension.HostDrawing;
-import io.github.bulixengine.extension.HostFont;
-import io.github.bulixengine.extension.HostTextRun;
+import io.github.bulixengine.spi.element.HostDrawing;
+import io.github.bulixengine.spi.font.HostFont;
+import io.github.bulixengine.spi.font.HostTextRun;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -59,8 +59,8 @@ class HostFontGpuTest {
         TextureFont font = new TextureFont();
         RecordingGpuDevice rec = new RecordingGpuDevice();
         List<long[]> waits = new ArrayList<>();
-        io.github.bulixengine.platform.gpu.GpuSurface surface = new io.github.bulixengine.platform.gpu.GpuSurface() {
-            @Override public io.github.bulixengine.platform.gpu.GpuDevice device() { return rec; }
+        io.github.bulixengine.spi.gpu.GpuSurface surface = new io.github.bulixengine.spi.gpu.GpuSurface() {
+            @Override public io.github.bulixengine.spi.gpu.GpuDevice device() { return rec; }
             @Override public void waitForHost(long fence) { waits.add(new long[]{fence, draws(rec)}); }
         };
         FontResolver fonts = fonts(font);

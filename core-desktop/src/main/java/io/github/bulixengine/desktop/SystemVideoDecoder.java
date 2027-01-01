@@ -1,10 +1,10 @@
 package io.github.bulixengine.desktop;
 
-import io.github.bulixengine.host.HttpFetcher;
-import io.github.bulixengine.host.NetworkPolicy;
-import io.github.bulixengine.host.OfficialDecoders;
-import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.platform.media.VideoStream;
+import io.github.bulixengine.api.HttpFetcher;
+import io.github.bulixengine.api.NetworkPolicy;
+import io.github.bulixengine.api.OfficialDecoders;
+import io.github.bulixengine.spi.media.VideoDecoder;
+import io.github.bulixengine.spi.media.VideoStream;
 import java.io.IOException;
 
 /**

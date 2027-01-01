@@ -15,7 +15,7 @@
 | `web-platform-tests/` | WPT の分母の選び直し・夜間の検査・GraalJS での実行（`wpt-js`）・頁ごとの画素の比較（`wpt-page-diff`） | WPT の版を上げるとき・合格の一覧を調べるとき |
 | `file-generation/` | リポジトリに置く生成物（GL・Vulkan・Wayland の呼び出しの部品・行分割の表・動画の見本）を作り直す | 使う関数やプロトコルを足すとき |
 | `documentation/` | 網羅率の文書（`gen-coverage.py`）と、利用ガイドのサイト（`docs-site`） | 対応する機能が増えたとき |
-| `release/` | 配布候補の発行と検査（`publish-candidate.sh`・`consumer-check`）・配布用の枝の生成・Maven Central へ送る | 版を出すとき |
+| `release/` | 配布候補の発行と検査（`publish-candidate.sh`・`consumer-check`）・配布用の枝の生成・Maven Central へ送る・名前の変わった公開のパッケージを利用者のコードで直す（`renamed-packages`） | 版を出すとき |
 | `code-inspection/` | 本体のソースから、中身の同じメソッドを探す | 二重の表現を片付けるとき |
 
 計測の道具は `core/src/benchmark`（[案内](../core/src/benchmark/README.md)）にある。

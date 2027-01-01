@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.user_input;
 
-import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.api.event.MouseEvent;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;

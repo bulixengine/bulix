@@ -168,6 +168,6 @@ class LayerDependencyRatchetTest {
         assertEquals(30, layerOf("core.l3_layout.scroll_and_viewport").getAsInt());
         assertEquals(40, layerOf("core.l4_paint.gpu_renderer").getAsInt());
         assertEquals(50, layerOf("core.l5_host.live_view").getAsInt());
-        for (String p : List.of("core", "host", "web", "core.l6_other", "core.l1_basement")) assertTrue(layerOf(p).isEmpty(), p);
+        for (String p : List.of("core", "api", "spi", "core.l6_other", "core.l1_basement")) assertTrue(layerOf(p).isEmpty(), p);
     }
 }

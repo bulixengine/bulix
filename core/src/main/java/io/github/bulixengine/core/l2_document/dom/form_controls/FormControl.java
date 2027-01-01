@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.form_controls;
 
-import io.github.bulixengine.web.FormData;
+import io.github.bulixengine.api.form.FormData;
 
 /** form が送り、リセットする部品（要素の種類ごとに違う所だけ。BX-388）。 */
 public interface FormControl {

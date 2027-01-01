@@ -2,7 +2,7 @@
 
 同じ頁（hover の遷移・回り続けるキーフレーム・クリックから 250 ms 後にタイマーで出す通知の不透明度の遷移・ホイールのスクロール・
 rAF で動く棒）と同じ入力の列で、①時刻を決めて流し直したときに毎回同じ結果になるか、②見た目の回帰テストが 4 種類の変更をどう扱うかを測る。
-`:core` 側は `BulixEngine.Builder#manualTime()` と `testing.UiDiff`（計画書 BX-384A・BX-384B）。
+`:core` 側は `BulixEngine.Builder#manualTime()` と `api.testing.UiDiff`（計画書 BX-384A・BX-384B）。
 
 | ファイル | 内容 |
 | :--- | :--- |

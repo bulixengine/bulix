@@ -2,10 +2,10 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.TextureFormat;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 /**
  * {@link GlDevice} のテクスチャと描画先（計画書 §3.8 BX-259 ③ で {@link GlDevice} から分けた）: GL のテクスチャか、MSAA・深度の

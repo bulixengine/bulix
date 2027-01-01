@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l2_document.dom.ranges_and_selection;
 
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.selection.Range;
+import io.github.bulixengine.api.selection.Selection;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.TreeOps;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Range;
-import io.github.bulixengine.web.Selection;
 import org.jetbrains.annotations.Nullable;
 
 /**

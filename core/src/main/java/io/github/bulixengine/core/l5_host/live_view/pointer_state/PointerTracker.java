@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.live_view.pointer_state;
 
+import io.github.bulixengine.api.input.KeyCodes;
+import io.github.bulixengine.api.input.PointerState;
 import io.github.bulixengine.core.l2_document.dom.dom_types.PointerSample;
-import io.github.bulixengine.host.PointerState;
-import io.github.bulixengine.platform.window.KeyCodes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 

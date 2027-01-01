@@ -81,7 +81,7 @@ public class UiStateStore {
         if (o.loggedCallbackFailures.add(kind + ":" + key)) {
             EngineView view = viewSupplier.get();
             (view != null ? view.errors() : io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors.LOG)
-                    .report(io.github.bulixengine.host.ErrorReport.Source.STATE, key, t);
+                    .report(io.github.bulixengine.api.ErrorReport.Source.STATE, key, t);
         }
     }
 

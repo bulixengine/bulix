@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.native_window;
 
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.spi.window.PresentTarget;
 
 /**
  * 窓の系の試験の描画器（BX-365A）: 窓の描画先 {@link PresentTarget} に、{@link WindowedView} と同じエンジンの描画器

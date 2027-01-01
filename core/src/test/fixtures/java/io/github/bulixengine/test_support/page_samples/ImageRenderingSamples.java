@@ -5,10 +5,10 @@ import io.github.bulixengine.core.l5_host.view_surface.standalone_view.Standalon
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.raster.image_decoding.PngEncoder;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.web.CanvasRenderingContext2D;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.HTMLCanvasElement;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.canvas.CanvasRenderingContext2D;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.canvas.HTMLCanvasElement;
+import io.github.bulixengine.api.dom.Node;
 
 import java.io.IOException;
 import java.nio.file.Files;

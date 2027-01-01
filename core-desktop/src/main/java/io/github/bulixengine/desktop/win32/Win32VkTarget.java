@@ -1,7 +1,7 @@
 package io.github.bulixengine.desktop.win32;
 
-import io.github.bulixengine.platform.gpu.GpuSurface;
-import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.spi.gpu.GpuSurface;
+import io.github.bulixengine.spi.window.PresentTarget;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
 
 /**

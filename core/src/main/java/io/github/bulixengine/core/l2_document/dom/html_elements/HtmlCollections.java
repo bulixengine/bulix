@@ -1,9 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.html_elements;
 
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.HTMLCollection;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLCollection;
-import io.github.bulixengine.web.NodeList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

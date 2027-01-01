@@ -22,12 +22,14 @@ public final class StartupComparison {
 
     private final String version;
     private final Path base, now;
+    private final String built = System.getProperty("startup.probe"), old;
     private final List<String> failures = new ArrayList<>(), unsure = new ArrayList<>();
 
-    public StartupComparison(String version, Path base, Path now) {
+    public StartupComparison(String version, Path base, Path now) throws IOException {
         this.version = version;
         this.base = base;
         this.now = now;
+        this.old = ProbeForBase.classpath(base, built, WORK.resolve("probe-for-base"));
     }
 
     /** 文書 {@code doc} を、全ての項目の合否が決まるまで交互に起動する。 */
@@ -63,9 +65,9 @@ public final class StartupComparison {
     }
 
     /** エンジンの JAR {@code engine} で {@link StartupProbe} を 1 回動かし、測った項目を返す。 */
-    private static Map<String, Double> run(Path engine, Path html, String side) throws IOException, InterruptedException {
+    private Map<String, Double> run(Path engine, Path html, String side) throws IOException, InterruptedException {
         ProcessBuilder child = new ProcessBuilder(ChildJvm.command(List.of("-Xmx1g"),
-                String.join(File.pathSeparator, System.getProperty("startup.probe"), engine.toString(), System.getProperty("startup.libs")), StartupProbe.class, html.toString()));
+                String.join(File.pathSeparator, engine.equals(base) ? old : built, engine.toString(), System.getProperty("startup.libs")), StartupProbe.class, html.toString()));
         // 書体の目録は版ごとに分ける（形式の違う版どうしが書き換え合うと、毎回全ての書体を読み直す）
         String cache = Files.createDirectories(WORK.resolve(side)).toAbsolutePath().toString();
         child.environment().put("LOCALAPPDATA", cache);

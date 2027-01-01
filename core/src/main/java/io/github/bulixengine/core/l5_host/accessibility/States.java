@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import io.github.bulixengine.host.AccessibilityNode.Live;
-import io.github.bulixengine.host.AccessibilityNode.Toggle;
-import io.github.bulixengine.host.AccessibilityRole;
+import io.github.bulixengine.api.accessibility.AccessibilityNode.Live;
+import io.github.bulixengine.api.accessibility.AccessibilityNode.Toggle;
+import io.github.bulixengine.api.accessibility.AccessibilityRole;
 import org.jetbrains.annotations.Nullable;
 
 /**

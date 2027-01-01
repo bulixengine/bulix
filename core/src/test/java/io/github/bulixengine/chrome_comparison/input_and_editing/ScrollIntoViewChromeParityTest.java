@@ -3,12 +3,12 @@ package io.github.bulixengine.chrome_comparison.input_and_editing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.ScrollIntoViewOptions;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.cssom.ScrollIntoViewOptions;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

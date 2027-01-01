@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import io.github.bulixengine.host.AccessibilityNode;
-import io.github.bulixengine.host.AccessibilityRole;
-import io.github.bulixengine.host.AccessibilityTree;
-import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.api.accessibility.AccessibilityNode;
+import io.github.bulixengine.api.accessibility.AccessibilityRole;
+import io.github.bulixengine.api.accessibility.AccessibilityTree;
+import io.github.bulixengine.api.frame.ElementHandle;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;

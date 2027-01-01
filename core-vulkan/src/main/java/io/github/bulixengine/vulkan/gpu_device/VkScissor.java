@@ -4,7 +4,7 @@ import static io.github.bulixengine.vulkan.native_calls.VkConst.*;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putFloat;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putInt;
 
-import io.github.bulixengine.platform.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuFrame;
 import io.github.bulixengine.vulkan.native_calls.VkFunctions;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import io.github.bulixengine.vulkan.native_calls.VkStructs.*;

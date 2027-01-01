@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Node;
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.EventHost;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Node;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

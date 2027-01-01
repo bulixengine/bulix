@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l2_document.css.selector_matching.SelectorEngine;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import java.util.ArrayList;

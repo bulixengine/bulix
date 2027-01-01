@@ -24,7 +24,7 @@ Both are [demos](core-demo/README.md) in this repository, rendered here on the C
 - **Measured against Chrome:** the [comparison](#performance-highlights--honest-caveats) also lists the cases where Bulix uses more CPU time.
 - **Used in a real host:** the NeoForge mod [EnderFrameLib](https://nishiyu24.github.io/EnderFrameLib/) builds its in-game screens and HUDs on the published artifacts.
 
-> **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is the set of packages the `io.github.bulixengine.core` module exports (`web`, `ui`, `ui.css`, `host`, `extension`, `platform`, `inspect`, `testing` and their listed sub-packages); every artifact is an explicit JPMS module, so the implementation packages are not readable on the module path and are subject to change. The engine is published as **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, JPMS names `io.github.bulixengine.core` … `.desktop`, public entry type `BulixEngine`) from the first public release on (alpha → beta → RC → v2.0.0 GA on Maven Central); the Minecraft mod keeps its own name, mod id and package `com.nishiyu.enderframelib`.
+> **Status:** Usable, pre-1.0 API evolution in practice (artifact version `2.0.0`). The supported public surface is the set of packages the `io.github.bulixengine.core` module exports (everything under `api`, for code that uses the engine, and under `spi`, for code that plugs something into it; see [the package table](core/README.md#-which-package-do-i-import)); every artifact is an explicit JPMS module, so the implementation packages are not readable on the module path and are subject to change. The engine is published as **Bulix** (group and packages `io.github.bulixengine`, artifacts `bulix-core`, `bulix-gl`, `bulix-lwjgl`, `bulix-vulkan`, `bulix-desktop`, JPMS names `io.github.bulixengine.core` … `.desktop`, public entry type `BulixEngine`) from the first public release on (alpha → beta → RC → v2.0.0 GA on Maven Central); the Minecraft mod keeps its own name, mod id and package `com.nishiyu.enderframelib`.
 
 ---
 
@@ -55,7 +55,7 @@ Bulix takes a third path: **a compact, deterministic HTML/CSS layout and renderi
 
 This repository consists of two layers:
 
-1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine` and its `View`s, `Window`/`Document`, `UI` DSL, and explicitly registered `extension` packages) with no game-specific assumptions.
+1. **The Engine (`:core` + `:core-gl` / `:core-lwjgl` / `:core-vulkan` / `:core-desktop`)** — A standalone Java library for embedding HTML/CSS surfaces into any JVM application, game engine, or headless pipeline. It exposes a clean Java API (`BulixEngine` and its `View`s, `Window`/`Document`, `UI` DSL, and explicitly registered extensions) with no game-specific assumptions.
 2. **A Minecraft host, developed separately** — [EnderFrameLib](https://nishiyu24.github.io/EnderFrameLib/) is a NeoForge 1.21.1 mod built only on the published engine artifacts. It shows what a host application can build with the engine: player screens, HUDs, in-world panels, holograms and held-item displays.
 
 ---
@@ -65,13 +65,13 @@ This repository consists of two layers:
 Bulix is designed specifically for **in-process, frame-budgeted UIs** (144 Hz overlays, game HUDs, interactive inspectors, diagnostic panels, automated PNG rendering) rather than arbitrary web browsing:
 
 - **Zero external browser runtime & zero JVM flags in the core.** `:core` runs on standard JDK 21 (`ByteBuffer` + `VarHandle`) with no preview APIs, no `java.lang.foreign`, no `--add-opens`, no native library (fonts are read by a pure-Java sfnt reader), and no Chromium subprocesses. Only the optional Java 25 modules that talk to the OS (`:core-desktop`, `:core-vulkan`) use FFM and need `--enable-native-access`.
-- **Direct Java-to-DOM ownership.** Application code, declarative UI builders (`ui.UI`), and data bindings mutate a single live DOM directly in Java — no JSON serialization over IPC and no virtual-DOM tree diffing.
+- **Direct Java-to-DOM ownership.** Application code, declarative UI builders (`api.ui.UI`), and data bindings mutate a single live DOM directly in Java — no JSON serialization over IPC and no virtual-DOM tree diffing.
 - **Frame-budget engineering.**
   - **Idle-frame skipping:** When nothing changes, frames cost nothing (no restyle, no relayout, no draw).
   - **Packed drawing commands & Bloom selector filtering:** Each scene layer packs its drawing commands into immutable arrays instead of creating one object per command, and style invalidation skips subtrees that cannot match a selector.
   - **Incremental updates:** `:hover`, text edits, child insertions/removals, and scrolling reuse the unchanged layout fragments and scene layers instead of rebuilding the whole page.
 - **Three interchangeable backends with pixel parity.** Run headlessly on CPU (no GPU or window server required in CI/servers), draw via OpenGL 3.2+ Core (`:core-gl`), or draw via Vulkan 1.1 (`:core-vulkan`). Both GPU backends share the same single-source SDF shader pipeline and fall back seamlessly to CPU rasterization for rare shapes.
-- **Host GPU & custom element interop.** Draw inside the host's own OpenGL context or Vulkan queue, or on a device built on the host's own renderer (`HostGpu`): no second context, no context switch, one owner of the GPU per view. Register custom elements, element behaviors and host services with explicit per-view extensions (`extension.Extension`).
+- **Host GPU & custom element interop.** Draw inside the host's own OpenGL context or Vulkan queue, or on a device built on the host's own renderer (`HostGpu`): no second context, no context switch, one owner of the GPU per view. Register custom elements, element behaviors and host services with explicit per-view extensions (`spi.Extension`).
 
 ---
 
@@ -96,10 +96,10 @@ Inside `:core`, dependencies are strictly unidirectional across 5 architectural 
 - **Standards-Compliant HTML & Markdown:** WHATWG-style HTML tree construction (implied `html`/`head`/`body`, adoption agency for misnested formatting tags, fragment `innerHTML` context parsing, all 2,231 named character references) plus CommonMark/GFM subset Markdown (`data-markdown`, `<script type="text/markdown">`).
 - **Rich CSS Engine:** CSS nesting (`&`), `@layer`, `@container` (size & `style()` queries), `@media`, `@supports`, `@property`, `@scope` (with scoping proximity), `@starting-style`, `@counter-style`, `@keyframes`, `transition`, CSS Color 4 (`oklab`, `oklch`, `lab`, `lch`, `color()`, `color-mix()`, relative colors), math/trigonometric functions (`calc()`, `min()`, `max()`, `clamp()`, `round()`, `sin()`, etc.), Flexbox, CSS Grid (including `subgrid`), Tables, Multicolumn, Anchor Positioning (`anchor()`, `position-area`, `position-try`), Top Layer (`<dialog>.showModal()`, `popover`), and Writing Modes (`vertical-rl`, `vertical-lr`, `sideways-*`).
 - **Typography & Color Emoji:** OS outline font matching, `@font-face` (TTF/OTF), UAX #14 line breaking, UAX #9 BiDi reordering, and color emoji via `COLR v1`, `COLR v0/CPAL`, and `CBDT`/`CBLC`/`sbix` bitmap strikes.
-- **Declarative Pure-Java UI DSL (`ui.UI`):** Element functions (`div`, `button`, `p`, etc.) paired with signals (`signal` / `computed` / `effect` / `batch`), keyed `dynamic(...)` children and an `AutoCloseable` `Mount` that owns every subscription, mutating live DOM nodes directly. Typed CSS (`ui.css`) writes classes, custom properties and nested compound selectors in Java, generated from the engine's property table, with on-demand diagnostics (`CssCheck`).
-- **Embedded 3D (`<viewport-3d>`):** 3D worlds built in Java and shown in one or more HTML/CSS-placed viewports, opt-in per view with `.extension(OfficialExtensions.scene3d())` — `Scene3D.createScene()` makes a world, `Scene3D.viewport(id)` finds the viewport that shows it with its own camera — through a Three.js-style API (`extension.scene3d`: `Scene`, `Viewport3D`, `Object3D`, `Mesh`, cameras, lights, `BufferGeometry`, `Material`, `Raycaster`, pointer events that bubble from the object into the DOM, and `Panel3D` for live HTML panels inside the scene, with text input and IME) — with GGX PBR lighting in linear color (or in display values, per world, with `Scene.setWorkingColorSpace`), optional ACES tone mapping, HDR Bloom (RGBA16F + Dual-Kawase), voxel-style building blocks (in-place `BufferGeometry` updates, `TextureAtlas`, vertex colors and sky/block light with an optional light map, spherical or cylindrical fog, alpha test), additive and multiply blending, depth function / write / polygon offset settings, mipmaps and partial texture updates, glTF/GLB binary loading with skins and animations (`AnimationMixer`, `SkinnedMesh`), a directional shadow map (OpenGL and Vulkan), BVH raycasting, and otherwise matching output across OpenGL, Vulkan, and software 3D rasterization.
+- **Declarative Pure-Java UI DSL (`api.ui.UI`):** Element functions (`div`, `button`, `p`, etc.) paired with signals (`signal` / `computed` / `effect` / `batch`), keyed `dynamic(...)` children and an `AutoCloseable` `Mount` that owns every subscription, mutating live DOM nodes directly. Typed CSS (`api.ui.css`) writes classes, custom properties and nested compound selectors in Java, generated from the engine's property table, with on-demand diagnostics (`CssCheck`).
+- **Embedded 3D (`<viewport-3d>`):** 3D worlds built in Java and shown in one or more HTML/CSS-placed viewports, opt-in per view with `.extension(OfficialExtensions.scene3d())` — `Scene3D.createScene()` makes a world, `Scene3D.viewport(id)` finds the viewport that shows it with its own camera — through a Three.js-style API (`api.scene3d`: `Scene`, `Viewport3D`, `Object3D`, `Mesh`, cameras, lights, `BufferGeometry`, `Material`, `Raycaster`, pointer events that bubble from the object into the DOM, and `Panel3D` for live HTML panels inside the scene, with text input and IME) — with GGX PBR lighting in linear color (or in display values, per world, with `Scene.setWorkingColorSpace`), optional ACES tone mapping, HDR Bloom (RGBA16F + Dual-Kawase), voxel-style building blocks (in-place `BufferGeometry` updates, `TextureAtlas`, vertex colors and sky/block light with an optional light map, spherical or cylindrical fog, alpha test), additive and multiply blending, depth function / write / polygon offset settings, mipmaps and partial texture updates, glTF/GLB binary loading with skins and animations (`AnimationMixer`, `SkinnedMesh`), a directional shadow map (OpenGL and Vulkan), BVH raycasting, and otherwise matching output across OpenGL, Vulkan, and software 3D rasterization.
 - **Input, Selection & IME:** Mouse, pointer, keyboard, wheel, focus management, text selection, `MutationObserver`, `ResizeObserver`, and multi-language IME composition (`compositionStart` / `compositionUpdate` / `compositionEnd` + `imeCursorRect()`).
-- **Explicit extensions (`extension`):** A host registers its extensions on the engine (as factories) or on one `View` — custom elements that expand to standard HTML (`ElementTemplate`) or resolve to an image (`ImageReference`), element and `data-*` attribute behaviors with connected / attribute-changed / disconnected callbacks, user-origin default styles and typed services read back via `view.extensions()`. Nothing is activated just by being on the classpath; conflicting tags, attributes or services fail the build naming both extensions. i18n dictionaries and resource resolvers are set per `View` without modifying `:core`.
+- **Explicit extensions (`spi`):** A host registers its extensions on the engine (as factories) or on one `View` — custom elements that expand to standard HTML (`ElementTemplate`) or resolve to an image (`ImageReference`), element and `data-*` attribute behaviors with connected / attribute-changed / disconnected callbacks, user-origin default styles and typed services read back via `view.extensions()`. Nothing is activated just by being on the classpath; conflicting tags, attributes or services fail the build naming both extensions. i18n dictionaries and resource resolvers are set per `View` without modifying `:core`.
 
 ---
 
@@ -117,7 +117,7 @@ Inside `:core`, dependencies are strictly unidirectional across 5 architectural 
 | :--- | :--- |
 | In-process HTML/CSS UI rendering for Java apps, tools, and games | General-purpose web browsing or untrusted web navigation |
 | WHATWG DOM & UI Events driven from Java | Embedded JavaScript engines (V8 / SpiderMonkey) |
-| Reactive Java UI DSL & explicit host extensions (`extension`) | Multi-process sandboxing / cross-process IPC |
+| Reactive Java UI DSL & explicit host extensions (`spi`) | Multi-process sandboxing / cross-process IPC |
 | Headless CPU + OpenGL / Vulkan GPU backends with pixel parity | Bundled codecs and WebRTC stacks (`<video>` uses the OS decoders on Windows and Linux) |
 
 ### Performance Highlights & Honest Caveats
@@ -191,8 +191,8 @@ Minecraft dedicated server, which has no LWJGL. On the class path nothing change
 **1. Headless rendering to PNG (no GPU or display server required):**
 
 ```java
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import java.nio.file.Path;
 
 String html = """
@@ -262,11 +262,11 @@ BulixEngine.html("<button id='power'>OFF</button>")
 ./gradlew :core-desktop:runViewer --args="path/to/page.html 1280 800"
 ```
 
-**4. Pure-Java reactive UI DSL (`ui.UI` and `ui.Signals`):**
+**4. Pure-Java reactive UI DSL (`api.ui.UI` and `api.signal.Signals`):**
 
 ```java
-import static io.github.bulixengine.ui.Signals.*;
-import static io.github.bulixengine.ui.UI.*;
+import static io.github.bulixengine.api.signal.Signals.*;
+import static io.github.bulixengine.api.ui.UI.*;
 
 var count = signal(0);
 var app = div(className("counter-card"),

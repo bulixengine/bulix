@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowState;
 
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 
 import java.util.List;
 import java.util.Objects;

@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.html_elements;
 
+import io.github.bulixengine.api.canvas.CanvasRenderingContext2D;
+import io.github.bulixengine.api.canvas.HTMLCanvasElement;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
-import io.github.bulixengine.web.CanvasRenderingContext2D;
-import io.github.bulixengine.web.HTMLCanvasElement;
 import org.jetbrains.annotations.Nullable;
 
 /**

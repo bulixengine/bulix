@@ -15,9 +15,9 @@ import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontFeatures;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.html.HTMLElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

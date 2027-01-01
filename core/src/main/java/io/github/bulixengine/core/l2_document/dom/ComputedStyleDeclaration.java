@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.DOMException;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.css_syntax.CssNumbers;
 import io.github.bulixengine.core.l2_document.css.keyword_types.AnimationSpec;

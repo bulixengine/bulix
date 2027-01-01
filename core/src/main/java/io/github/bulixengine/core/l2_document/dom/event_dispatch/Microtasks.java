@@ -19,7 +19,7 @@ import java.util.List;
  * <p>{@code MutationObserver} の通知もここに入る 1 つのマイクロタスク（DOM §4.3.2 queue a mutation observer microtask: 印が立って
  * いなければ立てて、通知のマイクロタスクを 1 つ入れる）。</p>
  *
- * <p><b>スクリプトの実行系と 1 本の列</b>（BX-361C）: 文書の {@code <script>} を動かす実行系（{@code host.ScriptHost}）が
+ * <p><b>スクリプトの実行系と 1 本の列</b>（BX-361C）: 文書の {@code <script>} を動かす実行系（{@code api.ScriptHost}）が
  * {@link ScriptJobs} を渡すと、入れるマイクロタスクをまず実行系へ差し出す。実行系は自分のコードが動いている間に入った分を自分の
  * ジョブの列（JS の Promise のジョブと同じ列。V8 と Blink が 1 本の列を共有するのと同じ）へ入れて受け取り、受け取らなかった分はこの列に
  * 入る。Promise のジョブと変更の通知の順が仕様どおり 1 本の FIFO になる。</p>
@@ -134,7 +134,7 @@ public final class Microtasks {
                 try {
                     task.run();
                 } catch (RuntimeException e) {
-                    errors().report(io.github.bulixengine.host.ErrorReport.Source.MICROTASK, "", e);
+                    errors().report(io.github.bulixengine.api.ErrorReport.Source.MICROTASK, "", e);
                 }
             }
         } finally {

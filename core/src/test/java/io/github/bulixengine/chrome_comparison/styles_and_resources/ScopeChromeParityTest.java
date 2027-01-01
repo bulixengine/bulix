@@ -7,8 +7,8 @@ import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

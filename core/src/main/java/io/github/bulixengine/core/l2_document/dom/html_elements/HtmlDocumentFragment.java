@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.html_elements;
 
+import io.github.bulixengine.api.dom.DocumentFragment;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.HTMLCollection;
+import io.github.bulixengine.api.dom.Node;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.TreeOps;
-import io.github.bulixengine.web.DocumentFragment;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLCollection;
-import io.github.bulixengine.web.Node;
 import org.jetbrains.annotations.Nullable;
 
 /**

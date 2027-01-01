@@ -4,10 +4,10 @@ import io.github.bulixengine.whole_page.handler_interference.HandlerMatrix.Act;
 import io.github.bulixengine.whole_page.handler_interference.HandlerMatrix.Op;
 import io.github.bulixengine.whole_page.handler_interference.HandlerMatrix.Page;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.web.HTMLDialogElement;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.HTMLFormElement;
-import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.api.html.HTMLDialogElement;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.form.HTMLFormElement;
+import io.github.bulixengine.api.form.HTMLInputElement;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class ScriptedChangeMatrixTest {
 
         String send = "<button id=e>go</button><input id=n name=n value=DRAFT>";
         op("requestSubmit()", send, NOTHING, (p, e) -> form(p).requestSubmit());
-        op("requestSubmit(ボタン)", send, NOTHING, (p, e) -> { if (((io.github.bulixengine.web.HTMLButtonElement) e).getForm() == form(p)) form(p).requestSubmit(e); });
+        op("requestSubmit(ボタン)", send, NOTHING, (p, e) -> { if (((io.github.bulixengine.api.form.HTMLButtonElement) e).getForm() == form(p)) form(p).requestSubmit(e); });
         op("満たさない form の requestSubmit()", "<input id=e name=e required><input id=n name=n required>", NOTHING, (p, e) -> form(p).requestSubmit());
         op("reportValidity()", "<input id=e name=e required><input id=n name=n required>", NOTHING, (p, e) -> form(p).reportValidity());
         op("欄の reportValidity()", "<input id=e name=e required>", (p, e) -> p.id("next").focus(), (p, e) -> ((HTMLInputElement) e).reportValidity());

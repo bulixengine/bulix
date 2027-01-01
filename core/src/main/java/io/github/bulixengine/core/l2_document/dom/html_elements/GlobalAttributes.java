@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * 全ての HTML の要素が持つ属性（HTML §3.2.6 グローバル属性）を {@link io.github.bulixengine.web.HTMLElement} のプロパティへ映す規則
+ * 全ての HTML の要素が持つ属性（HTML §3.2.6 グローバル属性）を {@link io.github.bulixengine.api.html.HTMLElement} のプロパティへ映す規則
  * （HTML §2.6.1 の反映。BX-361D）。列挙の属性は「既知の値に限る」反映（不正な値と無い値の既定は属性ごと）、真偽の属性は有無、整数は
  * HTML の整数の解析（先頭の空白と符号の後の数字。続く文字は無視）で読む。{@link HtmlElement} の公開の口から呼ぶ。状態は持たない。
  */

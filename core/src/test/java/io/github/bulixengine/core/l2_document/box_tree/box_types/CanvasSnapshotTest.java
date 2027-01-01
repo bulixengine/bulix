@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.document_context.NodeServices;
 import io.github.bulixengine.core.l1_base.raster.CanvasPixels;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.web.CanvasRenderingContext2D;
+import io.github.bulixengine.api.canvas.CanvasRenderingContext2D;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

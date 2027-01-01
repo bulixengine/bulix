@@ -1,5 +1,5 @@
 package io.github.bulixengine.desktop.win32;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
 import java.util.function.IntFunction;
 

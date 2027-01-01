@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.api.frame.WindowRegion;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.frame_handoff.DrawSide;
 import io.github.bulixengine.core.l5_host.frame_handoff.DrawTarget;
@@ -21,12 +22,11 @@ import io.github.bulixengine.core.l5_host.live_view.node_geometry.Scene3DWorlds;
 import io.github.bulixengine.core.l5_host.user_input.UiInput;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
 import io.github.bulixengine.core.l5_host.live_view.ViewHost;
-import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.api.input.Clipboard;
 
-import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.api.input.CursorShape;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
@@ -112,7 +112,7 @@ public final class StandaloneHost implements AutoCloseable {
         }
 
         @Override
-        public void runInlineAction(HtmlNode node, io.github.bulixengine.web.Event event, String action) {
+        public void runInlineAction(HtmlNode node, io.github.bulixengine.api.event.Event event, String action) {
             page.input.runInlineAction(node, event, action);
         }
     }
@@ -296,8 +296,8 @@ public final class StandaloneHost implements AutoCloseable {
         return ui.timers();
     }
 
-    /** 文書の DOM（公開 {@link io.github.bulixengine.web.Document} ビュー）。文書が無ければ null。 */
-    public io.github.bulixengine.web.Document document() {
+    /** 文書の DOM（公開 {@link io.github.bulixengine.api.dom.Document} ビュー）。文書が無ければ null。 */
+    public io.github.bulixengine.api.dom.Document document() {
         return ui.domDocument();
     }
 
@@ -457,7 +457,7 @@ public final class StandaloneHost implements AutoCloseable {
      * 最も手前の箱が、そのボタンなら最大化のボタン、{@code drag} なら題の棒（その中の {@code no-drag} の箱は頁の中）。値を持たない箱は通り抜ける
      * ので、ボタンの中の文字や子の箱もボタン。窓の系が OS の当たり判定（{@code WM_NCHITTEST}）の中で同期で聞くので、確定したフレームから答える。
      */
-    public WindowEvents.Region regionAt(double x, double y) {
+    public WindowRegion regionAt(double x, double y) {
         return AppRegions.regionAt(ui.drawnFrame(), l -> windowControls.isMaximizeButton(l.node()), x, y);
     }
 

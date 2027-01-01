@@ -261,8 +261,8 @@ class KeyEqualsFieldsTest {
         if (c == String.class || c == Object.class || c == CharSequence.class) return "s" + seed;
         if (c == WeakReference.class) return new WeakReference<>(value(args[0], seed, depth)); // 指す物は made が持つ
         if (c == BitSet.class) return BitSet.valueOf(new long[]{seed});
-        if (c == io.github.bulixengine.extension.SurfaceImage.class) { // 画素の数を大きさにそろえる
-            return io.github.bulixengine.extension.SurfaceImage.of(seed + 1, 1, new int[seed + 1]);
+        if (c == io.github.bulixengine.spi.image.SurfaceImage.class) { // 画素の数を大きさにそろえる
+            return io.github.bulixengine.spi.image.SurfaceImage.of(seed + 1, 1, new int[seed + 1]);
         }
         if (c.isEnum()) return c.getEnumConstants()[seed % c.getEnumConstants().length];
         if (c.isArray()) {

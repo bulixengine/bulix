@@ -1,13 +1,13 @@
 package io.github.bulixengine.demo.scene3d;
 
-import io.github.bulixengine.extension.scene3d.Panel3D;
-import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Viewport3D;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.KeyboardEvent;
-import io.github.bulixengine.web.MouseEvent;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.KeyboardEvent;
+import io.github.bulixengine.api.event.MouseEvent;
+import io.github.bulixengine.api.scene3d.Panel3D;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Viewport3D;
+import io.github.bulixengine.api.scene3d.camera.PerspectiveCamera;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -36,7 +36,7 @@ final class WalkDemo {
                 + "<button id='signGo'>名前を付ける</button><span id='signSaid'>名前を入れてください</span>");
         scene.add(sign);
         doc.getElementById("signGo").addEventListener("click", e ->
-                doc.getElementById("signSaid").setTextContent("ようこそ " + ((io.github.bulixengine.web.HTMLInputElement) doc.getElementById("signName")).getValue()));
+                doc.getElementById("signSaid").setTextContent("ようこそ " + ((io.github.bulixengine.api.form.HTMLInputElement) doc.getElementById("signName")).getValue()));
 
         PerspectiveCamera orbit = (PerspectiveCamera) window.getCamera();
         PerspectiveCamera eye = scene.createPerspectiveCamera(60, 0.05, 100);

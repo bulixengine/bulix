@@ -1,23 +1,23 @@
 package example.consumer;
 
-import static io.github.bulixengine.ui.UI.div;
-import static io.github.bulixengine.ui.UI.render;
-import static io.github.bulixengine.ui.UI.style;
+import static io.github.bulixengine.api.ui.UI.div;
+import static io.github.bulixengine.api.ui.UI.render;
+import static io.github.bulixengine.api.ui.UI.style;
 
-import io.github.bulixengine.extension.ElementTemplate;
-import io.github.bulixengine.extension.Extension;
-import io.github.bulixengine.extension.SurfaceImage;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.extension.scene3d.Intersection;
-import io.github.bulixengine.extension.scene3d.Mesh;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Scene3D;
-import io.github.bulixengine.extension.scene3d.Viewport3D;
-import io.github.bulixengine.host.OfficialExtensions;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.GpuBackendProvider;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.spi.element.ElementTemplate;
+import io.github.bulixengine.spi.Extension;
+import io.github.bulixengine.spi.image.SurfaceImage;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.scene3d.Intersection;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Scene3D;
+import io.github.bulixengine.api.scene3d.Viewport3D;
+import io.github.bulixengine.api.OfficialExtensions;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.GpuBackendProvider;
+import io.github.bulixengine.spi.window.WindowSystem;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -119,7 +119,7 @@ public final class ConsumerCheck {
         require(got[0] == 80 && got[1] == 40 && got[2] == GREEN, "sink の大きさか色が違う: " + got[0] + "x" + got[1] + " " + hex(got[2]));
     }
 
-    /** 3. Java UI（{@code ui}）で DOM を組む。 */
+    /** 3. Java UI（{@code api.ui}）で DOM を組む。 */
     void javaUi() {
         try (View v = BulixEngine.html("<body style='margin:0'></body>").size(40, 40).clearColor(WHITE).build()) {
             render(div(style("width:20px;height:20px;background:#0000ff")), v.window().getDocument().getBody());

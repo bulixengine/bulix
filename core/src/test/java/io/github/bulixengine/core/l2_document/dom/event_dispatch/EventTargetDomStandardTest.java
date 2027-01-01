@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.event_dispatch;
 
-import io.github.bulixengine.web.AbortController;
-import io.github.bulixengine.web.CustomEvent;
+import io.github.bulixengine.api.event.AbortController;
+import io.github.bulixengine.api.event.CustomEvent;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 
-import io.github.bulixengine.web.AddEventListenerOptions;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.EventListener;
+import io.github.bulixengine.api.event.AddEventListenerOptions;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.EventListener;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

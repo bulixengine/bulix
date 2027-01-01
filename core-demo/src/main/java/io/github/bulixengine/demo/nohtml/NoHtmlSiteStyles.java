@@ -1,13 +1,13 @@
 package io.github.bulixengine.demo.nohtml;
 
-import io.github.bulixengine.ui.css.Color;
-import io.github.bulixengine.ui.css.CssClass;
-import io.github.bulixengine.ui.css.CustomProperty;
+import io.github.bulixengine.api.ui.css.Color;
+import io.github.bulixengine.api.ui.css.CssClass;
+import io.github.bulixengine.api.ui.css.CustomProperty;
 
 import java.util.List;
 
-import static io.github.bulixengine.ui.css.Css.*;
-import static io.github.bulixengine.ui.css.Keyword.*;
+import static io.github.bulixengine.api.ui.css.Css.*;
+import static io.github.bulixengine.api.ui.css.Keyword.*;
 
 /**
  * {@link NoHtmlSiteApp} の見た目（Java で書いたスタイルシート）。色はカスタムプロパティ、見た目はクラス、テーマはカスタムプロパティを

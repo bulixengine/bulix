@@ -1,11 +1,10 @@
 package io.github.bulixengine.demo.catalog;
 
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.ui.Signal;
-import io.github.bulixengine.ui.VNode;
-import io.github.bulixengine.ui.WritableSignal;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.ui.VNode;
+import io.github.bulixengine.api.signal.WritableSignal;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 
@@ -18,15 +17,15 @@ import java.util.Random;
 import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 
-import static io.github.bulixengine.ui.Signals.computed;
-import static io.github.bulixengine.ui.Signals.signal;
-import static io.github.bulixengine.ui.UI.*;
+import static io.github.bulixengine.api.signal.Signals.computed;
+import static io.github.bulixengine.api.signal.Signals.signal;
+import static io.github.bulixengine.api.ui.UI.*;
 
 /**
  * Showcase とは別の、測定向けのテストサイト。アニメーション主体の Showcase に対し、こちらは
  * 「長いスクロール・多数のカード（flex-wrap）・文字の多い箱・毎秒の一部書き換え」というレイアウト／文字寄りの負荷。
  *
- * <p>Java UI（{@link io.github.bulixengine.ui.UI} と {@link io.github.bulixengine.ui.Signals}）で記述されています。</p>
+ * <p>Java UI（{@link io.github.bulixengine.api.ui.UI} と {@link io.github.bulixengine.api.signal.Signals}）で記述されています。</p>
  *
  * <pre>
  * ./gradlew :core-desktop:runCatalog                         窓で表示（-Dcatalog.items=N で件数、既定 3000）

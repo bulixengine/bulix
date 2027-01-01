@@ -1,6 +1,6 @@
 package io.github.bulixengine.benchmark.engine_comparison;
 
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;

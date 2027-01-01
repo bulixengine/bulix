@@ -2,7 +2,7 @@ package io.github.bulixengine.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowEvents;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

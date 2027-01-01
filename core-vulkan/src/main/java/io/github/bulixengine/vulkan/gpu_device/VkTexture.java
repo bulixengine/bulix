@@ -7,11 +7,11 @@ import static io.github.bulixengine.vulkan.native_calls.VkStack.putInt;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putLong;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putPtr;
 
-import io.github.bulixengine.platform.gpu.FilterMode;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.TextureFormat;
+import io.github.bulixengine.spi.gpu.description.FilterMode;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
 import io.github.bulixengine.vulkan.native_calls.VkFunctions;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import io.github.bulixengine.vulkan.native_calls.VkStructs.*;
@@ -54,7 +54,7 @@ public final class VkTexture implements GpuTexture {
         this(dev, uid, of.w, of.h, of.format, of.vkFormat, of.samples, of.levels, of.renderTarget, of.filter, of, of.image);
     }
 
-    /** ホストの {@code VkImage}（{@link io.github.bulixengine.platform.gpu.GpuDevice#wrapExternal} の約束）を読む物。壊すのは自分の見方だけ。 */
+    /** ホストの {@code VkImage}（{@link io.github.bulixengine.spi.gpu.GpuDevice#wrapExternal} の約束）を読む物。壊すのは自分の見方だけ。 */
     VkTexture(VkDevice dev, long uid, long image, int w, int h) {
         this(dev, uid, w, h, TextureFormat.RGBA8, VkPipelines.vkFormat(TextureFormat.RGBA8, 0), 1, 1, false, FilterMode.LINEAR, null, image);
     }

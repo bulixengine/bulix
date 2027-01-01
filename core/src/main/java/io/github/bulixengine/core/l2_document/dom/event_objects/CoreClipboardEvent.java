@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.event_objects;
 
-import io.github.bulixengine.web.ClipboardEvent;
-import io.github.bulixengine.web.ClipboardEventInit;
-import io.github.bulixengine.web.DataTransfer;
+import io.github.bulixengine.api.transfer.ClipboardEvent;
+import io.github.bulixengine.api.transfer.ClipboardEventInit;
+import io.github.bulixengine.api.transfer.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 /** {@link ClipboardEvent} の実装（Clipboard API and events §7。BX-376）。 */

@@ -35,7 +35,7 @@ final class PropertySpec {
         }
     }
 
-    /** 公開の型付き API（{@code ui.css.Css}）の中の関数の節（生成した {@code Css} の見出しの順）。 */
+    /** 公開の型付き API（{@code api.ui.css.Css}）の中の関数の節（生成した {@code Css} の見出しの順）。 */
     enum Api {
         BOX("箱"), BORDER("ボーダー"), VISUAL("見た目"), FLEX_GRID("flex・grid"), TEXT("文字"), OTHER("その他");
 

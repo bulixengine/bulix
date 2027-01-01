@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
+import io.github.bulixengine.api.frame.WindowRegion;
 import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l5_host.native_window.WindowApp;
 import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
 
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.platform.window.WindowState.DisplayState;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.spi.window.WindowState.DisplayState;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
@@ -56,7 +56,7 @@ class WindowControlsTest {
     /** 頁のボタンに Java から窓の操作を付ける（見本の窓の作りと同じ形）。 */
     private static void wire(StandaloneHost view, List<String> logicThreads) {
         WindowControls win = view.windowControls();
-        io.github.bulixengine.web.Document doc = view.document();
+        io.github.bulixengine.api.dom.Document doc = view.document();
         doc.getElementById("min").addEventListener("click", e -> win.minimize());
         doc.getElementById("max").addEventListener("click", e -> {
             logicThreads.add(Thread.currentThread().getName());
@@ -163,34 +163,34 @@ class WindowControlsTest {
             WindowedView win = app.open(spec(200, 120), new StandaloneHost(CHROME, 200, 120), null);
             FakeWindowSystem.FakeWindow w = system.opened.get(0);
             app.step();
-            assertEquals(WindowEvents.Region.CLIENT, w.regionAt(140, 15), "示す前は no-drag のボタン（頁の中）");
-            assertEquals(WindowEvents.Region.CAPTION, w.regionAt(40, 15));
+            assertEquals(WindowRegion.CLIENT, w.regionAt(140, 15), "示す前は no-drag のボタン（頁の中）");
+            assertEquals(WindowRegion.CAPTION, w.regionAt(40, 15));
 
             Element max = win.view().document().getElementById("max");
             win.view().windowControls().setMaximizeButton(max);
-            assertEquals(WindowEvents.Region.MAXIMIZE_BUTTON, w.regionAt(124, 25), "Java から示した要素が最大化のボタン");
-            assertEquals(WindowEvents.Region.MAXIMIZE_BUTTON, w.regionAt(130, 10), "その中の子の箱もボタン");
-            assertEquals(WindowEvents.Region.CLIENT, w.regionAt(100, 15), "他のボタンは頁の中");
-            assertEquals(WindowEvents.Region.CAPTION, w.regionAt(40, 15), "題の棒はそのまま");
-            assertEquals(WindowEvents.Region.CLIENT, w.regionAt(20, 70));
+            assertEquals(WindowRegion.MAXIMIZE_BUTTON, w.regionAt(124, 25), "Java から示した要素が最大化のボタン");
+            assertEquals(WindowRegion.MAXIMIZE_BUTTON, w.regionAt(130, 10), "その中の子の箱もボタン");
+            assertEquals(WindowRegion.CLIENT, w.regionAt(100, 15), "他のボタンは頁の中");
+            assertEquals(WindowRegion.CAPTION, w.regionAt(40, 15), "題の棒はそのまま");
+            assertEquals(WindowRegion.CLIENT, w.regionAt(20, 70));
 
             win.view().windowControls().setMaximizeButton(win.view().document().getElementById("plain"));
-            assertEquals(WindowEvents.Region.CLIENT, w.regionAt(140, 15), "示し直すと前の要素は外れる");
-            assertEquals(WindowEvents.Region.MAXIMIZE_BUTTON, w.regionAt(20, 70), "題の棒の外の要素も示せる");
+            assertEquals(WindowRegion.CLIENT, w.regionAt(140, 15), "示し直すと前の要素は外れる");
+            assertEquals(WindowRegion.MAXIMIZE_BUTTON, w.regionAt(20, 70), "題の棒の外の要素も示せる");
 
             win.view().post(() -> win.view().root().getNodeById("plain").setAttribute("style",
                     "position:absolute;left:100px;top:60px;width:40px;height:30px"));
-            assertEquals(WindowEvents.Region.MAXIMIZE_BUTTON, w.regionAt(20, 70), "動かした頁は描くまで答えに出ない");
+            assertEquals(WindowRegion.MAXIMIZE_BUTTON, w.regionAt(20, 70), "動かした頁は描くまで答えに出ない");
             app.step();
-            assertEquals(WindowEvents.Region.CLIENT, w.regionAt(20, 70));
-            assertEquals(WindowEvents.Region.MAXIMIZE_BUTTON, w.regionAt(120, 70), "描いたら新しい位置で答える");
+            assertEquals(WindowRegion.CLIENT, w.regionAt(20, 70));
+            assertEquals(WindowRegion.MAXIMIZE_BUTTON, w.regionAt(120, 70), "描いたら新しい位置で答える");
 
             w.moveToScreen(2f);
             system.pollEvents();
-            assertEquals(WindowEvents.Region.MAXIMIZE_BUTTON, w.regionAt(240, 140), "窓の画素を倍率で割って CSS px で答える");
+            assertEquals(WindowRegion.MAXIMIZE_BUTTON, w.regionAt(240, 140), "窓の画素を倍率で割って CSS px で答える");
 
             win.view().windowControls().setMaximizeButton(null);
-            assertEquals(WindowEvents.Region.CLIENT, w.regionAt(240, 140), "null で外す");
+            assertEquals(WindowRegion.CLIENT, w.regionAt(240, 140), "null で外す");
         }
     }
 
@@ -204,7 +204,7 @@ class WindowControlsTest {
             List<PlatformWindow.Command> drained = new ArrayList<>();
             c.drain(drained::add);
             assertTrue(drained.isEmpty(), "窓が無い間の求めは溜めない");
-            assertEquals(WindowEvents.Region.CLIENT, view.regionAt(140, 15));
+            assertEquals(WindowRegion.CLIENT, view.regionAt(140, 15));
         }
     }
 
@@ -220,12 +220,12 @@ class WindowControlsTest {
             app.open(spec(200, 120), view, null);
             FakeWindowSystem.FakeWindow w = system.opened.get(0);
             app.step();
-            io.github.bulixengine.web.Document doc = view.document();
-            io.github.bulixengine.web.Window page = doc.getDefaultView();
+            io.github.bulixengine.api.dom.Document doc = view.document();
+            io.github.bulixengine.api.dom.Window page = doc.getDefaultView();
             List<String> heard = new ArrayList<>();
             doc.addEventListener("visibilitychange", e -> heard.add(doc.getVisibilityState()));
             int[] frames = {0}, ticks = {0};
-            page.requestAnimationFrame(new io.github.bulixengine.web.FrameRequestCallback() {
+            page.requestAnimationFrame(new io.github.bulixengine.api.dom.FrameRequestCallback() {
                 @Override public void call(double t) {
                     frames[0]++;
                     page.requestAnimationFrame(this);

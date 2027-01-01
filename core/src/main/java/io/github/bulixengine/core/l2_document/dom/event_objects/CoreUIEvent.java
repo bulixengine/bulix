@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.event_objects;
 
-import io.github.bulixengine.web.UIEvent;
+import io.github.bulixengine.api.event.UIEvent;
 
 
 public class CoreUIEvent extends CoreEvent implements UIEvent {

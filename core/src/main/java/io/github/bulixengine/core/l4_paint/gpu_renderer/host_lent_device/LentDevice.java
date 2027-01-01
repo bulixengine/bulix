@@ -1,16 +1,16 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer.host_lent_device;
 
-import io.github.bulixengine.platform.gpu.BufferDesc;
-import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.platform.gpu.GpuBuffer;
-import io.github.bulixengine.platform.gpu.GpuCaps;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuPipeline;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
-import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.TextureFormat;
+import io.github.bulixengine.spi.gpu.GpuBuffer;
+import io.github.bulixengine.spi.gpu.GpuCaps;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuPipeline;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.BufferDesc;
+import io.github.bulixengine.spi.gpu.description.BufferUsage;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
 
 import java.nio.ByteBuffer;
 import java.util.function.Supplier;

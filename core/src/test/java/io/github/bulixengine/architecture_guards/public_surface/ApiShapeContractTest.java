@@ -7,19 +7,19 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.Subscription;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.host.ViewFont;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DragFile;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.testing.InputScript;
-import io.github.bulixengine.testing.Sampling;
-import io.github.bulixengine.testing.UiBaseline;
-import io.github.bulixengine.testing.UiCase;
-import io.github.bulixengine.testing.UiDiff;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.ViewFont;
+import io.github.bulixengine.api.event.Subscription;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DragFile;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.testing.InputScript;
+import io.github.bulixengine.api.testing.Sampling;
+import io.github.bulixengine.api.testing.UiBaseline;
+import io.github.bulixengine.api.testing.UiCase;
+import io.github.bulixengine.api.testing.UiDiff;
+import io.github.bulixengine.spi.window.WindowSpec;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -124,7 +124,7 @@ class ApiShapeContractTest {
         assertEquals(13, fine.count(), "0〜50 ms を 240 Hz で: 端の計算の誤差で 1 つ減らない");
         List<Double> times = new ArrayList<>();
         UiCase plain = UiCase.of("<body style='margin:0'><div id=a style='width:20px;height:20px;background:red'></div>").size(60, 40)
-                .setup(v -> v.window().requestAnimationFrame(new io.github.bulixengine.web.FrameRequestCallback() {
+                .setup(v -> v.window().requestAnimationFrame(new io.github.bulixengine.api.dom.FrameRequestCallback() {
                     @Override public void call(double t) {
                         times.add(t);
                         v.window().requestAnimationFrame(this);

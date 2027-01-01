@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.spi.media.NativeCall;
 
 import com.sun.jna.Function;
 import com.sun.jna.Native;

@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.form_controls;
 
+import io.github.bulixengine.api.event.KeyboardEvent;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.KeyboardEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;

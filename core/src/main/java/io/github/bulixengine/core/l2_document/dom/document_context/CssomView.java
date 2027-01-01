@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.dom.document_context;
 
+import io.github.bulixengine.api.cssom.ScrollIntoViewOptions;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeDocument;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.ScrollIntoViewOptions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

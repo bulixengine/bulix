@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.uiwatch;
 
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.View;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.OutputStream;

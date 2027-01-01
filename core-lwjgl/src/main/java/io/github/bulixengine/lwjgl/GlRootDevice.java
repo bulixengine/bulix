@@ -1,8 +1,8 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuContext;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.GpuContext;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import org.lwjgl.opengl.GLCapabilities;
 import org.lwjgl.system.MemoryUtil;
 

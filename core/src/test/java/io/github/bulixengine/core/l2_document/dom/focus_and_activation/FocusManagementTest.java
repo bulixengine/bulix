@@ -3,11 +3,11 @@ package io.github.bulixengine.core.l2_document.dom.focus_and_activation;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
-import io.github.bulixengine.web.FocusEvent;
+import io.github.bulixengine.api.event.FocusEvent;
 import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

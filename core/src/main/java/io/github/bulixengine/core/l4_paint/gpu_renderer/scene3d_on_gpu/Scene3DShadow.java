@@ -7,15 +7,15 @@ import io.github.bulixengine.core.l1_base.scene3d.draw_batches.Scene3DUploadPlan
 import io.github.bulixengine.core.l1_base.scene3d.draw_batches.ShadowCamera;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.OwnedTextures;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.SceneImages;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.TextureFormat;
-import io.github.bulixengine.platform.gpu.FilterMode;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
+import io.github.bulixengine.spi.gpu.description.FilterMode;
 import java.nio.ByteBuffer;
 
 /**

@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.event_objects;
 
-import io.github.bulixengine.web.DataTransfer;
-import io.github.bulixengine.web.DragEvent;
-import io.github.bulixengine.web.DragEventInit;
-import io.github.bulixengine.web.EventTarget;
+import io.github.bulixengine.api.event.EventTarget;
+import io.github.bulixengine.api.transfer.DataTransfer;
+import io.github.bulixengine.api.transfer.DragEvent;
+import io.github.bulixengine.api.transfer.DragEventInit;
 import org.jetbrains.annotations.Nullable;
 
 /**

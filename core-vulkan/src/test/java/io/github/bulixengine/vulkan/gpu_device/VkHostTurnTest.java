@@ -1,8 +1,8 @@
 package io.github.bulixengine.vulkan.gpu_device;
 
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.gpu.GpuSurface;
-import io.github.bulixengine.platform.gpu.HostTurnContract;
+import io.github.bulixengine.spi.gpu.GpuSurface;
+import io.github.bulixengine.spi.gpu.HostTurnContract;
 import io.github.bulixengine.vulkan.VkSurfaceHost;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;

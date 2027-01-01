@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.frame_handoff;
 
+import io.github.bulixengine.api.ViewOutput;
+import io.github.bulixengine.api.frame.ElementHandle;
+import io.github.bulixengine.api.frame.FrameSnapshot;
+import io.github.bulixengine.api.frame.TextureHandle;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.host.ElementHandle;
-import io.github.bulixengine.host.FrameSnapshot;
-import io.github.bulixengine.host.TextureHandle;
-import io.github.bulixengine.host.ViewOutput;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;

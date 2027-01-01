@@ -1,21 +1,21 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.api.input.Clipboard;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DragFile;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.KeyCodes;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.api.input.CursorShape;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DragFile;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.api.input.KeyCodes;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.PresentTarget;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
 import io.github.bulixengine.gl.GlSurface;
-import io.github.bulixengine.platform.gpu.ForwardingGpuSurface;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.spi.gpu.ForwardingGpuSurface;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;

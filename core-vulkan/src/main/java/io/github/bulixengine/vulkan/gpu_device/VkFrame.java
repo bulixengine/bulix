@@ -6,12 +6,12 @@ import static io.github.bulixengine.vulkan.native_calls.VkStack.putInt;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putLong;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putPtr;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.TextureFormat;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.vulkan.native_calls.VkFunctions;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import io.github.bulixengine.vulkan.native_calls.VkStructs.*;

@@ -8,8 +8,8 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.TreeOps;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.ArrayList;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.DOMException;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.dom_types.VoidElements;
 

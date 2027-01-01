@@ -2,7 +2,7 @@ package io.github.bulixengine.whole_page.scrolling;
 
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;

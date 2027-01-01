@@ -939,8 +939,8 @@ class LwjglGlRenderBackendTest {
                 int tex = makeTexture4x4(); // 描画器の文脈で作る（ホストは共有の文脈で作ったテクスチャを渡す）
                 try {
                     var renderers = new io.github.bulixengine.core.l5_host.view_surface.extension_install.ExtensionRenderers(io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors.LOG);
-                    var painter = io.github.bulixengine.core.l5_host.view_surface.extension_install.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.extension.IntrinsicSize.of(40, 40),
-                            slot -> io.github.bulixengine.extension.HostDrawing.texture(tex, 4, 4, 0L, bottomUp));
+                    var painter = io.github.bulixengine.core.l5_host.view_surface.extension_install.ExtensionRenderersAccess.painter(renderers, a -> io.github.bulixengine.spi.element.IntrinsicSize.of(40, 40),
+                            slot -> io.github.bulixengine.spi.element.HostDrawing.texture(tex, 4, 4, 0L, bottomUp));
                     var ctx = new io.github.bulixengine.core.l5_host.engine_context.EngineContext();
                     ctx.updateHost(h -> h.document(d -> d.withVocabulary(h.document().vocabulary().withElement("x-tex",
                             io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition.host("x-tex", painter)))));

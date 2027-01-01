@@ -1,12 +1,12 @@
 package io.github.bulixengine.desktop.wayland.drawn_frame;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.frame.WindowRegion;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.MouseButton;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Element;
 
 import java.util.function.LongSupplier;
 
@@ -93,7 +93,7 @@ public final class WaylandTitleBar implements AutoCloseable {
 
     private static void listen(Element button, Runnable action) {
         button.addEventListener("click", e -> {
-            if (e instanceof io.github.bulixengine.web.MouseEvent m && m.getButton() != 0) return;
+            if (e instanceof io.github.bulixengine.api.event.MouseEvent m && m.getButton() != 0) return;
             action.run();
         });
     }
@@ -137,7 +137,7 @@ public final class WaylandTitleBar implements AutoCloseable {
 
     /** 点（論理 px）が掴んで窓を動かす所か（ボタンの上でなければそう）。 */
     public boolean caption(double x, double y) {
-        return view.frames().drawn().map(f -> f.regionAt(x, y)).orElse(WindowEvents.Region.CLIENT) == WindowEvents.Region.CAPTION;
+        return view.frames().drawn().map(f -> f.regionAt(x, y)).orElse(WindowRegion.CLIENT) == WindowRegion.CAPTION;
     }
 
     public int[] pixels() {

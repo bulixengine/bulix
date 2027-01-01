@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l2_document.css.keyword_types.AnimationSpec;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.IntoView;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.SmoothScrolls;
-import io.github.bulixengine.web.ScrollIntoViewOptions;
+import io.github.bulixengine.api.cssom.ScrollIntoViewOptions;
 import io.github.bulixengine.core.l2_document.css.stylesheet.AtRuleProcessor;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;

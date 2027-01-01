@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.document_object;
 
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.Element;
 import org.jetbrains.annotations.Nullable;
 
 /**

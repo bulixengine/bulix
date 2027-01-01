@@ -28,20 +28,19 @@ import io.github.bulixengine.core.l2_document.dom.resource_loading.ResourceLoads
 import io.github.bulixengine.core.l2_document.dom.tree_observers.LayoutObservers;
 import io.github.bulixengine.core.l2_document.dom.tree_observers.MutationRecorder;
 import io.github.bulixengine.core.l2_document.dom.tree_observers.Observations;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.CSSStyleSheet;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.cssom.CSSStyleSheet;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.dom_types.AsciiWhitespace;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.web.Comment;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.DocumentFragment;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLCollection;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Text;
+import io.github.bulixengine.api.dom.Comment;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.DocumentFragment;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.HTMLCollection;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.Text;
 import io.github.bulixengine.core.l1_base.primitives.Leases;
 import org.jetbrains.annotations.Nullable;
 
@@ -136,7 +135,7 @@ public class HtmlDocument extends HtmlNode implements DocumentContext {
     }
 
     @Override
-    public io.github.bulixengine.web.Window getDefaultView() {
+    public io.github.bulixengine.api.dom.Window getDefaultView() {
         return window();
     }
 
@@ -201,7 +200,7 @@ public class HtmlDocument extends HtmlNode implements DocumentContext {
     @Override public LivePositions positions() { return positions; }
 
     @Override
-    public io.github.bulixengine.web.Range createRange() {
+    public io.github.bulixengine.api.selection.Range createRange() {
         return new HtmlRange(this);
     }
 
@@ -224,7 +223,7 @@ public class HtmlDocument extends HtmlNode implements DocumentContext {
         return was;
     }
 
-    @Override public io.github.bulixengine.web.Selection getSelection() { return positions.selection(); }
+    @Override public io.github.bulixengine.api.selection.Selection getSelection() { return positions.selection(); }
 
     // ==========================================
     // :target と :defined の元になる文書の状態
@@ -269,11 +268,11 @@ public class HtmlDocument extends HtmlNode implements DocumentContext {
      */
     public List<PageSheet> pageSheets(@Nullable java.util.function.Function<String, String> resolver) { return sheets.pageSheets(resolver); }
 
-    @Override public List<io.github.bulixengine.web.CSSStyleSheet> getAdoptedStyleSheets() { return sheets.adopted(); }
+    @Override public List<io.github.bulixengine.api.cssom.CSSStyleSheet> getAdoptedStyleSheets() { return sheets.adopted(); }
 
-    @Override public void setAdoptedStyleSheets(List<io.github.bulixengine.web.CSSStyleSheet> s) { sheets.setAdopted(s); }
+    @Override public void setAdoptedStyleSheets(List<io.github.bulixengine.api.cssom.CSSStyleSheet> s) { sheets.setAdopted(s); }
 
-    @Override public io.github.bulixengine.web.StyleSheetList getStyleSheets() { return sheets.styleSheets(); }
+    @Override public io.github.bulixengine.api.cssom.StyleSheetList getStyleSheets() { return sheets.styleSheets(); }
 
     /** 読み込んだ文書の最初の {@code autofocus} へフォーカスする（何もフォーカスしていなければ。BX-361D）。 */
     public void focusAutofocus() { TopLayerOps.focusAutofocus(this); }

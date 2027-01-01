@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing;
 
 import io.github.bulixengine.core.l5_host.user_input.UiInput;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;

@@ -348,6 +348,6 @@ public final class ElementReactions {
 
     /** HTML の report the exception（リスナーの例外と同じ扱い。ほかの知らせは続ける）。 */
     private void report(String name, Throwable e) {
-        document.window().errors().report(io.github.bulixengine.host.ErrorReport.Source.BEHAVIOR, name, e);
+        document.window().errors().report(io.github.bulixengine.api.ErrorReport.Source.BEHAVIOR, name, e);
     }
 }

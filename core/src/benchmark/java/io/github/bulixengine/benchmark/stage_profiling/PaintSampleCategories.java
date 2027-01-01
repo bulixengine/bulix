@@ -69,7 +69,7 @@ public final class PaintSampleCategories {
         int dollar = simple.indexOf('$');
         if (dollar > 0) simple = simple.substring(0, dollar);
         if (POSE.contains(simple)) return "paint.pose";
-        if (c.startsWith("org.lwjgl.") || c.contains(".bulixengine.gl.") || c.contains(".bulixengine.lwjgl.") || c.contains(".bulixengine.vulkan.") || c.contains(".bulixengine.platform.gpu.")) {
+        if (c.startsWith("org.lwjgl.") || c.contains(".bulixengine.gl.") || c.contains(".bulixengine.lwjgl.") || c.contains(".bulixengine.vulkan.") || c.contains(".bulixengine.spi.gpu.")) {
             return "paint.gpu-api";
         }
         if (c.contains(".core.l4_paint.gpu_renderer.") || c.contains(".core.l4_paint.renderer_ports.") || c.contains(".core.l1_base.primitives.gpu_buffers.")) return "paint.gpu-record";

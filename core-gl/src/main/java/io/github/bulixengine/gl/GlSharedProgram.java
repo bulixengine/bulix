@@ -2,11 +2,11 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.Glsl;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
-import io.github.bulixengine.platform.gpu.VertexAttr;
-import io.github.bulixengine.platform.gpu.VertexLayout;
+import io.github.bulixengine.spi.gpu.description.Glsl;
+import io.github.bulixengine.spi.gpu.description.ShaderProgram;
+import io.github.bulixengine.spi.gpu.description.VertexAttr;
+import io.github.bulixengine.spi.gpu.description.VertexLayout;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 /**
  * 組み立てた GL のプログラム 1 つ（BX-403）。文脈を分け合う装置が、それぞれの {@link GlProgram} で一緒に使う。サンプラーの値と定数の塊の番号は

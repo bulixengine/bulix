@@ -21,9 +21,9 @@ import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Skeleton3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.SkinPart;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.CompareOp;
-import io.github.bulixengine.platform.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
+import io.github.bulixengine.spi.gpu.description.CompareOp;
+import io.github.bulixengine.spi.gpu.GpuDevice;
 
 /**
  * BX-213K: 骨で動く形と影を 1 つの GPU の描画器で描いて確かめる（GL と Vulkan の試験が同じ検査を使う）。骨で動く形は CPU の描画と比べる。影は、画素ごとに

@@ -4,7 +4,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 import io.github.bulixengine.gl.GlApi;
 import io.github.bulixengine.gl.GlPlatform;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.desktop.gl.FfmGlApi;
 import io.github.bulixengine.desktop.gl.GlFunctions;
 

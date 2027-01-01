@@ -7,9 +7,9 @@ import io.github.bulixengine.core.l1_base.scene3d.material.MaterialPool;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Texture;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.Material;
+import io.github.bulixengine.api.scene3d.material.Texture;
 import java.io.IOException;
 
 /** 1 つの場面の形・材質・画像の取っ手（番号ごとに 1 つ。取っ手の表も中身も世界の {@code GeometryPool}・{@code MaterialPool} が持つ）。 */

@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.tree_observers;
 
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.observer.ResizeObserver;
+import io.github.bulixengine.api.observer.ResizeObserverCallback;
+import io.github.bulixengine.api.observer.ResizeObserverEntry;
 import io.github.bulixengine.core.l2_document.dom.document_context.CssomView;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.ResizeObserver;
-import io.github.bulixengine.web.ResizeObserverCallback;
-import io.github.bulixengine.web.ResizeObserverEntry;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.tree_observers;
 
-import io.github.bulixengine.web.MutationObserverInit;
-import io.github.bulixengine.web.MutationRecord;
-import io.github.bulixengine.web.MutationObserver;
+import io.github.bulixengine.api.observer.MutationObserverInit;
+import io.github.bulixengine.api.observer.MutationRecord;
+import io.github.bulixengine.api.observer.MutationObserver;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.Test;

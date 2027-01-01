@@ -1,8 +1,8 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.Material;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;

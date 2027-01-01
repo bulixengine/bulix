@@ -3,49 +3,49 @@
 # ここに無い、実装・継承できる公開の型には @ApiStatus.NonExtendable を付ける（エンジンだけが実装する口。抽象メソッドを足してよい）。
 # ここにある型へ抽象メソッドを足す・戻り値や引数を変えるのは外の実装を壊す: 既定の実装を持つメソッドで足すか、主版を上げる。
 # 装置は platform の契約（窓・GPU・動画の復号・音の出口・OS の呼び出し）の実装者（自分の描画エンジンの上の装置を HostGpu.device で渡すホストを含む）。公式の装置のモジュールはエンジンと同じ版で出す。
-extension.BehaviorFactory | 利用者 | 属性の振る舞いを要素ごとに作る（拡張の登録）
-extension.ElementBehavior | 利用者 | 独自の振る舞い（接続・切断・属性の変化を受ける）
-extension.ElementRenderer | 利用者 | 独自要素の中身を描く
-extension.ElementTemplate | 利用者 | 独自要素を標準の HTML へ展開する
-extension.Extension | 利用者 | 拡張の本体（要素・振る舞い・資源・様式を登録する）
-extension.HostFont | 利用者 | ホストが字形を描く書体
-extension.ImageReference | 利用者 | 画像として描く独自要素の参照先を決める
-extension.ImageSource | 利用者 | 独自の画像の取得元
-extension.IntrinsicSizer | 利用者 | 独自要素の固有の大きさを測る
-extension.scene3d.Object3DListener | 利用者 | 3D の物のイベントを受ける
-host.DocumentTransform | 利用者 | 解析の前に独自の構文を標準の HTML へ変える
-host.HttpFetcher | 利用者 | 試験や独自の通信路で取得を差し替える（既定はエンジンの実装を create で得る）
-host.HttpFetcher$StreamConsumer | 利用者 | 範囲取得の本文の受け手
-host.MediaResource | 利用者 | ホストの中の動画と音（JAR・資源パック）を開く
-host.NetworkPolicy | 利用者 | 外部の取得を許すかを決める
-host.PixelSink | 利用者 | 描いた画素を受け取る
-host.ScriptHost | 利用者 | 文書のスクリプトを動かす実行系
-host.ViewLifecycleListener | 利用者 | ビューと文書の寿命の通知を受ける
-platform.gpu.HostTurn | 利用者 | 組み込むホストが、GPU を使ってよい所で仕事を動かす
-platform.gpu.ForwardingGpuSurface | 装置 | 面を包んで一部の操作を差し替える
-platform.gpu.GpuBackendProvider | 装置 | GPU の装置の実装を ServiceLoader で出す
-platform.gpu.GpuBuffer | 装置 | GPU の装置の実装
-platform.gpu.GpuContext | 装置 | GPU の装置の実装
-platform.gpu.GpuDevice | 装置 | GPU の装置の実装（ホストが自分の描画エンジンの上に作ってもよい）
-platform.gpu.GpuFrame | 装置 | GPU の装置の実装
-platform.gpu.GpuPass | 装置 | GPU の装置の実装
-platform.gpu.GpuPipeline | 装置 | GPU の装置の実装
-platform.gpu.GpuSurface | 装置 | GPU の装置の実装
-platform.gpu.GpuTexture | 装置 | GPU の装置の実装
-platform.media.AudioOutput | 装置 | 動画の音の出口（MOD はゲームの音へ流す）
-platform.media.NativeCall | 装置 | OS の関数を呼ぶ口（JNA 版・FFM 版）
-platform.media.VideoDecoder | 装置 | 動画の復号器を ServiceLoader で出す
-platform.media.VideoStream | 装置 | 復号器が開いた 1 本の流れ
-platform.window.Clipboard | 装置 | 窓の系・埋め込むホストのクリップボード
-platform.window.DragFile$Source | 利用者 | ドラッグで運ぶファイルの中身を開く
-platform.window.PlatformWindow | 装置 | 窓の系が開いた窓
-platform.window.PresentTarget | 装置 | 窓へ出す描画先
-platform.window.PresentTarget$Blit | 装置 | CPU で描いた画素を窓へ写す
-platform.window.WindowSystem | 装置 | 窓の系を ServiceLoader で出す
-ui.Prop | 利用者 | 要素へ掛ける属性・スタイル・イベント（el -> ... で書く）
-web.EventListener | 利用者 | イベントの受け手
-web.FrameRequestCallback | 利用者 | requestAnimationFrame の呼び戻し
-web.FunctionStringCallback | 利用者 | DataTransferItem#getAsString の呼び戻し
-web.IntersectionObserverCallback | 利用者 | IntersectionObserver の通知
-web.MutationCallback | 利用者 | MutationObserver の通知
-web.ResizeObserverCallback | 利用者 | ResizeObserver の通知
+spi.element.BehaviorFactory | 利用者 | 属性の振る舞いを要素ごとに作る（拡張の登録）
+spi.element.ElementBehavior | 利用者 | 独自の振る舞い（接続・切断・属性の変化を受ける）
+spi.element.ElementRenderer | 利用者 | 独自要素の中身を描く
+spi.element.ElementTemplate | 利用者 | 独自要素を標準の HTML へ展開する
+spi.Extension | 利用者 | 拡張の本体（要素・振る舞い・資源・様式を登録する）
+spi.font.HostFont | 利用者 | ホストが字形を描く書体
+spi.element.ImageReference | 利用者 | 画像として描く独自要素の参照先を決める
+spi.image.ImageSource | 利用者 | 独自の画像の取得元
+spi.element.IntrinsicSizer | 利用者 | 独自要素の固有の大きさを測る
+api.scene3d.Object3DListener | 利用者 | 3D の物のイベントを受ける
+api.DocumentTransform | 利用者 | 解析の前に独自の構文を標準の HTML へ変える
+api.HttpFetcher | 利用者 | 試験や独自の通信路で取得を差し替える（既定はエンジンの実装を create で得る）
+api.HttpFetcher$StreamConsumer | 利用者 | 範囲取得の本文の受け手
+api.MediaResource | 利用者 | ホストの中の動画と音（JAR・資源パック）を開く
+api.NetworkPolicy | 利用者 | 外部の取得を許すかを決める
+api.frame.PixelSink | 利用者 | 描いた画素を受け取る
+api.ScriptHost | 利用者 | 文書のスクリプトを動かす実行系
+api.ViewLifecycleListener | 利用者 | ビューと文書の寿命の通知を受ける
+spi.gpu.HostTurn | 利用者 | 組み込むホストが、GPU を使ってよい所で仕事を動かす
+spi.gpu.ForwardingGpuSurface | 装置 | 面を包んで一部の操作を差し替える
+spi.gpu.GpuBackendProvider | 装置 | GPU の装置の実装を ServiceLoader で出す
+spi.gpu.GpuBuffer | 装置 | GPU の装置の実装
+spi.gpu.GpuContext | 装置 | GPU の装置の実装
+spi.gpu.GpuDevice | 装置 | GPU の装置の実装（ホストが自分の描画エンジンの上に作ってもよい）
+spi.gpu.GpuFrame | 装置 | GPU の装置の実装
+spi.gpu.GpuPass | 装置 | GPU の装置の実装
+spi.gpu.GpuPipeline | 装置 | GPU の装置の実装
+spi.gpu.GpuSurface | 装置 | GPU の装置の実装
+spi.gpu.GpuTexture | 装置 | GPU の装置の実装
+spi.media.AudioOutput | 装置 | 動画の音の出口（MOD はゲームの音へ流す）
+spi.media.NativeCall | 装置 | OS の関数を呼ぶ口（JNA 版・FFM 版）
+spi.media.VideoDecoder | 装置 | 動画の復号器を ServiceLoader で出す
+spi.media.VideoStream | 装置 | 復号器が開いた 1 本の流れ
+api.input.Clipboard | 装置 | 窓の系・埋め込むホストのクリップボード
+api.input.DragFile$Source | 利用者 | ドラッグで運ぶファイルの中身を開く
+spi.window.PlatformWindow | 装置 | 窓の系が開いた窓
+spi.window.PresentTarget | 装置 | 窓へ出す描画先
+spi.window.PresentTarget$Blit | 装置 | CPU で描いた画素を窓へ写す
+spi.window.WindowSystem | 装置 | 窓の系を ServiceLoader で出す
+api.ui.Prop | 利用者 | 要素へ掛ける属性・スタイル・イベント（el -> ... で書く）
+api.event.EventListener | 利用者 | イベントの受け手
+api.dom.FrameRequestCallback | 利用者 | requestAnimationFrame の呼び戻し
+api.transfer.FunctionStringCallback | 利用者 | DataTransferItem#getAsString の呼び戻し
+api.observer.IntersectionObserverCallback | 利用者 | IntersectionObserver の通知
+api.observer.MutationCallback | 利用者 | MutationObserver の通知
+api.observer.ResizeObserverCallback | 利用者 | ResizeObserver の通知

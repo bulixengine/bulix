@@ -1,8 +1,8 @@
 package io.github.bulixengine.demo.blocks;
 
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Window;
 import io.github.bulixengine.demo.DemoLaunch;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Window;
 import java.util.List;
 
 /**

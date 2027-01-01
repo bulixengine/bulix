@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l5_host.live_view.node_geometry.SceneViewport;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.extension.scene3d.Scene3D;
+import io.github.bulixengine.api.scene3d.Scene3D;
 
 /** 公開 API を通さずに、3D の世界と窓をじかに組む試験の道具。 */
 public final class TestScenes {

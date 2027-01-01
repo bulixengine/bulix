@@ -4,9 +4,9 @@ import static io.github.bulixengine.whole_page.user_input.EditPage.TARGETS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.whole_page.user_input.EditPage;
-import io.github.bulixengine.host.KeyMods;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.api.input.KeyMods;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.form.HTMLInputElement;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -254,7 +254,7 @@ class EditHistoryTest {
             try (EditPage p = new EditPage()) {
                 p.select(t, 0, 2);
                 p.document.addEventListener("input", e -> {
-                    if (((io.github.bulixengine.web.InputEvent) e).getInputType().equals("deleteByDrag")) p.replace(t, "zz");
+                    if (((io.github.bulixengine.api.transfer.InputEvent) e).getInputType().equals("deleteByDrag")) p.replace(t, "zz");
                 });
                 p.drag(t, t, 0);
                 assertEquals("zz", p.text(t), "知らせた時には入れ終えているので、頁の書いた値が残る");

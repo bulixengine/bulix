@@ -3,8 +3,8 @@ package io.github.bulixengine.gl;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.platform.gpu.GpuSurface;
-import io.github.bulixengine.platform.gpu.HostTurnContract;
+import io.github.bulixengine.spi.gpu.GpuSurface;
+import io.github.bulixengine.spi.gpu.HostTurnContract;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 

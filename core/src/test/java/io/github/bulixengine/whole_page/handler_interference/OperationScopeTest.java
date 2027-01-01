@@ -5,21 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.EventListener;
+import io.github.bulixengine.api.form.HTMLFormElement;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.html.HTMLDialogElement;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.MouseButton;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.EventListener;
-import io.github.bulixengine.web.HTMLDialogElement;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.HTMLFormElement;
-import io.github.bulixengine.web.HTMLInputElement;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -181,7 +181,7 @@ class OperationScopeTest {
         for (String type : List.of("focus", "blur")) {
             for (String id : List.of("s", "af")) {
                 id(d, id).addEventListener(type, e -> {
-                    Object to = ((io.github.bulixengine.web.FocusEvent) e).getRelatedTarget();
+                    Object to = ((io.github.bulixengine.api.event.FocusEvent) e).getRelatedTarget();
                     log.add(type + "@" + id + ">" + (to instanceof Element x ? x.getId() : "-"));
                 });
             }
@@ -382,7 +382,7 @@ class OperationScopeTest {
         View v = two("<input id=s><button id=x accesskey=s>go</button>");
         id(a, "s").focus();
         once(id(a, "x"), "focus", e -> b.getElementById("z").appendChild(id(a, "x")));
-        v.input().dispatch(HostInput.keyDown("s", "KeyS", io.github.bulixengine.host.KeyMods.ALT));
+        v.input().dispatch(HostInput.keyDown("s", "KeyS", io.github.bulixengine.api.input.KeyMods.ALT));
         otherIsUntouched();
     }
 

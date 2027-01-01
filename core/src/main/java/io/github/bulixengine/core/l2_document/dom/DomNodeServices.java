@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.api.dom.DOMException;
 import io.github.bulixengine.core.l2_document.css.css_syntax.CssSyntax;
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import io.github.bulixengine.core.l2_document.css.selector_matching.Selector;

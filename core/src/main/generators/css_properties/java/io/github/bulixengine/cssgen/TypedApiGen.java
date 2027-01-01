@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 型付き CSS の公開 API（{@code ui.css} の {@code Keyword} と {@code Css}）を生成する（BX-316 で宣言の表から読む形にし、BX-364B で
+ * 型付き CSS の公開 API（{@code api.ui.css} の {@code Keyword} と {@code Css}）を生成する（BX-316 で宣言の表から読む形にし、BX-364B で
  * 6 段の継承の群を 1 つの {@code Css} にした）。関数の形は宣言の明示（{@link PropertySpec#apiFn}）があればそれ、無ければ値の型から決め、
  * 決まらないものは {@code Raw}（逃げ道）を受ける。長さの関数は宣言の文法（{@link PropertySpec#syntax}）から割合と負の値を受けるかを決めて
  * 確かめる。ベンダー接頭辞のプロパティは公開しない。
@@ -18,7 +18,7 @@ import java.util.Map;
 final class TypedApiGen {
     private TypedApiGen() {}
 
-    static final String PKG = "io.github.bulixengine.ui.css";
+    static final String PKG = "io.github.bulixengine.api.ui.css";
     private static final String HEADER = "// 生成物（core/src/main/generators/css_properties の PropertySpecs から :core:generateCssSources が作る）。手で直さない。\n";
 
     static void generate(List<PropertySpec> specs, EnumSources enums, Map<String, String> out) {
@@ -165,8 +165,8 @@ final class TypedApiGen {
     private static String renderCss(Map<Api, List<String>> methods, Map<Api, List<String>> raw) {
         StringBuilder s = new StringBuilder(HEADER);
         s.append("package ").append(PKG).append(";\n\n");
-        s.append("import io.github.bulixengine.ui.Prop;\n");
-        s.append("import io.github.bulixengine.ui.Signal;\n");
+        s.append("import io.github.bulixengine.api.ui.Prop;\n");
+        s.append("import io.github.bulixengine.api.signal.Signal;\n");
         s.append("import org.jetbrains.annotations.ApiStatus;\n\n");
         s.append("import static ").append(PKG).append(".Keyword.*;\n\n");
         s.append("""

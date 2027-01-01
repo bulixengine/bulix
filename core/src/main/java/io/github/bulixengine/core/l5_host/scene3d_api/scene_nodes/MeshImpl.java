@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l5_host.scene3d_api.scene_nodes;
 
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.Material;
 import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Mesh;
 
 /** {@link Mesh} の実装（形と材質はノードの番号の欄だけが持つ）。 */
 class MeshImpl extends NodeImpl implements Mesh {

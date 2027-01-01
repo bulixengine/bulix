@@ -5,7 +5,7 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.lang.foreign.MemorySegment;
 
 /**

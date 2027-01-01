@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
-import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.api.dom.DOMException;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;

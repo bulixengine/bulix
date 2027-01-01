@@ -21,7 +21,8 @@ import java.util.Map;
  */
 final class IdlTable {
 
-    static final String WEB = "io.github.bulixengine.web.";
+    /** 名前と動きが Web の標準と同じ棚（エンジンの {@code PublicFaces.WEB} と同じ。表は型の単純名だけを書く）。 */
+    private static final List<String> SHELVES = List.of("dom", "event", "transfer", "cssom", "selection", "canvas", "form", "html", "observer");
 
     /** JS のインターフェース（{@code interface X}）か mixin。 */
     static final class Iface {
@@ -171,11 +172,14 @@ final class IdlTable {
     }
 
     private static Class<?> load(String javaName) {
-        try {
-            return Class.forName(WEB + javaName);
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("対応表の型が web に無い: " + javaName, e);
+        for (String shelf : SHELVES) {
+            try {
+                return Class.forName("io.github.bulixengine.api." + shelf + "." + javaName);
+            } catch (ClassNotFoundException e) {
+                // 次の棚を見る
+            }
         }
+        throw new IllegalStateException("対応表の型が api の Web の棚に無い: " + javaName);
     }
 
     /** {@code ops} の多重定義の最少の引数の数（JS の関数の {@code length}）。 */

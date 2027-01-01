@@ -195,7 +195,7 @@ class VisualValuePixelsTest {
         String html = "<style>body{margin:0}#k{position:absolute;width:100px;height:100px;background:green}</style><div id=k></div>";
         try (SoftwareRenderBackend sw = new SoftwareRenderBackend(200, 200, 1f);
              StandaloneHost h = new StandaloneHost(html, 200, 200, FontResolver.FALLBACK)) {
-            io.github.bulixengine.web.Element k = h.document().getElementById("k");
+            io.github.bulixengine.api.dom.Element k = h.document().getElementById("k");
             String[] clips = {"", "clip:rect(0,50px,50px,0)", "clip:rect(20px,100px,100px,20px)", "clip:rect(0,0,0,0)", "clip:auto"};
             int[][] want = {{GREEN, GREEN, GREEN}, {GREEN, GREEN, 0}, {0, GREEN, GREEN}, {0, 0, 0}, {GREEN, GREEN, GREEN}};
             long t = 0;

@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l5_host.scene3d_api.scene_nodes;
 
+import io.github.bulixengine.api.scene3d.Object3D;
+import io.github.bulixengine.api.scene3d.Skeleton;
+import io.github.bulixengine.api.scene3d.SkinnedMesh;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
 import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshHandle;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DArena;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Skeleton3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.SkinPart;
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Object3D;
-import io.github.bulixengine.extension.scene3d.Skeleton;
-import io.github.bulixengine.extension.scene3d.SkinnedMesh;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;

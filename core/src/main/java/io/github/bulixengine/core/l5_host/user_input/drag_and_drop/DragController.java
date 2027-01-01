@@ -13,10 +13,10 @@ import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.event_objects.DragDataStore;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.KeyCodes;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.api.input.KeyCodes;
+import io.github.bulixengine.api.html.HTMLElement;
 import org.jetbrains.annotations.Nullable;
 
 /**

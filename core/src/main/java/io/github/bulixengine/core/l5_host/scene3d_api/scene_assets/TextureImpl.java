@@ -4,8 +4,8 @@ import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
 import io.github.bulixengine.core.l1_base.scene3d.material.TextureSlot;
-import io.github.bulixengine.extension.scene3d.Texture;
-import io.github.bulixengine.extension.scene3d.TextureFilter;
+import io.github.bulixengine.api.scene3d.material.Texture;
+import io.github.bulixengine.api.scene3d.material.TextureFilter;
 
 /** {@link Texture} の実装: 大きさと引き方だけを持ち、画素は場面から借りる（場面が終われば、取っ手が残っていても消える）。 */
 final class TextureImpl implements Texture {

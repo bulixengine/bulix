@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.Text;
+import io.github.bulixengine.api.dom.Text;
 import io.github.bulixengine.whole_page.incremental_vs_full.FrameOracle;
 import java.util.LinkedHashMap;
 import java.util.List;

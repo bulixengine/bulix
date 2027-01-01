@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.spi.media.NativeCall;
 
 /**
  * 復号器が使う OS の関数の番地を集める（BX-389）。1 つでも無ければ {@link #missing} がその名前になり、復号器は何も開かずに「この OS では

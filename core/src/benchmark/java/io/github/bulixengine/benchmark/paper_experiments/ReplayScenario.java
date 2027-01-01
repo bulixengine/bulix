@@ -1,12 +1,12 @@
 package io.github.bulixengine.benchmark.paper_experiments;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.MouseButton;
 
 import java.util.List;
-import io.github.bulixengine.web.FrameRequestCallback;
+import io.github.bulixengine.api.dom.FrameRequestCallback;
 
 /**
  * 記録した入力の列を、{@link View.Builder#manualTime} の面で決まった時刻に流し直す見本（BX-384A。PX の比較実験で

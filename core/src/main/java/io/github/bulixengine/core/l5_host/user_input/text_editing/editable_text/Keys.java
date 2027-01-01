@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text
 
 import java.util.function.IntFunction;
 
-import static io.github.bulixengine.platform.window.KeyCodes.*;
+import static io.github.bulixengine.api.input.KeyCodes.*;
 
 /**
- * 窓の系のキーコード（{@link io.github.bulixengine.platform.window.KeyCodes}）と DOM の {@code key}・{@code code}・{@code location} の対応。
+ * 窓の系のキーコード（{@link io.github.bulixengine.api.input.KeyCodes}）と DOM の {@code key}・{@code code}・{@code location} の対応。
  *
  * <p>値は GLFW / USB HID 風の事実上の標準（英字・数字は ASCII の大文字、特殊キーは 256 以降、修飾は 1 / 2 / 4 / 8 のビット）に
  * 意図して揃えてある。GLFW を使うウィンドウ（OpenGL でも Vulkan でも）は受け取ったコードをそのまま渡せ、

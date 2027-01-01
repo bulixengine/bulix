@@ -1,16 +1,17 @@
 package io.github.bulixengine.core.l5_host.native_window;
 
+import io.github.bulixengine.api.frame.WindowRegion;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.host.PointerState;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.api.input.PointerState;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.api.input.CursorShape;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
+import io.github.bulixengine.spi.window.WindowSystem;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
@@ -287,7 +288,7 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
         if (live()) view.dispatch(r -> r.scroll(dx, dy, held(mods)), done -> { });
     }
 
-    /** 修飾キー {@code mods}（{@link io.github.bulixengine.platform.window.KeyCodes} のビット。{@code KeyMods} と同じ値）を押した状態。 */
+    /** 修飾キー {@code mods}（{@link io.github.bulixengine.api.input.KeyCodes} のビット。{@code KeyMods} と同じ値）を押した状態。 */
     private static PointerState held(int mods) {
         return PointerState.builder().modifiers(mods).build();
     }
@@ -349,8 +350,8 @@ public final class WindowedView implements WindowEvents, AutoCloseable {
     }
 
     @Override
-    public Region regionAt(double x, double y) {
-        return live() ? view.regionAt(x / scale, y / scale) : Region.CLIENT;
+    public WindowRegion regionAt(double x, double y) {
+        return live() ? view.regionAt(x / scale, y / scale) : WindowRegion.CLIENT;
     }
 
     @Override

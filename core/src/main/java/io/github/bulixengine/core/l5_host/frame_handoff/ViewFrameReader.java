@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.frame_handoff;
 
+import io.github.bulixengine.api.frame.FrameSnapshot;
+import io.github.bulixengine.api.frame.ViewFrames;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.CommittedFrame;
-import io.github.bulixengine.host.FrameSnapshot;
-import io.github.bulixengine.host.ViewFrames;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;

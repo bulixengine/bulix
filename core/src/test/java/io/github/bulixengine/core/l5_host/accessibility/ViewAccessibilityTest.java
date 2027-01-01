@@ -7,18 +7,18 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.host.AccessibilityNode;
-import io.github.bulixengine.host.AccessibilityRole;
-import io.github.bulixengine.host.AccessibilityUpdate;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.ElementHandle;
-import io.github.bulixengine.host.ErrorReport;
-import io.github.bulixengine.host.Subscription;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.web.HTMLSelectElement;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.ErrorReport;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.accessibility.AccessibilityNode;
+import io.github.bulixengine.api.accessibility.AccessibilityRole;
+import io.github.bulixengine.api.accessibility.AccessibilityUpdate;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.Subscription;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.form.HTMLSelectElement;
+import io.github.bulixengine.api.frame.ElementHandle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -200,7 +200,7 @@ class ViewAccessibilityTest {
             v.accessibility().onUpdate(c.updates::add);
             v.accessibility().focus(handle(v, "i"));
             c.step();
-            v.input().dispatch(io.github.bulixengine.host.HostInput.text("ab"));
+            v.input().dispatch(io.github.bulixengine.api.input.HostInput.text("ab"));
             assertEquals("ab", c.step().getFirst().tree().focused().orElseThrow().value().orElseThrow());
         }
     }
@@ -432,7 +432,7 @@ class ViewAccessibilityTest {
         try (View v = view("<div style='height:2000px'></div><button id=b>x</button><p id=h hidden>x</p>")) {
             assertTrue(v.accessibility().scrollIntoView(handle(v, "b")));
             v.frame(16, false);
-            var r = ((io.github.bulixengine.web.HTMLElement) doc(v).getElementById("b")).getBoundingClientRect();
+            var r = ((io.github.bulixengine.api.html.HTMLElement) doc(v).getElementById("b")).getBoundingClientRect();
             assertTrue(r.getTop() >= 0 && r.getBottom() <= 300, r.toString());
             assertFalse(v.accessibility().scrollIntoView(handle(v, "h")));
         }

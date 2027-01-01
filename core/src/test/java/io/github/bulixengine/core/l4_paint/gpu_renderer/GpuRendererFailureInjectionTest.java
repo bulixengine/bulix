@@ -9,13 +9,13 @@ import io.github.bulixengine.core.l4_paint.paint_item.PaintItem;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.extension.scene3d.DirectionalLight;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Mesh;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Viewport3D;
+import io.github.bulixengine.api.scene3d.light.DirectionalLight;
+import io.github.bulixengine.api.scene3d.material.Material;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Viewport3D;
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.gpu.FaultyGpuDevice;
+import io.github.bulixengine.spi.gpu.FaultyGpuDevice;
 import org.junit.jupiter.api.Test;
 
 /**

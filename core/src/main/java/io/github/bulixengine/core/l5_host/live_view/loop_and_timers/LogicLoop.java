@@ -225,7 +225,7 @@ public final class LogicLoop {
             try {
                 run(apply);
             } catch (Throwable e) {
-                errors.report(io.github.bulixengine.host.ErrorReport.Source.TASK, "", e);
+                errors.report(io.github.bulixengine.api.ErrorReport.Source.TASK, "", e);
             }
         }
     }
@@ -388,7 +388,7 @@ public final class LogicLoop {
                         failed = e;
                         break;
                     }
-                    errors.report(io.github.bulixengine.host.ErrorReport.Source.TASK, "", e);
+                    errors.report(io.github.bulixengine.api.ErrorReport.Source.TASK, "", e);
                 } finally {
                     finishTask();
                     processed.incrementAndGet();

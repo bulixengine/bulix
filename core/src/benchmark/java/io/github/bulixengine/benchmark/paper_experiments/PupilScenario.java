@@ -1,11 +1,11 @@
 package io.github.bulixengine.benchmark.paper_experiments;
 
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.View;
 
-import io.github.bulixengine.testing.InputScript;
-import io.github.bulixengine.testing.UiCase;
+import io.github.bulixengine.api.testing.InputScript;
+import io.github.bulixengine.api.testing.UiCase;
 import java.util.Locale;
-import io.github.bulixengine.web.FrameRequestCallback;
+import io.github.bulixengine.api.dom.FrameRequestCallback;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 

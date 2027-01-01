@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.gpu_renderer;
 
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuOwnership;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.OwnedTextures;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.BlendMode;
 import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.LayerSpec;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Tiling;

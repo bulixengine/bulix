@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.view_surface.engine_resources;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.input.HostInput;
 import java.util.concurrent.CompletableFuture;
 
 /**

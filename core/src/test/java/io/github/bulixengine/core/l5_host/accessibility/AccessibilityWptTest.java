@@ -3,12 +3,12 @@ package io.github.bulixengine.core.l5_host.accessibility;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.host.AccessibilityNode;
-import io.github.bulixengine.host.AccessibilityTree;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.accessibility.AccessibilityNode;
+import io.github.bulixengine.api.accessibility.AccessibilityTree;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.NodeList;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

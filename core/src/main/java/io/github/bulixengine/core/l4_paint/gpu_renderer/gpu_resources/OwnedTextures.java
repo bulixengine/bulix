@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.util.function.Consumer;
 
 /**

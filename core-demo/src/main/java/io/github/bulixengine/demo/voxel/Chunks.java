@@ -1,11 +1,11 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Group;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Mesh;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.TextureAtlas;
+import io.github.bulixengine.api.scene3d.Group;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.TextureAtlas;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.Material;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Iterator;

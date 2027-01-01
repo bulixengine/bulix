@@ -18,37 +18,37 @@ import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.tree_observers.DomIntersectionObserver;
 import io.github.bulixengine.core.l2_document.dom.tree_observers.DomResizeObserver;
 import io.github.bulixengine.core.l2_document.dom.tree_observers.HtmlMutationObserver;
-import io.github.bulixengine.web.AbortController;
-import io.github.bulixengine.web.AddEventListenerOptions;
-import io.github.bulixengine.web.Blob;
-import io.github.bulixengine.web.BlobPropertyBag;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.CSSStyleSheet;
-import io.github.bulixengine.web.ClipboardEvent;
-import io.github.bulixengine.web.ClipboardEventInit;
-import io.github.bulixengine.web.CustomEvent;
-import io.github.bulixengine.web.CustomEventInit;
-import io.github.bulixengine.web.DataTransfer;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.DragEvent;
-import io.github.bulixengine.web.DragEventInit;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.EventInit;
-import io.github.bulixengine.web.EventListener;
-import io.github.bulixengine.web.EventListenerOptions;
-import io.github.bulixengine.web.File;
-import io.github.bulixengine.web.FilePropertyBag;
-import io.github.bulixengine.web.FrameRequestCallback;
-import io.github.bulixengine.web.IntersectionObserver;
-import io.github.bulixengine.web.IntersectionObserverCallback;
-import io.github.bulixengine.web.IntersectionObserverInit;
-import io.github.bulixengine.web.MediaQueryList;
-import io.github.bulixengine.web.MutationCallback;
-import io.github.bulixengine.web.MutationObserver;
-import io.github.bulixengine.web.ResizeObserver;
-import io.github.bulixengine.web.ResizeObserverCallback;
-import io.github.bulixengine.web.Window;
+import io.github.bulixengine.api.event.AbortController;
+import io.github.bulixengine.api.event.AddEventListenerOptions;
+import io.github.bulixengine.api.transfer.Blob;
+import io.github.bulixengine.api.transfer.BlobPropertyBag;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.cssom.CSSStyleSheet;
+import io.github.bulixengine.api.transfer.ClipboardEvent;
+import io.github.bulixengine.api.transfer.ClipboardEventInit;
+import io.github.bulixengine.api.event.CustomEvent;
+import io.github.bulixengine.api.event.CustomEventInit;
+import io.github.bulixengine.api.transfer.DataTransfer;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.transfer.DragEvent;
+import io.github.bulixengine.api.transfer.DragEventInit;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.EventInit;
+import io.github.bulixengine.api.event.EventListener;
+import io.github.bulixengine.api.event.EventListenerOptions;
+import io.github.bulixengine.api.transfer.File;
+import io.github.bulixengine.api.transfer.FilePropertyBag;
+import io.github.bulixengine.api.dom.FrameRequestCallback;
+import io.github.bulixengine.api.observer.IntersectionObserver;
+import io.github.bulixengine.api.observer.IntersectionObserverCallback;
+import io.github.bulixengine.api.observer.IntersectionObserverInit;
+import io.github.bulixengine.api.cssom.MediaQueryList;
+import io.github.bulixengine.api.observer.MutationCallback;
+import io.github.bulixengine.api.observer.MutationObserver;
+import io.github.bulixengine.api.observer.ResizeObserver;
+import io.github.bulixengine.api.observer.ResizeObserverCallback;
+import io.github.bulixengine.api.dom.Window;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -364,7 +364,7 @@ public final class DomWindow implements Window, ListenerTarget {
     }
 
     @Override
-    public io.github.bulixengine.web.DOMParser newDOMParser() {
+    public io.github.bulixengine.api.dom.DOMParser newDOMParser() {
         return new InertDocumentParser(document.tagMacros());
     }
 

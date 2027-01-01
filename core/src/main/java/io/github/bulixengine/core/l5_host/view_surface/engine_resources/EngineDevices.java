@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view_surface.engine_resources;
 
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import java.util.ArrayList;

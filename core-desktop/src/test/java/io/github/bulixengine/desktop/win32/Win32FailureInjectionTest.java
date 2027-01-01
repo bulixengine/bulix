@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.spi.window.PresentTarget;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
 import java.lang.foreign.Arena;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -198,7 +198,7 @@ class Win32FailureInjectionTest {
         system.close();
         faults.assertNothingLeft("開いたスレッドで閉じる");
         assertFalse(w.pointerLock(true) || w.pointerLock(false), "閉じた窓は捕捉しない");
-        assertFalse(w.startDrag(io.github.bulixengine.platform.window.DragData.builder().build(), e -> { }), "閉じた窓からドラッグを始めない");
-        w.perform(io.github.bulixengine.platform.window.PlatformWindow.Command.MINIMIZE);
+        assertFalse(w.startDrag(io.github.bulixengine.api.input.DragData.builder().build(), e -> { }), "閉じた窓からドラッグを始めない");
+        w.perform(io.github.bulixengine.spi.window.PlatformWindow.Command.MINIMIZE);
     }
 }

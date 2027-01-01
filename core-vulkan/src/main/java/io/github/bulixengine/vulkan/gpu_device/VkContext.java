@@ -16,7 +16,7 @@ import io.github.bulixengine.vulkan.native_calls.VkLoader;
 import io.github.bulixengine.vulkan.native_calls.VkProcs;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import io.github.bulixengine.vulkan.native_calls.VkStructs.*;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@code VK_EXT_debug_utils} でエラー／警告件数を捕捉する。関数は {@link VkLoader} がローダから引いた {@link VkFunctions} で呼ぶ。
  * 窓へ出すときは面の拡張（{@link #win32SurfaceExtensions()}）付きで作り、{@link #createWin32Surface} で窓の面を作る。</p>
  */
-public final class VkContext implements io.github.bulixengine.platform.gpu.GpuContext {
+public final class VkContext implements io.github.bulixengine.spi.gpu.GpuContext {
     private static final String VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation";
     private static final String PORTABILITY_SUBSET = "VK_KHR_portability_subset";
     /** {@code VK_MAKE_API_VERSION(0, 1, 1, 0)}。 */
@@ -521,8 +521,8 @@ public final class VkContext implements io.github.bulixengine.platform.gpu.GpuCo
     }
 
     @Override
-    public io.github.bulixengine.platform.GpuApi api() {
-        return io.github.bulixengine.platform.GpuApi.VULKAN;
+    public io.github.bulixengine.api.frame.GpuApi api() {
+        return io.github.bulixengine.api.frame.GpuApi.VULKAN;
     }
 
     /** 壊したか（{@link #close} の後。エンジンの装置が閉じたかを試験が見る）。 */

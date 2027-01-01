@@ -1,6 +1,6 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 /**
  * 装置 1 つが使うプログラム（計画書 §3.8 BX-259 ③ で {@link GlDevice} から分けた）: 組み立てたプログラム（{@link GlSharedProgram}。文脈を分け合う装置と

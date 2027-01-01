@@ -6,7 +6,7 @@ import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.html.HTMLElement;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;

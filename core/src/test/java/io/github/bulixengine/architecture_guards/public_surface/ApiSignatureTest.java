@@ -44,7 +44,7 @@ class ApiSignatureTest {
             + "# record は要素（型と名前）を、列挙は定数を宣言の順に 1 行で書く。公開の定数（基本型・文字列）は値を添える。\n"
             + "# 型の行の [実装: 利用者|装置] は外が実装する口（抽象メソッドの追加・戻り値の変更は実装者を壊す）、[実装: エンジン] は @ApiStatus.NonExtendable、[試験中] は @ApiStatus.Experimental（BX-367C）。";
 
-    /** 宣言の表からビルドが生成する本体のソース（BX-316。公開の型付き CSS の {@code ui.css.Css}・{@code Keyword}。BX-364B）。 */
+    /** 宣言の表からビルドが生成する本体のソース（BX-316。公開の型付き CSS の {@code api.ui.css.Css}・{@code Keyword}。BX-364B）。 */
     static final Path GENERATED_ROOT = Path.of("core/build/generated/sources/css/java/main");
 
     /**

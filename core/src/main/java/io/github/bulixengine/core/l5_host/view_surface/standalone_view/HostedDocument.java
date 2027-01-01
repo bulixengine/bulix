@@ -5,7 +5,7 @@ import io.github.bulixengine.core.l5_host.user_input.InputFacts;
 import io.github.bulixengine.core.l5_host.user_input.InputRouter;
 import io.github.bulixengine.core.l5_host.user_input.UiInput;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Element;
 
 /**
  * ホストが今の文書の間だけ持つ物: 入力の部品（編集・一覧・押下・ドラッグ・ツールチップの途中経過）・公開した入力の答え・フレームを確定する歩み。

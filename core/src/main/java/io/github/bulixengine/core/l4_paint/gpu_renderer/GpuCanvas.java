@@ -4,9 +4,9 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.AtlasPacke
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuOwnership;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.OwnedTextures;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.scene3d_on_gpu.Scene3DRenderer;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
 import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.BlendMode;
 import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.FilterOp;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradient;

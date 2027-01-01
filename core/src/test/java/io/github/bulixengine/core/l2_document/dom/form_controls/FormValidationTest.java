@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l2_document.dom.form_controls;
 
 import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
-import io.github.bulixengine.web.ValidityState;
+import io.github.bulixengine.api.form.ValidityState;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

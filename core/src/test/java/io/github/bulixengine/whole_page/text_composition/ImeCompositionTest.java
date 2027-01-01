@@ -1,13 +1,13 @@
 package io.github.bulixengine.whole_page.text_composition;
 
-import io.github.bulixengine.host.MouseButton;
+import io.github.bulixengine.api.input.MouseButton;
 
-import io.github.bulixengine.host.EditState;
+import io.github.bulixengine.api.input.EditState;
 import io.github.bulixengine.test_support.Inputs;
-import io.github.bulixengine.web.CompositionEvent;
-import io.github.bulixengine.web.InputEvent;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.event.CompositionEvent;
+import io.github.bulixengine.api.transfer.InputEvent;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,11 +59,11 @@ class ImeCompositionTest {
             });
 
             // 1. IME 開始
-            Inputs.send(surface, io.github.bulixengine.host.HostInput.compositionStart());
+            Inputs.send(surface, io.github.bulixengine.api.input.HostInput.compositionStart());
             assertEquals(List.of("start:"), eventLog);
 
             // 2. IME 未確定文字列の更新（"にほんご"）
-            Inputs.send(surface, io.github.bulixengine.host.HostInput.compositionUpdate("にほんご", 2));
+            Inputs.send(surface, io.github.bulixengine.api.input.HostInput.compositionUpdate("にほんご", 2));
             surface.frame(32, true);
             assertEquals(List.of("start:", "update:にほんご"), eventLog);
 
@@ -80,7 +80,7 @@ class ImeCompositionTest {
             assertTrue(edit.caret().getHeight() > 0, "高さは正");
 
             // 4. 変換確定（"日本語"）
-            Inputs.send(surface, io.github.bulixengine.host.HostInput.compositionEnd("日本語"));
+            Inputs.send(surface, io.github.bulixengine.api.input.HostInput.compositionEnd("日本語"));
             surface.frame(48, true);
 
             assertTrue(eventLog.contains("end:日本語"), "compositionend が発火");

@@ -17,9 +17,9 @@ import io.github.bulixengine.core.l1_base.raster.image_decoding.ExifOrientation;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l2_document.svg.SvgImage;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
-import io.github.bulixengine.host.NetworkPolicy;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.media.AudioOutput;
+import io.github.bulixengine.api.NetworkPolicy;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.media.AudioOutput;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -523,7 +523,7 @@ public interface ImageProvider {
         private Image refused(io.github.bulixengine.core.l4_paint.paint_item.PaintItem item, String problem, Image shown) {
             io.github.bulixengine.core.l1_base.media.MediaPlayback playback = playback(item);
             if (playback != null && playback.outcome() == null) {
-                playback.finish(new io.github.bulixengine.core.l1_base.media.MediaOutcome(io.github.bulixengine.web.MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED, problem));
+                playback.finish(new io.github.bulixengine.core.l1_base.media.MediaOutcome(io.github.bulixengine.api.html.MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED, problem));
                 fetcher.settled();
             }
             return shown;

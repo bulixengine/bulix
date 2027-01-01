@@ -1,7 +1,7 @@
 package io.github.bulixengine.wptjs;
 
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.Window;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.Window;
 import java.lang.reflect.Executable;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;

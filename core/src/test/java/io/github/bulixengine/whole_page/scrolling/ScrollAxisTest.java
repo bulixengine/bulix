@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.window.KeyCodes;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.input.KeyCodes;
+import io.github.bulixengine.api.dom.Element;
 import org.junit.jupiter.api.Test;
 
 /**

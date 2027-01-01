@@ -5,26 +5,26 @@ import io.github.bulixengine.core.l5_host.user_input.InputFacts;
 import io.github.bulixengine.core.l5_host.user_input.InputRouter;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.element_definitions.HostDrawer;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
-import io.github.bulixengine.host.DragState;
-import io.github.bulixengine.host.EditState;
-import io.github.bulixengine.host.ElementHandle;
-import io.github.bulixengine.host.FocusInfo;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.InputResult;
-import io.github.bulixengine.host.Invalidation;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.platform.window.Clipboard;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.host.ViewInput;
-import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.api.input.DragState;
+import io.github.bulixengine.api.input.EditState;
+import io.github.bulixengine.api.frame.ElementHandle;
+import io.github.bulixengine.api.input.FocusInfo;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.InputResult;
+import io.github.bulixengine.api.Invalidation;
+import io.github.bulixengine.api.input.MouseButton;
+import io.github.bulixengine.api.input.Clipboard;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.api.input.ViewInput;
+import io.github.bulixengine.api.dom.DOMRect;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -123,7 +123,7 @@ public final class ViewInputPort implements ViewInput, Invalidation {
     }
 
     @Override
-    public Optional<io.github.bulixengine.host.Tooltip> tooltip() {
+    public Optional<io.github.bulixengine.api.input.Tooltip> tooltip() {
         InputFacts f = facts();
         return f == null ? Optional.empty() : Optional.ofNullable(f.tooltip());
     }

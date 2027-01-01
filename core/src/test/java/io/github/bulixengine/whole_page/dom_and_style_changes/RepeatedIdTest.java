@@ -3,12 +3,12 @@ package io.github.bulixengine.whole_page.dom_and_style_changes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.MouseButton;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,7 +41,7 @@ class RepeatedIdTest {
             for (Node n : d.querySelectorAll("*")) ((Element) n).setScrollTop(7);
             v.frame(32, true);
             out[1] = v.pixels().clone();
-            for (Node n : d.querySelectorAll("div, p, span")) if (n instanceof io.github.bulixengine.web.HTMLElement e) e.getStyle().setProperty("translate", "3px 2px");
+            for (Node n : d.querySelectorAll("div, p, span")) if (n instanceof io.github.bulixengine.api.html.HTMLElement e) e.getStyle().setProperty("translate", "3px 2px");
             v.frame(48, true);
             v.frame(400, true);
             out[2] = v.pixels().clone();

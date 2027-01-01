@@ -1,10 +1,10 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.HostGpu;
-import io.github.bulixengine.platform.gpu.GpuBackendProvider;
-import io.github.bulixengine.platform.gpu.GpuContext;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.HostGpu;
+import io.github.bulixengine.spi.gpu.GpuBackendProvider;
+import io.github.bulixengine.spi.gpu.GpuContext;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 
 /**
  * OpenGL 3.2 core（LWJGL）の {@link GpuBackendProvider}（{@code META-INF/services} に登録）。エンジンの文脈は見せない根の窓の

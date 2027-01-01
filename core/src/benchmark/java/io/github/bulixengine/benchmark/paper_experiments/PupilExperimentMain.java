@@ -1,13 +1,13 @@
 package io.github.bulixengine.benchmark.paper_experiments;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.testing.InputScript;
-import io.github.bulixengine.testing.Sampling;
-import io.github.bulixengine.testing.UiDiff;
-import io.github.bulixengine.testing.UiSweep;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.testing.InputScript;
+import io.github.bulixengine.api.testing.Sampling;
+import io.github.bulixengine.api.testing.UiDiff;
+import io.github.bulixengine.api.testing.UiSweep;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -170,7 +170,7 @@ public final class PupilExperimentMain {
 
     private static void marks(java.nio.file.Path dir, String which, String v, InputScript script, Sampling s) throws Exception {
         java.nio.file.Path out = dir.resolve(which + "-" + v);
-        UiDiff d = io.github.bulixengine.testing.UiReport.write(out, PupilScenario.uiCase("base"), PupilScenario.uiCase(v), script, s);
+        UiDiff d = io.github.bulixengine.api.testing.UiReport.write(out, PupilScenario.uiCase("base"), PupilScenario.uiCase(v), script, s);
         String html = java.nio.file.Files.readString(out.resolve("index.html"));
         String strip = html.substring(html.indexOf("<table class=\"strip\">"), html.indexOf("</table>"));
         for (UiDiff.Layer layer : UiDiff.Layer.values()) {

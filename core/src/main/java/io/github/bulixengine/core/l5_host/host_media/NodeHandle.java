@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.host_media;
 
+import io.github.bulixengine.api.frame.ElementHandle;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.host.ElementHandle;
 import java.lang.ref.WeakReference;
 import java.util.Objects;
 import org.jetbrains.annotations.ApiStatus;

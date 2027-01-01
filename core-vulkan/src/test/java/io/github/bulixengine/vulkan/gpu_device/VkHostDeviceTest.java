@@ -2,12 +2,12 @@ package io.github.bulixengine.vulkan.gpu_device;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.HostGpu;
-import io.github.bulixengine.host.TextureHandle;
-import io.github.bulixengine.host.TextureKind;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.HostGpu;
+import io.github.bulixengine.api.frame.TextureHandle;
+import io.github.bulixengine.api.frame.TextureKind;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.vulkan.native_calls.VkConst;
 import java.util.Arrays;
 import org.junit.jupiter.api.Assumptions;

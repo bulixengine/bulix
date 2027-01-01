@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.scene3d_api;
 
-import io.github.bulixengine.extension.scene3d.Object3DListener;
+import io.github.bulixengine.api.scene3d.Object3DListener;
 
 /** 1 つの物（か場面）のイベントの受け手の列（足した順）。変えるときは列ごと差し替えるので、配っている途中の増減は次のイベントから効く。 */
 final class Listeners {

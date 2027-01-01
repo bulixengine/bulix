@@ -6,7 +6,7 @@ import static io.github.bulixengine.vulkan.native_calls.VkStack.putInt;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putLong;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
 import io.github.bulixengine.vulkan.native_calls.VkFunctions;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import java.lang.foreign.MemorySegment;

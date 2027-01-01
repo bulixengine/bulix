@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.InvalidationLevel;
 import io.github.bulixengine.core.l5_host.live_view.ViewHost;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.event.Event;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;

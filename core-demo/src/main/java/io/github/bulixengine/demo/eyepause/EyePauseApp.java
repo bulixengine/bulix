@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.eyepause;
 
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
 import java.util.Locale;

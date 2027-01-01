@@ -6,7 +6,7 @@ import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableD
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
-import io.github.bulixengine.web.DataTransfer;
+import io.github.bulixengine.api.transfer.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 /**

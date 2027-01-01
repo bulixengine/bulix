@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l5_host.scene3d_api.scene_nodes;
 
+import io.github.bulixengine.api.scene3d.Camera;
+import io.github.bulixengine.api.scene3d.camera.OrthographicCamera;
+import io.github.bulixengine.api.scene3d.camera.PerspectiveCamera;
 import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.NodePart;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
-import io.github.bulixengine.extension.scene3d.Camera;
-import io.github.bulixengine.extension.scene3d.OrthographicCamera;
-import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
 
 /** カメラの物の実装（設定は世界の {@link NodePart.Camera} が持つ）。 */
 public abstract sealed class CameraImpl extends NodeImpl implements Camera {

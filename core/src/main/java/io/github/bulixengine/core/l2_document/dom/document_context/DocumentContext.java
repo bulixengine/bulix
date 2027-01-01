@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.document_context;
 
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.cssom.CSSStyleSheet;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l1_base.primitives.Leases;
 import io.github.bulixengine.core.l2_document.dom.node_tree.DocumentLink;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeDocument;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.CSSStyleSheet;
-import io.github.bulixengine.web.Element;
 import org.jetbrains.annotations.Nullable;
 
 /**

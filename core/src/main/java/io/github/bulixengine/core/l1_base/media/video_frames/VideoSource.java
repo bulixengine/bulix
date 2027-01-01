@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l1_base.media.video_frames;
 
-import io.github.bulixengine.platform.media.UnsupportedVideoException;
+import io.github.bulixengine.spi.media.UnsupportedVideoException;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 
 /**
- * エンジンの内側の動画の復号の口（計画書 §3.8 BX-261）。{@code core} は公開 SPI（{@code platform.media.VideoDecoder}）を知らないので、
+ * エンジンの内側の動画の復号の口（計画書 §3.8 BX-261）。{@code core} は公開 SPI（{@code spi.media.VideoDecoder}）を知らないので、
  * ホストの実装は {@code core.l5_host.host_media.VideoDecoderBridge} がこの形へ写す（BX-103 と同じ層の向き）。
  */
 public interface VideoSource {

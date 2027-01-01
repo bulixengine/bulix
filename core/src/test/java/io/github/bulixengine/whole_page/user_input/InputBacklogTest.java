@@ -2,9 +2,9 @@ package io.github.bulixengine.whole_page.user_input;
 
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
-import io.github.bulixengine.web.KeyboardEvent;
+import io.github.bulixengine.api.event.KeyboardEvent;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
@@ -133,9 +133,9 @@ class InputBacklogTest {
         }
     }
 
-    private static String id(io.github.bulixengine.web.Event e) {
+    private static String id(io.github.bulixengine.api.event.Event e) {
         String key = e instanceof KeyboardEvent k ? " " + k.getKey() : "";
-        return (e.getTarget() instanceof io.github.bulixengine.web.Element el ? el.getId() : "?") + key;
+        return (e.getTarget() instanceof io.github.bulixengine.api.dom.Element el ? el.getId() : "?") + key;
     }
 
     private static void settle(StandaloneHost h) {

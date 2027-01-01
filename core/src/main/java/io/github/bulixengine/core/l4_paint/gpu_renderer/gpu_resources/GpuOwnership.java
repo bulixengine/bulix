@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.util.Iterator;
 import java.util.function.Consumer;
 import java.util.function.Function;

@@ -10,7 +10,7 @@ import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBacke
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.html.HTMLElement;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -129,13 +129,13 @@ class LineDecorationChangesTest {
         String area = "<textarea id=a style=\"display:block;box-sizing:border-box;margin:0;width:80px;height:80px;padding:0;border:0;resize:none;outline:0;font:10px/20px Ahem\">%s</textarea>";
         try (Page p = new Page(area.formatted("aaaa ")); Page whole = new Page(area.formatted("aaaa bbbbbb"))) {
             for (Page x : new Page[] {p, whole}) x.get("a").focus();
-            ((io.github.bulixengine.web.HTMLTextAreaElement) p.get("a")).setSelectionRange(5, 5);
+            ((io.github.bulixengine.api.form.HTMLTextAreaElement) p.get("a")).setSelectionRange(5, 5);
             p.view.compositionStart();
             p.view.compositionUpdate("bbbbbb", 6);
             int[] now = p.draw(), want = whole.draw();
             assertEquals("####      /######    ", covered(want), "確定した値の字");
             assertEquals(covered(want), covered(now), "書いている途中の字（色は違ってよい）");
-            assertEquals("aaaa ", ((io.github.bulixengine.web.HTMLTextAreaElement) p.get("a")).getValue());
+            assertEquals("aaaa ", ((io.github.bulixengine.api.form.HTMLTextAreaElement) p.get("a")).getValue());
         }
     }
 }

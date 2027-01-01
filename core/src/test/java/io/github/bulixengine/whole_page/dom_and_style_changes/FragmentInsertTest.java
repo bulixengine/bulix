@@ -1,16 +1,16 @@
 package io.github.bulixengine.whole_page.dom_and_style_changes;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.MutationObserverInit;
-import io.github.bulixengine.web.MutationRecord;
+import io.github.bulixengine.api.observer.MutationObserverInit;
+import io.github.bulixengine.api.observer.MutationRecord;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.web.MutationObserver;
-import io.github.bulixengine.web.Range;
+import io.github.bulixengine.api.observer.MutationObserver;
+import io.github.bulixengine.api.selection.Range;
 import io.github.bulixengine.core.l2_document.dom.dom_types.ChangeKind;
 import io.github.bulixengine.core.l2_document.dom.document_context.ChangeLedger;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;

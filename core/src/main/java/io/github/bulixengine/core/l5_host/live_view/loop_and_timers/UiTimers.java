@@ -203,7 +203,7 @@ public final class UiTimers {
             try {
                 raf.callback.accept(timestampMs);
             } catch (Throwable t) {
-                errors.get().report(io.github.bulixengine.host.ErrorReport.Source.ANIMATION_FRAME, "", t);
+                errors.get().report(io.github.bulixengine.api.ErrorReport.Source.ANIMATION_FRAME, "", t);
             }
         }
     }
@@ -241,7 +241,7 @@ public final class UiTimers {
             try {
                 task.runnable.run();
             } catch (Throwable t) {
-                errors.get().report(io.github.bulixengine.host.ErrorReport.Source.TIMER, "", t);
+                errors.get().report(io.github.bulixengine.api.ErrorReport.Source.TIMER, "", t);
             }
         }
     }

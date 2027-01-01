@@ -12,7 +12,7 @@ import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;

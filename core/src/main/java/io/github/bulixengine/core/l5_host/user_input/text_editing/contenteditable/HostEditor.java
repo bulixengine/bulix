@@ -32,8 +32,8 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlSelection;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
-import io.github.bulixengine.platform.window.KeyCodes;
-import io.github.bulixengine.web.DataTransfer;
+import io.github.bulixengine.api.input.KeyCodes;
+import io.github.bulixengine.api.transfer.DataTransfer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;

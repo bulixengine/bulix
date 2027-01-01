@@ -8,7 +8,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeSlot;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.LivePositions;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.TextMark;
-import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.api.dom.DOMException;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -105,7 +105,7 @@ public final class TextControls {
 
     /** {@code selectionStart} などの口を持つか（{@code <textarea>} と {@code text}・{@code search}・{@code url}・{@code tel}・{@code password}）。 */
     public static boolean applies(HtmlNode field) {
-        if (!(field instanceof io.github.bulixengine.web.HTMLInputElement i)) return true;
+        if (!(field instanceof io.github.bulixengine.api.form.HTMLInputElement i)) return true;
         return switch (i.getType()) {
             case "text", "search", "url", "tel", "password" -> true;
             default -> false;

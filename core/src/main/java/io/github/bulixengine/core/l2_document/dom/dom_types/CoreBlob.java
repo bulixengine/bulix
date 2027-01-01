@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.dom.dom_types;
 
-import io.github.bulixengine.web.Blob;
-import io.github.bulixengine.web.BlobPropertyBag;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.File;
-import io.github.bulixengine.web.FilePropertyBag;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.transfer.Blob;
+import io.github.bulixengine.api.transfer.BlobPropertyBag;
+import io.github.bulixengine.api.transfer.File;
+import io.github.bulixengine.api.transfer.FilePropertyBag;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;

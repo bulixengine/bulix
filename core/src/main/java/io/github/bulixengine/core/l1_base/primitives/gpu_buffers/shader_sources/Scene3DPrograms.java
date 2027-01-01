@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources;
 
-import io.github.bulixengine.platform.gpu.RecordView;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
-import io.github.bulixengine.platform.gpu.ShaderProgram.Uniform;
-import io.github.bulixengine.platform.gpu.ShaderProgram.UniformType;
-import io.github.bulixengine.platform.gpu.ViewFormat;
+import io.github.bulixengine.spi.gpu.description.RecordView;
+import io.github.bulixengine.spi.gpu.description.ShaderProgram;
+import io.github.bulixengine.spi.gpu.description.ShaderProgram.Uniform;
+import io.github.bulixengine.spi.gpu.description.ShaderProgram.UniformType;
+import io.github.bulixengine.spi.gpu.description.ViewFormat;
 import java.util.ArrayList;
 import java.util.List;
 

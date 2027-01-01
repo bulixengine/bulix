@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.tree_observers;
 
+import io.github.bulixengine.api.ErrorReport;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeSlot;
-import io.github.bulixengine.host.ErrorReport;
 
 import java.lang.ref.WeakReference;
 import java.util.List;

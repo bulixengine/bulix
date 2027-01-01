@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.bulixengine.core.l5_host.view_surface.EngineSurface;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

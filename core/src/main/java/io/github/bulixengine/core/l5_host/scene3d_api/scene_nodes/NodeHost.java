@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l5_host.scene3d_api.scene_nodes;
 
+import io.github.bulixengine.api.scene3d.Object3D;
+import io.github.bulixengine.api.scene3d.Object3DListener;
+import io.github.bulixengine.api.scene3d.Scene;
 import io.github.bulixengine.core.l5_host.scene3d_api.scene_assets.SceneAssets;
-import io.github.bulixengine.extension.scene3d.Object3D;
-import io.github.bulixengine.extension.scene3d.Object3DListener;
-import io.github.bulixengine.extension.scene3d.Scene;
 import java.util.List;
 
 /**
@@ -19,7 +19,7 @@ public interface NodeHost {
     void dropPanels();
 
     /** 板の中身の要素（文書の節の番号 {@code number}）。 */
-    io.github.bulixengine.web.Element panelElement(int number);
+    io.github.bulixengine.api.dom.Element panelElement(int number);
 
     /** 生きているノード {@code id} の取っ手。 */
     Object3D at(int id);

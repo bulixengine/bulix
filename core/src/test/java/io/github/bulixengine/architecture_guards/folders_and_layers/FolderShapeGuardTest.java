@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 型のフォルダーの形（{@code CONTRIBUTING.md} の「フォルダーの分け方」。BX-419）: 1 つのフォルダーは {@value #MAX_TYPES} 型まで、下にフォルダーを持つ枝は取りまとめの型か共通の型を
- * 直下に持つ、どのフォルダーにも案内（{@code package-info.java}）があり、入口の型と次に読むフォルダーが実在する。公開 API のパッケージは、分けると
- * 利用者のコードが変わるので対象にしない。{@code core} の外のモジュール・見本・生成器（{@link #TOPS}）も同じ形で見る。
+ * 直下に持つ、どのフォルダーにも案内（{@code package-info.java}）があり、入口の型と次に読むフォルダーが実在する。公開の面
+ * （{@code api}・{@code spi}。BX-421）・{@code core} の外のモジュール・見本・生成器（{@link #TOPS}）も同じ形で見る。
  *
  * <p>試験のフォルダー（{@link #TEST_TREES}）も {@value #MAX_TYPES} 型までにする。本体と同じ名前のフォルダーは本体の案内を読めばよいので、案内は試験だけに
  * あるフォルダーに置く。型でない物（道具・資料・ビルドの設定）の置き場は {@link PlacementGuardTest} が見る。</p>
@@ -31,9 +31,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FolderShapeGuardTest {
     private static final int MAX_TYPES = 20;
     private static final Pattern ENTRY = Pattern.compile("\\{@link (\\w+)}");
-    private static final Pattern FOLDER = Pattern.compile("\\{@code ((?:l[1-5]_[a-z0-9_]+|gl|lwjgl|vulkan|desktop|demo|cssgen)(?:\\.[a-z0-9_]+)*)}");
-    /** {@code core} の外の根のフォルダー: ほかのモジュール・見本・生成器。 */
-    private static final List<Path> TOPS = Stream.of("core-gl/src/main/java/io/github/bulixengine/gl", "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl",
+    private static final Pattern FOLDER = Pattern.compile("\\{@code ((?:l[1-5]_[a-z0-9_]+|api|spi|api_bridge|gl|lwjgl|vulkan|desktop|demo|cssgen)(?:\\.[a-z0-9_]+)*)}");
+    /** {@code core} の外の根のフォルダー: 公開の面と橋・ほかのモジュール・見本・生成器。 */
+    private static final List<Path> TOPS = Stream.of("core/src/main/java/io/github/bulixengine/api", "core/src/main/java/io/github/bulixengine/spi", "core/src/main/java/io/github/bulixengine/api_bridge",
+            "core-gl/src/main/java/io/github/bulixengine/gl", "core-lwjgl/src/main/java/io/github/bulixengine/lwjgl",
             "core-vulkan/src/main/java/io/github/bulixengine/vulkan", "core-desktop/src/main/java/io/github/bulixengine/desktop", "core-demo/src/main/java/io/github/bulixengine/demo",
             "core/src/main/generators/css_properties/java/io/github/bulixengine/cssgen",
             "core/src/main/generators/shader_binaries/java/io/github/bulixengine/core/l1_base/primitives/gpu_buffers/shader_sources/compiler").map(Path::of).toList();

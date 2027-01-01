@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l2_document.dom.node_tree;
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.EventDispatcher;
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.TargetListeners;
 import java.util.Map;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.event.Event;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

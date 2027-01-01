@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer;
 
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuLayerSink.GroupExtras;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.GpuBindings;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.GpuBindings;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderPrograms;
 import io.github.bulixengine.core.l4_paint.paint_item.layer_effect.BlendMode;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ClipShape;

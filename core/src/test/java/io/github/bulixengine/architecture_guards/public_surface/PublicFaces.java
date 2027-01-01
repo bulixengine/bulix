@@ -20,55 +20,84 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 公開面（計画書 §2.5 の BX-359 の表）と、面の間で許す依存の向き。公開 API の番人（{@link CoreApiBoundaryTest}・
- * {@link ApiSignatureTest}・{@link PublicApiMigrationTest}・{@link PublicApiLeakTest}）が同じ一覧を見る。
+ * 公開の面（BX-421。計画書 §2.5）と、棚の間で許す依存の向き。公開 API の番人（{@link CoreApiBoundaryTest}・{@link ApiSignatureTest}・{@link PublicApiMigrationTest}・
+ * {@link PublicApiLeakTest}）が同じ一覧を見る。
  *
- * <p>今の公開の型は全て {@code api} の下にあり、台帳 {@code public-api-migration.txt} が型ごとに移す先の面を決める。BX-360 以降で型を
- * 面のパッケージ（{@code io.github.bulixengine.web} ほか）へ移しても、番人は旧・新の両方の根を同じ規則で見る。</p>
+ * <p>面は 2 つ: 呼ぶ側の {@code api} と、機能や装置を作って差し込む側の {@code spi}。その下は機能ごとの棚（パッケージ）で、読む順は無い。棚を足したら {@link #ALLOWED} に
+ * 行を足し、案内（{@code package-info.java}）を書く。</p>
  */
 public final class PublicFaces {
     private PublicFaces() {}
 
     public static final String ROOT = "io.github.bulixengine.";
 
-    /** 公開のパッケージの根（{@code ROOT} からの名前）。{@code api} は移行の前の根、ほかは BX-359 で決めた面。 */
-    public static final List<String> PACKAGES = List.of("api", "web", "ui", "host", "extension", "platform", "inspect", "testing");
+    /** 公開の面の根（{@code ROOT} からの名前）。 */
+    public static final List<String> PACKAGES = List.of("api", "spi");
 
     /**
-     * 外へ出さない面（起動用の橋 {@code EnginePlatform}・{@code InspectableView} と、橋が受け渡す {@code EngineInstance}・{@code EngineSpec}・{@code ViewSpec}。BX-367D でモジュールが export しないパッケージ
-     * {@code io.github.bulixengine.internal} へ移した）。公開のどの面の署名もここを名指さない。公開の型の本体からの参照は
-     * {@link PublicApiLeakTest#BRIDGE_REFERENCES} の組だけ。
+     * 公開の型と実装をつなぐ橋（{@code EnginePlatform} と、それが受け渡す型。BX-367D）。モジュールが export しない。公開のどの棚の署名もここを名指さない。公開の型の本体からの
+     * 参照は {@link PublicApiLeakTest#BRIDGE_REFERENCES} の組だけ。
      */
-    static final String INTERNAL = "internal";
+    static final String BRIDGE = "api_bridge";
 
-    /** 面ごとに依存してよい面（自分自身は常に許す）。{@link #INTERNAL} は全てを見てよい。 */
+    /** 名前と動きが Web の標準（Web IDL）と同じ棚。 */
+    static final Set<String> WEB = Set.of("api.dom", "api.event", "api.transfer", "api.cssom", "api.selection", "api.canvas", "api.form", "api.html", "api.observer");
+
+    /** 装置を作る側の棚（GPU・窓・動画と音・資源の閉じ方）。 */
+    static final Set<String> DEVICES = Set.of("spi.gpu", "spi.gpu.description", "spi.window", "spi.media", "spi.lifetime");
+
+    /** 棚ごとに名指してよい棚（自分自身は常に許す）。{@link #BRIDGE} は全てを見てよい。 */
     static final Map<String, Set<String>> ALLOWED;
 
     static {
+        Set<String> scene = Set.of("api.scene3d", "api.scene3d.animation", "api.scene3d.camera", "api.scene3d.light", "api.scene3d.material", "api.scene3d.math");
+        Set<String> extensions = Set.of("spi", "spi.element", "spi.font", "spi.image");
+        Set<String> views = Set.of("api", "api.accessibility", "api.frame", "api.input");
         Map<String, Set<String>> m = new LinkedHashMap<>();
-        m.put("web", Set.of());
-        m.put("ui", Set.of("web"));
-        m.put("extension", Set.of("web"));
-        m.put("platform", Set.of());
-        m.put("host", Set.of("web", "extension", "platform"));
-        m.put("inspect", Set.of("web", "host"));
-        m.put("testing", Set.of("web", "ui", "host", "extension", "platform", "inspect"));
-        m.put(INTERNAL, Set.of("web", "ui", "host", "extension", "platform", "inspect", "testing"));
+        for (String s : WEB) m.put(s, WEB);
+        m.put("api.signal", Set.of());
+        m.put("api.ui", union(WEB, Set.of("api.signal")));
+        m.put("api.ui.css", union(WEB, Set.of("api.signal", "api.ui")));
+        for (String s : scene) m.put(s, union(WEB, scene));
+        for (String s : extensions) m.put(s, union(WEB, extensions));
+        for (String s : DEVICES) m.put(s, union(DEVICES, Set.of("api.frame", "api.input")));
+        for (String s : views) m.put(s, union(union(WEB, views), union(extensions, DEVICES)));
+        m.put("api.devtools", union(WEB, views));
+        Set<String> all = union(m.keySet(), Set.of("api.testing"));
+        m.put("api.testing", all);
+        m.put(BRIDGE, all);
         ALLOWED = java.util.Collections.unmodifiableMap(m);
+    }
+
+    private static Set<String> union(Set<String> a, Set<String> b) {
+        Set<String> out = new LinkedHashSet<>(a);
+        out.addAll(b);
+        return out;
+    }
+
+    /** 型の鍵（{@code api.dom.Element$Inner}）の棚。 */
+    static String shelfOf(String key) {
+        return key.substring(0, key.lastIndexOf('.'));
+    }
+
+    /** 型の名前（点か {@code /} の区切り）が Web の標準の棚の下か。{@code Subscription} は購読をやめる取っ手で、標準には無い。 */
+    public static boolean isWeb(String className) {
+        String n = className.replace('/', '.');
+        return n.startsWith(ROOT) && WEB.contains(shelfOf(n.substring(ROOT.length()))) && !n.endsWith(".Subscription");
     }
 
     /** 台帳の「段」の欄に書ける値（公開範囲を固めた BX-359 の後で移す段）。 */
     static final Set<String> STAGES = Set.of("BX-360", "BX-361A", "BX-361C", "BX-362A", "BX-362B", "BX-362C", "BX-363A", "BX-363B", "BX-363C",
-            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404", "BX-222A");
+            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404", "BX-222A", "BX-421");
 
     /**
-     * 済んだ段。この段の行は型を面のパッケージへ移し終え（鍵が {@code 面.} で始まる）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする
+     * 済んだ段。この段の行は型を棚のパッケージへ移し終え（鍵のパッケージが棚の名前）、移行先は「済み」で始める。済んでいない仕事は後の段の行にする
      * （段を済ませたのに旧い場所の型や残りの仕事を黙って残さない）。
      */
     static final Set<String> DONE_STAGES = Set.of("BX-360", "BX-361A", "BX-361C", "BX-362A", "BX-362B", "BX-362C", "BX-363A", "BX-363B", "BX-363C",
-            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404", "BX-222A");
+            "BX-364A", "BX-364B", "BX-361D", "BX-361E", "BX-361F", "BX-361G", "BX-365A", "BX-365B", "BX-365D", "BX-365E", "BX-365F", "BX-366A", "BX-366B", "BX-366C", "BX-366D", "BX-373", "BX-374", "BX-376", "BX-397", "BX-213A", "BX-213I", "BX-213J", "BX-213K", "BX-213M", "BX-213N", "BX-382", "BX-398", "BX-404", "BX-222A", "BX-421");
 
-    /** 道（{@code io/github/bulixengine/host/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
+    /** 道（{@code io/github/bulixengine/api/View.java} の形。区切りは {@code /}）が公開のパッケージの下か（構造の番人が公開の面を外す）。 */
     public static boolean isPublicPath(String path) {
         for (String p : PACKAGES) if (path.contains((ROOT + p).replace('.', '/') + "/")) return true;
         return false;

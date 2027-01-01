@@ -5,13 +5,13 @@ import static io.github.bulixengine.whole_page.text_composition.InterruptedCompo
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.bulixengine.whole_page.text_composition.InterruptedCompositionTest.Page;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.web.CompositionEvent;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.web.HTMLTextAreaElement;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Selection;
-import io.github.bulixengine.web.Text;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.event.CompositionEvent;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.form.HTMLTextAreaElement;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.selection.Selection;
+import io.github.bulixengine.api.dom.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

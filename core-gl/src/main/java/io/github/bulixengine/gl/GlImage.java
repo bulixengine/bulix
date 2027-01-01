@@ -2,10 +2,10 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.FilterMode;
-import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.TextureFormat;
+import io.github.bulixengine.spi.gpu.description.FilterMode;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.nio.ByteBuffer;
 
 /**

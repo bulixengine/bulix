@@ -2,12 +2,12 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.BufferDesc;
-import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.platform.gpu.DirtyRanges;
-import io.github.bulixengine.platform.gpu.GpuBuffer;
-import io.github.bulixengine.platform.gpu.ViewFormat;
+import io.github.bulixengine.spi.gpu.GpuBuffer;
+import io.github.bulixengine.spi.gpu.description.BufferDesc;
+import io.github.bulixengine.spi.gpu.description.BufferUsage;
+import io.github.bulixengine.spi.gpu.description.DirtyRanges;
+import io.github.bulixengine.spi.gpu.description.ViewFormat;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 

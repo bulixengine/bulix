@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.view_surface.engine_resources;
 
-import io.github.bulixengine.host.ResourceBudget;
-import io.github.bulixengine.host.ResourceUsage;
+import io.github.bulixengine.api.frame.ResourceBudget;
+import io.github.bulixengine.api.frame.ResourceUsage;
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourcePool;
 import org.jetbrains.annotations.ApiStatus;
 

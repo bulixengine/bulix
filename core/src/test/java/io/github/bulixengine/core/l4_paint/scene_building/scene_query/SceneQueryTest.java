@@ -3,9 +3,9 @@ import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayS
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
-import io.github.bulixengine.web.DOMRect;
+import io.github.bulixengine.api.dom.DOMRect;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.user_input.popup_controls.ElementInspector;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;

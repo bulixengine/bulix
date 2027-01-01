@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.platform.media.VideoStream;
+import io.github.bulixengine.spi.media.VideoDecoder;
+import io.github.bulixengine.spi.media.VideoStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l5_host.scene3d_api.scene_nodes;
 
+import io.github.bulixengine.api.scene3d.Intersection;
 import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ClipsPart;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.NodePart;
@@ -7,7 +8,6 @@ import io.github.bulixengine.core.l1_base.scene3d.scene_graph.PanelPart;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Raycaster3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.SkinPart;
-import io.github.bulixengine.extension.scene3d.Intersection;
 import java.util.Arrays;
 
 /** 1 つの場面の、ノードの番号ごとの取っ手の表（同じノードにはいつも同じ実体。番号が使い回されて世代が違えば作り直す）。 */

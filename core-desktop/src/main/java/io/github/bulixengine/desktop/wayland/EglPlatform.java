@@ -7,7 +7,7 @@ import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame;
 import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandTitleBar;
 import io.github.bulixengine.desktop.wayland.native_calls.Egl;
 import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.gl.GlApi;
 import io.github.bulixengine.gl.GlPlatform;
 import io.github.bulixengine.desktop.gl.FfmGlApi;

@@ -1,16 +1,16 @@
 package example.consumer;
 
-import static io.github.bulixengine.ui.Signals.computed;
-import static io.github.bulixengine.ui.Signals.signal;
-import static io.github.bulixengine.ui.UI.button;
-import static io.github.bulixengine.ui.UI.onClick;
-import static io.github.bulixengine.ui.UI.render;
-import static io.github.bulixengine.ui.UI.style;
-import static io.github.bulixengine.ui.UI.text;
+import static io.github.bulixengine.api.signal.Signals.computed;
+import static io.github.bulixengine.api.signal.Signals.signal;
+import static io.github.bulixengine.api.ui.UI.button;
+import static io.github.bulixengine.api.ui.UI.onClick;
+import static io.github.bulixengine.api.ui.UI.render;
+import static io.github.bulixengine.api.ui.UI.style;
+import static io.github.bulixengine.api.ui.UI.text;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.ViewLifecycleListener;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.ViewLifecycleListener;
+import io.github.bulixengine.spi.window.WindowSystem;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -55,7 +55,7 @@ public final class WindowCheck {
                     var doc = view.window().getDocument();
                     for (String type : new String[] {"pointerover", "pointerdown", "pointerup", "pointerleave", "click"}) {
                         doc.addEventListener(type, e -> say("WINDOW-EVENT " + e.getType()
-                                + (e instanceof io.github.bulixengine.web.MouseEvent m ? " " + m.getClientX() + " " + m.getClientY() : "")), true);
+                                + (e instanceof io.github.bulixengine.api.event.MouseEvent m ? " " + m.getClientX() + " " + m.getClientY() : "")), true);
                     }
                     var count = signal(0);
                     render(button(style("position:fixed;inset:0;width:100%;height:100%;border:0;font-size:24px"),

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text;
 
+import io.github.bulixengine.api.input.KeyCodes;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.window.KeyCodes;
 
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
@@ -52,8 +52,8 @@ class KeysTest {
         try {
             a.device().keyNames(code -> code == KeyCodes.A ? "q" : null);
             java.util.List<String> keysA = new java.util.ArrayList<>(), keysB = new java.util.ArrayList<>();
-            a.document().addEventListener("keydown", e -> keysA.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
-            b.document().addEventListener("keydown", e -> keysB.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
+            a.document().addEventListener("keydown", e -> keysA.add(((io.github.bulixengine.api.event.KeyboardEvent) e).getKey()));
+            b.document().addEventListener("keydown", e -> keysB.add(((io.github.bulixengine.api.event.KeyboardEvent) e).getKey()));
             a.keyDown(KeyCodes.A, 0);
             b.keyDown(KeyCodes.A, 0);
             assertEquals(java.util.List.of("q"), keysA);

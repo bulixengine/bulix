@@ -16,8 +16,8 @@ import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocat
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.raster.image_decoding.RasterImageEntry;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
 import org.jetbrains.annotations.Nullable;
 
 /**

@@ -1,14 +1,14 @@
 package io.github.bulixengine.demo.blocks;
 
-import io.github.bulixengine.web.DataTransfer;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.DragEvent;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.File;
-import io.github.bulixengine.web.FileList;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Window;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.Window;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.transfer.DataTransfer;
+import io.github.bulixengine.api.transfer.DragEvent;
+import io.github.bulixengine.api.transfer.File;
+import io.github.bulixengine.api.transfer.FileList;
 import java.util.ArrayList;
 import java.util.List;
 

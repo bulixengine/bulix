@@ -1,8 +1,8 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.gpu.HostTurn;
+import io.github.bulixengine.spi.gpu.HostTurn;
 import io.github.bulixengine.gl.GlSurface;
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**

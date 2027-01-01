@@ -1,15 +1,15 @@
 package io.github.bulixengine.vulkan.gpu_device;
 
-import io.github.bulixengine.platform.gpu.DirtyRanges;
+import io.github.bulixengine.spi.gpu.description.DirtyRanges;
 import static io.github.bulixengine.vulkan.native_calls.VkConst.*;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putInt;
 import static io.github.bulixengine.vulkan.native_calls.VkStack.putLong;
 
-import io.github.bulixengine.platform.gpu.BufferDesc;
-import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuBuffer;
-import io.github.bulixengine.platform.gpu.ViewFormat;
+import io.github.bulixengine.spi.gpu.description.BufferDesc;
+import io.github.bulixengine.spi.gpu.description.BufferUsage;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.GpuBuffer;
+import io.github.bulixengine.spi.gpu.description.ViewFormat;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import io.github.bulixengine.vulkan.native_calls.VkStructs.*;
 import java.lang.foreign.MemorySegment;

@@ -4,7 +4,7 @@ import io.github.bulixengine.test_support.RendererMaker;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.api.form.HTMLInputElement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

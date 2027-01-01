@@ -30,7 +30,7 @@ It packs drawing commands into immutable arrays, rejects selectors early with Bl
   - WHATWG DOM interfaces and UI Events (Mouse, Pointer, Keyboard, Wheel, Focus, Clipboard, and IME Composition) for Java callers. There is no JavaScript engine.
 - **Architectural Rigor**:
   - 5-layer unidirectional architecture (`l1_base` → `l5_host`) mechanically enforced by `LayerDependencyRatchetTest` (0 upward dependencies).
-  - The public API is defined by the packages exported from `io.github.bulixengine.core`. Start with `io.github.bulixengine.host.BulixEngine`.
+  - The public API is defined by the packages exported from `io.github.bulixengine.core`. Start with `io.github.bulixengine.api.BulixEngine`.
 
 ### Performance notes
 
@@ -90,8 +90,8 @@ Without a GPU module on the classpath, `Target.SOFTWARE` works and `Target.GPU` 
 ### 1. Headless Rendering to PNG (No GPU required)
 
 ```java
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import java.nio.file.Path;
 
 public class HeadlessExample {
@@ -131,8 +131,8 @@ BulixEngine.html(html)
 ### 3. GPU Offscreen (requires `:core-gl` or `:core-vulkan`)
 
 ```java
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.platform.GpuApi;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.frame.GpuApi;
 
 try (View surface = BulixEngine.html(html).size(800, 600)
         .target(BulixEngine.Target.GPU).gpu(GpuApi.AUTO) // GL, VULKAN, or AUTO
@@ -180,8 +180,8 @@ Names that are not absolute or that contain `..` are not read, and the engine cl
 ### 4. Standalone Desktop Window (requires a window system: `:core-desktop` on Windows, `:core-lwjgl` elsewhere)
 
 ```java
-import static io.github.bulixengine.ui.Signals.*;
-import static io.github.bulixengine.ui.UI.*;
+import static io.github.bulixengine.api.signal.Signals.*;
+import static io.github.bulixengine.api.ui.UI.*;
 
 // Blocks until the window is closed. Input and the frame loop are built in.
 BulixEngine.html(html).size(1024, 768).openWindow();
@@ -200,14 +200,65 @@ The `StandaloneViewer` command line (a development tool, not public API) opens a
 
 ---
 
+## 🧭 Which Package Do I Import?
+
+There are two roots, and each package under them is one feature. Nothing has to be read in order: import the packages you use.
+
+**`io.github.bulixengine.api` — you call it**
+
+| Package | For | Main types |
+| :--- | :--- | :--- |
+| `api` | Start here: the engine and its views | `BulixEngine`, `View`, `ViewLifecycleListener` |
+| `api.dom` | The page: window, document, elements (DOM) | `Window`, `Document`, `Element`, `Node` |
+| `api.event` | Events and listeners, mouse and keyboard events | `Event`, `EventTarget`, `EventListener`, `MouseEvent`, `KeyboardEvent` |
+| `api.html` | `HTMLElement`, images, video, audio, dialogs | `HTMLElement`, `HTMLImageElement`, `HTMLVideoElement` |
+| `api.form` | Forms, inputs, selects, `FormData` | `HTMLFormElement`, `HTMLInputElement`, `HTMLSelectElement`, `FormData` |
+| `api.canvas` | `<canvas>` and 2D drawing | `HTMLCanvasElement`, `CanvasRenderingContext2D` |
+| `api.cssom` | Style sheets, computed styles, media queries, scrolling options | `CSSStyleSheet`, `CSSStyleDeclaration`, `MediaQueryList` |
+| `api.selection` | Selection and text ranges | `Selection`, `Range` |
+| `api.transfer` | Drag and drop, clipboard events, files | `DataTransfer`, `DragEvent`, `ClipboardEvent`, `File` |
+| `api.observer` | Mutation, resize and intersection observers | `MutationObserver`, `ResizeObserver`, `IntersectionObserver` |
+| `api.input` | Input you pass to a view: pointer, keys, text, drags, clipboard | `ViewInput`, `HostInput`, `EditState` |
+| `api.frame` | What was drawn: snapshots, hit tests, pixels, textures, budgets | `ViewFrames`, `FrameSnapshot`, `PixelSink`, `TextureHandle` |
+| `api.accessibility` | The accessibility tree for screen readers | `ViewAccessibility`, `AccessibilityTree`, `AccessibilityNode` |
+| `api.ui` | Build pages in Java | `UI`, `Mount`, `VNode`, `Prop` |
+| `api.ui.css` | Typed CSS in Java | `CssClass`, `CssValue` |
+| `api.signal` | Signals: values that update what reads them | `Signals`, `Signal`, `WritableSignal`, `Effect` |
+| `api.scene3d` | 3D scenes in a page | `Scene3D`, `Scene`, `Viewport3D`, `Object3D`, `Mesh` |
+| `api.scene3d.material` | Geometry, materials, textures | `BufferGeometry`, `Material`, `Texture` |
+| `api.scene3d.light` | Lights | `DirectionalLight`, `PointLight`, `SpotLight`, `AmbientLight` |
+| `api.scene3d.camera` | Cameras | `PerspectiveCamera`, `OrthographicCamera` |
+| `api.scene3d.animation` | Animation clips and key frames | `AnimationClip`, `KeyframeTrack` |
+| `api.scene3d.math` | Vectors, rotations, matrices, colors | `Vector3`, `Quaternion`, `Matrix4`, `Color` |
+| `api.devtools` | Diagnostics (experimental) | `Inspector`, `ElementReport` |
+| `api.testing` | UI tests: replay input, compare versions (experimental) | `UiDiff`, `UiCase`, `InputScript` |
+
+**`io.github.bulixengine.spi` — you implement it and plug it in**
+
+| Package | For | Main types |
+| :--- | :--- | :--- |
+| `spi` | Register an extension | `Extension`, `ExtensionContext` |
+| `spi.element` | Custom elements, behaviors, and their drawing | `ElementSpec`, `ElementBehavior`, `ElementRenderer` |
+| `spi.font` | Fonts drawn by the host | `HostFont`, `HostTextRun` |
+| `spi.image` | Where images come from | `ImageSource`, `HostImage` |
+| `spi.gpu` | GPU devices: OpenGL, Vulkan, or your own renderer | `GpuBackendProvider`, `GpuDevice`, `GpuSurface`, `HostGpu` |
+| `spi.gpu.description` | Descriptions of buffers, textures, pipelines, shaders | `PipelineDesc`, `TextureDesc`, `BufferDesc`, `ShaderProgram` |
+| `spi.window` | Window systems | `WindowSystem`, `PlatformWindow`, `WindowEvents` |
+| `spi.media` | Video decoders, audio output, native calls | `VideoDecoder`, `VideoStream`, `AudioOutput` |
+| `spi.lifetime` | Close device resources in order | `OwnedResources` |
+
+Most pages need two lines: `import io.github.bulixengine.api.*;` and `import io.github.bulixengine.api.dom.*;`. On Java 25 a single `import module io.github.bulixengine.core;` covers every package; then import `Color` and `Declaration` by name, because two packages have a type with that name. Packages before `2.0.0-rc.13` had other names; [the migration guide](../docs/migration.html#packages) has the table and a tool that rewrites your imports.
+
+---
+
 ## ⚛️ Declarative UI DSL in Pure Java
 
-`io.github.bulixengine.ui` builds pages from Java with signals (`Signals`) and element functions (`UI`). It depends only on the `web` DOM types and writes to the live DOM directly: there is no virtual-DOM diffing and no hook lifecycle.
+`io.github.bulixengine.api.ui` builds pages from Java with element functions (`UI`) and signals (`Signals`, in `api.signal`). It depends only on the DOM types and writes to the live DOM directly: there is no virtual-DOM diffing and no hook lifecycle.
 
 ```java
-import static io.github.bulixengine.ui.Signals.*;
-import static io.github.bulixengine.ui.UI.*;
-import io.github.bulixengine.ui.Mount;
+import static io.github.bulixengine.api.signal.Signals.*;
+import static io.github.bulixengine.api.ui.UI.*;
+import io.github.bulixengine.api.ui.Mount;
 
 // 1. Signals: a writable value and a value derived from it (dependencies are passed explicitly)
 var count = signal(0);
@@ -233,19 +284,19 @@ mount.close(); // or render again into the same node: mount.render(...)
 - **Conditions and lists**: `dynamic(signal, value -> children)` re-renders its children when the value changes. Children with the same `key(...)` keep their nodes and subscriptions; other children are disposed in place. No wrapper element is added.
 - **Subscription lifetime**: `render(vnode, container)` returns an `AutoCloseable` `Mount`. Its subscriptions end when it renders again into the same container, when it is closed, when its nodes are removed from the document from outside (checked by a `MutationObserver` at the microtask checkpoint, so nodes moved elsewhere in the same task stay live), or when the document ends (the view fires `pagehide` at the old `Window` when it closes or loads another document).
 
-### Typed CSS (`ui.css`)
+### Typed CSS (`api.ui.css`)
 
-`io.github.bulixengine.ui.css` writes stylesheets in Java with CSS's own concepts: classes (`CssClass`), custom properties (`CustomProperty`) and nested compound selectors (`nested("&.active", ...)`). Property functions are generated from the engine's property table, so keyword enums hold only the values each property's grammar accepts, and length functions reject percentages or negative values where the grammar does. Declarations can also be written as strings; both go through the same CSS parser as the document's stylesheets.
+`io.github.bulixengine.api.ui.css` writes stylesheets in Java with CSS's own concepts: classes (`CssClass`), custom properties (`CustomProperty`) and nested compound selectors (`nested("&.active", ...)`). Property functions are generated from the engine's property table, so keyword enums hold only the values each property's grammar accepts, and length functions reject percentages or negative values where the grammar does. Declarations can also be written as strings; both go through the same CSS parser as the document's stylesheets.
 
 ```java
-import static io.github.bulixengine.ui.Signals.*;
-import static io.github.bulixengine.ui.UI.*;
-import static io.github.bulixengine.ui.css.Css.*;
-import io.github.bulixengine.ui.css.Color;
-import io.github.bulixengine.ui.css.CssCheck;
-import io.github.bulixengine.ui.css.CssClass;
-import io.github.bulixengine.ui.css.CustomProperty;
-import io.github.bulixengine.ui.css.Keyword.Display;
+import static io.github.bulixengine.api.signal.Signals.*;
+import static io.github.bulixengine.api.ui.UI.*;
+import static io.github.bulixengine.api.ui.css.Css.*;
+import io.github.bulixengine.api.ui.css.Color;
+import io.github.bulixengine.api.ui.css.CssCheck;
+import io.github.bulixengine.api.ui.css.CssClass;
+import io.github.bulixengine.api.ui.css.CustomProperty;
+import io.github.bulixengine.api.ui.css.Keyword.Display;
 
 CustomProperty<Color> accent = CustomProperty.of("accent");
 CssClass dark = CssClass.of("theme-dark", accent.is(hex(0x38bdf8)));          // a theme is a class that declares custom properties
@@ -268,6 +319,8 @@ CssCheck.run(rootElement.getOwnerDocument(), dark, chip).forEach(System.err::pri
 `view.input()` takes pointer, keyboard, text and IME composition input from any thread. Keys use the DOM `key` / `code` names (the window adapter converts its own key numbers), and each input reports what the document did with it:
 
 ```java
+import io.github.bulixengine.api.input.*;
+
 try (View view = BulixEngine.html("<input id='name'>").size(400, 100).build()) {
     view.frame(0, true);
     ViewInput in = view.input();
@@ -296,6 +349,8 @@ Tell a view when nobody can see it, for example while its game screen is closed 
 Images and videos tell the page how loading went. An `<img>` gets `load` or `error` after each change of `src`, also when it is hidden or not in the document yet, and `HTMLImageElement` answers `isComplete()`, `getCurrentSrc()`, `getNaturalWidth()`, and `getNaturalHeight()`. A `<video>` or `<audio>` gets `loadeddata` or `error` when it opens, and `getError()` gives the reason. If your `ImageSource` is still fetching an image, return `true` from `isPending(src)` and call `view.invalidate().images()` when it arrives; without it, a missing image is an error at once. The engine calls `unused(src)` when the view stops using an image, so the source can free it or count how much a page uses. `image-rendering: pixelated` keeps the pixels of enlarged images sharp on the CPU, OpenGL, and Vulkan.
 
 ```java
+import io.github.bulixengine.api.html.HTMLImageElement;
+
 View view = BulixEngine.html("<img id='icon' src='icon.png'>").size(200, 100).build();
 HTMLImageElement icon = (HTMLImageElement) view.window().getDocument().getElementById("icon");
 icon.addEventListener("error", e -> icon.setSrc("fallback.png"));
@@ -304,9 +359,9 @@ icon.addEventListener("error", e -> icon.setSrc("fallback.png"));
 A host can play videos and sounds that are not files, for example entries of a compressed JAR. Pass `OfficialDecoders.osVideo` a function from a name such as `mymod:media/intro.mp4` to a `MediaResource` that opens a new stream (or a channel, if you can read from any position). The engine keeps neither a copy on disk nor the whole contents in memory; it opens the stream again to go back. The engine does not know where a page came from, so give the view `mediaNames(…)` to turn `<video src='intro.mp4'>` into that name.
 
 ```java
-import io.github.bulixengine.host.*;
-import io.github.bulixengine.platform.media.NativeCall;
-import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.api.*;
+import io.github.bulixengine.spi.media.NativeCall;
+import io.github.bulixengine.spi.media.VideoDecoder;
 import java.net.URL;
 
 public class ModVideos {
@@ -356,10 +411,11 @@ try (View view = BulixEngine.html("<title>Shop</title><button id='buy'>Buy</butt
 
 ## 🔍 Inspecting a View
 
-`Inspector.of(view)` (package `io.github.bulixengine.inspect`, experimental) reads diagnostics on demand only; nothing is scanned or timed while you do not ask:
+`Inspector.of(view)` (package `io.github.bulixengine.api.devtools`, experimental) reads diagnostics on demand only; nothing is scanned or timed while you do not ask:
 
 ```java
-import io.github.bulixengine.inspect.*;
+import io.github.bulixengine.api.devtools.*;
+import io.github.bulixengine.api.frame.ElementHandle;
 
 try (View view = BulixEngine.html("<style>p { color: red } .note { color: blue }</style><p class='note' id='n'>hi</p>").size(200, 100).build()) {
     view.frame(0, true);

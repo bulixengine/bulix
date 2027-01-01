@@ -49,7 +49,7 @@ public final class TestItems {
     }
 
     /** エンジンが作った公開のビュー {@code v} の直近のシーンの列（論理の側から呼ぶ）。 */
-    public static List<TestItem> of(io.github.bulixengine.host.View v) {
+    public static List<TestItem> of(io.github.bulixengine.api.View v) {
         if (!(v instanceof EngineSurface s)) throw new IllegalArgumentException("エンジンが作ったビューでない");
         return of(s.view());
     }

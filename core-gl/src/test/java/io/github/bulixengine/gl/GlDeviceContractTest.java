@@ -1,27 +1,27 @@
 package io.github.bulixengine.gl;
-import io.github.bulixengine.platform.gpu.CompareOp;
-import io.github.bulixengine.platform.gpu.BlendOp;
+import io.github.bulixengine.spi.gpu.description.CompareOp;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
-import io.github.bulixengine.platform.gpu.BufferDesc;
-import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.platform.gpu.CullMode;
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
-import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.TextureFormat;
-import io.github.bulixengine.platform.gpu.VertexLayout;
+import io.github.bulixengine.spi.gpu.description.BufferDesc;
+import io.github.bulixengine.spi.gpu.description.BufferUsage;
+import io.github.bulixengine.spi.gpu.description.CullMode;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
+import io.github.bulixengine.spi.gpu.description.VertexLayout;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.platform.gpu.GpuBuffer;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuDeviceContract;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuBuffer;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuDeviceContract;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import java.nio.ByteBuffer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;

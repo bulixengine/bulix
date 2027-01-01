@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources;
 
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourceAccount;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 

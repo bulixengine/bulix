@@ -7,13 +7,13 @@ import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialPool;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.material.Texture3D;
-import io.github.bulixengine.extension.scene3d.Blending;
-import io.github.bulixengine.extension.scene3d.Color;
-import io.github.bulixengine.extension.scene3d.DepthFunc;
-import io.github.bulixengine.extension.scene3d.Material;
-import io.github.bulixengine.extension.scene3d.Texture;
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.CompareOp;
+import io.github.bulixengine.api.scene3d.material.Blending;
+import io.github.bulixengine.api.scene3d.math.Color;
+import io.github.bulixengine.api.scene3d.material.DepthFunc;
+import io.github.bulixengine.api.scene3d.material.Material;
+import io.github.bulixengine.api.scene3d.material.Texture;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
+import io.github.bulixengine.spi.gpu.description.CompareOp;
 
 /** {@link Material} の実装: 世界への道と材質の番号だけを持ち、変えるたびに不変の {@link MaterialDesc} を差し替える。 */
 final class MaterialImpl implements Material {

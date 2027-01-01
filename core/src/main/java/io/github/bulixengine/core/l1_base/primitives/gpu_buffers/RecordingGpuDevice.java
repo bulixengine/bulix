@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l1_base.primitives.gpu_buffers;
-import io.github.bulixengine.platform.gpu.*;
 
+import io.github.bulixengine.spi.gpu.*;
+import io.github.bulixengine.spi.gpu.description.*;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collections;

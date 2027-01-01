@@ -13,8 +13,8 @@ import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaPacket;
 import io.github.bulixengine.core.l1_base.media.container_demux.track_and_packet.MediaTrack;
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.media.NativeCall;
-import io.github.bulixengine.platform.media.UnsupportedVideoException;
+import io.github.bulixengine.spi.media.NativeCall;
+import io.github.bulixengine.spi.media.UnsupportedVideoException;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;

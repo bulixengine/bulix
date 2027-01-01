@@ -7,15 +7,15 @@ import static io.github.bulixengine.whole_page.text_composition.InterruptedCompo
 
 import io.github.bulixengine.whole_page.text_composition.InterruptedCompositionTest.Page;
 import io.github.bulixengine.whole_page.text_composition.InterruptedCompositionTest.Wrong;
-import io.github.bulixengine.host.EditState;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.KeyMods;
-import io.github.bulixengine.web.CharacterData;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Selection;
-import io.github.bulixengine.web.Text;
+import io.github.bulixengine.api.input.EditState;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.KeyMods;
+import io.github.bulixengine.api.dom.CharacterData;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.selection.Selection;
+import io.github.bulixengine.api.dom.Text;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

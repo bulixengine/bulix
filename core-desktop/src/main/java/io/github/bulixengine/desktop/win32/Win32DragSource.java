@@ -4,9 +4,9 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 import static java.lang.foreign.ValueLayout.JAVA_SHORT;
 
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DragFile;
-import io.github.bulixengine.platform.window.DropEffect;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DragFile;
+import io.github.bulixengine.api.input.DropEffect;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;

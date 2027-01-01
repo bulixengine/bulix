@@ -1,7 +1,7 @@
 package io.github.bulixengine.wptjs;
 
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.EventListener;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.EventListener;
 import java.lang.reflect.Array;
 import java.lang.reflect.Executable;
 import java.lang.reflect.InvocationHandler;

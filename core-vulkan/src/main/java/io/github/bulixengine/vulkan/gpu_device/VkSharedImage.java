@@ -2,10 +2,10 @@ package io.github.bulixengine.vulkan.gpu_device;
 
 import static io.github.bulixengine.vulkan.native_calls.VkConst.*;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.FilterMode;
-import io.github.bulixengine.platform.gpu.TextureDesc;
-import io.github.bulixengine.platform.gpu.TextureFormat;
+import io.github.bulixengine.spi.gpu.description.FilterMode;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.TextureFormat;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 
 /**

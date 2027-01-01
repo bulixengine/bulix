@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l2_document.dom.html_elements;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import org.junit.jupiter.api.Test;
 

@@ -1,11 +1,11 @@
 package io.github.bulixengine.demo.uiwatch;
 
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.testing.InputScript;
-import io.github.bulixengine.testing.Sampling;
-import io.github.bulixengine.testing.UiCase;
-import io.github.bulixengine.testing.UiDiff;
-import io.github.bulixengine.testing.UiReport;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.testing.InputScript;
+import io.github.bulixengine.api.testing.Sampling;
+import io.github.bulixengine.api.testing.UiCase;
+import io.github.bulixengine.api.testing.UiDiff;
+import io.github.bulixengine.api.testing.UiReport;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

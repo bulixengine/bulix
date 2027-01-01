@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.event_objects;
 
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.File;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.transfer.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

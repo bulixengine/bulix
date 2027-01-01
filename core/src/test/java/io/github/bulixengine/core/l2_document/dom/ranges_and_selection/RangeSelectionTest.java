@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.dom.ranges_and_selection;
 
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.DocumentFragment;
-import io.github.bulixengine.web.Text;
-import io.github.bulixengine.web.Range;
-import io.github.bulixengine.web.Selection;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.DocumentFragment;
+import io.github.bulixengine.api.dom.Text;
+import io.github.bulixengine.api.selection.Range;
+import io.github.bulixengine.api.selection.Selection;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;

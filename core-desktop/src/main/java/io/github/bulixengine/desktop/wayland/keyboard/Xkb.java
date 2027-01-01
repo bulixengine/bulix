@@ -1,7 +1,7 @@
 package io.github.bulixengine.desktop.wayland.keyboard;
+import io.github.bulixengine.api.input.KeyCodes;
 import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 
 

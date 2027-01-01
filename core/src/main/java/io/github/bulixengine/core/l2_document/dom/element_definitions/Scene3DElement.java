@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * 3D を映す窓 {@code <viewport-3d>} と、世界の中の板に貼る部分木の定義。エンジンの標準の要素ではなく、公式の 3D 拡張
- * （{@code host.OfficialExtensions#scene3d}）を入れたビューの語彙だけが持つ。持たない文書の {@code <viewport-3d>} は名前の知られていない要素
+ * （{@code api.OfficialExtensions#scene3d}）を入れたビューの語彙だけが持つ。持たない文書の {@code <viewport-3d>} は名前の知られていない要素
  * （置換要素でなく、3D の世界も作らない）。
  *
  * <p>窓は固有サイズ 300×150 の場面（幅は親へ広がらない。CSS の {@code canvas} と同じ）で、中の要素は描かない。</p>

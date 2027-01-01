@@ -1,14 +1,14 @@
 package io.github.bulixengine.desktop;
 
-import io.github.bulixengine.platform.media.AudioOutput;
-import io.github.bulixengine.platform.media.VideoDecoder;
+import io.github.bulixengine.spi.media.AudioOutput;
+import io.github.bulixengine.spi.media.VideoDecoder;
 import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l5_host.host_media.VideoDecoderBridge;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.media.MediaPlayback;
 import io.github.bulixengine.core.l1_base.media.os_decoder.MediaSamples;
 import io.github.bulixengine.core.l1_base.media.os_decoder.OsDecoderContract;
-import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.api.NetworkPolicy;
 import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
@@ -87,7 +87,7 @@ class DesktopVideoPlaybackTest {
         assertInstanceOf(SystemVideoDecoder.class, installed, "デスクトップのモジュールの動画の口");
         assertEquals(VideoDecoderBridge.os(new FfmNativeCall(), new SafeHttpClient(NetworkPolicy.publicOnly()), new Clock.Manual(),
                 () -> VideoDecoderBridge.DEFAULT_MAX_BYTES, null).supported(), installed.supported());
-        assertTrue(java.util.ServiceLoader.load(io.github.bulixengine.platform.media.NativeCall.class).findFirst().isEmpty(),
+        assertTrue(java.util.ServiceLoader.load(io.github.bulixengine.spi.media.NativeCall.class).findFirst().isEmpty(),
                 "OS の関数を呼ぶ口はサービスに無い");
     }
 

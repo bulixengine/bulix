@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard;
 
-import io.github.bulixengine.platform.window.Clipboard;
-import io.github.bulixengine.platform.window.DragData;
+import io.github.bulixengine.api.input.Clipboard;
+import io.github.bulixengine.api.input.DragData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.desktop.win32;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.api.input.Clipboard;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 /**
  * Windows のクリップボードの文字（{@code CF_UNICODETEXT}。FFM。計画書 §3.8 BX-259 ②）。窓 {@code owner} を持ち主にして開き、

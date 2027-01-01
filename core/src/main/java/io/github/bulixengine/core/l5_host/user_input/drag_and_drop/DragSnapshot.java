@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.user_input.drag_and_drop;
 
-import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.api.input.CursorShape;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;

@@ -5,18 +5,17 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
-import io.github.bulixengine.platform.gpu.LoadOp;
-import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.spi.gpu.description.LoadOp;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.GpuSceneSync;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.GpuRecords;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.SimdTileSoftwareRenderer;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuRecordStore;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.RectRenderer;
 import io.github.bulixengine.test_support.page_samples.TestItem;

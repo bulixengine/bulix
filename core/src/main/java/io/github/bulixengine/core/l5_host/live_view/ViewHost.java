@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.live_view;
 
 import io.github.bulixengine.core.l5_host.document_loading.Document;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.event.Event;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;

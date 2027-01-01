@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.showcase;
 
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
 
 import java.util.ArrayList;
@@ -10,10 +10,10 @@ import java.util.List;
 import java.util.Random;
 
 import static io.github.bulixengine.demo.Dom.all;
-import static io.github.bulixengine.ui.UI.className;
-import static io.github.bulixengine.ui.UI.div;
-import static io.github.bulixengine.ui.UI.fragment;
-import static io.github.bulixengine.ui.UI.render;
+import static io.github.bulixengine.api.ui.UI.className;
+import static io.github.bulixengine.api.ui.UI.div;
+import static io.github.bulixengine.api.ui.UI.fragment;
+import static io.github.bulixengine.api.ui.UI.render;
 import static io.github.bulixengine.demo.showcase.ShowcaseApp.fmt;
 
 /**
@@ -30,7 +30,7 @@ final class ShowcaseMemory {
     private final ShowcaseLog log;
     private final Random rnd;
     private final Element board;
-    private io.github.bulixengine.ui.Mount mount;
+    private io.github.bulixengine.api.ui.Mount mount;
     private Element first;
     private boolean locked;
     private int moves, pairs, seconds, best = -1, clock = -1;

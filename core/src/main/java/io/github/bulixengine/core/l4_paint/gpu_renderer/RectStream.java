@@ -5,10 +5,10 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuRecordS
 import io.github.bulixengine.core.l4_paint.renderer_ports.GpuClip;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.GpuRecords;
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderPrograms;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.GpuDevice;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradient;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Tiling;
 import io.github.bulixengine.core.l1_base.raster.vector_path.Matrix2D;

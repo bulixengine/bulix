@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_cli
 
 import io.github.bulixengine.core.l5_host.live_view.PanelSpace;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition;
@@ -14,7 +14,7 @@ import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneQuery;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.dom.Node;
 
 import java.util.ArrayList;
 import java.util.HashMap;

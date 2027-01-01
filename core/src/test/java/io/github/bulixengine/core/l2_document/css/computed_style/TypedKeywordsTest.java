@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.css.computed_style;
 
 import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l2_document.css.keyword_types.CssKeywords;
 import io.github.bulixengine.core.l2_document.css.keyword_types.FontVariant;
 import io.github.bulixengine.core.l2_document.css.keyword_types.PropertyKeywords;

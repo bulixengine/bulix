@@ -1,22 +1,23 @@
 package io.github.bulixengine.desktop.wayland;
+import io.github.bulixengine.api.frame.WindowRegion;
 import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame;
 import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandTitleBar;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlEvent;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.api.input.Clipboard;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.api.input.CursorShape;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.PresentTarget;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
 import io.github.bulixengine.desktop.wayland.WaylandGrabs.Grab;
 
 import java.lang.foreign.MemorySegment;
@@ -361,7 +362,7 @@ final class WaylandWindow implements PlatformWindow {
             double cx = x, cy = y - contentY();
             int edges = contentEdges(cx, cy);
             if (edges != 0 && button == 0) return swallow(bit, resize(serial, edges));
-            if (button <= 1 && events.regionAt(cx * scale, cy * scale) == WindowEvents.Region.CAPTION) {
+            if (button <= 1 && events.regionAt(cx * scale, cy * scale) == WindowRegion.CAPTION) {
                 return swallow(bit, button == 0 ? captionPress(serial, x, y) : menu(serial, x, y));
             }
         }

@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
  * Web IDL と Java の対応表 {@code web-idl-mapping.txt}（計画書 §2.5 の BX-361A の完了条件）の番人。
  *
  * <ul>
- *   <li>{@code web} の公開の型・メンバーは全て表に 1 行を持つ（IDL に対応の無いメンバー、つまりホスト専用のメンバーを web に置かない）。
+ *   <li>Web の標準の棚（{@link PublicFaces#WEB}）の公開の型・メンバーは全て表に 1 行を持つ（IDL に対応の無いメンバー、つまりホスト専用のメンバーをその棚に置かない）。
  *       消えたメンバーの行は残さない。</li>
  *   <li>型の行は IDL の宣言（{@code interface Text : CharacterData}・{@code Element includes ParentNode}）を書き、Java の型がその上位の型・
  *       mixin を実装していることを確かめる。</li>
@@ -41,7 +41,6 @@ import org.junit.jupiter.api.Test;
  */
 class WebIdlMappingTest {
     static final Path TABLE = Path.of("core/src/test/resources/architecture_guards/web-idl-mapping.txt");
-    private static final String WEB = PublicFaces.ROOT + "web.";
     private static final String HEADER = """
             # Web IDL と Java の対応表（計画書 §2.5 の BX-361A。WebIdlMappingTest が検査する）。
             # 形式: Java（型か 型#メンバー(引数の型)）| IDL | JS | 期待値 | 試験 | 差異（規約から外れる Java の表記の理由。無ければ -）""";
@@ -58,7 +57,7 @@ class WebIdlMappingTest {
     static Map<String, Class<?>> webTypes() throws Exception {
         Map<String, Class<?>> out = new TreeMap<>();
         for (Class<?> c : ApiSignatureTest.exposedTypes().values()) {
-            if (c.getName().startsWith(WEB)) out.put(c.getName().substring(WEB.length()), c);
+            if (PublicFaces.isWeb(c.getName())) out.put(c.getName().substring(c.getPackageName().length() + 1), c);
         }
         return out;
     }
@@ -329,7 +328,7 @@ class WebIdlMappingTest {
     private static @org.jetbrains.annotations.Nullable String constantName(String key) {
         int hash = key.indexOf('#');
         if (hash < 0 || key.contains("(")) return null;
-        Class<?> owner = load(PublicFaces.ROOT.replace('.', '/') + "web/" + key.substring(0, hash));
+        Class<?> owner = webType(key.substring(0, hash));
         if (owner == null) return null;
         try {
             Field f = owner.getDeclaredField(key.substring(hash + 1));
@@ -355,10 +354,22 @@ class WebIdlMappingTest {
 
     /** 台帳の行の形（メンバーは名前だけで照らす。多重定義は同じ名前のどれかを呼べばよい）。 */
     private static PublicApiMigrationTest.Row asLedgerRow(Row r) {
-        String key = "web." + r.key();
+        int member = r.key().indexOf('#');
+        Class<?> owner = webType(member < 0 ? r.key() : r.key().substring(0, member));
+        String shelf = owner == null ? "api.dom" : PublicFaces.shelfOf(PublicFaces.key(owner));
+        String key = shelf + "." + r.key();
         int paren = key.indexOf('(');
         if (paren >= 0) key = key.substring(0, paren);
-        return new PublicApiMigrationTest.Row(key, "web", "BX-361A", "-", r.test());
+        return new PublicApiMigrationTest.Row(key, shelf, "BX-361A", "-", r.test());
+    }
+
+    /** 表の型の名前（パッケージを除く。入れ子は $）の型。どの棚にあるかは表に書かない。 */
+    private static Class<?> webType(String name) {
+        for (String shelf : PublicFaces.WEB) {
+            Class<?> c = load(PublicFaces.ROOT + shelf + "." + name);
+            if (c != null) return c;
+        }
+        return null;
     }
 
     private static Class<?> load(String internalName) {
@@ -407,7 +418,7 @@ class WebIdlMappingTest {
             if (!e.getKey().endsWith("Test")) continue;
             ClassRefs.Refs refs = cache.computeIfAbsent(e.getKey(), k -> readAll(e.getValue()));
             if (usesRow(refs, e.getValue(), r)) {
-                boolean preferred = e.getValue().get(0).toString().replace('\\', '/').contains("/web/");
+                boolean preferred = e.getValue().get(0).toString().replace('\\', '/').contains("/api/");
                 if (best.equals("PENDING") || preferred) best = e.getKey();
                 if (preferred) break;
             }
@@ -423,7 +434,7 @@ class WebIdlMappingTest {
             String kind = c.isInterface() ? "interface" : c.isEnum() ? "enum" : "dictionary";
             String sup = "";
             for (Class<?> i : c.getInterfaces()) {
-                if (i.getName().startsWith(WEB)) {
+                if (PublicFaces.isWeb(i.getName())) {
                     sup = " : " + i.getSimpleName();
                     break;
                 }

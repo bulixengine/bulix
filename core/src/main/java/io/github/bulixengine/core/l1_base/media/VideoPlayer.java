@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l1_base.media;
 
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoSource;
-import io.github.bulixengine.platform.media.UnsupportedVideoException;
+import io.github.bulixengine.spi.media.UnsupportedVideoException;
 import io.github.bulixengine.core.l1_base.resource_access.MediaUrls;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.web.MediaError;
+import io.github.bulixengine.api.html.MediaError;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

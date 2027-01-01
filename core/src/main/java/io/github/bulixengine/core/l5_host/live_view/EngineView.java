@@ -434,9 +434,9 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     /** 文書のルート。文書が無ければ null。 */
     public HtmlNode rootNode() { return live.root(); }
 
-    /** 公開面の {@link io.github.bulixengine.web.Document}。文書が無い・実装でないときは null。 */
-    public io.github.bulixengine.web.Document domDocument() {
-        return live.root() instanceof io.github.bulixengine.web.Document doc ? doc : null;
+    /** 公開面の {@link io.github.bulixengine.api.dom.Document}。文書が無い・実装でないときは null。 */
+    public io.github.bulixengine.api.dom.Document domDocument() {
+        return live.root() instanceof io.github.bulixengine.api.dom.Document doc ? doc : null;
     }
 
     /** 利用者のコードの例外の受け口を替える（最初の文書より前に）。 */
@@ -445,10 +445,10 @@ public final class EngineView implements AutoCloseable, ViewNodes {
     public UserErrors errors() { return settings.errors; }
 
     /** 文書の {@code <script>} を動かすホスト（BX-361C。null なら動かさない）。 */
-    private io.github.bulixengine.host.ScriptHost scripts;
+    private io.github.bulixengine.api.ScriptHost scripts;
 
     /** 文書の {@code <script>} を {@code host} で動かす（null で動かさない。次の読み込みから）。 */
-    public void scripts(io.github.bulixengine.host.ScriptHost host) { this.scripts = host; }
+    public void scripts(io.github.bulixengine.api.ScriptHost host) { this.scripts = host; }
 
     /**
      * ローカルの HTML を読み込んで、このビューの文書にする。スクリプトのホストがあれば {@code </script>} ごとに解析を止めてスクリプトを動かし、

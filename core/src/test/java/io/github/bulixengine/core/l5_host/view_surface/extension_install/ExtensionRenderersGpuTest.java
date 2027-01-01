@@ -8,9 +8,9 @@ import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.RecordingGpuDev
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.extension.HostDrawing;
-import io.github.bulixengine.extension.IntrinsicSize;
-import io.github.bulixengine.extension.SurfaceImage;
+import io.github.bulixengine.spi.element.HostDrawing;
+import io.github.bulixengine.spi.element.IntrinsicSize;
+import io.github.bulixengine.spi.image.SurfaceImage;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -82,8 +82,8 @@ class ExtensionRenderersGpuTest {
         ctx.updateHost(h -> h.document(d -> d.withVocabulary(h.document().vocabulary().withElement("x-tex", ElementDefinition.host("x-tex", painter)))));
         RecordingGpuDevice rec = new RecordingGpuDevice();
         java.util.List<long[]> waits = new java.util.ArrayList<>(); // {同期, 待った時点までの描画の命令の数}
-        io.github.bulixengine.platform.gpu.GpuSurface surface = new io.github.bulixengine.platform.gpu.GpuSurface() {
-            @Override public io.github.bulixengine.platform.gpu.GpuDevice device() { return rec; }
+        io.github.bulixengine.spi.gpu.GpuSurface surface = new io.github.bulixengine.spi.gpu.GpuSurface() {
+            @Override public io.github.bulixengine.spi.gpu.GpuDevice device() { return rec; }
             @Override public void waitForHost(long fence) { waits.add(new long[]{fence, draws(rec)}); }
         };
         EngineContext.callWith(ctx, () -> {

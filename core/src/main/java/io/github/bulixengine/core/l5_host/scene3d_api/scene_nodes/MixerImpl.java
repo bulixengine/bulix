@@ -5,11 +5,11 @@ import io.github.bulixengine.core.l1_base.scene3d.animation.MotionAction;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.MotionClip;
 import io.github.bulixengine.core.l1_base.scene3d.animation.MotionMixer;
 import io.github.bulixengine.core.l5_host.scene3d_api.scene_assets.ClipImpl;
-import io.github.bulixengine.extension.scene3d.AnimationAction;
-import io.github.bulixengine.extension.scene3d.AnimationClip;
-import io.github.bulixengine.extension.scene3d.AnimationLoop;
-import io.github.bulixengine.extension.scene3d.AnimationMixer;
-import io.github.bulixengine.extension.scene3d.Object3D;
+import io.github.bulixengine.api.scene3d.AnimationAction;
+import io.github.bulixengine.api.scene3d.animation.AnimationClip;
+import io.github.bulixengine.api.scene3d.animation.AnimationLoop;
+import io.github.bulixengine.api.scene3d.AnimationMixer;
+import io.github.bulixengine.api.scene3d.Object3D;
 import java.util.IdentityHashMap;
 import java.util.Map;
 

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.event_dispatch;
 
-import io.github.bulixengine.web.AbortController;
-import io.github.bulixengine.web.AbortSignal;
+import io.github.bulixengine.api.event.AbortController;
+import io.github.bulixengine.api.event.AbortSignal;
 import org.jetbrains.annotations.Nullable;
 
 /** {@link AbortController} の実装（DOM Standard §3.1。{@code Window#newAbortController} と内部の寿命が作る）。 */

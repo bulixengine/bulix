@@ -1,11 +1,11 @@
 package io.github.bulixengine.core.l5_host.scene3d_api.scene_assets;
 
+import io.github.bulixengine.api.scene3d.animation.AnimationClip;
+import io.github.bulixengine.api.scene3d.animation.KeyframeTrack;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.MotionClip;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.MotionCurve;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.MotionPath;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.MotionTrack;
-import io.github.bulixengine.extension.scene3d.AnimationClip;
-import io.github.bulixengine.extension.scene3d.KeyframeTrack;
 import java.util.List;
 
 /** {@link AnimationClip} の実装（中身は不変の {@link MotionClip}。同じ中身どうしは等しい）。 */

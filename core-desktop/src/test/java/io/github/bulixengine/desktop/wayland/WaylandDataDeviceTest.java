@@ -5,14 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlEvent;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlMessage;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DragFile;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowEvents;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
@@ -205,7 +204,7 @@ class WaylandDataDeviceTest {
         }
     }
 
-    private static byte[] read(io.github.bulixengine.platform.window.DragFile file) {
+    private static byte[] read(io.github.bulixengine.api.input.DragFile file) {
         try {
             return file.readBytes();
         } catch (java.io.IOException e) {

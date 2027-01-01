@@ -1,16 +1,17 @@
 package io.github.bulixengine.test_support;
 
-import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.api.frame.WindowRegion;
+import io.github.bulixengine.api.input.Clipboard;
 
-import io.github.bulixengine.platform.window.CursorShape;
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.api.input.CursorShape;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.PresentTarget;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
+import io.github.bulixengine.spi.window.WindowSystem;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 
@@ -219,12 +220,12 @@ public final class FakeWindowSystem implements WindowSystem {
         }
 
         /** OS の当たり判定の問い（窓の系が同期で聞く）。 */
-        public WindowEvents.Region regionAt(double x, double y) {
+        public WindowRegion regionAt(double x, double y) {
             return events.regionAt(x, y);
         }
 
         public boolean dragAt(double x, double y) {
-            return regionAt(x, y) == WindowEvents.Region.CAPTION;
+            return regionAt(x, y) == WindowRegion.CAPTION;
         }
 
         /** OS が窓の表示の状態を変えた（利用者が OS のボタンで最小化した・最大化した）。 */

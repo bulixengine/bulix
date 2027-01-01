@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.host_media;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.DomValues;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
-import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.api.input.CursorShape;
 
 import java.util.Locale;
 

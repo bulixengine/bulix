@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l5_host.live_view.scroll_state;
 
+import io.github.bulixengine.api.cssom.ScrollIntoViewOptions;
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.css.computed_style.WritingModes;
-import io.github.bulixengine.web.ScrollIntoViewOptions;
 
 /**
  * {@code scrollIntoView} の、物理の 1 つの軸の揃え方（CSSOM View §6.1「determine the scroll-into-view position」。BX-376）。指定は論理の向きなので、動かす要素の

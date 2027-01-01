@@ -1,16 +1,16 @@
 package io.github.bulixengine.demo.dnd;
 
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.Window;
+import io.github.bulixengine.api.transfer.DataTransfer;
+import io.github.bulixengine.api.transfer.DragEvent;
+import io.github.bulixengine.api.transfer.File;
+import io.github.bulixengine.api.transfer.FileList;
+import io.github.bulixengine.api.transfer.FilePropertyBag;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.demo.DemoLaunch;
-import io.github.bulixengine.web.DataTransfer;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.DragEvent;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.File;
-import io.github.bulixengine.web.FileList;
-import io.github.bulixengine.web.FilePropertyBag;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Window;
 import java.util.List;
 
 /**

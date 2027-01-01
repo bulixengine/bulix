@@ -7,17 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.extension.ElementBehavior;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.MutationObserver;
-import io.github.bulixengine.web.MutationObserverInit;
-import io.github.bulixengine.web.MutationRecord;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.Text;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.Text;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.observer.MutationObserver;
+import io.github.bulixengine.api.observer.MutationObserverInit;
+import io.github.bulixengine.api.observer.MutationRecord;
+import io.github.bulixengine.spi.element.ElementBehavior;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -363,7 +363,7 @@ class BoundDomTest {
         try (View v = view("<template id=m><p title='{{name}}'>{{name}} {{other}}</p></template><div id=host></div>")) {
             v.state().set("k", 1);
             frame(v);
-            Element copy = (Element) ((io.github.bulixengine.web.HTMLTemplateElement) id(v, "m")).getContent().getFirstElementChild().cloneNode(true);
+            Element copy = (Element) ((io.github.bulixengine.api.html.HTMLTemplateElement) id(v, "m")).getContent().getFirstElementChild().cloneNode(true);
             ((Text) copy.getFirstChild()).setData("Ann {{other}}");
             copy.setAttribute("title", "Ann");
             id(v, "host").appendChild(copy);
@@ -373,7 +373,7 @@ class BoundDomTest {
             assertEquals("Ann {{other}}", copy.getTextContent());
             assertEquals("Ann", copy.getAttribute("title"));
 
-            Element untouched = (Element) ((io.github.bulixengine.web.HTMLTemplateElement) id(v, "m")).getContent().getFirstElementChild().cloneNode(true);
+            Element untouched = (Element) ((io.github.bulixengine.api.html.HTMLTemplateElement) id(v, "m")).getContent().getFirstElementChild().cloneNode(true);
             id(v, "host").appendChild(untouched);
             frame(v);
             assertEquals("Bob x", untouched.getTextContent(), "書かれたままの写しは雛形のまま");

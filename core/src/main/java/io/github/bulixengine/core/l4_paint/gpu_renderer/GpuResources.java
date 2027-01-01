@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l4_paint.gpu_renderer;
 
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuLayerPool;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.scene3d_on_gpu.Scene3DRenderer;
-import io.github.bulixengine.platform.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.GpuTexture;
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourceAccount;
 import io.github.bulixengine.core.l4_paint.resource_budget.ResourcePool;
 

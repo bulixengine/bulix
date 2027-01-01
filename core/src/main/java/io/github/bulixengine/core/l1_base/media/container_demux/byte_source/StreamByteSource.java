@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media.container_demux.byte_source;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 import java.io.IOException;
 import java.io.InputStream;

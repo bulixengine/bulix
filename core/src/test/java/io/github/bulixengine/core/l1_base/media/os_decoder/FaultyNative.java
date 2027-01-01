@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.spi.media.NativeCall;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;

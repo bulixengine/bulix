@@ -1,16 +1,16 @@
 package io.github.bulixengine.demo.scene3d;
 
-import io.github.bulixengine.extension.scene3d.BufferAttribute;
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.DirectionalLight;
-import io.github.bulixengine.extension.scene3d.Mesh;
-import io.github.bulixengine.extension.scene3d.OrthographicCamera;
-import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.TextureAtlas;
-import io.github.bulixengine.extension.scene3d.TextureFilter;
-import io.github.bulixengine.extension.scene3d.ToneMapping;
-import io.github.bulixengine.extension.scene3d.Viewport3D;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.TextureAtlas;
+import io.github.bulixengine.api.scene3d.Viewport3D;
+import io.github.bulixengine.api.scene3d.camera.OrthographicCamera;
+import io.github.bulixengine.api.scene3d.camera.PerspectiveCamera;
+import io.github.bulixengine.api.scene3d.light.DirectionalLight;
+import io.github.bulixengine.api.scene3d.material.BufferAttribute;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.TextureFilter;
+import io.github.bulixengine.api.scene3d.material.ToneMapping;
 
 /**
  * ブロックの地形 1 チャンク（BX-213I の口の見本）: 絵はアトラス 1 枚、面の陰は頂点の色、日光と松明は頂点の光。ブロックを叩くと壊れ、同じ配列を

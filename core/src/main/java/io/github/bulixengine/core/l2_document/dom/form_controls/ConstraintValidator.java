@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l2_document.dom.form_controls;
 
+import io.github.bulixengine.api.form.HTMLButtonElement;
+import io.github.bulixengine.api.form.HTMLInputElement;
+import io.github.bulixengine.api.form.HTMLSelectElement;
+import io.github.bulixengine.api.form.ValidityState;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.HTMLButtonElement;
-import io.github.bulixengine.web.HTMLInputElement;
-import io.github.bulixengine.web.HTMLSelectElement;
-import io.github.bulixengine.web.ValidityState;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.URI;

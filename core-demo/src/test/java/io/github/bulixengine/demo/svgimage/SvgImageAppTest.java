@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
@@ -85,7 +85,7 @@ class SvgImageAppTest {
         }
     }
 
-    private static Element button(io.github.bulixengine.web.Document doc, String group, String value) {
+    private static Element button(io.github.bulixengine.api.dom.Document doc, String group, String value) {
         return doc.querySelector(group + " button[data-v='" + value + "']");
     }
 

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * ホストの番（{@code HostTurn}。BX-398）の番人。番を求めるのは {@code HostPlace} だけで、番の中で動くコードはホストのコード（描き手・書体・画像の出所）に
- * 届かない: 参照してよいのは装置の契約（{@code platform.gpu}）と自分たちだけ。走査・描画器・ビューを番の中へ持ち込むと、ここで落ちる。
+ * 届かない: 参照してよいのは装置の契約（{@code spi.gpu}）と自分たちだけ。走査・描画器・ビューを番の中へ持ち込むと、ここで落ちる。
  */
 class HostTurnGuardTest {
     /** 番の中で動くコード。 */
@@ -27,12 +27,12 @@ class HostTurnGuardTest {
         Set<String> askers = new TreeSet<>(), readers = new TreeSet<>();
         for (Map.Entry<String, ClassRefs.Refs> e : ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine").entrySet()) {
             for (ClassRefs.Member m : e.getValue().members()) {
-                if (m.owner().equals("io/github/bulixengine/platform/gpu/HostTurn")) askers.add(e.getKey());
-                if (m.owner().startsWith("io/github/bulixengine/platform/gpu/HostGpu") && m.name().equals("turn")) readers.add(e.getKey());
+                if (m.owner().equals("io/github/bulixengine/spi/gpu/HostTurn")) askers.add(e.getKey());
+                if (m.owner().startsWith("io/github/bulixengine/spi/gpu/HostGpu") && m.name().equals("turn")) readers.add(e.getKey());
             }
         }
         assertEquals(Set.of(file("HostPlace")), askers, "ホストの番を求める所");
-        readers.remove("platform/gpu/HostGpu.java");
+        readers.remove("spi/gpu/HostGpu.java");
         assertEquals(Set.of(file("GpuBackends")), readers, "ホストの番を受け取る所");
     }
 
@@ -45,7 +45,7 @@ class HostTurnGuardTest {
     void codeInsideTheTurnCannotReachHostCode() throws IOException {
         List<String> inside = new ArrayList<>();
         for (String name : INSIDE) inside.add(RatchetSupport.internalName(name));
-        Pattern allowed = Pattern.compile("java/.*|org/slf4j/.*|org/jetbrains/.*|\\[.*|io/github/bulixengine/platform/(gpu/.*|OwnedResources)(\\$.*)?"
+        Pattern allowed = Pattern.compile("java/.*|org/slf4j/.*|org/jetbrains/.*|\\[.*|io/github/bulixengine/spi/(gpu/.*|lifetime/OwnedResources)(\\$.*)?"
                 + "|(" + String.join("|", inside) + ")(\\$.*)?");
         Map<String, ClassRefs.Refs> all = ClassRefs.scan(ClassRefs.mainClasses(), "io/github/bulixengine/core/l4_paint/gpu_renderer");
         Set<String> wrong = new TreeSet<>();

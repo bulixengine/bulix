@@ -1,12 +1,12 @@
 package io.github.bulixengine.wpt;
 
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.html.HTMLElement;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.dom.Node;
 import io.github.bulixengine.wpt.WptReftestRatchetTest.Verdict;
 
 import java.io.IOException;
@@ -102,7 +102,7 @@ final class WptLayoutCheck {
         }
     }
 
-    private static boolean subtree(io.github.bulixengine.web.Document doc, Element e) {
+    private static boolean subtree(io.github.bulixengine.api.dom.Document doc, Element e) {
         boolean ok = check(doc, e);
         var kids = e.getChildNodes();
         for (int i = 0; i < kids.getLength(); i++) {
@@ -113,7 +113,7 @@ final class WptLayoutCheck {
     }
 
     /** {@code checkExpectedValues} と同じ並びで比べる（どれか 1 つでも外れたら false）。 */
-    static boolean check(io.github.bulixengine.web.Document doc, Element e) {
+    static boolean check(io.github.bulixengine.api.dom.Document doc, Element e) {
         boolean ok = near(e, "data-expected-width", ((HTMLElement) e).getOffsetWidth())
                 & near(e, "data-expected-height", ((HTMLElement) e).getOffsetHeight())
                 & near(e, "data-offset-x", ((HTMLElement) e).getOffsetLeft())

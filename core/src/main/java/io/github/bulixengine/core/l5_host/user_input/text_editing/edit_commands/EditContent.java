@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.EditText.Cut;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
-import io.github.bulixengine.web.Comment;
+import io.github.bulixengine.api.dom.Comment;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer;
 
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.GpuBackendProvider;
-import io.github.bulixengine.platform.gpu.GpuContext;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.GpuBackendProvider;
+import io.github.bulixengine.spi.gpu.GpuContext;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -153,7 +153,7 @@ class GpuBackendsTest {
     void rendererClosesTheSurfaceWhenItCannotBeBuilt() {
         List<String> closed = new ArrayList<>();
         GpuSurface broken = new GpuSurface() {
-            @Override public io.github.bulixengine.platform.gpu.GpuDevice device() { throw new IllegalStateException("装置が無い"); }
+            @Override public io.github.bulixengine.spi.gpu.GpuDevice device() { throw new IllegalStateException("装置が無い"); }
             @Override public void close() { closed.add("closed"); }
         };
         assertThrows(RuntimeException.class, () -> GpuBackends.renderer(broken, 8, 8, 1f));

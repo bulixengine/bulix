@@ -1,10 +1,10 @@
 package io.github.bulixengine.test_support;
 
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.InputResult;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.InputResult;
+import io.github.bulixengine.api.input.MouseButton;
 
 /**
  * 試験の短い書き方: 公開の {@code view.input().dispatch} に入力を入れる。結果を返す口（{@link #wheel}・{@link #type}・{@link #result}）

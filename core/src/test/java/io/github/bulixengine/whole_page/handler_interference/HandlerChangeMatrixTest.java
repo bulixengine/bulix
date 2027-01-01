@@ -4,10 +4,10 @@ import static io.github.bulixengine.whole_page.handler_interference.HandlerMatri
 
 import io.github.bulixengine.whole_page.handler_interference.HandlerMatrix.Act;
 import io.github.bulixengine.whole_page.handler_interference.HandlerMatrix.Op;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.KeyMods;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.KeyMods;
+import io.github.bulixengine.api.input.MouseButton;
+import io.github.bulixengine.api.event.Event;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class HandlerChangeMatrixTest {
         keys("チェックボックス", "<input id=e type=checkbox>", " ", 0);
         keys("送信ボタン", "<button id=e>go</button>", "Enter", 0);
         keys("リンク", "<a id=e href='#ok'>link</a>", "Enter", 0);
-        op("dialog で Esc", "<dialog id=e>d <button id=in type=button>in</button></dialog>", (p, e) -> { ((io.github.bulixengine.web.HTMLDialogElement) e).showModal(); p.frames(); p.id("in").focus(); },
+        op("dialog で Esc", "<dialog id=e>d <button id=in type=button>in</button></dialog>", (p, e) -> { ((io.github.bulixengine.api.html.HTMLDialogElement) e).showModal(); p.frames(); p.id("in").focus(); },
                 (p, e) -> p.key("Escape", 0));
         op("accesskey", "<button id=e accesskey=s>go</button>", (p, e) -> p.id("next").focus(), (p, e) -> p.key("s", KeyMods.ALT));
         op("要素を引く", "<div id=e draggable=true>drag</div>", (p, e) -> {

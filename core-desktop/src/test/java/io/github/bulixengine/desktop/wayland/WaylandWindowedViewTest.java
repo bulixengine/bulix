@@ -7,9 +7,9 @@ import io.github.bulixengine.desktop.wayland.native_calls.WaylandHandles;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlEvent;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlInterface;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
-import io.github.bulixengine.platform.window.WindowSystem;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
+import io.github.bulixengine.spi.window.WindowSystem;
 import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,7 +72,7 @@ class WaylandWindowedViewTest {
 
             StandaloneHost view = win.view();
             List<String> keys = new ArrayList<>();
-            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.web.KeyboardEvent) e).getKey()));
+            view.document().addEventListener("keydown", e -> keys.add(((io.github.bulixengine.api.event.KeyboardEvent) e).getKey()));
             WaylandSeat seat = system.seat();
             seat.useKeymap(Xkb.fromLayout(WaylandHandles.SHARED, "us"));
             seat.onPointer(0L, WlProtocol.WL_POINTER_EV_ENTER, event(arena, WlProtocol.WL_POINTER, WlProtocol.WL_POINTER_EV_ENTER,

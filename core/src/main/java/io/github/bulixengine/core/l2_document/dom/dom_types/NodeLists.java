@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.dom_types;
 
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.NodeList;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.dom.NodeList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.document_object;
 
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.Node;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.Node;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

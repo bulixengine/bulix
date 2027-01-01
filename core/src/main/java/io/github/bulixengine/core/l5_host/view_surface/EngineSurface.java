@@ -19,19 +19,19 @@ import io.github.bulixengine.core.l5_host.view_surface.view_ports.ViewSetup;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.LogicLoop;
 import io.github.bulixengine.core.l5_host.live_view.UiStateStore;
-import io.github.bulixengine.host.TextureHandle;
+import io.github.bulixengine.api.frame.TextureHandle;
 import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.ExcludedNodes;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
-import io.github.bulixengine.internal.ViewSpec;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.host.ViewLifecycleListener;
-import io.github.bulixengine.host.ViewState;
-import io.github.bulixengine.web.Window;
-import io.github.bulixengine.web.FrameRequestCallback;
+import io.github.bulixengine.api_bridge.ViewSpec;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.ViewLifecycleListener;
+import io.github.bulixengine.api.ViewState;
+import io.github.bulixengine.api.dom.Window;
+import io.github.bulixengine.api.dom.FrameRequestCallback;
 import io.github.bulixengine.core.l2_document.dom.document_object.DomWindow;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import java.io.IOException;
@@ -57,7 +57,7 @@ import org.jetbrains.annotations.ApiStatus;
  * はここで捨てる。閉じた後は寿命の通知・{@link #post} の仕事・フレームを動かさない。</p>
  */
 @ApiStatus.Internal
-public final class EngineSurface implements View, io.github.bulixengine.internal.InspectableView {
+public final class EngineSurface implements View, io.github.bulixengine.api_bridge.InspectableView {
 
     /** 文書の Window へ差し込むタイマーの口（論理の側だけ。ビューの時計で動く）。 */
     private final DomWindow.Host timerHost = new DomWindow.Host() {
@@ -111,11 +111,11 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     /** 今の文書の Window（論理の側が書く）。 */
     private volatile DomWindow window;
     /** 寿命の知らせに結んだと伝えた文書（論理の側だけが読み書きする。外したと 1 度だけ伝えて null に戻す。BX-366D）。 */
-    private io.github.bulixengine.web.Document attached;
+    private io.github.bulixengine.api.dom.Document attached;
     /** 入力と外の入力の変化の口（BX-362B）。 */
     private final ViewInputPort input;
     /** 入れた拡張とホストの値の読み口（BX-363A。作るときに確定する）。 */
-    private final io.github.bulixengine.host.ViewExtensions extensions;
+    private final io.github.bulixengine.api.ViewExtensions extensions;
 
     private EngineSurface(EngineResources engine, Consumer<EngineSurface> onClosed, ViewSpec s, Object handles, ViewResources r, boolean windowed) {
         this.engine = engine;
@@ -153,8 +153,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         @Override public ViewState set(String key, Object value) { store.set(key, value); return this; }
         @Override public String get(String key) { return store.get(key); }
         @Override public ViewState setList(String key, List<Map<String, String>> rows) { store.setList(key, rows); return this; }
-        @Override public io.github.bulixengine.host.Subscription watch(String key, Consumer<String> listener) { return store.watch(key, listener)::run; }
-        @Override public io.github.bulixengine.host.Subscription bind(String key, Supplier<?> supplier) { return store.bind(key, supplier)::run; }
+        @Override public io.github.bulixengine.api.event.Subscription watch(String key, Consumer<String> listener) { return store.watch(key, listener)::run; }
+        @Override public io.github.bulixengine.api.event.Subscription bind(String key, Supplier<?> supplier) { return store.bind(key, supplier)::run; }
         @Override public void forceSync() { store.forceSync(); }
     }
 
@@ -199,7 +199,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     /** 文書の状態を全て捨てた後の論理の側（次の文書の前と閉じるとき）: 結んだと伝えた文書を外したと 1 度だけ伝える（BX-366D）。 */
     private void documentDetached() {
-        io.github.bulixengine.web.Document doc = attached;
+        io.github.bulixengine.api.dom.Document doc = attached;
         if (doc == null) return; // 最初の文書の前・同じ文書を 2 度は外さない
         attached = null;
         if (accessibility != null) accessibility.detached(closed.get());
@@ -237,7 +237,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private volatile ViewInspector inspector;
 
     @Override
-    public io.github.bulixengine.inspect.Inspector inspector() {
+    public io.github.bulixengine.api.devtools.Inspector inspector() {
         ViewInspector i = inspector;
         if (i == null) {
             synchronized (this) {
@@ -252,7 +252,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     private volatile AccessibilityPort accessibility;
 
     @Override
-    public io.github.bulixengine.host.ViewAccessibility accessibility() {
+    public io.github.bulixengine.api.accessibility.ViewAccessibility accessibility() {
         AccessibilityPort a = accessibility;
         if (a == null) {
             synchronized (this) {
@@ -273,7 +273,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     /** 今の文書の節のハンドル（論理の側。{@code Inspector}）。 */
-    io.github.bulixengine.host.ElementHandle handleOf(io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode n) {
+    io.github.bulixengine.api.frame.ElementHandle handleOf(io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode n) {
         return new NodeHandle(handles, view.ui().documentGeneration(), n.nodeId(), n);
     }
 
@@ -398,14 +398,14 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override
-    public io.github.bulixengine.host.ViewOutput openOutput(float devicePixelRatio) {
+    public io.github.bulixengine.api.ViewOutput openOutput(float devicePixelRatio) {
         requireRender("openOutput()");
         synchronized (renderLock) { // 閉じるのと競って開いた出力を残さない
             if (closed.get()) throw new IllegalStateException("閉じたビュー");
             return in(() -> open.outputs.open(devicePixelRatio, w, h, new ViewOutputs.Draw() {
                 @Override
-                public boolean on(RenderBackend b, DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
-                                  java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
+                public boolean on(RenderBackend b, DrawTarget target, io.github.bulixengine.api.frame.FrameSnapshot frame, double drawTimeMs,
+                                  java.util.Collection<? extends io.github.bulixengine.api.frame.ElementHandle> hidden) {
                     return drawOn(b, target, frame, drawTimeMs, hidden);
                 }
 
@@ -513,8 +513,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override
-    public boolean render(io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
-                          java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
+    public boolean render(io.github.bulixengine.api.frame.FrameSnapshot frame, double drawTimeMs,
+                          java.util.Collection<? extends io.github.bulixengine.api.frame.ElementHandle> hidden) {
         ViewFrameSnapshot s = ViewFrameSnapshot.owned(handles, frame);
         ViewClock.finite(drawTimeMs);
         requireRender("render()");
@@ -533,8 +533,8 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     /** 追加の出力の描画器 {@code b} へ、出力が前に描いたもの {@code target} と比べて描く（{@link ViewOutputs}。BX-365B）。 */
-    boolean drawOn(RenderBackend b, DrawTarget target, io.github.bulixengine.host.FrameSnapshot frame, double drawTimeMs,
-                   java.util.Collection<? extends io.github.bulixengine.host.ElementHandle> hidden) {
+    boolean drawOn(RenderBackend b, DrawTarget target, io.github.bulixengine.api.frame.FrameSnapshot frame, double drawTimeMs,
+                   java.util.Collection<? extends io.github.bulixengine.api.frame.ElementHandle> hidden) {
         ViewFrameSnapshot s = ViewFrameSnapshot.owned(handles, frame);
         ViewClock.finite(drawTimeMs);
         requireRender("render()");
@@ -600,26 +600,26 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override
-    public io.github.bulixengine.host.ViewExtensions extensions() {
+    public io.github.bulixengine.api.ViewExtensions extensions() {
         return extensions;
     }
 
     @Override
-    public io.github.bulixengine.host.ViewFrames frames() {
+    public io.github.bulixengine.api.frame.ViewFrames frames() {
         return frameReader;
     }
 
     @Override
-    public io.github.bulixengine.host.ViewElements elements() {
+    public io.github.bulixengine.api.ViewElements elements() {
         if (closed.get()) throw new IllegalStateException("閉じたビュー");
         requireLogic("elements()");
         return elementReader;
     }
 
     /** 要素とハンドルの行き来（論理の側だけ）。 */
-    private final io.github.bulixengine.host.ViewElements elementReader = new io.github.bulixengine.host.ViewElements() {
+    private final io.github.bulixengine.api.ViewElements elementReader = new io.github.bulixengine.api.ViewElements() {
         @Override
-        public io.github.bulixengine.host.ElementHandle handle(io.github.bulixengine.web.Element element) {
+        public io.github.bulixengine.api.frame.ElementHandle handle(io.github.bulixengine.api.dom.Element element) {
             Window w = window();
             Objects.requireNonNull(element, "element");
             if (!(element instanceof io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode n) || !element.isConnected() || element.getOwnerDocument() != w.getDocument()) {
@@ -629,10 +629,10 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
         }
 
         @Override
-        public Optional<io.github.bulixengine.web.Element> resolve(io.github.bulixengine.host.ElementHandle handle) {
+        public Optional<io.github.bulixengine.api.dom.Element> resolve(io.github.bulixengine.api.frame.ElementHandle handle) {
             window();
             Objects.requireNonNull(handle, "handle");
-            return input.live(handle) instanceof io.github.bulixengine.web.Element e ? Optional.of(e) : Optional.empty();
+            return input.live(handle) instanceof io.github.bulixengine.api.dom.Element e ? Optional.of(e) : Optional.empty();
         }
     };
 
@@ -662,7 +662,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override
-    public void load(String source, io.github.bulixengine.host.DocumentTransform transform) {
+    public void load(String source, io.github.bulixengine.api.DocumentTransform transform) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(transform, "transform");
         offer(() -> view.post(() -> {
@@ -683,7 +683,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     @Override public void requestFrame() { offer(view::invalidate); }
     @Override public void setVisible(boolean visible) { offer(() -> view.setVisible(visible)); }
-    @Override public io.github.bulixengine.host.Invalidation invalidate() { return input; }
+    @Override public io.github.bulixengine.api.Invalidation invalidate() { return input; }
 
     @Override
     public double untilNextFrameMs() {
@@ -704,9 +704,9 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
     }
 
     @Override
-    public io.github.bulixengine.host.ResourceUsage resourceUsage() {
+    public io.github.bulixengine.api.frame.ResourceUsage resourceUsage() {
         var a = account();
-        return a != null ? EngineBudget.api(a.usage()) : new io.github.bulixengine.host.ResourceUsage(0, 0, 0, 0, 0, 0, 0, Map.of());
+        return a != null ? EngineBudget.api(a.usage()) : new io.github.bulixengine.api.frame.ResourceUsage(0, 0, 0, 0, 0, 0, 0, Map.of());
     }
 
     @Override public ViewState state() { return state; }
@@ -716,7 +716,7 @@ public final class EngineSurface implements View, io.github.bulixengine.internal
 
     // ---- 入力（どのスレッドからでもよい。論理の側へ入れる） ----
 
-    @Override public io.github.bulixengine.host.ViewInput input() { return input; }
+    @Override public io.github.bulixengine.api.input.ViewInput input() { return input; }
     @Override public void onNavigate(Consumer<String> handler) { offer(() -> view.onNavigate(handler)); }
 
     // ---- 終了 ----

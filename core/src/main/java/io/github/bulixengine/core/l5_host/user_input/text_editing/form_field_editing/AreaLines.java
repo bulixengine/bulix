@@ -18,7 +18,7 @@ import io.github.bulixengine.core.l2_document.dom.form_controls.TextControlSelec
 import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
 import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.OverlayOps;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 import org.jetbrains.annotations.Nullable;
 
 /**

@@ -268,7 +268,7 @@ class RemovedTypesGuardTest {
      */
     static final List<String> M9_7_DELETED_IMAGE_TYPES = List.of("HttpImageFetcher", "OrientedImages", "ImageTextureCache");
 
-    /** BX-365A で消した型（装置の実装は文脈と面だけを作り、窓は描画先だけを返す。クリップボードは platform.window.Clipboard の 1 つ）。 */
+    /** BX-365A で消した型（装置の実装は文脈と面だけを作り、窓は描画先だけを返す。クリップボードは api.input.Clipboard の 1 つ）。 */
     static final List<String> M6F_7A_DELETED_TYPES = List.of("GlRenderBackend", "VkRenderBackend", "GpuApiKind", "HostDevice",
             "SoftwarePresent", "DesktopVideoDecoder", "SurfaceClipboard", "GpuSurfaceHost");
 
@@ -300,7 +300,7 @@ class RemovedTypesGuardTest {
      */
     static final List<String> M9_11_DELETED_TILE_TYPES = List.of("TileQueue");
 
-    /** BX-213A で消した 3D の型（公開の API は物の取っ手 {@code extension.scene3d.Scene}・{@code Object3D}、束は {@code InstancedBatcher} の 1 つ）。 */
+    /** BX-213A で消した 3D の型（公開の API は物の取っ手 {@code api.scene3d.Scene}・{@code Object3D}、束は {@code InstancedBatcher} の 1 つ）。 */
     static final List<String> P6A_DELETED_SCENE3D_TYPES = List.of("Scene3DController", "Scene3DControllerImpl", "Hit3DResult", "DrawBatch3D");
 
     /** BX-213 の順 2〜3 で消した、HTML のタグと属性から 3D の世界を同期する型・タグの表・場面の中に板を組む流れ。 */

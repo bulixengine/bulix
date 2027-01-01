@@ -8,9 +8,9 @@ import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.host.AccessibilityNode;
-import io.github.bulixengine.host.AccessibilityRole;
-import io.github.bulixengine.host.ElementHandle;
+import io.github.bulixengine.api.accessibility.AccessibilityNode;
+import io.github.bulixengine.api.accessibility.AccessibilityRole;
+import io.github.bulixengine.api.frame.ElementHandle;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

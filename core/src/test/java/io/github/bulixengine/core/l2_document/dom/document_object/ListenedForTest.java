@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.document_object;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.AddEventListenerOptions;
+import io.github.bulixengine.api.event.AddEventListenerOptions;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +60,7 @@ class ListenedForTest {
         // 配送の経路は Window まで続く。以前は数えず、Window だけに登録した scroll・pointermove が届かなかった
         HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id=a><span id=b>t</span></div>");
         assertFalse(doc.isListenedFor("scroll"));
-        io.github.bulixengine.web.EventListener l = e -> {};
+        io.github.bulixengine.api.event.EventListener l = e -> {};
         doc.window().addEventListener("scroll", l);
         assertTrue(doc.isListenedFor("scroll"));
         assertTrue(byId(doc, "b").isListenedFor("scroll"));

@@ -1,7 +1,7 @@
 package io.github.bulixengine.gl;
 
-import io.github.bulixengine.platform.gpu.BufferDesc;
-import io.github.bulixengine.platform.gpu.BufferUsage;
+import io.github.bulixengine.spi.gpu.description.BufferDesc;
+import io.github.bulixengine.spi.gpu.description.BufferUsage;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;

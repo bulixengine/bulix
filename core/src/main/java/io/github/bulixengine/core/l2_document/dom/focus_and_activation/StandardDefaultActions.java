@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.dom.focus_and_activation;
 
+import io.github.bulixengine.api.event.Event;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.Event;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;

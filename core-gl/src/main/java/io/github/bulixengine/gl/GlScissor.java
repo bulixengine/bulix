@@ -2,7 +2,7 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuFrame;
 
 
 /**

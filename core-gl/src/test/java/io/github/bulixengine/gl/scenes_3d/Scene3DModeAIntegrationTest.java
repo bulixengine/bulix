@@ -3,8 +3,8 @@ import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuRenderBackend;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l5_host.view_surface.EngineSurface;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
@@ -51,9 +51,9 @@ class Scene3DModeAIntegrationTest {
     private static int[] renderViaGpuOffscreen(String html, int width, int height) {
         AtomicReference<int[]> outPixels = new AtomicReference<>();
         View.Builder builder = BulixEngine.html(html)
-                .extension(io.github.bulixengine.host.OfficialExtensions.scene3d())
+                .extension(io.github.bulixengine.api.OfficialExtensions.scene3d())
                 .size(width, height)
-                .target(BulixEngine.Target.GPU).gpu(io.github.bulixengine.platform.GpuApi.GL)
+                .target(BulixEngine.Target.GPU).gpu(io.github.bulixengine.api.frame.GpuApi.GL)
                 .clearColor(0xFF05070A)
                 .sink((pixels, pw, ph) -> outPixels.set(pixels.clone()));
 
@@ -142,7 +142,7 @@ class Scene3DModeAIntegrationTest {
                 """;
         AtomicReference<int[]> swPixels = new AtomicReference<>();
         try (View sw = BulixEngine.html(html)
-                .extension(io.github.bulixengine.host.OfficialExtensions.scene3d())
+                .extension(io.github.bulixengine.api.OfficialExtensions.scene3d())
                 .size(120, 120)
                 .target(BulixEngine.Target.SOFTWARE)
                 .clearColor(0xFF112233)

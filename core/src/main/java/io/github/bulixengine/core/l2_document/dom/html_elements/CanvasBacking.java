@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.html_elements;
 
-import io.github.bulixengine.web.CanvasRenderingContext2D;
+import io.github.bulixengine.api.canvas.CanvasRenderingContext2D;
 
 /**
  * {@code <canvas>} の描く文脈と画素の持ち主（BX-366B）。実装は上の層（{@code core.l2_document.box_tree.box_types.CanvasContext2D}）にあり、{@link Factory}（SPI）で作る

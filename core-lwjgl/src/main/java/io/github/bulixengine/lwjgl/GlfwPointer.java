@@ -1,6 +1,6 @@
 package io.github.bulixengine.lwjgl;
 
-import io.github.bulixengine.platform.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowEvents;
 
 /**
  * GLFW の窓のポインタの出入り。GLFW は前と同じ位置への移動を知らせないので、窓の外へ出たポインタが同じ位置へ戻ったとき（窓の上に出た

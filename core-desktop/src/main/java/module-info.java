@@ -9,7 +9,7 @@ module io.github.bulixengine.desktop {
     requires io.github.bulixengine.vulkan;
     requires org.slf4j;
 
-    provides io.github.bulixengine.platform.media.VideoDecoder with io.github.bulixengine.desktop.SystemVideoDecoder;
-    provides io.github.bulixengine.platform.window.WindowSystem
+    provides io.github.bulixengine.spi.media.VideoDecoder with io.github.bulixengine.desktop.SystemVideoDecoder;
+    provides io.github.bulixengine.spi.window.WindowSystem
             with io.github.bulixengine.desktop.win32.Win32WindowSystem, io.github.bulixengine.desktop.wayland.WaylandWindowSystem;
 }

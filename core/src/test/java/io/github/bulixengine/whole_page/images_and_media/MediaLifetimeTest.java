@@ -1,7 +1,7 @@
 package io.github.bulixengine.whole_page.images_and_media;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.web.HTMLMediaElement;
+import io.github.bulixengine.api.html.HTMLMediaElement;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;

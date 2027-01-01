@@ -2,10 +2,10 @@ package io.github.bulixengine.core.l2_document.dom.document_object;
 
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.CSSStyleSheet;
-import io.github.bulixengine.web.StyleSheetList;
+import io.github.bulixengine.api.cssom.CSSStyleSheet;
+import io.github.bulixengine.api.cssom.StyleSheetList;
 import java.util.Iterator;
-import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.api.dom.DOMException;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

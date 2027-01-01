@@ -1,19 +1,19 @@
 package io.github.bulixengine.demo.public_api_examples;
 
-import static io.github.bulixengine.ui.Signals.signal;
-import static io.github.bulixengine.ui.UI.button;
-import static io.github.bulixengine.ui.UI.div;
-import static io.github.bulixengine.ui.UI.h1;
-import static io.github.bulixengine.ui.UI.id;
-import static io.github.bulixengine.ui.UI.onClick;
-import static io.github.bulixengine.ui.UI.p;
-import static io.github.bulixengine.ui.UI.render;
+import static io.github.bulixengine.api.signal.Signals.signal;
+import static io.github.bulixengine.api.ui.UI.button;
+import static io.github.bulixengine.api.ui.UI.div;
+import static io.github.bulixengine.api.ui.UI.h1;
+import static io.github.bulixengine.api.ui.UI.id;
+import static io.github.bulixengine.api.ui.UI.onClick;
+import static io.github.bulixengine.api.ui.UI.p;
+import static io.github.bulixengine.api.ui.UI.render;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.ui.WritableSignal;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.signal.WritableSignal;
 
 /**
  * 公開 API だけで組む対話型のデスクトップアプリ（{@code View.Builder#openWindow(java.util.function.Consumer)}。BX-365I）。初期化は最初の表示の前に

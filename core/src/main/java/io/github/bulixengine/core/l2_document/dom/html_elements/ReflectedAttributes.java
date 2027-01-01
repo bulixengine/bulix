@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.html_elements;
 
+import io.github.bulixengine.api.html.HTMLElement;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.RenderedText;
-import io.github.bulixengine.web.HTMLElement;
 import org.jetbrains.annotations.Nullable;
 
 /**

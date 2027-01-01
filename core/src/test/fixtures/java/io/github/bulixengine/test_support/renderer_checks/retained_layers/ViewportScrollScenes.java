@@ -1,6 +1,6 @@
 package io.github.bulixengine.test_support.renderer_checks.retained_layers;
 
-import io.github.bulixengine.platform.window.KeyCodes;
+import io.github.bulixengine.api.input.KeyCodes;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,11 +61,11 @@ public final class ViewportScrollScenes {
             h.scroll(0, -1);
         });
         for (int i = 0; i < 6; i++) s.add(h -> { });
-        s.add(h -> h.keyDown(io.github.bulixengine.platform.window.KeyCodes.PAGE_DOWN, 0));
+        s.add(h -> h.keyDown(io.github.bulixengine.api.input.KeyCodes.PAGE_DOWN, 0));
         for (int i = 0; i < 6; i++) s.add(h -> { });
         s.add(h -> h.document().getElementById("target").scrollIntoView());
         for (int i = 0; i < 6; i++) s.add(h -> { });
-        s.add(h -> h.keyDown(io.github.bulixengine.platform.window.KeyCodes.END, 0));
+        s.add(h -> h.keyDown(io.github.bulixengine.api.input.KeyCodes.END, 0));
         for (int i = 0; i < 6; i++) s.add(h -> { });
         s.add(h -> h.document().getDefaultView().scrollTo(0, 900));
         s.add(h -> h.document().getElementById("abs").setAttribute("style", "background:#a0a"));

@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l1_base.media.os_decoder;
 
-import io.github.bulixengine.platform.media.NativeCall;
+import io.github.bulixengine.spi.media.NativeCall;
 
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l1_base.media.video_frames.GifFeed;
-import io.github.bulixengine.platform.media.UnsupportedVideoException;
+import io.github.bulixengine.spi.media.UnsupportedVideoException;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoSource;
 import io.github.bulixengine.core.l1_base.media.container_demux.byte_source.ByteSource;

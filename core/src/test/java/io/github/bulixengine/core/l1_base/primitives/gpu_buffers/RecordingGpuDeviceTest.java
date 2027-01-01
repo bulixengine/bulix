@@ -2,7 +2,8 @@ package io.github.bulixengine.core.l1_base.primitives.gpu_buffers;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.platform.gpu.*;
+import io.github.bulixengine.spi.gpu.*;
+import io.github.bulixengine.spi.gpu.description.*;
 import java.nio.ByteBuffer;
 import org.junit.jupiter.api.Test;
 

@@ -2,13 +2,13 @@ package io.github.bulixengine.vulkan.gpu_device;
 
 import static io.github.bulixengine.vulkan.native_calls.VkConst.*;
 
-import io.github.bulixengine.platform.gpu.BufferUsage;
-import io.github.bulixengine.platform.gpu.FilterMode;
-import io.github.bulixengine.platform.gpu.GpuBindings;
-import io.github.bulixengine.platform.gpu.GpuBuffer;
-import io.github.bulixengine.platform.gpu.GpuPass;
-import io.github.bulixengine.platform.gpu.GpuPipeline;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
+import io.github.bulixengine.spi.gpu.GpuBindings;
+import io.github.bulixengine.spi.gpu.GpuBuffer;
+import io.github.bulixengine.spi.gpu.GpuPass;
+import io.github.bulixengine.spi.gpu.GpuPipeline;
+import io.github.bulixengine.spi.gpu.description.BufferUsage;
+import io.github.bulixengine.spi.gpu.description.FilterMode;
+import io.github.bulixengine.spi.gpu.description.ShaderProgram;
 import io.github.bulixengine.vulkan.native_calls.VkFunctions;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import java.nio.ByteBuffer;

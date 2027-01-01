@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
-import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.api.NetworkPolicy;
 import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import com.sun.net.httpserver.HttpServer;

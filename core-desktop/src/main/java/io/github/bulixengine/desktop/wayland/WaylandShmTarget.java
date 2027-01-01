@@ -3,9 +3,9 @@ package io.github.bulixengine.desktop.wayland;
 import io.github.bulixengine.desktop.wayland.drawn_frame.WaylandFrame;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlConnection;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
-import io.github.bulixengine.platform.gpu.GpuSurface;
-import io.github.bulixengine.platform.window.PresentTarget;
-import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.spi.gpu.GpuSurface;
+import io.github.bulixengine.spi.window.PresentTarget;
+import io.github.bulixengine.spi.window.WindowSpec;
 
 /**
  * Wayland の窓の CPU の描画先（計画書 §3.8 BX-258 ①②）: CPU の描画器の画素を {@code wl_shm} のバッファ（{@link WaylandShm}）に書いて窓の面へ

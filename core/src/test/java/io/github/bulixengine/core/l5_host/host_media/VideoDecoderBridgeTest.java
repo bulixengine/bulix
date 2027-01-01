@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.host_media;
 
-import io.github.bulixengine.platform.media.VideoDecoder;
-import io.github.bulixengine.platform.media.VideoStream;
+import io.github.bulixengine.spi.media.VideoDecoder;
+import io.github.bulixengine.spi.media.VideoStream;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoFeed;
 import io.github.bulixengine.core.l1_base.media.video_frames.VideoSource;
 import org.junit.jupiter.api.Test;

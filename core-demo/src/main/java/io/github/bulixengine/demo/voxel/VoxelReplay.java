@@ -1,7 +1,7 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.MouseButton;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.MouseButton;
 import java.util.function.Consumer;
 
 /**

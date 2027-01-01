@@ -66,8 +66,8 @@
 <h3>公開 API で窓を開く（<code>openWindow(setup)</code>。BX-365I）</h3>
 <p><code>StandaloneViewer</code> は開発の道具（内部の型 <code>StandaloneHost</code> を渡す）で、アプリは公開の <code>View</code> を受け取る <code>View.Builder#openWindow(Consumer&lt;? super View&gt;)</code> で窓を開きます。初期化は最初の文書を組んだ後、初めて描く前と入力を渡す前に、論理のスレッドで 1 度だけ呼ばれます（その中の変更が最初の表示に出る）。大きさの変更・<code>view.load(...)</code> では呼び直さないので、文書を替えたときの登録は <code>ViewLifecycleListener#onLoaded</code> で行います。</p>
 <pre><code class="language-java">BulixEngine.empty().size(320, 200).openWindow(view -&gt; {
-    var count = signal(0);                       // io.github.bulixengine.ui.Signals
-    render(div(p(&quot;Count: &quot;, count),              // io.github.bulixengine.ui.UI
+    var count = signal(0);                       // io.github.bulixengine.api.signal.Signals
+    render(div(p(&quot;Count: &quot;, count),              // io.github.bulixengine.api.ui.UI
                button(onClick(e -&gt; count.update(c -&gt; c + 1)), &quot;Increment&quot;)),
            view.window().getDocument().getBody());
 });

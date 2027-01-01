@@ -1,12 +1,12 @@
 package io.github.bulixengine.core.l2_document.dom.ranges_and_selection;
 
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.Node;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.dom_types.AsciiWhitespace;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.Node;
 import java.util.List;
 
 /**

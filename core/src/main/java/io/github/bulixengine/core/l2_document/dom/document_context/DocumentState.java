@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.document_context;
 
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.CSSStyleDeclaration;
 
 /**
  * 文書が持つ対話状態（フォーカス・不活性・Top Layer・無効化の通知）への、ノード側の狭い口。実装は上の層の

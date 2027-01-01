@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l1_base.media;
 
-import io.github.bulixengine.platform.media.AudioOutput;
+import io.github.bulixengine.spi.media.AudioOutput;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

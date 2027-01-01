@@ -14,6 +14,6 @@ module io.github.bulixengine.lwjgl {
     requires static org.lwjgl.glfw;
     requires static org.lwjgl.opengl;
 
-    provides io.github.bulixengine.platform.gpu.GpuBackendProvider with io.github.bulixengine.lwjgl.LwjglGlBackendProvider;
-    provides io.github.bulixengine.platform.window.WindowSystem with io.github.bulixengine.lwjgl.GlfwWindowSystem;
+    provides io.github.bulixengine.spi.gpu.GpuBackendProvider with io.github.bulixengine.lwjgl.LwjglGlBackendProvider;
+    provides io.github.bulixengine.spi.window.WindowSystem with io.github.bulixengine.lwjgl.GlfwWindowSystem;
 }

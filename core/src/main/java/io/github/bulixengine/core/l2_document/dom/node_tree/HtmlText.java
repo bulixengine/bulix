@@ -1,8 +1,8 @@
 package io.github.bulixengine.core.l2_document.dom.node_tree;
 
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.Text;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.Text;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -114,13 +114,13 @@ public class HtmlText extends HtmlNode implements Text {
 
     @Nullable
     @Override
-    public io.github.bulixengine.web.Element getPreviousElementSibling() {
+    public io.github.bulixengine.api.dom.Element getPreviousElementSibling() {
         return TreeOps.siblingElement(this, -1);
     }
 
     @Nullable
     @Override
-    public io.github.bulixengine.web.Element getNextElementSibling() {
+    public io.github.bulixengine.api.dom.Element getNextElementSibling() {
         return TreeOps.siblingElement(this, 1);
     }
 

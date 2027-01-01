@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l5_host.accessibility;
 
-import static io.github.bulixengine.host.AccessibilityRole.*;
+import static io.github.bulixengine.api.accessibility.AccessibilityRole.*;
 
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
@@ -11,10 +11,10 @@ import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.core.l2_document.dom.form_controls.SelectOptions;
-import io.github.bulixengine.host.AccessibilityNode.Live;
-import io.github.bulixengine.host.AccessibilityNode.Toggle;
-import io.github.bulixengine.host.AccessibilityRole;
-import io.github.bulixengine.web.ValidityState;
+import io.github.bulixengine.api.accessibility.AccessibilityNode.Live;
+import io.github.bulixengine.api.accessibility.AccessibilityNode.Toggle;
+import io.github.bulixengine.api.accessibility.AccessibilityRole;
+import io.github.bulixengine.api.form.ValidityState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;

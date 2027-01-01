@@ -4,7 +4,7 @@ import io.github.bulixengine.core.l1_base.resource_access.ResourceUrls;
 
 import io.github.bulixengine.core.l5_host.host_media.JavaSoundSink;
 import io.github.bulixengine.core.l5_host.host_media.VideoDecoderBridge;
-import io.github.bulixengine.host.NetworkPolicy;
+import io.github.bulixengine.api.NetworkPolicy;
 import io.github.bulixengine.core.l1_base.resource_access.SafeHttpClient;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l1_base.text.font.FontFaceRules;

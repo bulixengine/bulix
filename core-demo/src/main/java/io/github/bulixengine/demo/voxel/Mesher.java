@@ -3,7 +3,7 @@ package io.github.bulixengine.demo.voxel;
 import static io.github.bulixengine.demo.voxel.Terrain.HEIGHT;
 import static io.github.bulixengine.demo.voxel.Terrain.SIZE;
 
-import io.github.bulixengine.extension.scene3d.TextureAtlas;
+import io.github.bulixengine.api.scene3d.TextureAtlas;
 import java.util.Arrays;
 
 /**

@@ -4,13 +4,13 @@ import io.github.bulixengine.core.l2_document.dom.document_context.DocumentConte
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeSlot;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLFormElement;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.form.HTMLFormElement;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.FormData;
-import io.github.bulixengine.web.HTMLInputElement;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.form.FormData;
+import io.github.bulixengine.api.form.HTMLInputElement;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

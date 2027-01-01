@@ -8,8 +8,8 @@ import io.github.bulixengine.test_support.page_samples.TestScenes;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneLocation;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.extension.scene3d.Panel3D;
-import io.github.bulixengine.extension.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Panel3D;
+import io.github.bulixengine.api.scene3d.Scene;
 import org.junit.jupiter.api.Test;
 
 /** BX-213J: 3D の板の中身はふつうの箱として組み、2D には描かず当てない。窓の大きさ・位置・スクロールに依らない。 */
@@ -81,7 +81,7 @@ class ScenePanelLayoutTest {
         for (int i = 0; i < 400; i++) rows.append("<div id='r").append(i).append("' style='height:20px'>").append(i).append("</div>");
         EngineView v = view("<body style='margin:0'><div style='height:5000px'></div>" + PAGE.substring(PAGE.indexOf("<viewport-3d")), new String[] {null}, rows.toString());
         assertEquals(399 * 20f, at(v, "r399").y());
-        ((io.github.bulixengine.web.Element) v.findNode("s")).scrollIntoView();
+        ((io.github.bulixengine.api.dom.Element) v.findNode("s")).scrollIntoView();
         v.flushInvalidation();
         assertEquals(399 * 20f, at(v, "r399").y(), "文書のスクロールは板に掛からない");
         assertEquals("s", v.hitTest(205, 480 - 60).baseId());

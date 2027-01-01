@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * 見逃した。ここで見られない漏れ（操作ごとの続けてよい条件）は {@code HandlerMatrix} の試験が見る。
  */
 class EventScopeGuardTest {
-    private static final String DOM = "io/github/bulixengine/core/l2_document/dom/", WEB = "io/github/bulixengine/web/", SCOPE = DOM + "node_tree/EventScope";
+    private static final String DOM = "io/github/bulixengine/core/l2_document/dom/", SCOPE = DOM + "node_tree/EventScope";
     /** 節から、今の文書を引くもの。 */
     private static final Set<String> LOOKUPS = Set.of("EventScope#of", "EventScope#over", "DocumentLink#find", "DocumentLink#connected", "DocumentLink#ownerDocument", "DocumentContext#of", "DocumentContext#connected");
     /** 呼ぶたびに今の文書から始める、公開の入口。 */
@@ -107,7 +107,7 @@ class EventScopeGuardTest {
     /** 公開の入口は毎回その時の文書から始めるので、操作の続きになるエンジンの中からは呼ばない（引数に範囲を受け取る形を使う）。 */
     @Test
     void theEngineNeverStartsOverFromAPublicEntry() {
-        assertEquals(Set.of(), callers(s -> calls(s) && ENTRIES.contains(s.name()) && (s.owner().startsWith(DOM) && brief(s.owner()).startsWith("Html") || s.owner().startsWith(WEB))
+        assertEquals(Set.of(), callers(s -> calls(s) && ENTRIES.contains(s.name()) && (s.owner().startsWith(DOM) && brief(s.owner()).startsWith("Html") || io.github.bulixengine.architecture_guards.public_surface.PublicFaces.isWeb(s.owner()))
                 && !s.descriptor().contains("EventScope") && !s.descriptor().contains("Selection")));
     }
 

@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  *   <li><b>署名</b>（反射）: 公開・protected の型の上位の型・型の引数の境界と、メンバーの戻り値・引数・総称の引数・throws・欄の型が、
  *       JDK か公開のパッケージ（{@link PublicFaces#PACKAGES}）の型だけを名指す。第三者のライブラリの型も出さない。</li>
  *   <li><b>クラスファイル</b>: 公開のパッケージのクラス（生成物を含む）の定数プール（型の参照・記述子・総称の署名・文字列）が
- *       {@code core}・{@code internal} と MOD を名指さない。例外は起動用の橋（{@code internal} の 2 型）を本体で使う
+ *       {@code core}・{@code api_bridge} と MOD を名指さない。例外は起動用の橋（{@code api_bridge} の 2 型）を本体で使う
  *       呼ぶ側と型の組 {@link #BRIDGE_REFERENCES} だけ。モジュールパスでは明示のモジュール（BX-367D）が export しないパッケージを
  *       コンパイルで拒み、クラスパスの利用者はこの検査が守る。</li>
  * </ol>
@@ -57,27 +57,27 @@ class PublicApiLeakTest {
 
     /** クラスファイルの定数が名指してはいけない接頭辞（内部名と、{@code Class.forName} などの点の名前の両方）。 */
     static final List<String> FORBIDDEN = List.of(
-            "io/github/bulixengine/core/", "io/github/bulixengine/common/", "io/github/bulixengine/internal/",
-            "io.github.bulixengine.core.", "io.github.bulixengine.common.", "io.github.bulixengine.internal.",
+            "io/github/bulixengine/core/", "io/github/bulixengine/common/", "io/github/bulixengine/api_bridge/",
+            "io.github.bulixengine.core.", "io.github.bulixengine.common.", "io.github.bulixengine.api_bridge.",
             EngineNameRatchetTest.MOD_NAMESPACE, EngineNameRatchetTest.MOD_NAMESPACE.replace('.', '/'));
 
     /**
-     * 公開の型の本体が参照してよい起動用の橋（BX-367D）。鍵は呼ぶ側のソース（{@code host/View.java}。入れ子とラムダの持ち主を含む）、値は
+     * 公開の型の本体が参照してよい起動用の橋（BX-367D）。鍵は呼ぶ側のソース（{@code api/View.java}。入れ子とラムダの持ち主を含む）、値は
      * 名指してよい型（{@code ROOT} を除いた内部名の点の形。入れ子は 1 つずつ書き、パッケージ全体を許さない）。橋はモジュールが export しない
-     * パッケージ {@code internal} にあり、署名には出せない（{@link #signaturesNameNoInternalType}）。名前の文字列で引く参照は許さない。
+     * パッケージ {@code api_bridge} にあり、署名には出せない（{@link #signaturesNameNoInternalType}）。名前の文字列で引く参照は許さない。
      */
     static final Map<String, Set<String>> BRIDGE_REFERENCES = Map.of(
-            "host/BulixEngine.java", Set.of("internal.EnginePlatform", "internal.EngineInstance", "internal.EngineSpec"),
-            "host/View.java", Set.of("internal.EnginePlatform", "internal.EngineInstance", "internal.ViewSpec"),
-            "host/DocumentTransform.java", Set.of("internal.EnginePlatform"),
-            "host/HttpFetcher.java", Set.of("internal.EnginePlatform"),
-            "host/OfficialDecoders.java", Set.of("internal.EnginePlatform"),
-            "host/OfficialExtensions.java", Set.of("internal.EnginePlatform"),
-            "inspect/Inspector.java", Set.of("internal.InspectableView"));
+            "api/BulixEngine.java", Set.of("api_bridge.EnginePlatform", "api_bridge.EngineInstance", "api_bridge.EngineSpec"),
+            "api/View.java", Set.of("api_bridge.EnginePlatform", "api_bridge.EngineInstance", "api_bridge.ViewSpec"),
+            "api/DocumentTransform.java", Set.of("api_bridge.EnginePlatform"),
+            "api/HttpFetcher.java", Set.of("api_bridge.EnginePlatform"),
+            "api/OfficialDecoders.java", Set.of("api_bridge.EnginePlatform"),
+            "api/OfficialExtensions.java", Set.of("api_bridge.EnginePlatform"),
+            "api/devtools/Inspector.java", Set.of("api_bridge.InspectableView"));
 
-    private static final java.util.regex.Pattern INTERNAL_TYPE = java.util.regex.Pattern.compile("io/github/bulixengine/internal/[\\w/$]+");
+    private static final java.util.regex.Pattern INTERNAL_TYPE = java.util.regex.Pattern.compile("io/github/bulixengine/api_bridge/[\\w/$]+");
 
-    /** {@code source}（{@code host/View.java}）のクラスファイルの定数のうち、公開の型が名指してはいけないもの。 */
+    /** {@code source}（{@code api/View.java}）のクラスファイルの定数のうち、公開の型が名指してはいけないもの。 */
     static List<String> bytecodeLeaks(String source, ClassRefs.Refs refs) {
         Set<String> allowed = BRIDGE_REFERENCES.getOrDefault(source, Set.of());
         List<String> out = new ArrayList<>();
@@ -95,7 +95,7 @@ class PublicApiLeakTest {
     private static boolean forbidden(String s, Set<String> allowedBridges) {
         for (String f : FORBIDDEN) {
             if (!s.contains(f)) continue;
-            if (!f.equals("io/github/bulixengine/internal/")) return true;
+            if (!f.equals("io/github/bulixengine/api_bridge/")) return true;
             // 内部名の橋の参照は、呼ぶ側に許した型だけ（記述子・総称の署名の中の全ての出現を見る）
             java.util.regex.Matcher m = INTERNAL_TYPE.matcher(s);
             while (m.find()) {
@@ -208,20 +208,20 @@ class PublicApiLeakTest {
     }
 
     static final class BridgeUse {
-        static Object spec(io.github.bulixengine.internal.EnginePlatform p) { return (io.github.bulixengine.internal.ViewSpec) null; }
+        static Object spec(io.github.bulixengine.api_bridge.EnginePlatform p) { return (io.github.bulixengine.api_bridge.ViewSpec) null; }
     }
 
     static final class BridgeByName {
-        static String name() { return "io.github.bulixengine.internal.EnginePlatform"; }
+        static String name() { return "io.github.bulixengine.api_bridge.EnginePlatform"; }
     }
 
     @Test
     void bridgeReferencesArePairsOfCallerAndTypeNotAPackage() throws IOException {
         ClassRefs.Refs use = compiled(BridgeUse.class);
-        assertEquals(List.of(), bytecodeLeaks("host/View.java", use), "View は橋と ViewSpec を使ってよい");
-        assertTrue(!bytecodeLeaks("host/DocumentTransform.java", use).isEmpty(), "DocumentTransform には ViewSpec を許していない");
-        assertTrue(!bytecodeLeaks("inspect/Inspector.java", use).isEmpty(), "Inspector には EnginePlatform を許していない");
-        assertTrue(!bytecodeLeaks("web/Element.java", use).isEmpty(), "表に無い呼ぶ側");
-        assertTrue(!bytecodeLeaks("host/View.java", compiled(BridgeByName.class)).isEmpty(), "名前の文字列で橋を引かない");
+        assertEquals(List.of(), bytecodeLeaks("api/View.java", use), "View は橋と ViewSpec を使ってよい");
+        assertTrue(!bytecodeLeaks("api/DocumentTransform.java", use).isEmpty(), "DocumentTransform には ViewSpec を許していない");
+        assertTrue(!bytecodeLeaks("api/devtools/Inspector.java", use).isEmpty(), "Inspector には EnginePlatform を許していない");
+        assertTrue(!bytecodeLeaks("api/dom/Element.java", use).isEmpty(), "表に無い呼ぶ側");
+        assertTrue(!bytecodeLeaks("api/View.java", compiled(BridgeByName.class)).isEmpty(), "名前の文字列で橋を引かない");
     }
 }

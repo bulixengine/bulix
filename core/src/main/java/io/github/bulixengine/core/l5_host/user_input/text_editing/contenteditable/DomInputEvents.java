@@ -7,8 +7,8 @@ import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableD
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.HtmlStaticRange;
-import io.github.bulixengine.web.DataTransfer;
-import io.github.bulixengine.web.InputEvent;
+import io.github.bulixengine.api.transfer.DataTransfer;
+import io.github.bulixengine.api.transfer.InputEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

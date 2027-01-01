@@ -1,15 +1,15 @@
 package io.github.bulixengine.core.l2_document.dom.document_object;
 
+import io.github.bulixengine.api.cssom.CSSRule;
+import io.github.bulixengine.api.cssom.CSSRuleList;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.cssom.CSSStyleRule;
+import io.github.bulixengine.api.cssom.CSSStyleSheet;
+import io.github.bulixengine.api.dom.DOMException;
 import io.github.bulixengine.core.l2_document.dom.document_context.NodeServices;
 import io.github.bulixengine.core.l2_document.dom.document_context.NodeServices.RuleSource;
 import io.github.bulixengine.core.l2_document.dom.document_context.NodeServices.StyleDeclaration;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.CSSRule;
-import io.github.bulixengine.web.CSSRuleList;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.CSSStyleRule;
-import io.github.bulixengine.web.CSSStyleSheet;
-import io.github.bulixengine.web.DOMException;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

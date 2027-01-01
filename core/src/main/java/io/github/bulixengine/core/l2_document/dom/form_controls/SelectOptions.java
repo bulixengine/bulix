@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l2_document.dom.form_controls;
 
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.HTMLSelectElement;
+import io.github.bulixengine.api.form.HTMLSelectElement;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
 import io.github.bulixengine.core.l2_document.dom.dom_types.AsciiWhitespace;
 import org.jetbrains.annotations.Nullable;

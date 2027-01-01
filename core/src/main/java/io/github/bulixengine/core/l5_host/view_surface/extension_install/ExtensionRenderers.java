@@ -7,12 +7,12 @@ import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKi
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
 import io.github.bulixengine.core.l4_paint.paint_item.item_content.SceneDrawer;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
-import io.github.bulixengine.extension.ElementRenderer;
-import io.github.bulixengine.extension.HostDrawSlot;
-import io.github.bulixengine.extension.HostDrawing;
-import io.github.bulixengine.extension.IntrinsicSize;
-import io.github.bulixengine.extension.IntrinsicSizer;
-import io.github.bulixengine.extension.SurfaceImage;
+import io.github.bulixengine.spi.element.ElementRenderer;
+import io.github.bulixengine.spi.element.HostDrawSlot;
+import io.github.bulixengine.spi.element.HostDrawing;
+import io.github.bulixengine.spi.element.IntrinsicSize;
+import io.github.bulixengine.spi.element.IntrinsicSizer;
+import io.github.bulixengine.spi.image.SurfaceImage;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -74,7 +74,7 @@ public final class ExtensionRenderers {
             } catch (RuntimeException e) {
                 if (!reported) {
                     reported = true;
-                    errors.report(io.github.bulixengine.host.ErrorReport.Source.RENDERER, tag, e);
+                    errors.report(io.github.bulixengine.api.ErrorReport.Source.RENDERER, tag, e);
                 }
                 return null;
             }

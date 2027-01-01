@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l5_host.view_surface;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.user_input.UiInput;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.View;
 
 /**
  * 試験だけが使う、公開のビューの中の部品（論理の側から呼ぶ）。利用者の口には無い状態（開いている {@code <select>} の一覧・編集の状態・

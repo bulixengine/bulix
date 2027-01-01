@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources;
 
-import io.github.bulixengine.platform.gpu.RecordView;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
+import io.github.bulixengine.spi.gpu.description.RecordView;
+import io.github.bulixengine.spi.gpu.description.ShaderProgram;
 
 import static org.junit.jupiter.api.Assertions.*;
 

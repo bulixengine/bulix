@@ -1,12 +1,12 @@
 package io.github.bulixengine.demo.video;
 
-import io.github.bulixengine.web.KeyboardEvent;
-import io.github.bulixengine.web.MouseEvent;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.Document;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLMediaElement;
-import io.github.bulixengine.web.Node;
+import io.github.bulixengine.api.event.KeyboardEvent;
+import io.github.bulixengine.api.event.MouseEvent;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.Document;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.html.HTMLMediaElement;
+import io.github.bulixengine.api.dom.Node;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.host_media.VideoDecoderBridge;
 import io.github.bulixengine.core.l1_base.primitives.Clock;

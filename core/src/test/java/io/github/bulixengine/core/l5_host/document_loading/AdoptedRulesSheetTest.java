@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.api.cssom.CSSStyleSheet;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
-import io.github.bulixengine.web.CSSStyleSheet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

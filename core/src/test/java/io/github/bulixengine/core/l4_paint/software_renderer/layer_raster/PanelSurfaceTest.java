@@ -4,8 +4,8 @@ import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlMarkup;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Panel3D;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Panel3D;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
 import io.github.bulixengine.test_support.page_samples.TestScenes;
 import com.sun.management.ThreadMXBean;

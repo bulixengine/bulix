@@ -8,11 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import io.github.bulixengine.platform.window.DragData;
-import io.github.bulixengine.platform.window.DragFile;
-import io.github.bulixengine.platform.window.DropEffect;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.WindowSpec;
+import io.github.bulixengine.api.input.DragData;
+import io.github.bulixengine.api.input.DragFile;
+import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.WindowSpec;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
@@ -208,7 +208,7 @@ class Win32DragAndDropTest {
         }
     }
 
-    private static byte[] read(io.github.bulixengine.platform.window.DragFile file) {
+    private static byte[] read(io.github.bulixengine.api.input.DragFile file) {
         try {
             return file.readBytes();
         } catch (java.io.IOException e) {

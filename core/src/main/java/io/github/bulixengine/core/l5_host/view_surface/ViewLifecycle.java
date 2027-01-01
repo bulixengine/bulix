@@ -2,8 +2,8 @@ package io.github.bulixengine.core.l5_host.view_surface;
 
 import io.github.bulixengine.core.l5_host.view_surface.engine_resources.CloseFailures;
 import java.util.function.BooleanSupplier;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.host.ViewLifecycleListener;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.api.ViewLifecycleListener;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;

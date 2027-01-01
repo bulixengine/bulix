@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.user_input.popup_controls;
 
+import io.github.bulixengine.api.input.KeyCodes;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
-import io.github.bulixengine.platform.window.KeyCodes;
 
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import org.junit.jupiter.api.Test;

@@ -1,13 +1,13 @@
 package io.github.bulixengine.whole_page.user_input;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
-import io.github.bulixengine.platform.window.Clipboard;
+import io.github.bulixengine.api.input.Clipboard;
 
 import io.github.bulixengine.core.l5_host.user_input.popup_controls.SelectPopup;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.TextEditing;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.focus_and_clipboard.UiFocus;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.web.HTMLElement;
+import io.github.bulixengine.api.html.HTMLElement;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 

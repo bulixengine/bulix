@@ -1,13 +1,13 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer;
 
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.gpu.FaultyGpuDevice;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.GpuSurface;
-import io.github.bulixengine.platform.gpu.GpuTexture;
-import io.github.bulixengine.platform.gpu.HostTurnContract;
-import io.github.bulixengine.platform.gpu.TextureDesc;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.gpu.FaultyGpuDevice;
+import io.github.bulixengine.spi.gpu.GpuFrame;
+import io.github.bulixengine.spi.gpu.GpuSurface;
+import io.github.bulixengine.spi.gpu.GpuTexture;
+import io.github.bulixengine.spi.gpu.HostTurnContract;
+import io.github.bulixengine.spi.gpu.description.TextureDesc;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 

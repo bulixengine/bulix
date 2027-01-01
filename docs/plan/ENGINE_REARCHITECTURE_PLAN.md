@@ -49,6 +49,7 @@
 | 手元の検査（BX-420） | Windows の全モジュール 6,735 件（独立照合つき。飛ばしたもの 29）。足した試験 1 件が、移動のイベントを間引く間隔（50 ms）だけ時計を進めていない誤りで落ち、試験を直してそれだけを回し、失敗 0（全件は回し直していない）。`costGate`（65 場面。基準は変えていない）・`startupGate`（rc.10 の 0.94〜1.02 倍）・`memoryAndLatencyGate`（`heap-stages` 10.26 MB）は合格。WPT の段の全件は後退 0・新しい合格 5。直した 3 つの不具合の試験は、直す前の版で落ちることを確かめた。Linux と、MOD との組み合わせは回していない（push の前に回す） |
 | 手元の検査（BX-419E〜BX-419H） | Windows の全モジュール 6,743 件（独立照合つき。飛ばしたもの 30）。道具の案内のリンク切れと、検査用の作業ツリーに残っていた古いフォルダーで 2 件落ち、直してその試験を回し、失敗 0（全件は回し直していない）。Linux（`-Full`）は走った 6,653 件が失敗 0。`costGate`（65 場面。基準は変えていない）・`startupGate`（rc.10 の 0.98〜1.06 倍、Linux は 0.94〜1.04 倍）・`memoryAndLatencyGate`（`heap-stages` 10.24 MB）は両 OS で合格。WPT の段の全件は後退 0・新しい合格 0、JS の WPT は 7 / 7。[BX-420](#bx-420) の入った版で回した。本体のコードは BX-420 から変わっていない（注釈だけ）ので、52,741 頁の突き合わせは回していない。MOD との組み合わせも回していない |
 | 手元の検査（BX-419I） | Windows の全モジュール 6,752 件（独立照合つき。飛ばしたもの 30）が失敗 0。Linux（`-Full`）は走った 6,662 件が失敗 0 で、`costGate`（65 場面）・`startupGate`（rc.10 の 0.96〜1.04 倍）・`memoryAndLatencyGate`・JS の WPT（7 / 7）も合格。本体の Java のコードは変えていない（注釈だけ）ので、Windows の時間の検査は BX-419E〜BX-419H の値のまま |
+| 手元の検査（BX-421） | Windows の全モジュール 6,746 件（独立照合つき。飛ばしたもの 30。時間を見る試験は別に数える）。計測の道具に残った古い名前で 1 件落ち、直して `:core` の全件を回し直し（照合なし）、失敗 0。Linux（`-Full`）は 6,755 件（飛ばしたもの 83）が失敗 0。`costGate`（65 場面。基準は変えていない）・`startupGate`（rc.10 の 0.95〜1.03 倍、Linux は 0.96〜1.10 倍。1 回目は測る前に止まり、`ProbeForBase` で直した）・`memoryAndLatencyGate` は両 OS で合格。WPT の一覧は変わらない（落ちた 0、増えた 0）。MOD の写し（`3d4b82f0`、Minecraft 1.21.1 だけ）は、書き換えの道具と 8 ファイルの手直しで、試験 1,437 件と GameTest 54 件が合格 |
 | まだ回していない検査 | 実機の IME（Windows・Wayland）。rc.12 を入れた実機の Minecraft での操作と、その中での `prewarm()` の効き目 |
 | GitHub の CI | rc.12 の元のコミット `ab21a22e2` で、`build` の 4 つのジョブと、手動で回した `full-tests` の 3 つのジョブ全てが合格（2026-12-27）。1 つ前の `62c4c7607` は、背景で読む画像の試験が読み終わる順番に依っていて 1 件落ちたので、試験を直した（エンジンは変えていない）。文書だけの `76241c2a7` でも、同じ形の `GifAnimationTest` が 1 件落ちた（ほかの 3 つのジョブは合格）。残っていた 2 か所も同じように直した。その後の `9934a9a2a`（BX-371）・`d6a9c1f0d`（BX-370）・`254880016`（BX-400）・`91bec0906`（BX-399B）は合格。`bc07beac2`（BX-399C）は 4 つのジョブのうち Linux の `build` で `ImageLoadEventsTest` が 1 件落ちた。前からある競合（不具合 56）で、[BX-399D](#bx-399d) と一緒に直し、`374435698`（BX-399D）・`e4b416d07`（BX-399E）・`d78b27ebb`（BX-355）は全て合格。`a05dfbb68`（BX-398）は、試験は全て合格したが、CI の Windows で動かせない試験が 1 件増えて `ci-aborted-tests.txt` の上限（18）を超え、落ちた。同じ確認を Linux の CI で動く形でも足し、理由を書いて 19 にした。BX-400 で `costGate` の許容を手元と同じ +1% にしたが、共有の機械でも 65 場面が全て通った。夜の回で落ちていた WPT の 12 本は、`7402185f2` で取り直した一覧で合った |
 | WPT | 段 1 は 12,920 / 15,754（82.0%）、段 2 は 1,101 / 2,001（55.0%）。構文と算出値は 6,661 / 10,637（[§4.3](#wpt-gates)） |
@@ -202,7 +203,7 @@ MOD への取り込み（[BX-398](#bx-398) の残り）は、rc.13 の後に行�
 | DM | 要素の扱いは `ElementRegistry` 1 つから引く。レイアウト・描画・当たり判定は要素の名前を読まない |
 | DN | 確定したフレームは生きた DOM を読まず、書かない。要素の番号と `id` は箱を作るときに写す |
 | DP | 論理のスレッドからの位置の問いは、未反映の変更を確定してから答える。1 件の問いのために全体の索引を作らない |
-| DQ | Web 標準の型は `web` に限り、Java UI・ホスト・拡張・装置・診断を分ける。公式モジュールと MOD も、第三者と同じ公開面を使う |
+| DQ | Web 標準の型は Web の棚（`api.dom` ほか 9 つ。BX-421 までは `web`）に限り、Java UI・ホスト・拡張・装置・診断を分ける。公式モジュールと MOD も、第三者と同じ公開面を使う |
 | **DR** | 中身は持ち主ごとの 1 つの物に集め、終わりはその物ごと手放す。閉じる物は `OwnedResources`、利用者の取っ手は `Lease` を通す（2026-12-24・BX-382） |
 | **DS** | 編集の位置は、箱から作る平文 `EditText` の添字 1 つ。操作 1 回が履歴 1 つ（2026-12-24・BX-381） |
 | **DT** | 状態の値の束縛は節が持ち、DOM の API と同じ口で書く。知らせずに DOM を書く口を置かない（2026-12-24・BX-382） |
@@ -481,7 +482,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | --- | --- |
 | モジュール | `:core`・`:core-gl`・`:core-lwjgl` は Java 21、`:core-desktop`・`:core-vulkan` は Java 25。パッケージは `io.github.bulixengine`。モジュールをまたぐ同じパッケージは 0。起動引数は `bulix.*` で、エンジンの本体は読まない |
 | MOD | 単独のビルド。`bulix-{core,gl,lwjgl}` を `bulix_version` で引き、配布 JAR の `META-INF/jarjar/` に JAR ごと内包する。`bulix-lwjgl` の LWJGL は `requires static` で、LWJGL の無い専用サーバーでは「使えない」と答える |
-| 内部の境界 | `core.*` は実装。`core` の下は層のフォルダー `l1_base`・`l2_document`・`l3_layout`・`l4_paint`・`l5_host` だけで、下の層は上の層を参照しない（[BX-419](#bx-419)）。`l5_host` の中は `engine_context` ← `document_loading` ← `live_view` ← `host_media`・`scene3d_api`・`user_input` ← `accessibility`・`frame_handoff` ← `view_surface` ← `native_window` の一方向。公開の型が内部を呼ぶのは、export しない橋 `internal` を通る、台帳に書いた組だけ |
+| 内部の境界 | `core.*` は実装。`core` の下は層のフォルダー `l1_base`・`l2_document`・`l3_layout`・`l4_paint`・`l5_host` だけで、下の層は上の層を参照しない（[BX-419](#bx-419)）。`l5_host` の中は `engine_context` ← `document_loading` ← `live_view` ← `host_media`・`scene3d_api`・`user_input` ← `accessibility`・`frame_handoff` ← `view_surface` ← `native_window` の一方向。公開の型が内部を呼ぶのは、export しない橋 `api_bridge` を通る、台帳に書いた組だけ |
 | 利用者のコードの例外 | リスナー・タイマー・観測者・スクリプト・拡張・状態・作業スレッドの例外は、ビューに 1 つの `UserErrors` へ 1 度ずつ届く。受け手は `View.Builder#onError`、無ければログ |
 
 **ビューとフレーム**
@@ -602,15 +603,21 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 
 **BX-359　公開する面と依存の向き**
 
-| 面 | 中身 | 許す依存と安定度 |
+公開の面は 2 つだけで、下は機能ごとの棚（パッケージ）が平らに並ぶ（[BX-421](#bx-421)）。読む順は無い。棚の全ての一覧は [core/README.md](../../core/README.md)、名指してよい棚の表は `PublicFaces#ALLOWED`、旧い名前との対応は [移行の案内](../migration.html#packages)。
+
+| 棚 | 中身 | 許す依存と安定度 |
 | --- | --- | --- |
-| `web` | DOM・HTML の要素・CSSOM・Window・観測者・メディアの操作 | ほかの面に依存しない。安定 |
-| `ui` | Signals、部品、生成した型付き CSS | `web` だけ。安定 |
-| `host` | `BulixEngine`・`View`、入力、フレーム、出力、寿命、予算 | `web`・`extension`・要る装置の契約。安定 |
-| `extension` | 要素・振る舞い・描く中身・資源の提供、3D | `web` と自分の値の型。安定 |
-| `platform` | 装置・窓・転送・書体・復号の口と、`OwnedResources` | 低い水準の値の型。版は `bulix-core` と同じで、公式の装置は同じ版とだけ組む |
-| `inspect`・`testing` | 診断の読み取り、入力の台本と再生 | 試験中。初回の公開では形を固めない |
-| `internal` | 実装と公開の契約をつなぐ橋 | 公開しない。互換の保証の外 |
+| `api` の直下 | `BulixEngine`・`View` と、その設定・寿命・誤りの通知 | Web の棚・`api.input`・`api.frame`・`api.accessibility`・`spi`。安定 |
+| `api.dom`・`api.event`・`api.html`・`api.form`・`api.cssom`・`api.canvas`・`api.selection`・`api.transfer`・`api.observer` | Web の標準と同じ名前と動きの型（Web の棚） | Web の棚どうしだけ。安定 |
+| `api.input`・`api.frame`・`api.accessibility` | ビューへ渡す入力、描いた結果、読み上げの木 | Web の棚・`spi`。安定 |
+| `api.ui`・`api.ui.css`・`api.signal` | Java で組む画面、型付き CSS、値の連動 | Web の棚。`api.signal` は何にも依存しない。安定 |
+| `api.scene3d` と、その下の 5 つ | 頁の中の 3D | Web の棚。安定 |
+| `api.devtools`・`api.testing` | 診断の読み取り、入力の台本と再生 | 試験中。初回の公開では形を固めない |
+| `spi` の直下・`spi.element`・`spi.font`・`spi.image` | 拡張の登録、独自の要素・書体・画像の出所 | Web の棚。安定 |
+| `spi.gpu`・`spi.gpu.description`・`spi.window`・`spi.media`・`spi.lifetime` | 装置を作る側の口（GPU・窓・動画の復号と音・資源の閉じ方） | `api.input`・`api.frame` の値の型。版は `bulix-core` と同じで、公式の装置は同じ版とだけ組む |
+| `api_bridge` | 実装と公開の契約をつなぐ橋 | 公開しない。互換の保証の外 |
+
+棚の間に循環は無い。例外は、ほかの棚の型を作る口 `Window`・`Document`・`Scene` から出る参照だけ（`PackageCycleRatchetTest#FACTORIES`）。
 
 公開の署名に内部の型を出さない。安定した面の署名に、試験中の型と装置の実装の型を入れない。向きはモジュールの記述子とクラスパスの両方で検査する。
 
@@ -655,6 +662,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 | BX-410 足した口 | `TextInputHints` に `password`（パスワードの欄か）。真なら `autocorrect` と `spellcheck` は偽で、`EditState` の周りの文字は空。前の 5 引数のコンストラクターは残した。`TextInputHints` を分解して受けるレコードパターンだけは、書き直しが要る |
 | <a id="bx-222a-api"></a>BX-222A 足した口 | `View#accessibility`（`ViewAccessibility`: `tree`・`onUpdate`・`focus`・`press`・`setValue`・`scrollIntoView`）、`AccessibilityTree`・`AccessibilityNode`・`AccessibilityRole`・`AccessibilityUpdate`。どれも足しただけで、利用者は実装しない（後の版で項目が増えてよい）。木と節は変わらない値で、論理の側で取り、どのスレッドで読んでもよい。位置は持たず、`FrameSnapshot#bounds` にハンドルで尋ねる。知らせは続けて変わる間は約 0.1 秒ごとにまとめ、フォーカスの移りはすぐ届く |
 | <a id="bx-420-api"></a>BX-420 足した口 | `Range#getClientRects`・`Range#getBoundingClientRect`（文字の矩形。行ごと。折りたたまれた範囲は、キャレットの立つ位置の幅 0 の矩形）、`Document#elementFromPoint`（何も描かれていない点は根の要素、ビューポートの外は null）。どれも足しただけ。座標はビューポートの CSS px で、未反映の変更を反映してから答える |
+| <a id="bx-421-api"></a>BX-421 替えた口 | 全ての公開の型のパッケージ（上の表）。型の名前とメンバーは同じ。違うのは 2 つ: `WindowEvents.Region` は `api.frame.WindowRegion`（フレームの写しと窓の系の両方が使う）、`EventInit` は `sealed` をやめて `@ApiStatus.NonExtendable`（子の設定が別の棚にある）。利用者のコードは `scripts/release/renamed-packages/RewriteImports.java` が書き換える |
 | BX-213M 足した口 | `Material` の `setBlending`・`setDepthFunc`・`setDepthWrite`・`setColorWrite`・`setPolygonOffset`・`setEmissiveVertexColors`、`Texture#withMipmaps`・`update`、`TextureAtlas` の縮めた画像と `update`、`Scene#setFog(…, FogShape)`。どれも足しただけだが、奥行きの既定は `LESS_EQUAL` に変わった（前と同じ描き方は `DepthFunc.LESS`）。装置の契約 `platform.gpu` は `PipelineDesc`・`TextureDesc`・`GpuFrame#upload`・`GpuPass#depthBias` が変わった。意味と制限は [§2.6](#bx-213m) |
 | BX-213N 足した口 | `Scene#setWorkingColorSpace`（`ColorSpace`: `LINEAR_SRGB`・`SRGB`）、`Material#setLightMap`・`getLightMap`。どれも足しただけで、選ばない世界の画素は変わらない。装置の契約は変えていない。意味は [§2.6](#bx-213n) |
 | <a id="bx-398-api"></a>BX-398 替えた口 | `HostGpu` を `platform` から `platform.gpu` へ移し、番 `HostTurn` を必ず受ける形にした（`openGl(turn)`・`vulkan(…, turn)`）。ホストが自分の描画エンジンの上に作った装置を渡す `device(device, turn)` と、`GpuApi.HOST`・`TextureKind.HOST_TEXTURE` を足した。窓の番号を受ける `openGl(long)`、`turn` の無い `vulkan(…)`、`GpuSurface` の `publishFrame`・`waitForRender` は消した。作る・描く・大きさを変えるのはホストの描画スレッドから、閉じるのはどのスレッドからでもよい |
@@ -666,7 +674,7 @@ GPU の資源の会計（`ResourcePool`・`ResourceAccount`）は記憶ではな
 
 #### 前後の版を比べる道具（BX-384A〜BX-384I）
 
-公開 API `testing` にある。2 つの版に同じ時刻つきの入力を流し、層（DOM の形・規則・計算済みのスタイル・位置・画素）ごとに、違いが最初に現れた時刻と直前の入力を返す。
+公開 API `api.testing` にある。2 つの版に同じ時刻つきの入力を流し、層（DOM の形・規則・計算済みのスタイル・位置・画素）ごとに、違いが最初に現れた時刻と直前の入力を返す。
 
 | 型 | 役割 |
 | --- | --- |
@@ -844,7 +852,7 @@ Minecraft（NeoForge 1.21.1・GL・1280×720・約 200 塊・上限 144 fps・RT
 | テクスチャの一部の更新 | `Texture#update(x, y, 幅, 高さ, argb)`、`TextureAtlas#update` | 描いている途中のフレームは前の中身のまま。縮めた画像も合わせる |
 | 霧の形 | `Scene#setFog(…, FogShape)`（`SPHERE`・`CYLINDER`） | 円筒は、水平の距離と高さの差の大きい方。正投影のカメラは形に依らず奥行き |
 
-装置の契約 `platform.gpu` は、`PipelineDesc` の合成（`BlendOp`）・比べ方（`CompareOp`）・色の書き方、`TextureDesc` の段の数、`GpuFrame#upload` の段、`GpuPass#depthBias` が増えた。自分で装置を実装したものは直さないと使えない（公式の 2 つのほかには無い）。
+装置の契約 `spi.gpu` は、`PipelineDesc` の合成（`BlendOp`）・比べ方（`CompareOp`）・色の書き方、`TextureDesc` の段の数、`GpuFrame#upload` の段、`GpuPass#depthBias` が増えた。自分で装置を実装したものは直さないと使えない（公式の 2 つのほかには無い）。
 
 **結果**
 
@@ -953,6 +961,7 @@ MOD の 2 度目の要望から足した [BX-402](#bx-402)・[BX-403](#bx-403)�
 | 54 | [BX-263 ②〜⑥⑧](#bx-263) | WPT の目標の確定、ファズ、上限、`SECURITY.md` | 順 47〜51 の後 |
 | 55 | [BX-264](#bx-264) | v2.0.0 GA | 全て |
 | 独立 | [BX-420](#bx-420) | `::before` が木の順に重なり、`Window` だけの受け手にもイベントが届き、絶対配置の子までスクロールできる（不具合 83〜85）。範囲の文字の矩形と、点の下の要素を、頁のコードへ答える | **完了**（2027-01-01） |
+| 独立 | [BX-421](#bx-421) | 公開の型を、呼ぶ側の `api` と、作って差し込む側の `spi` の 2 つにまとめ、機能ごとの棚に分ける | **完了**（2027-01-01）。[結果](#bx-421)。rc.13 の前に入れる（名前が変わるので、発行のたびに変えない） |
 | 独立 | [BX-251](#bx-251) | `2.0.0-alpha.1` を Maven Central へ出す | 後回し（2026-12-26）。準備は済み。出す時期は利用者が決め、鍵が要る。遅くとも beta（順 52）の前 |
 
 <a id="exceptions"></a>
@@ -1434,7 +1443,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 #### BX-410　パスワードの欄を伏せる
 
-**結果**（2026-12-31）　`<input type="password">` の文字が、画面・フレームの写し・`inspect` の答え・ホストへ渡す文字のどこにも出なくなった（不具合 72）。値・`input` のイベント・送る値は変えていない。
+**結果**（2026-12-31）　`<input type="password">` の文字が、画面・フレームの写し・`api.devtools` の答え・ホストへ渡す文字のどこにも出なくなった（不具合 72）。値・`input` のイベント・送る値は変えていない。
 
 **漏れていた所**　画面のほかに 2 つあった。キャレットの周りの文字（`EditState#textBefore`・`textAfter`）と、IME の変換の窓へ渡す文字。語ごとの移動とダブルクリックも、見えないはずの語の境を教えていた。
 
@@ -1490,7 +1499,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 #### BX-419　ソースのフォルダーを層と関心事で分ける
 
-**狙い**　1 クラス 600 行までの規則で型は小さく分けたが、入れるフォルダーは分けていなかった（`core.css` は 173 型、`core.layout.fragment` は 126 型、`core.dom.node` は 103 型が 1 つのフォルダーにあった）。層と関心事をフォルダーの名前で見えるようにし、二重の表現と要らない計算を見つけやすくする。公開 API（`web`・`ui`・`host`・`extension`・`platform`・`inspect`・`testing`）は、名前も形も変えない。
+**狙い**　1 クラス 600 行までの規則で型は小さく分けたが、入れるフォルダーは分けていなかった（`core.css` は 173 型、`core.layout.fragment` は 126 型、`core.dom.node` は 103 型が 1 つのフォルダーにあった）。層と関心事をフォルダーの名前で見えるようにし、二重の表現と要らない計算を見つけやすくする。公開 API（`web`・`ui`・`host`・`extension`・`platform`・`inspect`・`testing`）は、この段では名前も形も変えない（公開の面の整理は [BX-421](#bx-421)）。
 
 **形**　`core` の下は層のフォルダーだけにする: `l1_base`・`l2_document`・`l3_layout`・`l4_paint`・`l5_host`。層の番号は §2.2 の表と同じで、`LayerDependencyRatchetTest` はフォルダーの名前から層を読む。枝の根のフォルダーには取りまとめの型だけを置き、葉は関心事ごとのフォルダーに分ける。根は葉を参照してよく、葉は根を参照しない。葉どうしで使う型は、いちばん下の葉に置く。
 
@@ -1526,6 +1535,18 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 守る形は 3 つ。①文書の実装 `HtmlDocument` を名指してよいのは段 7 と根だけで、下は `NodeDocument`・`DocumentContext` を通す。②部品ごとの状態は、`NodeRare` に欄を足さず、部品が持つ `NodeSlot.lasting()` の定数で節に置く。使わない節は何も持たない。③節に置いた状態は `cross-frame-state.txt` に 1 行ずつ載せる（`CrossFrameStateRatchetTest`）。
 
+<a id="bx-421"></a>
+
+#### BX-421　公開の面を `api` と `spi` の 2 つにまとめる
+
+**狙い**　公開のパッケージは、`web`・`ui`・`host`・`extension`・`platform`・`inspect`・`testing` と、公開しない `internal` が `core` と同じ段に並んでいた。名前からは、使う物なのか作る物なのかが分からず、`web` には 103 型、`host` には 45 型が 1 つのフォルダーにあった。使う人が、したいことから棚を選び、短い import で使えるようにする。
+
+**形**　根は 2 つ: 呼ぶ側の `api` と、機能や装置を作って差し込む側の `spi`。その下は機能ごとの棚を平らに並べ、どの棚も 20 型までにする。棚の表は [§2.5](#bx-359)。橋 `internal` は、公開 API と実装の間の橋だと分かる `api_bridge` に改めた。
+
+**移し方**　型の名前とメンバーは変えない（違いは [§2.5](#bx-421-api) の 2 つだけ）。利用者と MOD のために、古い名前を新しい名前へ書き換える道具と、型ごとの対応表を `scripts/release/renamed-packages` に置いた（配布用の枝にも入れる）。MOD は、rc.13 の版へ上げるときに同じ道具を掛ける。MOD には、パッケージ名の先頭で「頁のスクリプトに見せる型」を決めている所があり、そこは手で直す。`api.` 全体に広げると `View` や `NetworkPolicy` まで見えるので、Web の標準の 9 つの棚だけを許す。
+
+**結果**　[段の記録](stages/BX-400-499.md#bx-421)。
+
 #### BX-406　rc.13 を発行し、MOD へ渡す
 
 **目的**　MOD の最初の beta に載せる版を出す。性能は、開発機でなく低性能 PC の線で確かめる。
@@ -1536,7 +1557,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 | 分け方 | 入るもの |
 | --- | --- |
-| 互換を壊す変更 | `HostGpu` の作り直し（[BX-398](#bx-398-api)）、装置の契約の `shareImage` → `shareTexture`（[BX-403](#bx-403-api)）。ほかにあるかは、手順 1 の比較で確かめる |
+| 互換を壊す変更 | `HostGpu` の作り直し（[BX-398](#bx-398-api)）、装置の契約の `shareImage` → `shareTexture`（[BX-403](#bx-403-api)）、全ての公開の型のパッケージ（[BX-421](#bx-421-api)。移行の案内は [migration](../migration.html#packages)）。ほかにあるかは、手順 1 の比較で確かめる |
 | 動作の変更 | つまみ・ラジオボタン・数値の欄の矢印キーと、`step` の無い数の欄の小数（[BX-402](#bx-402)）、予算が足りないときの描き方と、見えないビューの描画先（[BX-403](#bx-403)）、CSS の中の相対の名前の数え方と、閉じ忘れが次の CSS へ漏れないこと（[BX-409](#bx-409)）、描くスレッドが `View#post` の仕事を動かさないこと（[BX-408](#bx-408)）、伏せたパスワード（[BX-410](#bx-410)） |
 | 足した口 | ホストが渡す動画、動画の名前の読み替え、使い終えた画像の知らせ（[BX-404](#bx-404)）、パスワードの欄か（`TextInputHints#password`。[BX-410](#bx-410)）、役割・名前・状態の木（[BX-222A](#bx-222a)）、範囲の文字の矩形と点の下の要素（[BX-420](#bx-420-api)） |
 | 速さと資源 | [BX-371](#bx-371)・[BX-370](#bx-370)・[BX-369](#bx-369)・[BX-399A〜BX-399E](#bx-399)・[BX-400](#bx-400)・[BX-355](#bx-355)・[BX-401](#bx-401)・[BX-403](#bx-403)・[BX-405A〜BX-405F](#bx-405)・[BX-407A〜BX-407C](#bx-407)（単体のアプリだけ） |
@@ -2408,7 +2429,7 @@ F3 の文字の帯が HUD に重なると、その部分だけ HUD が消える�
 
 - `openWindow` の約束を変えない。初期化 `setup` は、最初に描く前と入力を渡す前に、論理の側で 1 度だけ動く。クラスパスの資源は、呼んだスレッドのクラスローダーで開く。例外は、今と同じ形で呼び手へ届く。
 - 窓は、窓を開いたスレッドだけが触る。B で裏へ回すのは、エンジンの用意のほう。
-- C で窓の契約 `platform.window` を変えるときは、足すだけにし、自作の窓の系を壊さない。`Render.GPU`・`VULKAN`・`SOFTWARE` を名指しした窓は、今のまま。GPU を作れなければ、今と同じく CPU で描き続ける。
+- C で窓の契約 `spi.window` を変えるときは、足すだけにし、自作の窓の系を壊さない。`Render.GPU`・`VULKAN`・`SOFTWARE` を名指しした窓は、今のまま。GPU を作れなければ、今と同じく CPU で描き続ける。
 
 **試験**　B は、窓・ビュー・初期化のどれか 1 つを失敗させ、先に終わる順も入れ替えて、残る物が 0 で、呼び手に届く例外が今と同じことを見る。C は、描画先が替わる前後の画素を、CPU と GPU の今の一致の基準で比べ、替わる途中に大きさの変更・スクロール・入力・閉じるを重ねる。
 

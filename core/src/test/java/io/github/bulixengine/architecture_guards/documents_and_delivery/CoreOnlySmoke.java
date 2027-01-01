@@ -1,8 +1,8 @@
 package io.github.bulixengine.architecture_guards.documents_and_delivery;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.api.View;
 
 /** BX-128: {@code :core} だけで動くことの確認。失敗したら例外で終了コードが非 0 になる。 */
 public final class CoreOnlySmoke {

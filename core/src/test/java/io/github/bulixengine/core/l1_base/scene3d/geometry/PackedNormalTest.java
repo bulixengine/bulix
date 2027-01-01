@@ -3,8 +3,8 @@ package io.github.bulixengine.core.l1_base.scene3d.geometry;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.PackedNormal;
-import io.github.bulixengine.platform.gpu.VertexAttr;
-import io.github.bulixengine.platform.gpu.VertexLayout;
+import io.github.bulixengine.spi.gpu.description.VertexAttr;
+import io.github.bulixengine.spi.gpu.description.VertexLayout;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;

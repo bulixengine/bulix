@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l1_base.scene3d.scene_settings;
 
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.CompareOp;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
+import io.github.bulixengine.spi.gpu.description.CompareOp;
 
 /**
  * 材質のうち、画素を描画先へ重ねるときの設定（色を決める設定は {@code MaterialDesc}）。どの組も描く口（パイプライン）1 つに当たる。

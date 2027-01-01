@@ -143,8 +143,8 @@ public class FontLifecycleTest {
 
     @Test
     void asyncWarmUpIsIdempotent() {
-        io.github.bulixengine.host.BulixEngine.preloadSystemFonts(); // 公開の口（BX-366D）
-        io.github.bulixengine.host.BulixEngine.preloadSystemFonts();
+        io.github.bulixengine.api.BulixEngine.preloadSystemFonts(); // 公開の口（BX-366D）
+        io.github.bulixengine.api.BulixEngine.preloadSystemFonts();
         SystemFonts.warmUpAsync();
         assertFalse(SystemFonts.system().isEmpty());
     }
@@ -155,7 +155,7 @@ public class FontLifecycleTest {
         LoadedFace loaded = opened();
         float advance = loaded.advanceEm('W');
         assertTrue(LoadedFace.openHandleCount() >= 1);
-        try (io.github.bulixengine.host.BulixEngine engine = io.github.bulixengine.host.BulixEngine.builder().build()) {
+        try (io.github.bulixengine.api.BulixEngine engine = io.github.bulixengine.api.BulixEngine.builder().build()) {
             engine.budget().trim();
         }
         assertEquals(0, LoadedFace.openHandleCount(), "trim で使っていない書体のファイルを閉じる");

@@ -2,12 +2,12 @@ package io.github.bulixengine.core.l4_paint.gpu_renderer;
 
 import io.github.bulixengine.core.l4_paint.gpu_renderer.host_lent_device.LentSurface;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuShared;
-import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.HostGpu;
-import io.github.bulixengine.platform.gpu.HostTurn;
-import io.github.bulixengine.platform.gpu.GpuBackendProvider;
-import io.github.bulixengine.platform.gpu.GpuContext;
-import io.github.bulixengine.platform.gpu.GpuSurface;
+import io.github.bulixengine.api.frame.GpuApi;
+import io.github.bulixengine.spi.gpu.HostGpu;
+import io.github.bulixengine.spi.gpu.HostTurn;
+import io.github.bulixengine.spi.gpu.GpuBackendProvider;
+import io.github.bulixengine.spi.gpu.GpuContext;
+import io.github.bulixengine.spi.gpu.GpuSurface;
 
 import java.util.ArrayList;
 import java.util.Comparator;

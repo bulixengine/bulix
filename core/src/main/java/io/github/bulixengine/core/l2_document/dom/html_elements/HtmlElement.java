@@ -17,19 +17,19 @@ import io.github.bulixengine.core.l2_document.dom.resource_loading.MediaElementO
 import java.util.Map;
 import io.github.bulixengine.core.l1_base.primitives.Lease;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
-import io.github.bulixengine.web.CSSStyleDeclaration;
-import io.github.bulixengine.web.DOMException;
-import io.github.bulixengine.web.DOMRect;
-import io.github.bulixengine.web.DOMTokenList;
-import io.github.bulixengine.web.Element;
-import io.github.bulixengine.web.HTMLElement;
-import io.github.bulixengine.web.HTMLCollection;
-import io.github.bulixengine.web.Node;
-import io.github.bulixengine.web.ScrollIntoViewOptions;
-import io.github.bulixengine.web.ValidityState;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
+import io.github.bulixengine.api.dom.DOMException;
+import io.github.bulixengine.api.dom.DOMRect;
+import io.github.bulixengine.api.dom.DOMTokenList;
+import io.github.bulixengine.api.dom.Element;
+import io.github.bulixengine.api.html.HTMLElement;
+import io.github.bulixengine.api.dom.HTMLCollection;
+import io.github.bulixengine.api.dom.Node;
+import io.github.bulixengine.api.cssom.ScrollIntoViewOptions;
+import io.github.bulixengine.api.form.ValidityState;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.HostDrawer;
-import io.github.bulixengine.web.MediaError;
+import io.github.bulixengine.api.html.MediaError;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -56,7 +56,7 @@ public class HtmlElement extends HtmlNode implements ReflectedAttributes {
 
     /**
      * 名前 {@code tag} の要素を作る（解析・{@code createElement}・複製の共通の入口。BX-361A）。種類の決まった要素は種類ごとの公開の型
-     * （{@code input} なら {@link io.github.bulixengine.web.HTMLInputElement}）を実装する型で作る。
+     * （{@code input} なら {@link io.github.bulixengine.api.form.HTMLInputElement}）を実装する型で作る。
      */
     public static HtmlElement create(String tag) {
         return HtmlElementKinds.create(tag);

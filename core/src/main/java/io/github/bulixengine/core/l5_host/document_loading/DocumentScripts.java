@@ -5,8 +5,8 @@ import io.github.bulixengine.core.l2_document.dom.document_object.DomWindow;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
-import io.github.bulixengine.host.ScriptHost;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.api.ScriptHost;
+import io.github.bulixengine.api.dom.Element;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -99,7 +99,7 @@ public final class DocumentScripts {
         try {
             window.runCallback(() -> host.runScript(window, source));
         } catch (RuntimeException e) {
-            window.errors().report(io.github.bulixengine.host.ErrorReport.Source.SCRIPT, src != null ? src : "", e);
+            window.errors().report(io.github.bulixengine.api.ErrorReport.Source.SCRIPT, src != null ? src : "", e);
         }
     }
 

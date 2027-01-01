@@ -2,7 +2,7 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 /**
  * {@link GlDevice} の、フレームごとに回す面のフェンス（BX-389 で {@link GlDevice} から分けた）: フレームの終わりにその面のフェンスを置き、同じ面を

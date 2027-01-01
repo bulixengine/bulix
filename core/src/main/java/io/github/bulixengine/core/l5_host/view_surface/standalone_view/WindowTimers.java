@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l5_host.view_surface.standalone_view;
 
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
 import io.github.bulixengine.core.l2_document.dom.document_object.DomWindow;
-import io.github.bulixengine.web.FrameRequestCallback;
+import io.github.bulixengine.api.dom.FrameRequestCallback;
 
 /**
  * 文書の Window のタイマーの口をビューの登録簿 {@link UiTimers} へつなぐ（単体の窓〈{@code StandaloneViewer}・デモ〉が文書を入れたとき）。

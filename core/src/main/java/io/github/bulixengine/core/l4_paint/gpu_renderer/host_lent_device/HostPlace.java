@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l4_paint.gpu_renderer.host_lent_device;
 
-import io.github.bulixengine.platform.gpu.HostTurn;
+import io.github.bulixengine.spi.gpu.HostTurn;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

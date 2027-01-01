@@ -2,11 +2,11 @@ package io.github.bulixengine.core.l2_document.dom.event_dispatch;
 
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
 import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
-import io.github.bulixengine.web.EventTarget;
-import io.github.bulixengine.web.AbortSignal;
-import io.github.bulixengine.web.Event;
-import io.github.bulixengine.web.EventListener;
-import io.github.bulixengine.web.EventListenerOptions;
+import io.github.bulixengine.api.event.EventTarget;
+import io.github.bulixengine.api.event.AbortSignal;
+import io.github.bulixengine.api.event.Event;
+import io.github.bulixengine.api.event.EventListener;
+import io.github.bulixengine.api.event.EventListenerOptions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -134,7 +134,7 @@ public class EventDispatcher {
         try {
             entry.listener().handleEvent(event);
         } catch (Exception e) {
-            (microtasks != null ? microtasks.errors() : UserErrors.LOG).report(io.github.bulixengine.host.ErrorReport.Source.EVENT_LISTENER, event.getType(), e);
+            (microtasks != null ? microtasks.errors() : UserErrors.LOG).report(io.github.bulixengine.api.ErrorReport.Source.EVENT_LISTENER, event.getType(), e);
         } finally {
             if (ce != null && entry.passive()) {
                 ce.setInPassiveListener(false);

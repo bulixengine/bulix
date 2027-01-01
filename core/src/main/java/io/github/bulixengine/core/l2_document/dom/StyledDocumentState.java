@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom;
 
-import io.github.bulixengine.web.CSSStyleDeclaration;
+import io.github.bulixengine.api.cssom.CSSStyleDeclaration;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.css.element_state.StateLookup;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentState;

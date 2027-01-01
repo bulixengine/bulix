@@ -7,8 +7,8 @@ import io.github.bulixengine.core.l2_document.css.stylesheet.CssParser;
 import io.github.bulixengine.core.l2_document.css.stylesheet.StyleSheet;
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.CssMath;
 import io.github.bulixengine.core.l2_document.css.property_values.length_and_calc.LengthResolver;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import org.junit.jupiter.api.Test;
 
 

@@ -3,12 +3,12 @@ package io.github.bulixengine.chrome_comparison.input_and_editing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.HostInput;
-import io.github.bulixengine.host.KeyMods;
-import io.github.bulixengine.host.MouseButton;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.web.HTMLTextAreaElement;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.form.HTMLTextAreaElement;
+import io.github.bulixengine.api.input.HostInput;
+import io.github.bulixengine.api.input.KeyMods;
+import io.github.bulixengine.api.input.MouseButton;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

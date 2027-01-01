@@ -143,7 +143,7 @@ class CompositionPropertyTest {
             t.appendData(LATER);
             return t;
         }
-        if (n instanceof io.github.bulixengine.web.Comment c) {
+        if (n instanceof io.github.bulixengine.api.dom.Comment c) {
             c.setData(LATER);
         } else if (r.nextInt(3) > 0 || n.definition().replaced() != io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent.NONE) {
             ((HtmlElement) n).setAttribute(r.nextBoolean() ? "data-later" : "value", LATER);
@@ -160,7 +160,7 @@ class CompositionPropertyTest {
     }
 
     private static boolean holdsDraft(HtmlNode n) {
-        return n instanceof io.github.bulixengine.web.CharacterData c ? c.getData().contains(LATER) : n.attributesCopy().containsValue(LATER);
+        return n instanceof io.github.bulixengine.api.dom.CharacterData c ? c.getData().contains(LATER) : n.attributesCopy().containsValue(LATER);
     }
 
     /** 変換のどの時に、頁が文書のどこへ何を書いても、書いた節は、書いた物を持ったまま文書に残る。書かなければ、選んでいた物は替わる。 */

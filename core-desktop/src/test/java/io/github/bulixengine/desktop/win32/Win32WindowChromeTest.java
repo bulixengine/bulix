@@ -2,13 +2,14 @@ package io.github.bulixengine.desktop.win32;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.api.frame.WindowRegion;
+import io.github.bulixengine.api.input.CursorShape;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l5_host.native_window.WindowApp;
-import io.github.bulixengine.platform.window.WindowEvents;
-import io.github.bulixengine.platform.window.PlatformWindow;
-import io.github.bulixengine.platform.window.WindowSpec;
-import io.github.bulixengine.platform.window.WindowState;
+import io.github.bulixengine.spi.window.WindowEvents;
+import io.github.bulixengine.spi.window.PlatformWindow;
+import io.github.bulixengine.spi.window.WindowSpec;
+import io.github.bulixengine.spi.window.WindowState;
 import io.github.bulixengine.core.l5_host.native_window.WindowedView;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import org.junit.jupiter.api.AfterEach;
@@ -112,7 +113,7 @@ class Win32WindowChromeTest {
     @Test
     void framelessWindowsAreAllClientAndResizeFromTheirEdges() {
         WindowEvents dragLeftHalf = new WindowEvents() {
-            @Override public Region regionAt(double x, double y) { return y < 30 ? Region.CAPTION : Region.CLIENT; }
+            @Override public WindowRegion regionAt(double x, double y) { return y < 30 ? WindowRegion.CAPTION : WindowRegion.CLIENT; }
         };
         try (Win32Window w = open(WindowSpec.of("frameless", 200, 120).decorated(false), dragLeftHalf)) {
             int[] r = windowRect(w);
@@ -135,7 +136,7 @@ class Win32WindowChromeTest {
     @Test
     void decoratedWindowsKeepTheOsFrameAndAddThePageDragRegions() {
         WindowEvents dragLeft = new WindowEvents() {
-            @Override public Region regionAt(double x, double y) { return x < 50 ? Region.CAPTION : Region.CLIENT; }
+            @Override public WindowRegion regionAt(double x, double y) { return x < 50 ? WindowRegion.CAPTION : WindowRegion.CLIENT; }
         };
         try (Win32Window w = open(WindowSpec.of("framed", 200, 120), dragLeft)) {
             assertEquals(Win32.HTCAPTION, hit(w, 10, 10), "頁の app-region: drag は題の棒");
@@ -326,8 +327,8 @@ class Win32WindowChromeTest {
     @Test
     void theMaximizeButtonIsAnsweredAsHtMaxButtonAndItsClicksReachThePage() throws Throwable {
         Recorder r = new Recorder() {
-            @Override public Region regionAt(double x, double y) {
-                return y >= 30 ? Region.CLIENT : x >= 100 && x < 140 ? Region.MAXIMIZE_BUTTON : Region.CAPTION;
+            @Override public WindowRegion regionAt(double x, double y) {
+                return y >= 30 ? WindowRegion.CLIENT : x >= 100 && x < 140 ? WindowRegion.MAXIMIZE_BUTTON : WindowRegion.CAPTION;
             }
         };
         try (Win32Window w = open(WindowSpec.of("snap", 200, 120).decorated(false), r)) {

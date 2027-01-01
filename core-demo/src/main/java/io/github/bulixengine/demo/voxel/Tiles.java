@@ -1,6 +1,6 @@
 package io.github.bulixengine.demo.voxel;
 
-import io.github.bulixengine.extension.scene3d.TextureAtlas;
+import io.github.bulixengine.api.scene3d.TextureAtlas;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;

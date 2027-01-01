@@ -4,13 +4,12 @@ import io.github.bulixengine.core.l4_paint.gpu_renderer.GpuBackends;
 
 import io.github.bulixengine.lwjgl.LwjglGlApi;
 
-import io.github.bulixengine.platform.gpu.ViewFormat;
+import io.github.bulixengine.spi.gpu.description.ViewFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.GpuRecords;
-import io.github.bulixengine.platform.gpu.GpuFrame;
-import io.github.bulixengine.platform.gpu.ShaderProgram;
+import io.github.bulixengine.spi.gpu.GpuFrame;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuRecordStore;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -47,12 +46,12 @@ class GlVramDeviceTest {
             GL.createCapabilities();
             vao = GL30.glGenVertexArrays();
             GL30.glBindVertexArray(vao);
-            program = link(io.github.bulixengine.platform.gpu.Glsl.gl150("""
+            program = link(io.github.bulixengine.spi.gpu.description.Glsl.gl150("""
                     void main() {
                         vec2 p = vec2(float((EF_VERTEX_ID << 1) & 2), float(EF_VERTEX_ID & 2));
                         gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
                     }
-                    """), io.github.bulixengine.platform.gpu.Glsl.gl150(io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderSources.RECORDS + """
+                    """), io.github.bulixengine.spi.gpu.description.Glsl.gl150(io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.ShaderSources.RECORDS + """
                     out vec4 o;
                     void main() {
                         int x = int(gl_FragCoord.x);

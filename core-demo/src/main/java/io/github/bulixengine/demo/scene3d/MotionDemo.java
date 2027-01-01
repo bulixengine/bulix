@@ -1,13 +1,13 @@
 package io.github.bulixengine.demo.scene3d;
 
-import io.github.bulixengine.extension.scene3d.AnimationAction;
-import io.github.bulixengine.extension.scene3d.AnimationMixer;
-import io.github.bulixengine.extension.scene3d.BufferAttribute;
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
-import io.github.bulixengine.extension.scene3d.Group;
-import io.github.bulixengine.extension.scene3d.KeyframeTrack;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.SkinnedMesh;
+import io.github.bulixengine.api.scene3d.AnimationAction;
+import io.github.bulixengine.api.scene3d.AnimationMixer;
+import io.github.bulixengine.api.scene3d.Group;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.SkinnedMesh;
+import io.github.bulixengine.api.scene3d.animation.KeyframeTrack;
+import io.github.bulixengine.api.scene3d.material.BufferAttribute;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
 import java.util.ArrayList;
 import java.util.List;
 

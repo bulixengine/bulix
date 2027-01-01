@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DSnapshot;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.SceneLook;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.WorkingColor;
-import io.github.bulixengine.platform.gpu.BlendOp;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
 
 /**
  * {@link SoftwareScene3DRasterizer} の画素の色。GL / Vulkan 版（{@code Scene3DShaderSources.SCENE3D_FRAGMENT}）と同じ式で、色はどれも計算の値

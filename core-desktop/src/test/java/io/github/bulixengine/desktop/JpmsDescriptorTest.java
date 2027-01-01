@@ -77,9 +77,12 @@ class JpmsDescriptorTest {
             ROOT + "vulkan", Path.of("core-vulkan/src/main/java"),
             ROOT + "desktop", Path.of("core-desktop/src/main/java"));
 
-    /** 一般に export する公開の面（計画書 §2.5 の BX-359。core だけが持つ）。 */
-    static final Set<String> PUBLIC_PACKAGES = Set.of("web", "ui", "ui.css", "host", "extension", "extension.scene3d", "platform",
-            "platform.gpu", "platform.media", "platform.window", "inspect", "testing").stream().map(p -> ROOT + p).collect(Collectors.toSet());
+    /** 一般に export する公開の棚（計画書 §2.5 の BX-421。core だけが持つ）。 */
+    static final Set<String> PUBLIC_PACKAGES = Stream.of("api", "api.accessibility", "api.canvas", "api.cssom", "api.devtools", "api.dom",
+            "api.event", "api.form", "api.frame", "api.html", "api.input", "api.observer", "api.scene3d", "api.scene3d.animation",
+            "api.scene3d.camera", "api.scene3d.light", "api.scene3d.material", "api.scene3d.math", "api.selection", "api.signal", "api.testing",
+            "api.transfer", "api.ui", "api.ui.css", "spi", "spi.element", "spi.font", "spi.gpu", "spi.gpu.description", "spi.image", "spi.lifetime",
+            "spi.media", "spi.window").map(p -> ROOT + p).collect(Collectors.toSet());
 
     /** 限った相手にだけ出す実装のパッケージ（パッケージ → 相手のモジュール）。 */
     static final Map<String, Set<String>> FRIEND_EXPORTS = Map.of(
@@ -158,8 +161,8 @@ class JpmsDescriptorTest {
         assertEquals(new TreeSet<>(FRIEND_EXPORTS.keySet()), friends, "限った export は GL と Vulkan の描画器だけ");
         assertEquals(List.of(), bad);
         Set<String> internal = descriptors.get(ROOT + "core").packages().stream()
-                .filter(p -> p.startsWith(ROOT + "core") || p.startsWith(ROOT + "common") || p.startsWith(ROOT + "internal")).collect(Collectors.toSet());
-        assertTrue(internal.containsAll(Set.of(ROOT + "internal", ROOT + "core.l5_host.document_loading", ROOT + "core.l5_host.live_view", ROOT + "core.l5_host.user_input", ROOT + "core.l5_host.view_surface", ROOT + "core.l5_host.native_window")), "実装と起動用の橋は core の中にある: " + internal);
+                .filter(p -> p.startsWith(ROOT + "core") || p.startsWith(ROOT + "common") || p.startsWith(ROOT + "api_bridge")).collect(Collectors.toSet());
+        assertTrue(internal.containsAll(Set.of(ROOT + "api_bridge", ROOT + "core.l5_host.document_loading", ROOT + "core.l5_host.live_view", ROOT + "core.l5_host.user_input", ROOT + "core.l5_host.view_surface", ROOT + "core.l5_host.native_window")), "実装と起動用の橋は core の中にある: " + internal);
         internal.forEach(p -> assertFalse(coreExports.contains(p), "実装のパッケージを出さない: " + p));
     }
 
@@ -290,7 +293,7 @@ class JpmsDescriptorTest {
         assertTrue(declared("CanvasBacking.Factory", Set.of(ROOT + "core.l2_document.dom.html_elements.CanvasBacking$Factory")));
         assertTrue(declared("Factory", Set.of(ROOT + "core.l2_document.dom.html_elements.CanvasBacking$Factory")), "入れ子の中からは単純名で呼ぶ");
         assertFalse(declared("Backing.Factory", Set.of(ROOT + "core.l2_document.dom.html_elements.CanvasBacking$Factory")), "名前の途中で切らない");
-        assertFalse(declared("WindowSystem", Set.of(ROOT + "platform.gpu.GpuBackendProvider")));
+        assertFalse(declared("WindowSystem", Set.of(ROOT + "spi.gpu.GpuBackendProvider")));
     }
 
     /** 名前つきのパッケージの参照（内部名 {@code io/github/bulixengine/x/Y}・点の名前 {@code io.github.bulixengine.x.Y}）。 */
@@ -344,8 +347,8 @@ class JpmsDescriptorTest {
     void packageReferencesAreReadFromDescriptorsAndNames() {
         assertEquals(Set.of(ROOT + "core.l1_base.primitives"), enginePackages("(Lio/github/bulixengine/core/l1_base/primitives/Clock;)V"));
         assertEquals(Set.of(ROOT + "core.l5_host.native_window"), enginePackages("io.github.bulixengine.core.l5_host.native_window.StandaloneViewer"));
-        assertEquals(Set.of(ROOT + "host", ROOT + "internal"),
-                enginePackages("(Lio/github/bulixengine/internal/EnginePlatform$ViewSpec;)Lio/github/bulixengine/host/View;"));
+        assertEquals(Set.of(ROOT + "api", ROOT + "api_bridge"),
+                enginePackages("(Lio/github/bulixengine/api_bridge/ViewSpec;)Lio/github/bulixengine/api/View;"));
         assertEquals(Set.of(), enginePackages("io.github.bulixengine.core"), "パッケージの名前だけ（型が続かない）は数えない");
     }
 
@@ -374,9 +377,9 @@ class JpmsDescriptorTest {
     void anOutsideModuleCannotCompileAgainstInternalPackages(@TempDir Path tmp) throws IOException {
         String core = "requires io.github.bulixengine.core;";
         assertEquals(List.of(), compileConsumer(tmp.resolve("ok"), core,
-                "static Object v() { return io.github.bulixengine.host.BulixEngine.html(\"<p>x</p>\"); }"), "公開の面は使える");
+                "static Object v() { return io.github.bulixengine.api.BulixEngine.html(\"<p>x</p>\"); }"), "公開の面は使える");
         Map<String, String[]> internal = new LinkedHashMap<>();
-        internal.put("bridge", new String[] {core, "static Object v() { return (io.github.bulixengine.internal.EnginePlatform) null; }"});
+        internal.put("bridge", new String[] {core, "static Object v() { return (io.github.bulixengine.api_bridge.EnginePlatform) null; }"});
         internal.put("common", new String[] {core, "static Object v() { return (io.github.bulixengine.core.l5_host.EngineRuntime) null; }"});
         internal.put("kernel", new String[] {core, "static Object v() { return (io.github.bulixengine.core.l1_base.primitives.Clock) null; }"});
         internal.put("gl", new String[] {core + " requires io.github.bulixengine.gl;", "static Object v() { return (io.github.bulixengine.gl.GlDevice) null; }"});
@@ -398,21 +401,21 @@ class JpmsDescriptorTest {
                 String html = "<body style='margin:0;background:#00ff00'><div style='width:20px;height:20px;background:rgb(255,0,0)'></div>"
                         + "<p style='font-size:12px'>module path</p></body>";
                 int[] corner = new int[1];
-                try (io.github.bulixengine.host.View v = io.github.bulixengine.host.BulixEngine.html(html).size(40, 40)
+                try (io.github.bulixengine.api.View v = io.github.bulixengine.api.BulixEngine.html(html).size(40, 40)
                         .sink((px, w, h) -> corner[0] = px[0]).build()) {
                     if (!v.frame(0, true)) throw new AssertionError("描かなかった");
                 }
                 if (red(corner[0]) != 255) throw new AssertionError("左上が赤くない: " + Integer.toHexString(corner[0]));
                 String systems;
                 try {
-                    io.github.bulixengine.platform.window.WindowSystem.load("no-such-system");
+                    io.github.bulixengine.spi.window.WindowSystem.load("no-such-system");
                     throw new AssertionError("無い名前の窓の系を選べた");
                 } catch (IllegalStateException e) {
                     systems = e.getMessage();
                 }
                 String glfw;
                 try {
-                    io.github.bulixengine.platform.window.WindowSystem.load("glfw");
+                    io.github.bulixengine.spi.window.WindowSystem.load("glfw");
                     glfw = "glfw-usable";
                 } catch (IllegalStateException e) {
                     glfw = "glfw-unusable";
@@ -448,11 +451,11 @@ class JpmsDescriptorTest {
                         + "<img src='classpath:/check/hidden.png' style='display:block;width:10px;height:10px'></body></html>";
                 int[][] px = new int[1][];
                 int[] width = new int[1];
-                var b = io.github.bulixengine.host.BulixEngine.html(html).size(40, 40).clearColor(0xFFFFFFFF)
+                var b = io.github.bulixengine.api.BulixEngine.html(html).size(40, 40).clearColor(0xFFFFFFFF)
                         .manualTime() // 画像が揃うのを待って描く
                         .sink((p, w, h) -> { px[0] = p.clone(); width[0] = w; });
                 if (args[0].equals("opener")) b.classpathResources(Main.class::getResourceAsStream);
-                try (io.github.bulixengine.host.View v = b.build()) {
+                try (io.github.bulixengine.api.View v = b.build()) {
                     v.frame(0, true);
                 }
                 int w = width[0];

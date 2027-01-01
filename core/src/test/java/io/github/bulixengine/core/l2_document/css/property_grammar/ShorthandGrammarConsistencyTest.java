@@ -1,10 +1,10 @@
 package io.github.bulixengine.core.l2_document.css.property_grammar;
 
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 import io.github.bulixengine.core.l2_document.css.css_syntax.CssWideKeyword;
 import io.github.bulixengine.core.l2_document.css.css_syntax.ExpandText;
 import io.github.bulixengine.core.l2_document.css.css_syntax.ParsedValue;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.View;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

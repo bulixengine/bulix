@@ -5,12 +5,12 @@ import io.github.bulixengine.core.l1_base.primitives.gpu_buffers.shader_sources.
 import io.github.bulixengine.core.l1_base.scene3d.material.MaterialDesc;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DSnapshot;
 import io.github.bulixengine.core.l4_paint.gpu_renderer.gpu_resources.GpuPipelines;
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.CompareOp;
-import io.github.bulixengine.platform.gpu.CullMode;
-import io.github.bulixengine.platform.gpu.GpuPipeline;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
-import io.github.bulixengine.platform.gpu.VertexLayout;
+import io.github.bulixengine.spi.gpu.GpuPipeline;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
+import io.github.bulixengine.spi.gpu.description.CompareOp;
+import io.github.bulixengine.spi.gpu.description.CullMode;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
+import io.github.bulixengine.spi.gpu.description.VertexLayout;
 
 /**
  * 3D の物を描く口（{@link Scene3DRenderer} の部品。BX-405C）: シェーダーの種類（{@link Scene3DPrograms}）と重ね方の設定の組ごとに 1 つを、初めに要るときに

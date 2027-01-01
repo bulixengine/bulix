@@ -7,8 +7,8 @@ import io.github.bulixengine.core.l1_base.scene3d.geometry.MeshSource;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.PackedNormal;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.Scene3DWorld;
 import io.github.bulixengine.core.l1_base.scene3d.geometry.SkinRange;
-import io.github.bulixengine.extension.scene3d.BufferAttribute;
-import io.github.bulixengine.extension.scene3d.BufferGeometry;
+import io.github.bulixengine.api.scene3d.material.BufferAttribute;
+import io.github.bulixengine.api.scene3d.material.BufferGeometry;
 import java.nio.ByteBuffer;
 
 /**

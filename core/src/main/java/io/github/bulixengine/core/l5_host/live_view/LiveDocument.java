@@ -30,7 +30,7 @@ import io.github.bulixengine.core.l5_host.live_view.pointer_state.UiHitSupport;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.SmoothScrolls;
 import io.github.bulixengine.core.l5_host.live_view.loop_and_timers.UiTimers;
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.event.Event;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

@@ -1,7 +1,7 @@
 package io.github.bulixengine.core.l5_host.host_media;
 
-import io.github.bulixengine.platform.OwnedResources;
-import io.github.bulixengine.platform.media.AudioOutput;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.media.AudioOutput;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;

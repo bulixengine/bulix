@@ -1,9 +1,9 @@
 package io.github.bulixengine.core.l2_document.dom.event_dispatch;
 
-import io.github.bulixengine.web.Event;
+import io.github.bulixengine.api.event.Event;
 import org.jetbrains.annotations.Nullable;
 import io.github.bulixengine.core.l2_document.dom.event_dispatch.EventDispatcher.EventListenerEntry;
-import io.github.bulixengine.web.EventTarget;
+import io.github.bulixengine.api.event.EventTarget;
 
 import java.util.List;
 

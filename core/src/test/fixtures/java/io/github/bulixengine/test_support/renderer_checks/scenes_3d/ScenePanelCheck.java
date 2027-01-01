@@ -10,12 +10,12 @@ import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.extension.scene3d.Mesh;
-import io.github.bulixengine.extension.scene3d.Panel3D;
-import io.github.bulixengine.extension.scene3d.PerspectiveCamera;
-import io.github.bulixengine.extension.scene3d.Scene;
-import io.github.bulixengine.extension.scene3d.Scene3D;
-import io.github.bulixengine.extension.scene3d.Viewport3D;
+import io.github.bulixengine.api.scene3d.Mesh;
+import io.github.bulixengine.api.scene3d.Panel3D;
+import io.github.bulixengine.api.scene3d.camera.PerspectiveCamera;
+import io.github.bulixengine.api.scene3d.Scene;
+import io.github.bulixengine.api.scene3d.Scene3D;
+import io.github.bulixengine.api.scene3d.Viewport3D;
 
 /**
  * BX-213J: 3D の板のフォームを斜めに置いて、ホバー・文字入力・IME・スクロール・カメラの移動・板の大きさの変化を続けて行い、
@@ -65,7 +65,7 @@ public final class ScenePanelCheck {
         }
 
         double[] at(String id) {
-            var r = ((io.github.bulixengine.web.Element) host.ui().findNode(id)).getBoundingClientRect();
+            var r = ((io.github.bulixengine.api.dom.Element) host.ui().findNode(id)).getBoundingClientRect();
             return new double[]{r.getX() + r.getWidth() / 2, r.getY() + r.getHeight() / 2};
         }
 

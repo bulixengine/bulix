@@ -29,7 +29,7 @@ import io.github.bulixengine.core.l2_document.css.keyword_types.BorderStyle;
  * 仕様どおりの振る舞い（DOM Standard）を JUnit で検証する。
  *
  * <p><b>JUnit への移植であり、WPT の原文を動かした証拠ではない</b>（計画書 §2.5 の BX-361B）: 内部の型（{@code core.l2_document.dom.node_tree}）を
- * 直に使う。公開 API で DOM の動作を固定する契約は {@code web} の {@code *ContractTest}（{@code WebContractTestsUsePublicApiTest} が
+ * 直に使う。公開 API で DOM の動作を固定する契約は {@code api.dom} の {@code *ContractTest}（{@code WebContractTestsUsePublicApiTest} が
  * 内部の型を名指さないことを見る）、原文の実行は BX-361C。
  */
 public class WptDomBehaviorTest extends WptBehaviorTest {
@@ -314,7 +314,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("removeChild unlinks parent and sibling links", () -> {
-            io.github.bulixengine.web.Node removed = parent.removeChild(child);
+            io.github.bulixengine.api.dom.Node removed = parent.removeChild(child);
             assertEqualsWpt(child, removed, "Returned node is the removed child");
             assertEqualsWpt(null, child.getParentNode(), "Child parent unlinked");
             assertEqualsWpt(0, parent.getChildNodes().getLength(), "Parent childNodes empty");
@@ -342,7 +342,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("replaceChild replaces oldChild with newChild", () -> {
-            io.github.bulixengine.web.Node replaced = parent.replaceChild(newChild, oldChild);
+            io.github.bulixengine.api.dom.Node replaced = parent.replaceChild(newChild, oldChild);
             assertEqualsWpt(oldChild, replaced, "Returned node is oldChild");
             assertEqualsWpt(null, oldChild.getParentNode(), "OldChild unlinked");
             assertEqualsWpt(newChild, parent.getFirstChild(), "NewChild in parent");
@@ -373,29 +373,29 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
 
         test("Disconnected nodes have DISCONNECTED flag", () -> {
             short pos = a.compareDocumentPosition(disconnected);
-            assertTrueWpt((pos & io.github.bulixengine.web.Node.DOCUMENT_POSITION_DISCONNECTED) != 0,
+            assertTrueWpt((pos & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_DISCONNECTED) != 0,
                     "Must have DOCUMENT_POSITION_DISCONNECTED flag");
         });
 
         test("Ancestor contains descendant", () -> {
             short rootToB = root.compareDocumentPosition(b);
-            assertTrueWpt((rootToB & io.github.bulixengine.web.Node.DOCUMENT_POSITION_CONTAINED_BY) != 0,
+            assertTrueWpt((rootToB & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_CONTAINED_BY) != 0,
                     "Root contained by B direction is CONTAINED_BY | FOLLOWING");
-            assertTrueWpt((rootToB & io.github.bulixengine.web.Node.DOCUMENT_POSITION_FOLLOWING) != 0,
+            assertTrueWpt((rootToB & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_FOLLOWING) != 0,
                     "B follows root");
 
             short bToRoot = b.compareDocumentPosition(root);
-            assertTrueWpt((bToRoot & io.github.bulixengine.web.Node.DOCUMENT_POSITION_CONTAINS) != 0,
+            assertTrueWpt((bToRoot & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_CONTAINS) != 0,
                     "B contains root direction is CONTAINS | PRECEDING");
-            assertTrueWpt((bToRoot & io.github.bulixengine.web.Node.DOCUMENT_POSITION_PRECEDING) != 0,
+            assertTrueWpt((bToRoot & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_PRECEDING) != 0,
                     "Root precedes B");
         });
 
         test("Sibling order", () -> {
             short aToC = a.compareDocumentPosition(c);
-            assertTrueWpt((aToC & io.github.bulixengine.web.Node.DOCUMENT_POSITION_FOLLOWING) != 0, "C follows A");
+            assertTrueWpt((aToC & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_FOLLOWING) != 0, "C follows A");
             short cToA = c.compareDocumentPosition(a);
-            assertTrueWpt((cToA & io.github.bulixengine.web.Node.DOCUMENT_POSITION_PRECEDING) != 0, "A precedes C");
+            assertTrueWpt((cToA & io.github.bulixengine.api.dom.Node.DOCUMENT_POSITION_PRECEDING) != 0, "A precedes C");
         });
     }
 
@@ -427,7 +427,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         test("Deep clone copies children recursively", () -> {
             io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode deep = parent.cloneNode(true);
             assertEqualsWpt(1, deep.getChildNodes().getLength(), "Child cloned in deep clone");
-            io.github.bulixengine.web.Node clonedChild = deep.getFirstChild();
+            io.github.bulixengine.api.dom.Node clonedChild = deep.getFirstChild();
             assertTrueWpt(clonedChild != child, "Child is a new object instance");
             assertEqualsWpt("inner", clonedChild.getTextContent(), "Child text content preserved");
             assertEqualsWpt(deep, clonedChild.getParentNode(), "Cloned child points to cloned parent");
@@ -461,7 +461,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         test("textContent setter replaces all children with single Text node", () -> {
             div.setTextContent("New Content");
             assertEqualsWpt(1, div.getChildNodes().getLength(), "Replaced with single text node");
-            assertTrueWpt(div.getFirstChild() instanceof io.github.bulixengine.web.Text, "Child is a Text node");
+            assertTrueWpt(div.getFirstChild() instanceof io.github.bulixengine.api.dom.Text, "Child is a Text node");
             assertEqualsWpt("New Content", div.getTextContent(), "New content reflected");
         });
     }
@@ -539,7 +539,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         });
 
         test("children HTMLCollection is live", () -> {
-            io.github.bulixengine.web.HTMLCollection children = container.getChildren();
+            io.github.bulixengine.api.dom.HTMLCollection children = container.getChildren();
             assertEqualsWpt(3, children.getLength(), "Initial live collection count");
             io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement extra = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("footer");
             container.appendChild(extra);
@@ -563,7 +563,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testElementClassList() {
         io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement el = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
-        io.github.bulixengine.web.DOMTokenList list = el.getClassList();
+        io.github.bulixengine.api.dom.DOMTokenList list = el.getClassList();
 
         test("classList reflects class attribute", () -> {
             el.setAttribute("class", "alpha beta");
@@ -617,7 +617,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
     )
     public void testElementStyle() {
         io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement el = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
-        io.github.bulixengine.web.CSSStyleDeclaration style = el.getStyle();
+        io.github.bulixengine.api.cssom.CSSStyleDeclaration style = el.getStyle();
 
         test("style reflects initial attribute", () -> {
             el.setAttribute("style", "color: red; font-size: 14px;");
@@ -727,13 +727,13 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement root = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
         io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument doc = new io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument();
         NodeBuild.bindDocument(root, doc);
-        java.util.List<io.github.bulixengine.web.MutationRecord> received = new java.util.ArrayList<>();
+        java.util.List<io.github.bulixengine.api.observer.MutationRecord> received = new java.util.ArrayList<>();
 
-        io.github.bulixengine.web.MutationObserver observer = doc.getDefaultView().newMutationObserver(
+        io.github.bulixengine.api.observer.MutationObserver observer = doc.getDefaultView().newMutationObserver(
                 (records, obs) -> received.addAll(records)
         );
 
-        observer.observe(root, io.github.bulixengine.web.MutationObserverInit.builder()
+        observer.observe(root, io.github.bulixengine.api.observer.MutationObserverInit.builder()
                 .childList(true)
                 .attributes(true)
                 .attributeOldValue(true)
@@ -745,14 +745,14 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement item = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("p");
             root.appendChild(item);
 
-            java.util.List<io.github.bulixengine.web.MutationRecord> records = observer.takeRecords();
+            java.util.List<io.github.bulixengine.api.observer.MutationRecord> records = observer.takeRecords();
             assertEqualsWpt(1, records.size(), "One mutation record for append");
             assertEqualsWpt("childList", records.get(0).getType(), "Type is childList");
             assertEqualsWpt(1, records.get(0).getAddedNodes().getLength(), "One added node");
             assertEqualsWpt(item, records.get(0).getAddedNodes().item(0), "Added node is item");
 
             root.removeChild(item);
-            java.util.List<io.github.bulixengine.web.MutationRecord> removeRecords = observer.takeRecords();
+            java.util.List<io.github.bulixengine.api.observer.MutationRecord> removeRecords = observer.takeRecords();
             assertEqualsWpt(1, removeRecords.size(), "One mutation record for remove");
             assertEqualsWpt(1, removeRecords.get(0).getRemovedNodes().getLength(), "One removed node");
         });
@@ -761,7 +761,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             root.setAttribute("title", "initial");
             root.setAttribute("title", "updated");
 
-            java.util.List<io.github.bulixengine.web.MutationRecord> attrRecords = observer.takeRecords();
+            java.util.List<io.github.bulixengine.api.observer.MutationRecord> attrRecords = observer.takeRecords();
             assertEqualsWpt(2, attrRecords.size(), "Two attribute records");
             assertEqualsWpt("attributes", attrRecords.get(1).getType(), "Type is attributes");
             assertEqualsWpt("title", attrRecords.get(1).getAttributeName(), "Attribute is title");
@@ -774,7 +774,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
             observer.takeRecords(); // clear childList
 
             text.setData("changed");
-            java.util.List<io.github.bulixengine.web.MutationRecord> charRecords = observer.takeRecords();
+            java.util.List<io.github.bulixengine.api.observer.MutationRecord> charRecords = observer.takeRecords();
             assertEqualsWpt(1, charRecords.size(), "One characterData record");
             assertEqualsWpt("characterData", charRecords.get(0).getType(), "Type is characterData");
         });
@@ -782,7 +782,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         test("disconnect stops observation", () -> {
             observer.disconnect();
             root.appendChild(io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("span"));
-            java.util.List<io.github.bulixengine.web.MutationRecord> postDisconnect = observer.takeRecords();
+            java.util.List<io.github.bulixengine.api.observer.MutationRecord> postDisconnect = observer.takeRecords();
             assertEqualsWpt(0, postDisconnect.size(), "No records after disconnect");
         });
     }
@@ -798,7 +798,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         test("addEventListener and removeEventListener basic lifecycle", () -> {
             io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement target = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
             java.util.concurrent.atomic.AtomicInteger count = new java.util.concurrent.atomic.AtomicInteger(0);
-            io.github.bulixengine.web.EventListener listener = ev -> count.incrementAndGet();
+            io.github.bulixengine.api.event.EventListener listener = ev -> count.incrementAndGet();
 
             target.addEventListener("custom", listener);
             target.dispatchEvent(new io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent("custom", false, false));
@@ -812,7 +812,7 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
         test("duplicate listeners with same type, callback and capture are ignored", () -> {
             io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement target = io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement.create("div");
             java.util.concurrent.atomic.AtomicInteger count = new java.util.concurrent.atomic.AtomicInteger(0);
-            io.github.bulixengine.web.EventListener listener = ev -> count.incrementAndGet();
+            io.github.bulixengine.api.event.EventListener listener = ev -> count.incrementAndGet();
 
             target.addEventListener("click", listener);
             target.addEventListener("click", listener); // duplicate
@@ -837,9 +837,9 @@ public class WptDomBehaviorTest extends WptBehaviorTest {
 
             java.util.List<String> phases = new java.util.ArrayList<>();
             parent.addEventListener("test", ev -> phases.add("parent:capture"),
-                    io.github.bulixengine.web.AddEventListenerOptions.builder().capture(true).build());
+                    io.github.bulixengine.api.event.AddEventListenerOptions.builder().capture(true).build());
             parent.addEventListener("test", ev -> phases.add("parent:bubble"),
-                    io.github.bulixengine.web.AddEventListenerOptions.builder().capture(false).build());
+                    io.github.bulixengine.api.event.AddEventListenerOptions.builder().capture(false).build());
             child.addEventListener("test", ev -> phases.add("child:target"));
 
             child.dispatchEvent(new io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent("test", true, true));

@@ -11,13 +11,13 @@ import io.github.bulixengine.test_support.FakeWindowSystem;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l5_host.EngineRuntime;
 import io.github.bulixengine.core.l5_host.view_surface.ViewInternals;
-import io.github.bulixengine.extension.SurfaceImage;
-import io.github.bulixengine.host.BulixEngine;
-import io.github.bulixengine.host.PixelSink;
-import io.github.bulixengine.host.View;
-import io.github.bulixengine.host.ViewLifecycleListener;
-import io.github.bulixengine.host.WindowOpening;
-import io.github.bulixengine.web.Element;
+import io.github.bulixengine.spi.image.SurfaceImage;
+import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.frame.PixelSink;
+import io.github.bulixengine.api.View;
+import io.github.bulixengine.api.ViewLifecycleListener;
+import io.github.bulixengine.api.WindowOpening;
+import io.github.bulixengine.api.dom.Element;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -207,17 +207,17 @@ class ViewWindowTest {
     @Test
     void anExtensionFontIsDrawnByTheWindow() {
         int ink = 0xFF00C000;
-        io.github.bulixengine.extension.HostFont box = new io.github.bulixengine.extension.HostFont() {
+        io.github.bulixengine.spi.font.HostFont box = new io.github.bulixengine.spi.font.HostFont() {
             @Override public float unitsPerEm() { return 10f; }
             @Override public float ascent() { return 8f; }
             @Override public float descent() { return 2f; }
             @Override public float advance(String text, boolean bold) { return text.length() * 6f; }
 
             @Override
-            public io.github.bulixengine.extension.HostDrawing draw(io.github.bulixengine.extension.HostTextRun run) {
+            public io.github.bulixengine.spi.element.HostDrawing draw(io.github.bulixengine.spi.font.HostTextRun run) {
                 int[] px = new int[run.pixelWidth() * run.pixelHeight()];
                 java.util.Arrays.fill(px, ink);
-                return io.github.bulixengine.extension.HostDrawing.pixels(SurfaceImage.of(run.pixelWidth(), run.pixelHeight(), px));
+                return io.github.bulixengine.spi.element.HostDrawing.pixels(SurfaceImage.of(run.pixelWidth(), run.pixelHeight(), px));
             }
         };
         AtomicInteger step = new AtomicInteger();
@@ -257,7 +257,7 @@ class ViewWindowTest {
         open(builder, setup, (v, w) -> {
             int n = recorded.get();
             if (n == 3) return false;
-            AtomicReference<io.github.bulixengine.web.DOMRect> r = new AtomicReference<>();
+            AtomicReference<io.github.bulixengine.api.dom.DOMRect> r = new AtomicReference<>();
             int before = n;
             onLogic(v, () -> {
                 record.accept(v);

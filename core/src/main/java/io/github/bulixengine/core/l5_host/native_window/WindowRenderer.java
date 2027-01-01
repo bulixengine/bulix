@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.platform.window.PresentTarget;
+import io.github.bulixengine.spi.window.PresentTarget;
 
 /**
  * 窓の描画先（{@link PresentTarget}。装置の契約）にエンジンの描画器を載せる（BX-365A。前は窓の実装が描画器を作って持っていた）。

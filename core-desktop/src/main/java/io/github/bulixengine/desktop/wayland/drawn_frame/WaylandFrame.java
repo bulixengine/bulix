@@ -1,6 +1,6 @@
 package io.github.bulixengine.desktop.wayland.drawn_frame;
 
-import io.github.bulixengine.platform.window.CursorShape;
+import io.github.bulixengine.api.input.CursorShape;
 import java.util.function.LongSupplier;
 
 /**

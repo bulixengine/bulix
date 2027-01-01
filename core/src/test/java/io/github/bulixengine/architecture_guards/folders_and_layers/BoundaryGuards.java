@@ -196,7 +196,7 @@ final class BoundaryGuards {
         DOM_TAG("dom-tag", List.of("core/l4_paint", "core/l3_layout"), Set.of()),
         CSS_HELPER("css-helper", List.of("core/l4_paint", "core/l3_layout"), Set.of()),
         USED_EDGES("used-edges", List.of("core/l4_paint", "core/l5_host/live_view"), Set.of()),
-        UNIT_RESOLVE("unit-resolve", List.of("core", "extension", "host", "inspect", "internal", "platform", "testing", "ui", "web"),
+        UNIT_RESOLVE("unit-resolve", List.of("core", "api", "spi", "api_bridge"),
                 Set.of("core/l2_document/css/", "core/l1_base/primitives/css_units/CssUnits.java")),
         LAYER_SOURCE("layer-source", List.of("core/l4_paint"), READS_LAYER_SOURCES),
         LAYER_STYLE("layer-style", List.of("core/l4_paint/scene_building/scene_query/PanelHits.java", "core/l4_paint/scene_building/scene_query/SceneHit.java", "core/l4_paint/scene_building/scene_query/SceneHitGeometry.java",

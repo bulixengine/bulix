@@ -2,7 +2,7 @@ package io.github.bulixengine.vulkan.gpu_device;
 
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-import io.github.bulixengine.platform.OwnedResources;
+import io.github.bulixengine.spi.lifetime.OwnedResources;
 import io.github.bulixengine.vulkan.native_calls.VkStack;
 import java.lang.foreign.MemorySegment;
 import java.util.function.LongConsumer;

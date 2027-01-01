@@ -2,11 +2,11 @@ package io.github.bulixengine.gl;
 
 import static io.github.bulixengine.gl.Gl.*;
 
-import io.github.bulixengine.platform.gpu.BlendOp;
-import io.github.bulixengine.platform.gpu.CompareOp;
-import io.github.bulixengine.platform.gpu.CullMode;
-import io.github.bulixengine.platform.gpu.PipelineDesc;
-import io.github.bulixengine.platform.gpu.ViewFormat;
+import io.github.bulixengine.spi.gpu.description.BlendOp;
+import io.github.bulixengine.spi.gpu.description.CompareOp;
+import io.github.bulixengine.spi.gpu.description.CullMode;
+import io.github.bulixengine.spi.gpu.description.PipelineDesc;
+import io.github.bulixengine.spi.gpu.description.ViewFormat;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
