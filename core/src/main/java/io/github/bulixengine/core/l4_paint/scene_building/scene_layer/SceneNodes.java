@@ -148,12 +148,11 @@ public final class SceneNodes {
 
     /**
      * 流れの外の層 {@code placed} の、子の並びの文書の順の番号（流れの子のうち箱を含むもの {@code via} の番号。包含ブロックでは
-     * {@link PlacedFragment#via}、通した主では道の段 {@code OofRoute#next}。生成した箱の層・番号の無い子は -1）。差し込みは {@code OofOrder}。
+     * {@link PlacedFragment#via}、通した主では道の段 {@code OofRoute#next}。{@code ::before}・{@code ::after} の箱も流れの子の 1 つ。
+     * 番号の無い子は -1）。差し込みは {@code OofOrder}。
      */
     public static int orderOf(BoxNode via, SceneLayer placed, Map<Object, Integer> order) {
-        BoxNode box = placed.source().box;
-        if (box.markerBox()) return FRONT;
-        if (box.generated()) return -1;
+        if (placed.source().box.markerBox()) return FRONT;
         Integer at = order.get(via);
         return at == null ? -1 : at;
     }

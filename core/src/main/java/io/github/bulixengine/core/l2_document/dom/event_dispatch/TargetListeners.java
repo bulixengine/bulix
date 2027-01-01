@@ -37,8 +37,9 @@ public final class TargetListeners {
         entries.removeIf(e -> e.removeIfMatches(type, listener, capture));
     }
 
-    /** 種類 {@code type} のリスナーがあるか（確保しない）。 */
+    /** 種類 {@code type} のリスナーがあるか（空の表では確保しない。毎フレーム、{@code Window} の表にも聞く）。 */
     public boolean has(String type) {
+        if (entries.isEmpty()) return false;
         for (EventListenerEntry e : entries) if (e.type().equals(type)) return true;
         return false;
     }

@@ -22,8 +22,9 @@ import java.util.Map;
  *
  * <ul>
  *   <li>中身の到達範囲: 流れの子と行の原子・インライン要素の箱の margin-box の右端と下端、文字片の右端と下端（ベースライン ＋ descent
- *       も含む）。最後の流れの子の下の余白は、余白が親を突き抜けるときは含めない。絶対配置の子は含めない。</li>
- *   <li>子孫のはみ出し: 子の border-box と、子が overflow を切らなければ子のはみ出し。</li>
+ *       も含む）。最後の流れの子の下の余白は、余白が親を突き抜けるときは含めない。</li>
+ *   <li>子孫のはみ出し: 子の border-box と、子が overflow を切らなければ子のはみ出し。自分を包含ブロックとする絶対配置の箱も含める（CSS Overflow 3
+ *       §2.2。余白と自分の終わりの padding は足さない）。ビューポートに留まる {@code fixed} は含めない。</li>
  *   <li>{@code scroll = max(自分の大きさ, 中身の到達範囲 ＋ 終わりの padding と border, 子孫のはみ出し)}。</li>
  * </ul>
  *
@@ -192,12 +193,13 @@ public final class ScrollableOverflow {
                 a.set(Math.max(r0, ox + a.extR), Math.max(b0, oy + a.extB), Math.max(r1, ox + a.descR), Math.max(b1, oy + a.descB));
             }
         }
-        if (f.oof != null) { // 流れの外の断片のうち、絶対配置でないもの（fieldset の legend・外側のマーカー）
+        if (f.oof != null) { // 流れの外の断片（絶対配置の箱は子孫のはみ出しだけ。fieldset の legend・外側のマーカーは中身）
             for (PlacedFragment p : f.oof) {
                 BoxNode b = p.frag().box;
                 Position pos = b == null ? null : b.style.box.position;
-                if (pos == Position.ABSOLUTE || pos == Position.FIXED) continue;
-                child(p.frag(), p.x(), p.y(), false, a, memo, s);
+                if (pos == Position.FIXED) continue;
+                if (pos == Position.ABSOLUTE) overflow(p.frag(), p.x(), p.y(), a, memo, s);
+                else child(p.frag(), p.x(), p.y(), false, a, memo, s);
                 any = true;
             }
         }
@@ -254,9 +256,13 @@ public final class ScrollableOverflow {
         int wm = c.space.writingMode; // 子を置いた流れ（親）の書字方向
         a.ext(x + c.width + BoxGeometry.len(cs, LogicalBox.margin(cs, LogicalBox.RIGHT, wm), cbw, s),
                 y + c.height + (last ? 0 : BoxGeometry.len(cs, LogicalBox.margin(cs, LogicalBox.BOTTOM, wm), cbw, s)));
+        overflow(c, x, y, a, memo, s);
+    }
+
+    /** 箱 {@code c} の border-box と、切らなければ中のはみ出しを、子孫のはみ出しに足す。 */
+    private static void overflow(LayoutFragment c, float x, float y, Acc a, Map<LayoutFragment, Reach> memo, LayoutSession s) {
         a.desc(x + c.width, y + c.height);
-        boolean clips = !cs.facts.overflowVisible();
-        if (!clips) {
+        if (c.box.style.facts.overflowVisible()) {
             Reach r = of(c, memo, s);
             a.desc(x + r.right(), y + r.bottom());
         }

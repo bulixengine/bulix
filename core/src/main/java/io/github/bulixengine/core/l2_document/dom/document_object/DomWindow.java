@@ -182,6 +182,9 @@ public final class DomWindow implements Window, ListenerTarget {
     /** エンジンが Window へ送る（{@code load}・{@code pagehide}）。 */
     public void fire(Event event) { EventDispatcher.propagate(this, event, false, document); }
 
+    /** 種類 {@code type} の受け手が Window にあるか。 */
+    boolean listens(String type) { return listeners.has(type); }
+
     @Override
     public List<EventListenerEntry> getEventListenersSnapshot() {
         return listeners.snapshot();

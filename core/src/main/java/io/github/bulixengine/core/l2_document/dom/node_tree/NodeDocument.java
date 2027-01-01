@@ -26,6 +26,9 @@ public interface NodeDocument extends Document, EventHost {
     /** {@code on*} 属性の動作を動かす所（文書がビューに入っていなければ null）。 */
     @Nullable EventScope.InlineRunner inlineRunner();
 
+    /** 文書の外の {@code Window} が種類 {@code type} のリスナーを持つか（配送の経路は Window まで続く。確保しない）。 */
+    boolean windowListens(String type);
+
     // ---- 節の文書へ: 位置・記録・出入り
 
     /** 生きた範囲と文字の印へ、木と文字の動きを伝える所。 */

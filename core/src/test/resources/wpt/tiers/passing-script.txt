@@ -386,8 +386,6 @@ css/css-overflow/text-overflow-string-in-textarea-focused.html
 css/css-position/overlay/author-overlay-top-layer-removal.html
 css/css-position/overlay/overlay-button-appearance.html
 css/css-position/overlay/overlay-transition-backdrop-entry.html
-css/css-position/position-absolute-dynamic-overflow-001.html
-css/css-position/position-absolute-dynamic-overflow-002.html
 css/css-position/position-absolute-dynamic-relayout-003.html
 css/css-position/position-absolute-scrollable-overflow-zero.html
 css/css-position/position-absolute-under-non-containing-stacking-context.html

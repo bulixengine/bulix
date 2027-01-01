@@ -51,13 +51,28 @@ class ScrollableOverflowTest {
     }
 
     @Test
-    void absoluteChildrenDoNotReachButNonClippingDescendantsOverflow() {
-        // 絶対配置の子は数えない。clip しない子の中のはみ出し（子 50 x 30 の中の 80 x 90）は伝わる。clip する子の中は伝わらない
+    void absoluteChildrenOfTheBoxAndNonClippingDescendantsOverflow() {
+        // 自分が包含ブロックの絶対配置の子は数える（CSS Overflow 3 §2.2。Chrome も 500 x 500）。clip しない子の中のはみ出し（子 50 x 30 の中の 80 x 90）は伝わる。clip する子の中は伝わらない
         float[] r = of("<div id=s style='width:100px;height:50px;position:relative'>"
                 + "<div style='position:absolute;left:0;top:0;width:500px;height:500px'></div>"
                 + "<div style='width:50px;height:30px'><div style='width:80px;height:90px'></div></div>"
                 + "<div style='width:50px;height:10px;overflow:hidden'><div style='width:400px;height:400px'></div></div></div>", "s");
-        assertArrayEquals(new float[]{100, 90, 100, 90}, r, EPS);
+        assertArrayEquals(new float[]{500, 500, 500, 500}, r, EPS);
+    }
+
+    @Test
+    void absoluteChildrenOfAnotherBoxDoNotOverflow() {
+        // 包含ブロックが外にある絶対配置の子は、この箱のはみ出しではない（Chrome も 100 x 50）
+        float[] r = of("<div id=s style='width:100px;height:50px'><div style='position:absolute;left:0;top:0;width:500px;height:500px'></div></div>", "s");
+        assertArrayEquals(new float[]{100, 50, 100, 50}, r, EPS);
+    }
+
+    @Test
+    void absoluteChildrenBeforeTheOriginDoNotOverflow() {
+        // 左上へ出た分は、スクロールで届かないので数えない（Chrome も 100 x 50）
+        float[] r = of("<div id=s style='width:100px;height:50px;position:relative'>"
+                + "<div style='position:absolute;left:-400px;top:-400px;width:200px;height:200px'></div></div>", "s");
+        assertArrayEquals(new float[]{100, 50, 100, 50}, r, EPS);
     }
 
     @Test

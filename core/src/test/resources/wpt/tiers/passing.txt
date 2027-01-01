@@ -9844,6 +9844,10 @@ css/css-overflow/scrollable-overflow-float.html
 css/css-overflow/scrollable-overflow-padding-input.html
 css/css-overflow/scrollable-overflow-textarea.html
 css/css-overflow/scrollable-overflow-with-nested-elements-001.html
+css/css-overflow/scrollable-overflow-with-nested-elements-002.html
+css/css-overflow/scrollable-overflow-with-nested-elements-003.html
+css/css-overflow/scrollable-overflow-with-nested-elements-004.html
+css/css-overflow/scrollable-overflow-with-nested-elements-005.html
 css/css-overflow/scrollable-overflow-zero-one-axis.html
 css/css-overflow/scrollbar-gutter-002.html
 css/css-overflow/scrollbar-gutter-003.html
@@ -9910,6 +9914,7 @@ css/css-position/position-absolute-replaced-no-intrinsic-size.tentative.html
 css/css-position/position-absolute-replaced-with-display-table.html
 css/css-position/position-absolute-root-element-flex.html
 css/css-position/position-absolute-root-element-grid.html
+css/css-position/position-absolute-scrollable-overflow-001.html
 css/css-position/position-absolute-semi-replaced-stretch-button.html
 css/css-position/position-fixed-root-element-flex.html
 css/css-position/position-fixed-root-element-grid.html

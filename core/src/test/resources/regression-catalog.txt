@@ -929,3 +929,6 @@ BX-404 | AskedImagesTest#theEngineDoesNotKeepTheArraysAHostLetGo | ホストが�
 BX-410 | PasswordFieldChromeParityTest#theNumberOfMarksMatchesChrome,PasswordSecrecyTest#valuesOfTheSameLengthHaveTheSamePixels | <input type=password> に打った文字が、そのまま画面に出た（描く側が欄の種類を見ていなかった）
 BX-410 | PasswordFieldChromeParityTest#keysMatchChrome,PasswordFieldChromeParityTest#pressingMatchesChrome,PasswordSecrecyTest#theSelectionCannotBeDragged | パスワードの欄で、語の単位の移動とダブルクリックが語の切れ目を教え、選択を引くと値の文字がほかの欄へ入った
 BX-410 | PasswordSecrecyTest#theHostReadsNoTextAroundTheCaret | パスワードの欄の値の一部が、キャレットの周りの文字としてホストと IME へ渡った
+BX-420 | GeneratedBoxOrderTest#generatedBoxesPaintInTreeOrder | 絶対配置の ::before が、後ろに並ぶ位置指定の兄弟より手前に描かれ、クリックも奪った（生成した箱だけを、木の順の番号の無い物として末尾に置いていた）
+BX-420 | ListenedForTest#aListenerOnTheWindowIsAReceiver,WindowListenersTest#eventsReachAListenerOnTheWindowOnly | Window だけに登録した scroll・pointermove・mousemove が届かなかった（受け手がいるかの判定が、文書で止まっていた）
+BX-420 | ScrollableOverflowTest#absoluteChildrenOfTheBoxAndNonClippingDescendantsOverflow,ScrollableOverflowTest#absoluteChildrenOfAnotherBoxDoNotOverflow | scrollWidth・scrollHeight が、自分が包含ブロックの絶対配置の子を数えず、その子までスクロールできなかった

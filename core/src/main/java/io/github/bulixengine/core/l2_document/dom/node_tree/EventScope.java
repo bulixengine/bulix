@@ -103,11 +103,13 @@ public final class EventScope {
     }
 
     /**
-     * 自分か祖先が種類 {@code type} の受け手を持つか（リスナーか、空でない {@code on*} 属性。既定動作の無い事象を、受け手が無いときに作らずに済ませる）。
+     * 自分か祖先か {@code Window} が種類 {@code type} の受け手を持つか（リスナーか、空でない {@code on*} 属性。既定動作の無い事象を、受け手が無いときに作らずに済ませる）。
      * 確保しない。
      */
     static boolean listened(HtmlNode target, String type) {
+        HtmlNode root = target;
         for (HtmlNode n = target; n != null; n = n.parent) {
+            root = n;
             TargetListeners listeners = n.rare != null ? n.rare.listeners : null;
             if (listeners != null && listeners.has(type)) return true;
             Map<String, String> attrs = n.attrs;
@@ -115,7 +117,7 @@ public final class EventScope {
             // 属性の表が既定の形でなければ（試験の差し替えなど）、中身を見ずに受け手があるとみなす
             if (!(attrs instanceof AttributeMap am) || attributeReceives(am, type)) return true;
         }
-        return false;
+        return root instanceof NodeDocument document && document.windowListens(type);
     }
 
     private static boolean attributeReceives(AttributeMap attrs, String type) {

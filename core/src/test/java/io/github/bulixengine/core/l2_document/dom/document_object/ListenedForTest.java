@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@link HtmlNode#isListenedFor} は配送が呼ぶ受け手の 3 つ（リスナー・{@code on<type>} 属性・転送の宣言）を全て数える（BX-353）。
+ * {@link HtmlNode#isListenedFor} は配送が呼ぶ受け手（節と Window のリスナー・{@code on<type>} 属性）を全て数える（BX-353）。
  * ホバーの境界の事象とスクロールの事象は、これが偽のときに作られずに飛ばされるので、受け手を 1 つでも見落とすと事象が届かなくなる。
  */
 class ListenedForTest {
@@ -53,6 +53,20 @@ class ListenedForTest {
         doc.addEventListener("mouseenter", e -> {}, capture);
         assertTrue(byId(doc, "b").isListenedFor("mouseenter"), "泡立たない事象も、祖先の捕捉の受け手は受ける");
         assertFalse(byId(doc, "b").isListenedFor("mouseleave"));
+    }
+
+    @Test
+    void aListenerOnTheWindowIsAReceiver() {
+        // 配送の経路は Window まで続く。以前は数えず、Window だけに登録した scroll・pointermove が届かなかった
+        HtmlDocument doc = (HtmlDocument) HtmlParser.parseDocument("<div id=a><span id=b>t</span></div>");
+        assertFalse(doc.isListenedFor("scroll"));
+        io.github.bulixengine.web.EventListener l = e -> {};
+        doc.window().addEventListener("scroll", l);
+        assertTrue(doc.isListenedFor("scroll"));
+        assertTrue(byId(doc, "b").isListenedFor("scroll"));
+        assertFalse(byId(doc, "b").isListenedFor("pointermove"));
+        doc.window().removeEventListener("scroll", l);
+        assertFalse(doc.isListenedFor("scroll"), "外した受け手は数えない");
     }
 
     @Test

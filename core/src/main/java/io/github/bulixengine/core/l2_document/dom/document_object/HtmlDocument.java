@@ -110,6 +110,8 @@ public class HtmlDocument extends HtmlNode implements DocumentContext {
 
     @Nullable @Override public EventScope.InlineRunner inlineRunner() { return owner == DocumentOwner.NONE ? null : owner; }
 
+    @Override public boolean windowListens(String type) { return window != null && window.listens(type); }
+
     /** この文書の Window（初めて読まれたときに作る。BX-361A）。 */
     private DomWindow window;
     private boolean ended;

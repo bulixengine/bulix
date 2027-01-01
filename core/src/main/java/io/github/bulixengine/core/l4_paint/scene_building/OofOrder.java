@@ -237,10 +237,10 @@ final class OofOrder {
         cost.visited(visits);
     }
 
-    /** 子の並びの項目 {@code item}（下書き・層・組んでいないチャンクの箱）の文書の順の番号（生成した箱・番号の無い項目は -1）。 */
+    /** 子の並びの項目 {@code item}（下書き・層・組んでいないチャンクの箱）の文書の順の番号（番号の無い項目は -1）。 */
     static int rankOf(Object item, Map<Object, Integer> order) {
         BoxNode box = item instanceof SceneInlineBuilder.Draft d ? d.box : item instanceof SceneLayer l ? l.source().box : (BoxNode) item;
-        if (box == null || box.generated()) return -1;
+        if (box == null) return -1;
         Integer at = order.get(box);
         if (at == null && item instanceof SceneLayer l && l.source().frag != null) at = order.get(l.source().frag.box);
         return at == null ? -1 : at;
