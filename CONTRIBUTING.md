@@ -349,7 +349,7 @@ core/src/test/fixtures/resources/   :core 系のテストが読む実文書（do
   落ちる。** 差異を 1 つ埋めたら、同じコミットで台帳の行・コードの `LIMITATION`・
   README の "Not supported" を揃えて消す。
 - **WPT の採用ケースは manifest と台帳の両方で管理する。**
-  `core/src/test/resources/wpt/manifest.json` の各ケースには、固定 SHA の上流 testharness を
+  `core/src/test/fixtures/resources/wpt/manifest.json` の各ケースには、固定 SHA の上流 testharness を
   ブラウザで実行した結果を `browserExpectation`（`pass` / `fail`）として書く。
   ブラウザと一致しないサブテストは `core/src/test/fixtures/resources/wpt/known-divergences.txt` に
   `<WPT のパス>#<サブテスト名> <フェーズ>: <理由>` の形で載せる

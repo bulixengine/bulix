@@ -1,12 +1,7 @@
 # ---- ビルド成果物 ----
 /.gradle/
 /build/
-/core/build/
-/core-gl/build/
-/core-vulkan/build/
-/core-lwjgl/build/
-/core-desktop/build/
-/core-demo/build/
+/core*/build/
 /out/
 /bin/
 # 公開物だけを読む単独のビルド（scripts/release/consumer-check・scripts/web-platform-tests/wpt-js。BX-367F）の生成物
