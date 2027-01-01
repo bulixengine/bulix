@@ -4,6 +4,8 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.web.ScrollIntoViewOptions;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * 文書のレイアウト結果を DOM（CSSOM View）から読むための窓口。レイアウトの型（{@code LayoutBox}）を
  * {@code core/l2_document/dom} に持ち込まないよう、値だけの {@link BoxMetrics} で返す。実装はレイアウトを持つ側
@@ -106,6 +108,17 @@ public interface LayoutQuery {
     int viewportWidth();
 
     int viewportHeight();
+
+    /** 範囲の文字の矩形 {@code {x, y, w, h}}（{@code Range} の {@code getClientRects}。行ごと）。求める口が無ければ空。 */
+    default List<float[]> rangeRects(HtmlNode start, int startOffset, HtmlNode end, int endOffset) {
+        return List.of();
+    }
+
+    /** ビューポートの点に描かれた、いちばん手前の節（{@code elementFromPoint}）。求める口が無い・何も無ければ null。 */
+    @Nullable
+    default HtmlNode nodeAt(double x, double y) {
+        return null;
+    }
 
     /** 確定したフレームの解像度（メディア環境の {@code resolution}。{@code window.devicePixelRatio}）。 */
     float devicePixelRatio();

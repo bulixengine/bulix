@@ -12,10 +12,12 @@ import io.github.bulixengine.core.l5_host.user_input.text_editing.undo_history.T
 import io.github.bulixengine.core.l5_host.user_input.text_editing.contenteditable.HostComposition;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.contenteditable.HostEditor;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.caret_lines.EditReader;
+import io.github.bulixengine.core.l5_host.user_input.text_editing.caret_lines.RangeRects;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.Keys;
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.TextEditing;
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
 import io.github.bulixengine.core.l5_host.live_view.PanelSpace;
+import io.github.bulixengine.core.l5_host.live_view.node_geometry.TextRects;
 import io.github.bulixengine.core.l2_document.dom.ranges_and_selection.EditableDom;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.form_controls.TextControls;
@@ -40,7 +42,7 @@ import java.util.function.DoubleSupplier;
  *
  * <p>スレッドセーフではない（ビューの論理のスレッドだけが呼ぶ）。</p>
  */
-public final class TextEditController {
+public final class TextEditController implements TextRects {
     private static final int MULTI_CLICK_MS = 500;
     private static final double MULTI_CLICK_PX = 4;
 
@@ -73,11 +75,18 @@ public final class TextEditController {
         this.view = view;
         this.history = new EditHistory(this::writable, input::write, () -> composing);
         this.reader = new EditReader(view);
+        view.inputState().answers.textRectsBy(this);
         this.fields = new FieldEditor(view, input, reader, history, () -> composing);
         this.hosts = new HostEditor(view, reader, history, () -> composing);
         this.refocus = refocus;
         this.clickClock = () -> view.clock().now();
         this.blink = new CaretBlink(view, () -> version++);
+    }
+
+    /** 範囲の文字の矩形（{@code Range#getClientRects}。{@link RangeRects}）。 */
+    @Override
+    public List<float[]> rangeRects(HtmlNode start, int startOffset, HtmlNode end, int endOffset) {
+        return RangeRects.of(view, start, startOffset, end, endOffset);
     }
 
     // ------------------------------------------------------------------

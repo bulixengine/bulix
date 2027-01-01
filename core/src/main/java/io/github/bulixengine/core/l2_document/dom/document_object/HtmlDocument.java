@@ -429,6 +429,16 @@ public class HtmlDocument extends HtmlNode implements DocumentContext {
 
     @Nullable
     @Override
+    public Element elementFromPoint(double x, double y) {
+        LayoutQuery query = layoutQuery();
+        if (query == null || !(x >= 0 && y >= 0 && x < query.viewportWidth() && y < query.viewportHeight())) return null;
+        HtmlNode at = query.nodeAt(x, y);
+        while (at != null && !(at instanceof Element)) at = at.parent();
+        return at instanceof Element e ? e : getDocumentElement();
+    }
+
+    @Nullable
+    @Override
     public Element getActiveElement() {
         HtmlNode focused = interactionState.focusedNode();
         if (focused instanceof Element element) return element;

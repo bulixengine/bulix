@@ -7,6 +7,7 @@ import io.github.bulixengine.core.l2_document.dom.dom_types.UserErrors;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
 import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
+import io.github.bulixengine.core.l5_host.live_view.node_geometry.InputAnswers;
 import io.github.bulixengine.core.l5_host.live_view.pointer_state.PointerTracker;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,6 +23,8 @@ final class ViewSettings {
     final ViewHost host;
     /** ポインタの実際の状態（押しているボタン・修飾キー）。文書が替わっても指とキーは離れない。 */
     final PointerTracker pointer = new PointerTracker();
+    /** 入力の部品が答える口（文書が替わっても、入力の部品は同じ）。 */
+    final InputAnswers answers = new InputAnswers();
     /**
      * ビューの中で 1 度だけ使う番号（タイマー・3D の世界）の出所。文書をまたいで続けるので、前の文書の番号で新しい文書のタイマーは消えず、描画器が
      * 前の文書の形を新しい世界に使うこともない。

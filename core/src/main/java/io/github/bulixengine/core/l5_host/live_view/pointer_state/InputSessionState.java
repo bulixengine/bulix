@@ -3,6 +3,7 @@ package io.github.bulixengine.core.l5_host.live_view.pointer_state;
 import io.github.bulixengine.core.l2_document.dom.node_tree.EventScope;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
+import io.github.bulixengine.core.l5_host.live_view.node_geometry.InputAnswers;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,6 +25,8 @@ public final class InputSessionState {
     public int pressedButton = 0;
     /** ポインターの状態（修飾キー・押しているボタン・種別・時刻）。 */
     public final PointerTracker pointer;
+    /** 入力の部品がビューへ答える口（{@link InputAnswers}）。 */
+    public final InputAnswers answers;
     /**
      * 入力のイベントを送る口（{@link EventScope}）: 入力は、この文書の中だけで続く（文書が替われば、この状態ごと新しくなる）。入力の部品は節の
      * {@code dispatchEvent} を直に呼ばない（{@code EventScopeGuardTest}）。
@@ -39,9 +42,10 @@ public final class InputSessionState {
     public HtmlNode lastClickNode = null;
     public double lastClickTime = Double.NEGATIVE_INFINITY;
 
-    /** {@code pointer} はビューの持ち物（文書が替わっても、押しているボタンと修飾キーは続く）。 */
-    public InputSessionState(PointerTracker pointer, EventScope events) {
+    /** {@code pointer} と {@code answers} はビューの持ち物（文書が替わっても、押しているボタンと修飾キーは続く）。 */
+    public InputSessionState(PointerTracker pointer, InputAnswers answers, EventScope events) {
         this.pointer = pointer;
+        this.answers = answers;
         this.events = events;
     }
 

@@ -28,14 +28,17 @@ public final class EditOverlay implements SceneLines.Visitor {
     private final boolean tall;
     /** 画面の外を飛ばせるか（3D の板の絵の座標は、画面の座標ではない）。 */
     private final boolean onScreen;
+    /** 画面の外・切り抜かれた所の行も、切らずに集めるか（{@link RangeRects}）。 */
+    private final boolean everywhere;
     private final List<float[]> found = new ArrayList<>();
 
-    private EditOverlay(EditLines lines, int from, int to, boolean tall) {
+    private EditOverlay(EditLines lines, int from, int to, boolean tall, boolean everywhere) {
         this.lines = lines;
         this.from = from;
         this.to = to;
         this.tall = tall;
-        onScreen = PanelSpace.panelOf(lines.text.host()) == null;
+        this.everywhere = everywhere;
+        onScreen = !everywhere && PanelSpace.panelOf(lines.text.host()) == null;
     }
 
     /** 選択 {@code [from, to)}・変換中の文字 {@code [composed, composedEnd)}・キャレット（null なら描かない）を {@code out} へ足す。 */
@@ -57,9 +60,13 @@ public final class EditOverlay implements SceneLines.Visitor {
     }
 
     private static List<float[]> rects(EditLines lines, int from, int to, boolean tall) {
+        return rects(lines, from, to, tall, false);
+    }
+
+    static List<float[]> rects(EditLines lines, int from, int to, boolean tall, boolean everywhere) {
         SceneLocation root = from < to ? lines.view.locate(lines.text.host()) : null;
         if (root == null) return List.of();
-        EditOverlay o = new EditOverlay(lines, from, to, tall);
+        EditOverlay o = new EditOverlay(lines, from, to, tall, everywhere);
         SceneLines.visit(root, lines.view.propertyTrees(), o);
         return o.found;
     }
@@ -93,7 +100,7 @@ public final class EditOverlay implements SceneLines.Visitor {
         for (int i = 0; i < b.lines.length; i++) {
             Row r = new Row(b, i);
             float[] line = r.rect();
-            if (near(line[0], line[1], line[0] + line[2], line[1] + line[3])) for (float[] s : lines.rects(r, from, to, tall)) add(b.visible(s));
+            if (near(line[0], line[1], line[0] + line[2], line[1] + line[3])) for (float[] s : lines.rects(r, from, to, tall)) add(everywhere ? s : b.visible(s));
         }
     }
 

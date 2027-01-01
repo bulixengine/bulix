@@ -20,10 +20,13 @@ import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.TransformTree;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneQuery;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.Transform2D;
+import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.VisibleBounds;
 import io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots;
 import io.github.bulixengine.core.l1_base.scene3d.scene_graph.ViewportSnapshot;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * CSSOM View の問い（{@link LayoutQuery}）に答える。答える面は {@link Frame}（{@code EngineView#queryFrame}。BX-352・決定 DP）: 論理のスレッドの
@@ -39,6 +42,12 @@ public final class BoxLayoutQuery implements LayoutQuery {
      */
     public record Frame(DisplayScene scene, PropertyTrees trees, @Nullable StyleSheet sheet, Scene3DSnapshots worlds) { }
 
+    /** 点に描かれた物を引く口（ビューの {@link ViewNodes} のうち、ここで使う分）。 */
+    interface HitTest {
+        @Nullable
+        SceneHit hitTest(double pixelX, double pixelY);
+    }
+
     private final ScrollState scrollState;
     private final Runnable onScrollChanged;
     /** 問いに答える面（まだシーンが無ければ null を返す）。 */
@@ -46,16 +55,41 @@ public final class BoxLayoutQuery implements LayoutQuery {
     /** {@code scroll-behavior: smooth} の箱へのスクロールを減速して進める先（無ければ即時）。 */
     @Nullable
     private final SmoothScrolls smooth;
+    /** 点に当てる先（ビューの無い試験では null。{@code elementFromPoint} は何にも当たらない）。 */
+    @Nullable
+    private final HitTest hits;
+    /** 範囲の文字の矩形を答える先（ビューの無い試験では null。{@code Range} の矩形は空）。 */
+    @Nullable
+    private final InputAnswers input;
 
     /**
      * @param onScrollChanged スクロール位置を変えたときに呼ぶ（スクロール量だけの位置の決め直しと描き直しを求める）
      * @param frames          問いに答える面
+     * @param hits            点に当てる先（{@code elementFromPoint}）
+     * @param input           入力の部品が答える口（{@code Range} の矩形）
      */
-    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, java.util.function.Supplier<Frame> frames, @Nullable SmoothScrolls smooth) {
+    public BoxLayoutQuery(ScrollState scrollState, Runnable onScrollChanged, java.util.function.Supplier<Frame> frames, @Nullable SmoothScrolls smooth,
+                          @Nullable HitTest hits, @Nullable InputAnswers input) {
         this.scrollState = scrollState;
         this.onScrollChanged = onScrollChanged;
         this.frames = frames;
         this.smooth = smooth;
+        this.hits = hits;
+        this.input = input;
+    }
+
+    @Override
+    public List<float[]> rangeRects(HtmlNode start, int startOffset, HtmlNode end, int endOffset) {
+        TextRects by = input == null ? null : input.textRects();
+        return by == null ? List.of() : by.rangeRects(start, startOffset, end, endOffset);
+    }
+
+    @Override
+    @Nullable
+    public HtmlNode nodeAt(double x, double y) {
+        if (hits == null || frames.get() == null) return null; // 未反映の変更を組んでから当てる
+        SceneHit hit = hits.hitTest(x, y);
+        return hit == null ? null : hit.node();
     }
 
     /** その箱が {@code scroll-behavior: smooth} で、減速して進める先があるか（CSSOM View §13）。 */

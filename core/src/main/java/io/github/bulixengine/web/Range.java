@@ -2,6 +2,8 @@ package io.github.bulixengine.web;
 
 import org.jetbrains.annotations.ApiStatus;
 
+import java.util.List;
+
 /**
  * 文書の一部分（始点と終点の境界点に挟まれた範囲）。WHATWG DOM Standard §5 の {@code Range}。
  *
@@ -65,6 +67,14 @@ public interface Range extends AbstractRange {
     short comparePoint(Node node, int offset);
 
     boolean intersectsNode(Node node);
+
+    /**
+     * 範囲の文字の矩形（行ごと。ビューポートの座標。CSSOM View §7）。折りたたまれた範囲は、キャレットの立つ位置の幅 0 の矩形。描かれていなければ空。
+     */
+    List<DOMRect> getClientRects();
+
+    /** {@link #getClientRects} の全てを囲む矩形（無ければ全て 0）。 */
+    DOMRect getBoundingClientRect();
 
     /** 範囲に含まれるテキスト（Text 節の文字を文書順に連結したもの）。 */
     String toString();

@@ -277,6 +277,7 @@ Document#createElement(String) | Document.createElement() | document.createEleme
 Document#createRange() | Document.createRange() | document.createRange() | → Range | FragmentInsertTest | -
 Document#createTextNode(String) | Document.createTextNode() | document.createTextNode(s) | → Text | WebTypeHierarchyTest | -
 Document#exitPointerLock() | Document.exitPointerLock() | document.exitPointerLock() | → undefined | PointerLockTest | -
+Document#elementFromPoint(double,double) | Document.elementFromPoint() | document.elementFromPoint(x, y) | → Element | RangeRectsTest | -
 Document#getActiveElement() | Document.activeElement | document.activeElement | → Element | MovedMemberHomesTest | -
 Document#getAdoptedStyleSheets() | Document.adoptedStyleSheets | document.adoptedStyleSheets | → sequence<CSSStyleSheet> | ConstructedStyleSheetTest | sequence・FrozenArray は変更できない List；ObservableArray<CSSStyleSheet> は写しの List（読んだ一覧を変えても採用は変わらない）
 Document#getBody() | Document.body | document.body | → Element | MovedMemberHomesTest | -
@@ -877,7 +878,9 @@ Range#comparePoint(Node,int) | Range.comparePoint() | range.comparePoint(node, n
 Range#deleteContents() | Range.deleteContents() | range.deleteContents() | → undefined | RangeSelectionTest | -
 Range#detach() | Range.detach() | range.detach() | → undefined | DomMemberCoverageTest | -
 Range#extractContents() | Range.extractContents() | range.extractContents() | → DocumentFragment | RangeSelectionTest | -
+Range#getBoundingClientRect() | Range.getBoundingClientRect() | range.getBoundingClientRect() | → DOMRect | RangeRectsTest | -
 Range#getCommonAncestorContainer() | Range.commonAncestorContainer | range.commonAncestorContainer | → Node | RangeSelectionTest | -
+Range#getClientRects() | Range.getClientRects() | range.getClientRects() | → sequence<DOMRect> | RangeRectsTest | sequence・FrozenArray は変更できない List
 Range#insertNode(Node) | Range.insertNode() | range.insertNode(node) | → undefined | RangeSelectionTest | -
 Range#intersectsNode(Node) | Range.intersectsNode() | range.intersectsNode(node) | → boolean | RangeSelectionTest | -
 Range#isPointInRange(Node,int) | Range.isPointInRange() | range.isPointInRange(node, n) | → boolean | RangeSelectionTest | -

@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.ranges_and_selection;
 
+import io.github.bulixengine.core.l2_document.dom.document_context.LayoutQuery;
 import io.github.bulixengine.core.l2_document.dom.document_context.DocumentContext;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlText;
@@ -8,6 +9,7 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.TreeOps;
 import io.github.bulixengine.web.CharacterData;
 import io.github.bulixengine.core.l2_document.dom.dom_types.NodeType;
 import io.github.bulixengine.web.DOMException;
+import io.github.bulixengine.web.DOMRect;
 import io.github.bulixengine.web.DocumentFragment;
 import io.github.bulixengine.web.Node;
 import io.github.bulixengine.web.Range;
@@ -191,6 +193,30 @@ public final class HtmlRange implements Range {
         if (p == null) return true;
         int offset = indexOf(n);
         return compare(p, offset, endNode, endOffset) < 0 && compare(p, offset + 1, startNode, startOffset) > 0;
+    }
+
+    // ---- 位置
+
+    @Override
+    public List<DOMRect> getClientRects() {
+        LayoutQuery query = document.layoutQuery();
+        List<DOMRect> out = new ArrayList<>();
+        if (query != null) for (float[] r : query.rangeRects(startNode, startOffset, endNode, endOffset)) out.add(new DOMRect(r[0], r[1], r[2], r[3]));
+        return out;
+    }
+
+    @Override
+    public DOMRect getBoundingClientRect() {
+        List<DOMRect> all = getClientRects();
+        if (all.isEmpty()) return new DOMRect();
+        double x0 = Double.POSITIVE_INFINITY, y0 = x0, x1 = Double.NEGATIVE_INFINITY, y1 = x1;
+        for (DOMRect r : all) {
+            x0 = Math.min(x0, r.getLeft());
+            y0 = Math.min(y0, r.getTop());
+            x1 = Math.max(x1, r.getRight());
+            y1 = Math.max(y1, r.getBottom());
+        }
+        return new DOMRect(x0, y0, x1 - x0, y1 - y0);
     }
 
     // ---- 内容

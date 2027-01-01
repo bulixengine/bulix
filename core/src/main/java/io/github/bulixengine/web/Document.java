@@ -53,6 +53,10 @@ public interface Document extends Node, NonElementParentNode, ParentNode {
     /** 全てのクラスを持つ要素（{@code getElementsByClassName}。生きた集まり）。 */
     HTMLCollection getElementsByClassName(String classNames);
 
+    /** ビューポートの点に描かれた、いちばん手前の要素（CSSOM View §5）。その点に何も描かれていなければ根の要素、ビューポートの外なら null。 */
+    @Nullable
+    Element elementFromPoint(double x, double y);
+
     /** フォーカスを持つ要素（{@code activeElement}）。 */
     @Nullable
     Element getActiveElement();

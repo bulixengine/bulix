@@ -54,7 +54,7 @@ public class CssomViewTest {
             live.setInteractionState(state);
             query = new BoxLayoutQuery(scroll, this::reposition, () -> root == null ? null
                     : new BoxLayoutQuery.Frame(root, io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees.of(scroll.offsets(), W, H), doc.sheet,
-                            io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots.EMPTY), null);
+                            io.github.bulixengine.core.l1_base.scene3d.Scene3DSnapshots.EMPTY), null, null, null);
             live.owner(new io.github.bulixengine.core.l2_document.dom.document_context.DocumentOwner() {
                 @Override
                 public io.github.bulixengine.core.l2_document.dom.document_context.LayoutQuery layoutQuery() {
