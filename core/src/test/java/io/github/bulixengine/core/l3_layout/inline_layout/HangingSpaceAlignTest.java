@@ -6,7 +6,6 @@ import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LineFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import io.github.bulixengine.core.l3_layout.layout_fragment.fragment_parts.LinePiece;
-import io.github.bulixengine.core.l3_layout.inline_layout.InlineTextTest;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

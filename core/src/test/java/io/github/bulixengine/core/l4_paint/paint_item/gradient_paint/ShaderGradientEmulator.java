@@ -1,8 +1,5 @@
 package io.github.bulixengine.core.l4_paint.paint_item.gradient_paint;
 
-import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Gradients;
-import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradient;
-import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Tiling;
 
 /**
  * フラグメントシェーダー（{@code ShaderSources} の op 5）の多段のグラデーションの計算を CPU で再現する参照（テスト専用）。

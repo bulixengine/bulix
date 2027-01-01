@@ -67,13 +67,18 @@ public final class RatchetSupport {
     }
 
     /**
-     * モジュールのビルドの設定の全文: 配布用の枝にも入る {@code build.gradle} と、開発だけの {@code dev.gradle}（BX-251 で分けた）。
-     * ビルドの設定を文字で読む番人は、どちらへ書いても見えるようにこれを読む。
+     * モジュール（空ならルート）のビルドの設定の全文: 配布用の枝にも入る {@code build.gradle} と、開発だけの {@code dev.gradle}（BX-251 で分けた）・
+     * {@code gradle/<module>-*.gradle}（関心事ごと。BX-419F）。ビルドの設定を文字で読む番人は、どこへ書いても見えるようにこれを読む。
      */
     public static String buildScript(Path root, String module) throws IOException {
-        Path dev = root.resolve(module).resolve("dev.gradle");
-        return Files.readString(root.resolve(module).resolve("build.gradle"), StandardCharsets.UTF_8)
-                + (Files.exists(dev) ? "\n" + Files.readString(dev, StandardCharsets.UTF_8) : "");
+        Path dir = root.resolve(module);
+        List<Path> files = new ArrayList<>(List.of(dir.resolve("build.gradle"), dir.resolve("dev.gradle")));
+        try (Stream<Path> in = Files.list(root.resolve("gradle"))) {
+            in.filter(f -> f.getFileName().toString().matches(module + "-[a-z-]+\\.gradle")).sorted().forEach(files::add);
+        }
+        StringBuilder all = new StringBuilder();
+        for (Path f : files) if (Files.exists(f)) all.append(Files.readString(f, StandardCharsets.UTF_8)).append('\n');
+        return all.toString();
     }
 
     /** 表のファイルの場所（{@code core/src/test/resources/<name>}）。 */

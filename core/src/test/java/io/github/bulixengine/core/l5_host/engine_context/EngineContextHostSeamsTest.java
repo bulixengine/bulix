@@ -1,8 +1,6 @@
 package io.github.bulixengine.core.l5_host.engine_context;
 
 import io.github.bulixengine.architecture_guards.RatchetSupport;
-import io.github.bulixengine.core.l5_host.engine_context.HostServices;
-import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
 import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import static org.junit.jupiter.api.Assertions.*;
 

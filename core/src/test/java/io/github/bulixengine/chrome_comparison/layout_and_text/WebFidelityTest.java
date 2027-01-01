@@ -1,6 +1,5 @@
 package io.github.bulixengine.chrome_comparison.layout_and_text;
 
-import io.github.bulixengine.chrome_comparison.layout_and_text.FidelityDumper;
 import io.github.bulixengine.core.l5_host.native_window.FidelityDumpPage;
 import org.junit.jupiter.api.Test;
 

@@ -2,7 +2,6 @@ package io.github.bulixengine.core.l3_layout.inline_layout;
 
 import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
-import io.github.bulixengine.core.l3_layout.inline_layout.InlineTextTest;
 import io.github.bulixengine.core.l3_layout.layout_fragment.Baselines;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LineFragment;

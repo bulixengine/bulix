@@ -1,10 +1,6 @@
 package io.github.bulixengine.core.l2_document.dom.element_definitions;
 
 import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.CustomElementPainter;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;

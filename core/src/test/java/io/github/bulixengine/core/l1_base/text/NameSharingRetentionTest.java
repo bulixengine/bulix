@@ -1,10 +1,9 @@
 package io.github.bulixengine.core.l1_base.text;
 
+import io.github.bulixengine.test_support.NoPaintRenderer;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;
-import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;
 
@@ -27,12 +26,6 @@ public class NameSharingRetentionTest {
         assertSame("li", li1.tag, "共有はリテラル（intern）と同じ実体");
     }
 
-    private static final class NullBackend implements RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame frame) { }
-        @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
-        @Override public float devicePixelRatio() { return 1f; }
-    }
-
     private static long used() {
         for (int i = 0; i < 4; i++) { System.gc(); try { Thread.sleep(50); } catch (InterruptedException ignored) { } }
         Runtime r = Runtime.getRuntime();
@@ -50,10 +43,10 @@ public class NameSharingRetentionTest {
         for (int i = 1; i <= 2000; i++) sb.append("<li id=\"item-").append(i).append("\">Row item #").append(i).append(" with description text</li>");
         sb.append("</ul></div></body></html>");
         StandaloneHost warm = new StandaloneHost("<html><body><ul><li>warm</li></ul></body></html>", 800, 600, FontResolver.FALLBACK);
-        warm.frame(1000, new NullBackend(), true);
+        warm.frame(1000, new NoPaintRenderer(), true);
         long before = used();
         StandaloneHost v = new StandaloneHost(sb.toString(), 800, 600, FontResolver.FALLBACK);
-        NullBackend b = new NullBackend();
+        NoPaintRenderer b = new NoPaintRenderer();
         for (int i = 0; i < 5; i++) v.frame(1000 + i * 16, b, true);
         long retained = used() - before;
         System.out.printf("P8B large-list-2000 retained = %.1f MB%n", retained / 1048576.0);

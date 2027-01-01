@@ -98,7 +98,7 @@ public final class CatalogApp {
         );
     }
 
-    static void wire(StandaloneHost view) {
+    public static void wire(StandaloneHost view) {
         var rnd = new Random(7);
         int n = Integer.getInteger("catalog.items", 3000);
         String[] kinds = {"Pickaxe", "Lantern", "Compass", "Bread", "Obsidian", "Shield", "Elytra", "Barrel"};

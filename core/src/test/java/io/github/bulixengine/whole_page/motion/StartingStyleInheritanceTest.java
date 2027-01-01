@@ -1,6 +1,5 @@
 package io.github.bulixengine.whole_page.motion;
 
-import io.github.bulixengine.whole_page.motion.MotionTestPage;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

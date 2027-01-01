@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l2_document.box_tree.box_node;
 
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
-import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.box_tree.box_inputs.StyleSource;
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;

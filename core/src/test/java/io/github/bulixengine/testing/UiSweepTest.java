@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.PupilScenario;
+import io.github.bulixengine.benchmark.paper_experiments.PupilScenario;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

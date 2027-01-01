@@ -6,13 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementDefinition;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ControlKind;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementPart;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRole;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.node_tree.NodeBuild;

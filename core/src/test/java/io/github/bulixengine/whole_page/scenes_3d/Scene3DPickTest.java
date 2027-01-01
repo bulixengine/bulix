@@ -1,5 +1,6 @@
 package io.github.bulixengine.whole_page.scenes_3d;
 
+import io.github.bulixengine.test_support.NoPaintRenderer;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.core.l5_host.live_view.node_geometry.Scene3DWorlds;
 import static org.junit.jupiter.api.Assertions.*;
@@ -19,7 +20,7 @@ class Scene3DPickTest {
 
     private static StandaloneHost view(String extra) {
         StandaloneHost v = new StandaloneHost(String.format(HTML, extra), 400, 300, FontResolver.FALLBACK);
-        v.frame(1000, new NullBackend(), true);
+        v.frame(1000, new NoPaintRenderer(), true);
         ViewportState view = TestScenes.viewport(v, "s");
         Scene3DWorld w = view.world();
         int cube = w.geometry().createCube(2f).meshId();
@@ -59,9 +60,4 @@ class Scene3DPickTest {
         assertNull(v.scene3d().pick(130, 100), "余白は 3D ではない");
     }
 
-    private static final class NullBackend implements io.github.bulixengine.core.l4_paint.RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame frame) { }
-        @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
-        @Override public float devicePixelRatio() { return 1f; }
-    }
 }

@@ -3,7 +3,6 @@ package io.github.bulixengine.core.l2_document.dom.event_dispatch;
 import io.github.bulixengine.web.AbortController;
 import io.github.bulixengine.web.CustomEvent;
 import io.github.bulixengine.core.l2_document.dom.event_objects.CoreEvent;
-import io.github.bulixengine.core.l2_document.dom.event_dispatch.DomAbortController;
 
 import io.github.bulixengine.web.AddEventListenerOptions;
 import io.github.bulixengine.web.Event;

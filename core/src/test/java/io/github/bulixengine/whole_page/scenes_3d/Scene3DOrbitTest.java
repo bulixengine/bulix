@@ -2,6 +2,7 @@ package io.github.bulixengine.whole_page.scenes_3d;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.github.bulixengine.test_support.NoPaintRenderer;
 import io.github.bulixengine.core.l1_base.scene3d.ViewportState;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraOrbit;
 import io.github.bulixengine.core.l1_base.scene3d.scene_settings.CameraSpec;
@@ -85,14 +86,8 @@ class Scene3DOrbitTest {
         ViewportState s = TestScenes.viewport(v, "s");
         s.camera().lookAt(0, 0, 6, 0, 0, 0, 0, 1, 0);
         s.orbitControls(orbit);
-        v.frame(1000, new NullBackend(), true);
+        v.frame(1000, new NoPaintRenderer(), true);
         return v;
-    }
-
-    private static final class NullBackend implements io.github.bulixengine.core.l4_paint.RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame frame) { }
-        @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
-        @Override public float devicePixelRatio() { return 1f; }
     }
 
     @Test
@@ -161,12 +156,12 @@ class Scene3DOrbitTest {
     @Test
     void anOrbitChangeMakesTheViewRedraw() {
         StandaloneHost v = view(true);
-        assertFalse(v.frame(1016, new NullBackend(), false), "静止していれば描かない");
+        assertFalse(v.frame(1016, new NoPaintRenderer(), false), "静止していれば描かない");
         v.mouseMove(200, 100);
         v.mouseButton(true, 0);
         v.mouseMove(230, 110);
         v.mouseButton(false, 0);
         assertTrue(v.needsFrame(), "回したら次のフレームが要る");
-        assertTrue(v.frame(1032, new NullBackend(), false));
+        assertTrue(v.frame(1032, new NoPaintRenderer(), false));
     }
 }

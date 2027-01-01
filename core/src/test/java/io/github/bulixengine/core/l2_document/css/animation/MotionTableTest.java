@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l2_document.css.animation;
 
-import io.github.bulixengine.core.l2_document.css.animation.MotionTable;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.whole_page.motion.MotionTestPage;

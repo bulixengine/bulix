@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l5_host.user_input.popup_controls;
 
-import io.github.bulixengine.core.l5_host.user_input.popup_controls.ElementInspector;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.platform.window.KeyCodes;
 

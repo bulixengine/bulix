@@ -3,7 +3,6 @@ package io.github.bulixengine.test_support.page_samples;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
-import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.Display;
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
@@ -20,7 +19,6 @@ import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.SceneRun;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
 import io.github.bulixengine.core.l5_host.live_view.EngineView;
-import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import java.util.ArrayList;
 import java.util.List;

@@ -28,11 +28,10 @@ class KernelBaselineTest {
 
     @Test
     void buildFilesDoNotForceFlagsOrNativeExtras() throws IOException {
-        for (String file : List.of("build.gradle", "core/build.gradle", "core/dev.gradle", "core-gl/build.gradle", "core-gl/dev.gradle",
-                "core-lwjgl/build.gradle", "core-lwjgl/dev.gradle")) {
-            String text = Files.readString(Path.of(file));
+        for (String module : List.of("", "core", "core-gl", "core-lwjgl")) {
+            String text = io.github.bulixengine.architecture_guards.RatchetSupport.buildScript(Path.of(""), module);
             for (String forbidden : List.of("--enable-preview", "--add-modules", "--enable-native-access", "jdk.incubator", "harfbuzz")) {
-                assertFalse(text.contains(forbidden), file + " に " + forbidden);
+                assertFalse(text.contains(forbidden), (module.isEmpty() ? "ルート" : module) + " のビルドの設定に " + forbidden);
             }
         }
     }

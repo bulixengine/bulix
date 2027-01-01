@@ -12,7 +12,7 @@ import java.nio.file.Path;
  * :core のゴールデンと計測は動かない。直すなら両方を直す。MOD の試験はクラスパスの {@link #CLASSPATH_DIR} から読む。</p>
  */
 public final class TestDocuments {
-    /** リポジトリ直下からの置き場（比較の道具 {@code core/src/bench-crossengine/*.js} も同じ場所を読む）。 */
+    /** リポジトリ直下からの置き場（比較の道具 {@code core/src/benchmark/other_engines/*.js} も同じ場所を読む）。 */
     public static final Path DIR = Path.of("core/src/testFixtures/resources/documents");
     /** testFixtures のクラスパスの上の置き場。 */
     public static final String CLASSPATH_DIR = "/documents/";

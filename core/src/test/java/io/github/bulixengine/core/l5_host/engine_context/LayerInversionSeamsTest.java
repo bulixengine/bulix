@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l5_host.engine_context;
 
-import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
 import io.github.bulixengine.core.l2_document.css.property_values.color.ColorParser;
 import io.github.bulixengine.core.l2_document.dom.BindingHooks;
 import io.github.bulixengine.core.l4_paint.box_painting.image_placement.ItemFonts;

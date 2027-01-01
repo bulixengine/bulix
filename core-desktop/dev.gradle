@@ -83,18 +83,26 @@ dependencies {
     ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each { demoRuntime "org.lwjgl:${it}:${lwjglVersion}:${lwjglNatives}" }
     demoRuntime 'org.slf4j:slf4j-simple:2.0.9'
 }
-// BX-213L の計測器: ブロックのゲーム（demo.voxel）を決まった台本で遊び、描画・論理・組み立てのスレッドの費用を測る（試験ではない。手で走らせる）
+// BX-213L の計測器: ブロックのゲーム（demo.voxel）を決まった台本で遊び、描画・論理・組み立てのスレッドの費用を測る（試験ではない。手で走らせる）。
+// ソースは src/benchmark（計測の全体の案内は core/src/benchmark/README.md）
 //   ./gradlew :core-desktop:voxelBench --args="gl 3"
+sourceSets {
+    benchmark {
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.testRuntimeClasspath
+    }
+}
+tasks.named('check') { dependsOn 'compileBenchmarkJava' }
 configurations { demoClassesOnly { canBeConsumed = false; canBeResolved = true; transitive = false } }
 dependencies {
     demoClassesOnly project(path: ':core', configuration: 'demoElements')
-    testImplementation files(configurations.demoClassesOnly) // :core と同じ名前の部品なので、部品としてではなく JAR として足す
+    benchmarkImplementation files(configurations.demoClassesOnly) // :core と同じ名前の部品なので、部品としてではなく JAR として足す
 }
 tasks.register('voxelBench', JavaExec) {
     group = 'verification'
     description = 'ブロックのゲーム（3D＋HUD）を決まった入力で再生し、3D の有無を交互に測る（BX-213L）'
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'io.github.bulixengine.desktop.bench.VoxelBench'
+    classpath = sourceSets.benchmark.runtimeClasspath
+    mainClass = 'io.github.bulixengine.benchmark.game_play.VoxelBench'
     workingDir = rootProject.projectDir
     jvmArgs '--enable-native-access=ALL-UNNAMED', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Xmx2g'
     System.properties.each { k, v -> if (k.toString().startsWith('voxel.')) systemProperty k.toString(), v }

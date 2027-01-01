@@ -1,6 +1,5 @@
 package io.github.bulixengine.core.l4_paint.paint_item.gradient_paint;
 
-import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Gradients;
 import io.github.bulixengine.core.l4_paint.box_painting.border_and_background.BoxDecorations.Rect;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient.ConicGradient;
@@ -8,7 +7,6 @@ import io.github.bulixengine.core.l2_document.css.property_values.image_and_grad
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient.LinearGradient;
 import io.github.bulixengine.core.l2_document.css.property_values.image_and_gradient.CssGradient.RadialGradient;
 import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.Gradients.ResolvedStops;
-import io.github.bulixengine.core.l4_paint.paint_item.gradient_paint.ShaderGradient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

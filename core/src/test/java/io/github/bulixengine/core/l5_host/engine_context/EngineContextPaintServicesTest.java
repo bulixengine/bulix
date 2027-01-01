@@ -3,7 +3,6 @@ package io.github.bulixengine.core.l5_host.engine_context;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.architecture_guards.RatchetSupport;
-import io.github.bulixengine.core.l5_host.engine_context.EngineContext;
 import io.github.bulixengine.core.l4_paint.box_painting.image_placement.PaintServices;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.nio.file.Files;

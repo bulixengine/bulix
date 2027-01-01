@@ -48,7 +48,7 @@ public final class ArchitectureSources {
     public static List<String> allSourceRoots() {
         List<String> roots = new ArrayList<>(ALL_MODULE_MAIN_ROOTS);
         // GL の描画器の試験は :core-gl に置く（BX-367D）
-        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java", "core/demo/java", "core-gl/src/test/java"));
+        roots.addAll(List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/benchmark/java", "core-desktop/src/benchmark/java", "core/demo/java", "core-gl/src/test/java"));
         return roots;
     }
 }

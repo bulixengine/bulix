@@ -5,11 +5,8 @@ import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
 import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.core.l4_paint.box_painting.border_and_background.BorderDashPattern;
 
 import io.github.bulixengine.core.l2_document.css.computed_style.ComputedStyle;
-import io.github.bulixengine.core.l4_paint.box_painting.border_and_background.BorderPath;
-import io.github.bulixengine.core.l4_paint.box_painting.border_and_background.BoxDecorations;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ClipRect;
 import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.Corners;
 import io.github.bulixengine.core.l4_paint.paint_item.ElementType;

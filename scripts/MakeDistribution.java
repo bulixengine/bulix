@@ -36,7 +36,7 @@ public final class MakeDistribution {
     static final String BLOB_URL = "https://github.com/bulixengine/bulix/blob/dev/";
     static final String TREE_URL = "https://github.com/bulixengine/bulix/tree/dev/";
     /** 配布に入ってはならない道（一覧を広げすぎたときに止める）。 */
-    static final Pattern DEV_ONLY = Pattern.compile("(^|/)dev\\.gradle$|/src/(test|testFixtures|jmh|apiSample|bench-crossengine|coreOnlySmoke)/|^core/demo/|^docs/plan/");
+    static final Pattern DEV_ONLY = Pattern.compile("(^|/)dev\\.gradle$|/src/(test|testFixtures|benchmark|apiSample|coreOnlySmoke)/|^core/demo/|^gradle/core-|^docs/plan/");
     private static final Pattern VERSION = Pattern.compile("\\d+\\.\\d+\\.\\d+(-(alpha|beta|rc)\\.\\d+)?");
     /** Markdown のリンク・画像と、HTML のタグの中の href・src（文の中に書いた属性の例は拾わない）。 */
     private static final Pattern LINK = Pattern.compile("(\\]\\()([^)\\s]+)(\\))|(<[a-zA-Z][^<>]*?\\s(?:href|src)=\")([^\"]+)(\")");

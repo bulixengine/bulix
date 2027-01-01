@@ -3,11 +3,8 @@ package io.github.bulixengine.core.l2_document.dom.element_definitions;
 import io.github.bulixengine.architecture_guards.RatchetSupport;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.Display;
 
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedContent;
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ReplacedKind;
 import io.github.bulixengine.test_support.McTestHostElements;
 import java.io.IOException;
 import java.nio.file.Files;

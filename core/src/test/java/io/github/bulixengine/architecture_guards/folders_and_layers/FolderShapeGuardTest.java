@@ -35,14 +35,12 @@ class FolderShapeGuardTest {
     /** {@code core} の外のモジュール → その根のフォルダー。 */
     private static final Map<String, String> MODULES = Map.of("core-gl", "gl", "core-lwjgl", "lwjgl", "core-vulkan", "vulkan", "core-desktop", "desktop");
 
-    /** 試験と、試験が共に使う道具の根。 */
-    private static final List<String> TEST_TREES = List.of("core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java",
+    /** 試験・試験が共に使う道具・計測の根。 */
+    private static final List<String> TEST_TREES = List.of("core/src/benchmark/java", "core-desktop/src/benchmark/java", "core/src/test/java", "core/src/testFixtures/java", "core-gl/src/test/java",
             "core-lwjgl/src/test/java", "core-vulkan/src/test/java", "core-desktop/src/test/java");
     /** 試験の相手の根（ここに同じ名前のフォルダーがあれば、試験の側に案内は要らない）。 */
     private static final List<String> TESTED_TREES = List.of("core/src/main/java", "core/demo/java", "core/src/cssgen/java", "core-gl/src/main/java",
             "core-lwjgl/src/main/java", "core-vulkan/src/main/java", "core-desktop/src/main/java");
-    /** 計測の道具のフォルダー。計測を 1 か所へ集める BX-419F が移すまで、案内を求めない。 */
-    private static final Set<String> MOVED_BY_BX_419F = Set.of("api", "bench", "desktop/bench");
     /** 試験の案内が「次に読む」で指すフォルダー。 */
     private static final Pattern NEXT = Pattern.compile("\\{@code ([a-z0-9_]+(?:\\.[a-z0-9_]+)*)}");
 
@@ -151,7 +149,7 @@ class FolderShapeGuardTest {
 
     @Test
     void everyTestFolderIsSmallAndExplainsItselfUnlessTheMainFolderDoes() throws IOException {
-        Set<String> tested = new TreeSet<>(MOVED_BY_BX_419F);
+        Set<String> tested = new TreeSet<>();
         for (String t : TESTED_TREES) tested.addAll(tree(t).keySet());
         Map<String, List<String>> all = new TreeMap<>();
         Map<String, String> guides = new TreeMap<>();

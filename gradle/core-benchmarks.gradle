@@ -1,0 +1,177 @@
+// 計測のタスク（core/dev.gradle が読む）。公開物には入れない。入口・場面・基準の値は core/src/benchmark に集め、何がどこにあるかは
+// core/src/benchmark/README.md に書く。作業ディレクトリはどれもリポジトリ直下。
+
+sourceSets {
+    benchmark {
+        // 表示項目の列はテストの道具（src/testFixtures の TestItems）で組む（本体は列を持たない。BX-233）。デモの頁も測る（CatalogProfileMain）
+        compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output + sourceSets.demo.output + configurations.compileClasspath + configurations.viewerRuntime
+        runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output + sourceSets.demo.output + configurations.runtimeClasspath + configurations.viewerRuntime
+    }
+}
+dependencies {
+    // ここに足した JAR はエンジンのクラスより前に並び、クラスを 1 つ探すたびに 1 回余分に見られて、costGate の cold の行の確保量が増える。
+    // main がすでに持つ物（gson など）は足さない
+    benchmarkImplementation 'org.openjdk.jmh:jmh-core:1.37'
+    benchmarkAnnotationProcessor 'org.openjdk.jmh:jmh-generator-annprocess:1.37'
+    testImplementation sourceSets.benchmark.output // 合否の決め方と、記録の形の試験（core/src/test の benchmark）
+}
+// 計測用のソースが腐らないよう、check でコンパイルだけは通す（実行はしない）
+tasks.named('check') { dependsOn 'compileBenchmarkJava' }
+
+def benchmarkClasspath = sourceSets.benchmark.output + sourceSets.benchmark.runtimeClasspath
+def words = { value -> value.toString().split(' ').findAll { !it.isEmpty() } }
+
+/**
+ * 計測の入口 1 つを動かすタスク。given は -P で受けて同じ名前のシステムプロパティで渡す設定: flags は付けたら true になる印、values は値をそのまま渡す。
+ */
+def measuring = { String name, String mainType, String about, Map<String, List<String>> given, Closure more = {} ->
+    tasks.register(name, JavaExec) {
+        group = 'verification'
+        description = about
+        classpath = benchmarkClasspath
+        mainClass = mainType
+        workingDir = rootProject.projectDir
+        (given.flags ?: []).each { if (project.hasProperty(it)) systemProperty it, 'true' }
+        (given.values ?: []).each { if (project.hasProperty(it)) systemProperty it, project.property(it).toString() }
+        more.delegate = delegate
+        more.resolveStrategy = Closure.DELEGATE_FIRST
+        more()
+    }
+}
+def own = 'io.github.bulixengine.benchmark'
+
+// ---- 退行の検査（合否を出す）----
+
+// 時間に依らない量（1 フレームの確保量・経路の回数・起動で読み込むクラスの数）。シナリオごとに新しい JVM を立てるので check には繋がず、
+// CI（build.yml）と手元から明示的に回す。
+//   ./gradlew :core:costGate                       判定（減った行は基準値も下げる）
+//   ./gradlew :core:costGate -Pcostgate.readonly   判定だけ（CI）
+//   ./gradlew :core:costGate -Pcostgate.update     基準値（core/src/benchmark/baselines/cost-per-frame.txt）を書き換える
+measuring('costGate', "${own}.regression_gates.CostGateMain", '確保量と経路の回数の回帰ゲート（CostGateMain）。時間は見ない',
+        [flags: ['costgate.update', 'costgate.readonly'], values: ['costgate.tolerance', 'costgate.jvmArgs', 'costgate.only', 'costgate.parallel']])
+
+// 保持ヒープ・増分と全再計算の比・基準の仕事との比（基準値は core/src/benchmark/baselines/memory-and-latency.txt）
+measuring('memoryAndLatencyGate', "${own}.regression_gates.MemoryAndLatencyGate",
+        '保持ヒープ（MB）・増分と全再計算の交互 A/B・基準の仕事との比の latency を監視する回帰ゲート（MemoryAndLatencyGate）',
+        [flags: ['gate.update', 'gate.stages', 'gate.categories'], values: ['gate.backend', 'gate.only', 'gate.base']])
+
+// 起動の検査: JVM の起動から初回フレームまでと、続く 200 フレームの合計を、公開済みの基準の版と交互に測って比べる（StartupGateMain）。
+// 時間を見るので GitHub の CI では回さず、開発機と scripts/ci-linux の -Full で回す。基準の版は start-up.txt の base の行。
+//   ./gradlew :core:startupGate [-Pstartup.base=2.0.0-rc.12]
+configurations {
+    startupBase {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+def startupBaseVersion = (project.findProperty('startup.base') ?: file('src/benchmark/baselines/start-up.txt').readLines('UTF-8').find { it.startsWith('base ') }.split(' ')[1]).toString()
+repositories {
+    exclusiveContent {
+        forRepository {
+            ivy {
+                name = 'bulixReleases' // 公開物（GitHub の Release）の JAR をそのまま引く。群の名前はここだけのもの（このプロジェクト自身の座標と混ざらない）
+                url = 'https://github.com/bulixengine/bulix/releases/download'
+                patternLayout { artifact 'v[revision]/[artifact]-[revision].[ext]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup 'bulix-releases' }
+    }
+}
+dependencies {
+    startupBase "bulix-releases:bulix-core:${startupBaseVersion}@jar"
+}
+measuring('startupGate', "${own}.regression_gates.StartupGateMain", '起動から初回フレームまでと最初の 200 フレームを、公開済みの基準の版と比べる（StartupGateMain）', [:]) {
+    def baseJar = configurations.startupBase, nowJar = tasks.named('jar').flatMap { it.archiveFile }
+    def probe = sourceSets.benchmark.output.classesDirs, libs = configurations.runtimeClasspath
+    inputs.files(baseJar, nowJar)
+    jvmArgumentProviders.add({
+        ["-Dstartup.baseVersion=${startupBaseVersion}", "-Dstartup.baseJar=${baseJar.singleFile}", "-Dstartup.nowJar=${nowJar.get().asFile}",
+         "-Dstartup.probe=${probe.asPath}", "-Dstartup.libs=${libs.asPath}"].collect { it.toString() }
+    } as CommandLineArgumentProvider)
+}
+
+// ---- 調べるための計測（合否を出さない）----
+
+//   ./gradlew :core:jmh                                   全部（遅い。数分）
+//   ./gradlew :core:jmh -Pjmh.args="PipelineBench -p doc=showcase -f 1 -wi 2 -i 3 -prof gc"
+measuring('jmh', 'org.openjdk.jmh.Main', 'JMH マイクロベンチ（パイプライン各段・CPU ラスタ）', [:]) {
+    if (project.hasProperty('jmh.args')) args(words(project.property('jmh.args')))
+}
+
+//   ./gradlew :core:profile -Pprofile.args="large-list 400 --mode=text" [-Pprofile.jfr=build/profile.jfr]
+measuring('profile', project.findProperty('profile.main')?.toString() ?: "${own}.stage_profiling.PipelineProfileMain",
+        '本番の経路で段別の所要時間を表にする（PipelineProfileMain）。-Pprofile.jfr=ファイル で JFR も取る', [flags: ['profile.sample', 'profile.stagealloc'], values: ['profile.font']]) {
+    if (project.hasProperty('threads')) systemProperty 'bulix.threads', project.property('threads').toString() // BX-117: ワーカー数ごとの計測
+    if (project.hasProperty('profile.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${project.property('profile.jfr')},settings=profile"
+    if (project.hasProperty('profile.args')) args(words(project.property('profile.args')))
+}
+
+// 計測を Gradle を介さずに繰り返し回すためのクラスパス（1 行 1 要素）を build/profile-classpath.txt に書く。
+// 計測中に別の作業が core/build を再ビルドすると途中でクラスが消えるので、スクリプトはこの一覧を写しへ複製して使う。
+tasks.register('profileClasspath') {
+    group = 'verification'
+    description = '計測のタスクと同じ実行時クラスパスを build/profile-classpath.txt に書く'
+    dependsOn 'benchmarkClasses'
+    def out = layout.buildDirectory.file('profile-classpath.txt')
+    outputs.file(out)
+    outputs.upToDateWhen { false }
+    doLast {
+        out.get().asFile.text = benchmarkClasspath.files.findAll { it.exists() }.collect { it.absolutePath }.join('\n') + '\n'
+    }
+}
+
+// BX-237: デモの CatalogApp を窓なしで回し、段ごとの時間を出す（CatalogProfileMain。1280×800・実書体・ビューの時計）。
+//   ./gradlew :core:catalogProfile -Pcatalog.args="scroll 600 [gl]" [-Pcatalog.jfr=build/catalog.jfr] [-Pcatalog.notransition] [-Pcatalog.nopointer] [-Pcatalog.hovermove]
+measuring('catalogProfile', "${own}.stage_profiling.CatalogProfileMain", 'デモの CatalogApp のスクロール・開く時間を段ごとに測る（CatalogProfileMain）',
+        [values: ['catalog.notransition', 'catalog.nopointer', 'catalog.hovermove', 'catalog.items']]) {
+    jvmArgs '-Xmx2g'
+    if (project.hasProperty('catalog.jfr')) jvmArgs "-XX:StartFlightRecording=filename=${project.property('catalog.jfr')},settings=profile"
+    if (project.hasProperty('catalog.args')) args(words(project.property('catalog.args')))
+}
+
+// BX-186: ビューの保持ヒープを段ごとに分ける診断（V3HeapBreakdownMain）。
+//   ./gradlew :core:heapBreakdown [-Pheap.doc=varied-list-2000] [-Pheap.scenario=open|hover] [-Pheap.detail=true]
+measuring('heapBreakdown', 'io.github.bulixengine.core.l5_host.live_view.V3HeapBreakdownMain', 'ビューの保持ヒープの段ごとの内訳（V3HeapBreakdownMain）',
+        [values: ['heap.doc', 'heap.scenario', 'heap.detail']]) {
+    jvmArgs '-Xmx1g', '-Dbulix.threads=1'
+}
+
+// ---- コールド起動の AOT キャッシュ（BX-377B。JEP 483 / 514）----
+// エンジンのコンパイル・テスト・MOD は Java 21 のまま。JDK 25 はこのタスクの子 JVM（訓練と計測）だけが使い、
+// 実行時に初めて解決する（他のタスクの設定では取りに行かない）。AOT キャッシュはクラスパスが jar だけのときしか使えないので、
+// 計測用のクラスも jar にまとめる。
+//   ./gradlew :core:coldStartAb                                  訓練（無ければ）→ JDK 21 / 25 / 25+AOT の交互 A/B
+//   ./gradlew :core:coldStartAb -Pab.rounds=7 -Pab.retrain -Pab.doc=large-list-2000 -Pab.fonts=fallback
+def benchmarkJar = tasks.register('benchmarkJar', Jar) {
+    archiveClassifier = 'benchmark'
+    from sourceSets.benchmark.output
+    destinationDirectory = layout.buildDirectory.dir('aot')
+}
+measuring('coldStartAb', "${own}.cold_start.ColdStartAbMain", 'コールド起動の交互 A/B: JDK 21 / JDK 25 / JDK 25 + AOT キャッシュ（ColdStartAbMain）', [:]) {
+    dependsOn tasks.named('jar'), benchmarkJar, tasks.named('testFixturesJar')
+    def java21 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    def java25 = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    def mainDirs = sourceSets.main.output
+    def runtime = sourceSets.benchmark.runtimeClasspath
+    def coreJar = tasks.named('jar').flatMap { it.archiveFile }
+    def benchJar = benchmarkJar.flatMap { it.archiveFile }
+    // 文書の本文（TestDocuments）は testFixtures にあり、実行時のクラスパスではディレクトリなので jar で渡す
+    def fixturesJar = tasks.named('testFixturesJar').flatMap { it.archiveFile }
+    def aotFile = layout.buildDirectory.file('aot/coldstart.aot')
+    outputs.upToDateWhen { false }
+    jvmArgumentProviders.add({
+        def dirs = mainDirs.files
+        def jars = [coreJar.get().asFile, benchJar.get().asFile, fixturesJar.get().asFile] +
+                runtime.files.findAll { it.isFile() && it.name.endsWith('.jar') && !dirs.contains(it) }
+        def props = [
+                "-Dab.java21=${java21.get().executablePath.asFile.absolutePath}",
+                "-Dab.java25=${java25.get().executablePath.asFile.absolutePath}",
+                "-Dab.cp=${jars.collect { it.absolutePath }.join(File.pathSeparator)}",
+                "-Dab.aot=${aotFile.get().asFile.absolutePath}"]
+        ['ab.rounds', 'ab.doc', 'ab.fonts', 'ab.train'].each { k -> if (project.hasProperty(k)) props << "-D${k}=${project.property(k)}" }
+        if (project.hasProperty('ab.retrain')) props << '-Dab.retrain=true'
+        props.collect { it.toString() }
+    } as CommandLineArgumentProvider)
+}

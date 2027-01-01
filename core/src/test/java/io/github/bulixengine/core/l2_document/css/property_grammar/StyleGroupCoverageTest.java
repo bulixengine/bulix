@@ -10,8 +10,6 @@ import io.github.bulixengine.core.l2_document.css.computed_style.LogicalProperti
 import io.github.bulixengine.core.l2_document.css.computed_style.RareStyle;
 import io.github.bulixengine.core.l2_document.css.computed_style.TableStyle;
 import io.github.bulixengine.core.l2_document.css.computed_style.VisualStyle;
-import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyIds;
-import io.github.bulixengine.core.l2_document.css.property_grammar.PropertyRegistry;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.HashSet;

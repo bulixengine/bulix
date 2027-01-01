@@ -1,7 +1,6 @@
 package io.github.bulixengine.chrome_comparison.layout_and_text;
 
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
-import io.github.bulixengine.chrome_comparison.layout_and_text.ChromeRects;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

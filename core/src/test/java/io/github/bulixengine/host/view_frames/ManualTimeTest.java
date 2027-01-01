@@ -1,6 +1,6 @@
 package io.github.bulixengine.host.view_frames;
 
-import io.github.bulixengine.api.ReplayScenario;
+import io.github.bulixengine.benchmark.paper_experiments.ReplayScenario;
 import io.github.bulixengine.host.BulixEngine;
 import io.github.bulixengine.host.View;
 

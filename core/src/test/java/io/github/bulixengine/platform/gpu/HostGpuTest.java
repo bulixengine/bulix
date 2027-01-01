@@ -1,12 +1,8 @@
 package io.github.bulixengine.platform.gpu;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
-import io.github.bulixengine.platform.gpu.GpuDevice;
-import io.github.bulixengine.platform.gpu.FaultyGpuDevice;
 import io.github.bulixengine.test_support.Faults;
-import io.github.bulixengine.platform.gpu.HostTurn;
 import io.github.bulixengine.platform.GpuApi;
-import io.github.bulixengine.platform.gpu.HostGpu;
 
 import io.github.bulixengine.host.BulixEngine;
 

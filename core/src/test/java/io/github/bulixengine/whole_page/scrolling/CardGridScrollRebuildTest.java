@@ -2,15 +2,14 @@ package io.github.bulixengine.whole_page.scrolling;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.MemoryAndLatencyGate;
+import io.github.bulixengine.test_support.NoPaintRenderer;
+import io.github.bulixengine.benchmark.regression_gates.memory_and_latency.GateDocuments;
 import io.github.bulixengine.web.Element;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l1_base.stage_timing.PipelineStage;
 import io.github.bulixengine.core.l1_base.stage_timing.StageProfiler;
 import io.github.bulixengine.core.l1_base.primitives.Clock;
-import io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame;
 import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,7 @@ class CardGridScrollRebuildTest {
 
     @BeforeEach
     void profileBoxTree() {
-        if (html == null) html = MemoryAndLatencyGate.cardGrid(3000);
+        if (html == null) html = GateDocuments.cardGrid(3000);
     }
 
 
@@ -91,7 +90,7 @@ class CardGridScrollRebuildTest {
         view.ui().profiler().enable(true);
         Clock.Manual clock = new Clock.Manual(1_000_000_000L);
         view.clock(clock);
-        try (RenderBackend backend = new NullBackend()) {
+        try (RenderBackend backend = new NoPaintRenderer()) {
             int[] tick = {0};
             List<Element> lit = new ArrayList<>();
             boolean[] timerRan = {false};
@@ -157,10 +156,4 @@ class CardGridScrollRebuildTest {
         }
     }
 
-    /** 描かない描画先（作り直しの回数だけを見る。描画の費用は {@code latency:card-grid-3000:scroll} が見る）。 */
-    private static final class NullBackend implements RenderBackend {
-        @Override public void render(PreparedFrame frame) { }
-        @Override public Pixmap pixmap() { throw new UnsupportedOperationException(); }
-        @Override public float devicePixelRatio() { return 1f; }
-    }
 }

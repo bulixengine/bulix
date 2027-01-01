@@ -28,7 +28,7 @@
 <strong>この節にある値だけ</strong>にする（<code>DocConsistencyTest#readmePerformanceNumbersComeFromTheCurrentPathSection</code> が検査する。計画書 §1.8 決定 Z）。
 BX-176 で削除した旧経路（<code>LayoutBox</code>）の 2026-11-17 の値は <a href="plan/archive/08_old_path_benchmark_2026-12-06.md">plan/archive/08_old_path_benchmark_2026-12-06.md</a> の記録で、公開しない。その文書の JUnit の値は JIT のウォームアップが短く、ここの定常値より大きく出る。</p>
 <ul>
-<li><strong>道具</strong>: <code>FineProfileMain</code>（実フレームの経路を、ウォームアップの後に 400〜1,500 フレーム回す）を <code>core/src/bench-crossengine/run-matrix.sh</code> で回し、
+<li><strong>道具</strong>: <code>FineProfileMain</code>（実フレームの経路を、ウォームアップの後に 400〜1,500 フレーム回す）を <code>core/src/benchmark/other_engines/run-matrix.sh</code> で回し、
 <code>summarize-matrix.js</code> で表にした。ワーカー数の表は <code>threads</code> の段。</li>
 <li><strong>Chrome との比（取り下げ・2026-12-13）</strong>: この節の Chrome の値（括弧の中・下の「同じ書体での Chrome との比較」）は、:core の 1 フレームの経過時間と
 Chrome の並列のタスクの時間の和（main + raster + draw。旧 <code>trace.js</code>）を比べていて、区間が違った（計画書 BX-331）。記録として残すが比には使わない。
@@ -2756,7 +2756,7 @@ style 3.77 が最も重い。コールドの開く（CPU）の 10〜14 倍は、
 </tbody>
 </table></div>
 <h3>Chrome との比較（BX-331・2026-12-14 に測り直し。記録。上の BX-353 の表が今の値）</h3>
-<p><code>run-matrix.sh pair</code>（<code>CompareRunMain</code>・<code>chrome-trial.js</code>。手順は <code>core/src/bench-crossengine/README.md</code>）。開発機（Windows 11・Core i9-12900K・論理 24・
+<p><code>run-matrix.sh pair</code>（<code>CompareRunMain</code>・<code>chrome-trial.js</code>。手順は <code>core/src/benchmark/other_engines/README.md</code>）。開発機（Windows 11・Core i9-12900K・論理 24・
 JDK 21.0.12・既定のワーカー数）と Chrome 158（headless・トレースを取りながら）。800×600・Arial を強制・同じ文書のバイト（doctype 付き）。
 入力の数・スクロールの終わり・終わりの状態を組ごとに照合し、全 25 場面で 3 組（先手を入れ替え）が有効。比は組ごとの「:core / Chrome」の中央値。
 <strong>cpu</strong> は窓の 1 フレームあたりの全スレッドの CPU 時間（Chrome は描画と GPU のプロセスの最上位のタスクの和）、<strong>styleLayout</strong> は同期のスタイルと
@@ -3403,19 +3403,19 @@ showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備�
 <h2 id="section-2">回帰の判定（内部カウンタを使わずヒープ・確保量・交互 A/B で見る）</h2>
 <p>時間は機械と負荷で揺れるため、<code>:core</code> の回帰は以下の 3 つの独立ゲートで判定する（1 と、2 の保持ヒープは毎回の CI で回る。時間を見る残りは開発機で回す）。</p>
 <ol>
-<li><strong><code>./gradlew :core:costGate</code></strong>: 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（<code>cpu</code> の行のみソフトウェア描画）で代表シナリオを測り、基準値（<code>core/src/bench-crossengine/costgate-baseline.txt</code>）と 1 フレームの確保量（+1% まで。減るのは合格）と描画経路の回数（完全一致）を比べる（旧 <code>memo*</code> / <code>memoCeil</code> 判定は stage BX-165 で撤去）。JIT を C1 に固定するので、確保量は機械・OS・混み具合で変わらない。<code>cold</code> の行は、新しい JVM で最初に開くときの確保量と、読み込んだクラスの数。
+<li><strong><code>./gradlew :core:costGate</code></strong>: 新しい JVM・ワーカー 1 本・内蔵の簡易書体・描画なし（<code>cpu</code> の行のみソフトウェア描画）で代表シナリオを測り、基準値（<code>core/src/benchmark/baselines/cost-per-frame.txt</code>）と 1 フレームの確保量（+1% まで。減るのは合格）と描画経路の回数（完全一致）を比べる（旧 <code>memo*</code> / <code>memoCeil</code> 判定は stage BX-165 で撤去）。JIT を C1 に固定するので、確保量は機械・OS・混み具合で変わらない。<code>cold</code> の行は、新しい JVM で最初に開くときの確保量と、読み込んだクラスの数。
 <ul>
 <li>近道を 1 つ無効にすると赤になる（BX-176 より前の記録。これらの近道と切り替えの表は BX-176・BX-241 で消した）: <code>-Pcostgate.jvmArgs=-Denderframe.ui.nochildpatch=true</code> で <code>child</code> の確保量が +141%・+178%、<code>-Denderframe.layout.notentative=true</code> で showcase の <code>text</code> が +1,753%、<code>-Denderframe.css.noshare=true</code> で <code>style</code> が +46%。</li>
 <li><strong>見ていないもの</strong>: 描画バックエンドの中（GPU の差分再生・ソフトウェアの損傷範囲）。そこは画素の一致テスト（<code>GlDamageParityTest</code> ほか）が番をする。</li>
 </ul>
 </li>
-<li><strong><code>./gradlew :core:memoryAndLatencyGate</code></strong>: stage BX-165 で新設。全再計算・差分シナリオの保持ヒープ量（MB）と同時交互 A/B 実行時間（ms および増分/全面比）のみを監視し、基準値（<code>core/src/test/resources/memory-latency-baseline.txt</code>、更新は <code>-Pgate.update</code>）の上限を超えていないかを判定する。
+<li><strong><code>./gradlew :core:memoryAndLatencyGate</code></strong>: stage BX-165 で新設。全再計算・差分シナリオの保持ヒープ量（MB）と同時交互 A/B 実行時間（ms および増分/全面比）のみを監視し、基準値（<code>core/src/benchmark/baselines/memory-and-latency.txt</code>、更新は <code>-Pgate.update</code>）の上限を超えていないかを判定する。
 <ul>
 <li><strong>デモの診断（ゲートではない）</strong>: <code>./gradlew :core:catalogProfile -Pcatalog.args=&quot;scroll 600 [gl]&quot;</code>（BX-237A）がデモの <code>CatalogApp</code>（3,000 枚・1280×800・実書体）を窓なしでビューの時計（1 フレーム 16 ms）で回し、段ごとの時間とフレームの種類（静か・補間中・作り直し）ごとの平均を出す。<code>open 6</code> で開く時間、<code>-Pcatalog.jfr=…</code> で JFR。ゲートの <code>card-grid-3000:scrolllive</code> はこの場面をゲートの文書に移したもの。</li>
 <li><strong>単体検査</strong>: <code>./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest' --tests '*PackageCycleRatchetTest'</code> がクラス行数上限（新規 ≤ 600 行、1,000 行超クラスの増加禁止）・mutable static 上限・SCC・<code>:core</code> 純度と、プロセス共有の切り替えの表 <code>Shortcut</code>/<code>EngineFlags</code>（BX-165 で凍結し、BX-241 で型ごと消した）が戻らないことを監視する。</li>
 </ul>
 </li>
-<li><strong><code>./gradlew :core:startupGate</code></strong>: 新しい JVM の起動から初回フレームまで（<code>first</code>）と、続く 200 フレームの合計（<code>frames</code>）を、暖機なし・既定のワーカー数・OS の書体・ソフトウェア描画で測る。絶対値でなく、公開済みの版の JAR と今の JAR を 1 組ずつ交互に起動した比の中央値で判定する（基準の版と上限は <code>core/src/bench-crossengine/startup-baseline.txt</code>）。</li>
+<li><strong><code>./gradlew :core:startupGate</code></strong>: 新しい JVM の起動から初回フレームまで（<code>first</code>）と、続く 200 フレームの合計（<code>frames</code>）を、暖機なし・既定のワーカー数・OS の書体・ソフトウェア描画で測る。絶対値でなく、公開済みの版の JAR と今の JAR を 1 組ずつ交互に起動した比の中央値で判定する（基準の版と上限は <code>core/src/benchmark/baselines/start-up.txt</code>）。</li>
 </ol>
 <hr />
 <h2 id="section-3">サーバー状態とパケット帯域（旧い形 → BX-027）</h2>

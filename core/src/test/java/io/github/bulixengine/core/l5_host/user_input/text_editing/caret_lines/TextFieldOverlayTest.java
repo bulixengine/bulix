@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l5_host.user_input.text_editing.caret_lines;
 
 import io.github.bulixengine.core.l5_host.user_input.text_editing.editable_text.TextEditing;
-import io.github.bulixengine.core.l5_host.user_input.text_editing.caret_lines.TextFieldOverlay;
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import io.github.bulixengine.test_support.page_samples.TestItem;

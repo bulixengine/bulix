@@ -270,7 +270,7 @@ public final class MutationFuzz {
     }
 
     public static void main(String[] args) throws IOException {
-        io.github.bulixengine.core.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
+        io.github.bulixengine.benchmark.MeasureEntry.applyWorkerThreads(); // -Dbulix.threads（エンジンの本体は読まない。BX-241）
         int seeds = Integer.getInteger("fuzz.seeds", 24);
         long start = Long.getLong("fuzz.start", 1_000_000L + LocalDate.now().toEpochDay() * 1_000L);
         boolean record = Boolean.getBoolean("fuzz.record");

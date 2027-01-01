@@ -2,8 +2,6 @@ package io.github.bulixengine.core.l2_document.dom.element_definitions;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import io.github.bulixengine.core.l2_document.dom.element_definitions.StandardElements;
-import io.github.bulixengine.core.l2_document.dom.element_definitions.ElementRegistry;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.core.l2_document.dom.dom_types.VoidElements;
 import io.github.bulixengine.core.l2_document.dom.html_parser.HtmlParser;

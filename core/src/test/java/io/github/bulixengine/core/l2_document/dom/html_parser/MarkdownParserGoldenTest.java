@@ -4,7 +4,6 @@ import io.github.bulixengine.core.l2_document.dom.node_tree.*;
 import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
 import io.github.bulixengine.test_support.GoldenFiles;
-import io.github.bulixengine.core.l2_document.dom.html_parser.MarkdownParser;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

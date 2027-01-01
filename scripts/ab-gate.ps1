@@ -26,7 +26,6 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $work = Join-Path $env:TEMP ("efl-ab-" + ($Base -replace '[^A-Za-z0-9]', '_'))
-$main = "io.github.bulixengine.bench.FineProfileMain"
 $java = Join-Path $env:JAVA_HOME "bin\java.exe"
 if (-not (Test-Path $java)) { $java = (Get-Command java).Source }
 
@@ -40,12 +39,20 @@ function Get-Classpath([string]$tree) {
     return ($lines -join ";")
 }
 
-function Invoke-Case([string]$cp, [string]$case, [bool]$stats) {
+# The profiler moved between folders over time, so take its package from the source of the tree that is being measured.
+function Get-Main([string]$tree) {
+    $src = Get-ChildItem (Join-Path $tree "core\src") -Recurse -Filter "FineProfileMain.java" | Select-Object -First 1
+    if (-not $src) { throw "no FineProfileMain.java in $tree" }
+    $line = Select-String -Path $src.FullName -Pattern '^package ([\w.]+);' | Select-Object -First 1
+    return $line.Matches[0].Groups[1].Value + ".FineProfileMain"
+}
+
+function Invoke-Case([hashtable]$side, [string]$case, [bool]$stats) {
     $p = $case.Split(":")
     if ($p.Length -ne 3) { throw "case must be doc:scenario:backend -> $case" }
     $jargs = @("-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dbulix.threads=1", "-Xmx1g")
     if ($stats) { $jargs += "-Dbulix.kernel.stats=true" }
-    $jargs += @("-cp", $cp, $main, $p[1], $p[0], "$Frames", $p[2])
+    $jargs += @("-cp", $side.cp, $side.main, $p[1], $p[0], "$Frames", $p[2])
     $out = & $java @jargs
     $line = $out | Where-Object { $_ -match "^RESULT " } | Select-Object -Last 1
     if (-not $line -or $line -notmatch "mean=([0-9.]+)") { throw "no RESULT line for $case`n$($out -join "`n")" }
@@ -63,8 +70,8 @@ function Get-Median([double[]]$v) {
 if (-not (Test-Path $work)) { git -C $root worktree add --detach $work $Base | Out-Null }
 Write-Host "base   : $Base at $work"
 Write-Host "current: $root (working tree)"
-$cpBase = Get-Classpath $work
-$cpCur = Get-Classpath $root
+$old = @{ cp = Get-Classpath $work; main = Get-Main $work }
+$new = @{ cp = Get-Classpath $root; main = Get-Main $root }
 
 # 2) alternate: round r measures base then current when r is odd, current then base when r is even (cancels warm-up and drift)
 $caseList = $Cases.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" }
@@ -73,11 +80,11 @@ foreach ($c in $caseList) { $res[$c] = @{ base = @(); cur = @() } }
 for ($r = 1; $r -le $Rounds; $r++) {
     foreach ($c in $caseList) {
         if ($r % 2 -eq 1) {
-            $res[$c].base += Invoke-Case $cpBase $c $false
-            $res[$c].cur += Invoke-Case $cpCur $c ([bool]$Instrument)
+            $res[$c].base += Invoke-Case $old $c $false
+            $res[$c].cur += Invoke-Case $new $c ([bool]$Instrument)
         } else {
-            $res[$c].cur += Invoke-Case $cpCur $c ([bool]$Instrument)
-            $res[$c].base += Invoke-Case $cpBase $c $false
+            $res[$c].cur += Invoke-Case $new $c ([bool]$Instrument)
+            $res[$c].base += Invoke-Case $old $c $false
         }
         Write-Host ("round {0} {1}: base {2:N4} ms  current {3:N4} ms" -f $r, $c, $res[$c].base[-1], $res[$c].cur[-1])
     }

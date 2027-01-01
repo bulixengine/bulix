@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l3_layout.layout_fragment;
 
+import io.github.bulixengine.test_support.NoPaintRenderer;
 import io.github.bulixengine.core.l3_layout.FormattingEngines;
 import io.github.bulixengine.core.l3_layout.FragmentLayout;
 import io.github.bulixengine.core.l3_layout.FragmentPipeline;
@@ -90,13 +91,6 @@ public final class SpikeView {
     public LayoutFragment scratch() {
         return new FragmentPipeline(new StyleSource(doc.sheet, state, null, vw, vh, fonts), FormattingEngines.session(fonts))
                 .frame(doc.root, null, vw, vh);
-    }
-
-    /** 旧経路（{@code StandaloneHost}）を描画なしで回すためのバックエンド（比較・A/B 用）。 */
-    static final class NullBackend implements io.github.bulixengine.core.l4_paint.RenderBackend {
-        @Override public void render(io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame frame) { }
-        @Override public io.github.bulixengine.core.l1_base.raster.Pixmap pixmap() { throw new UnsupportedOperationException(); }
-        @Override public float devicePixelRatio() { return 1f; }
     }
 
     // ---- ダンプ（絶対座標） ----

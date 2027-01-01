@@ -1,13 +1,11 @@
 package io.github.bulixengine.core.l2_document.dom.form_controls;
 
-import io.github.bulixengine.core.l2_document.dom.form_controls.ControlState;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
 import io.github.bulixengine.web.FormDataEvent;
 import io.github.bulixengine.web.SubmitEvent;
 import io.github.bulixengine.core.l2_document.dom.html_parser.*;
 
 import io.github.bulixengine.web.FormData;
-import io.github.bulixengine.core.l2_document.dom.form_controls.FormRules;
 import io.github.bulixengine.core.l2_document.dom.document_object.HtmlDocument;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import org.junit.jupiter.api.DisplayName;

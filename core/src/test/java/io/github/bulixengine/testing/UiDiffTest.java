@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.api.PupilScenario;
-import io.github.bulixengine.api.ReplayScenario;
+import io.github.bulixengine.benchmark.paper_experiments.PupilScenario;
+import io.github.bulixengine.benchmark.paper_experiments.ReplayScenario;
 import io.github.bulixengine.host.View;
 import java.util.List;
 import java.util.function.Consumer;

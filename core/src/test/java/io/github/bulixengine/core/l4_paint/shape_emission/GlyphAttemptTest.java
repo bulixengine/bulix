@@ -2,9 +2,6 @@ package io.github.bulixengine.core.l4_paint.shape_emission;
 
 import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.OverPainter;
 import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.core.l4_paint.shape_emission.Clip;
-import io.github.bulixengine.core.l4_paint.shape_emission.ClipPart;
-import io.github.bulixengine.core.l4_paint.shape_emission.GpuAttempt;
 
 import static org.junit.jupiter.api.Assertions.*;
 

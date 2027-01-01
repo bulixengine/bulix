@@ -7,7 +7,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/lowend-measure.ps1 -Scenarios "showcase/hover/gl showcase/hover/cpu"
 #
 # What it does: records the machine (CPU, memory, GPU and driver, display, power, OS, versions) to env.txt / env.json, builds the bench
-# classpath (gradlew :core:profileClasspath), runs core/src/bench-crossengine/run-matrix.sh pair (display check first, then alternating
+# classpath (gradlew :core:profileClasspath), runs core/src/benchmark/other_engines/run-matrix.sh pair (display check first, then alternating
 # :core / Chrome trials; PAIR_CPU=all adds a CPU-drawing copy of every GL scenario), optionally CompareRunMain audit, and zips the
 # results (without the classpath snapshot and the exported documents) to <out>.zip. It keeps the PC awake while it runs.
 # Do not use the PC while it measures.
@@ -114,14 +114,14 @@ try {
     $outUnix = (& $Bash -lc "cygpath -u '$Out'").Trim()
     $rootUnix = (& $Bash -lc "cygpath -u '$root'").Trim()
     Write-Step "running the pair stage (display check, then $Reps alternating rounds). Progress: $Out\progress.txt"
-    & $Bash -lc "cd '$rootUnix' && core/src/bench-crossengine/run-matrix.sh '$outUnix' pair"
+    & $Bash -lc "cd '$rootUnix' && core/src/benchmark/other_engines/run-matrix.sh '$outUnix' pair"
     if ($LASTEXITCODE -ne 0) { throw "run-matrix.sh pair failed (see $Out\pair-err.log)" }
     if (-not (Test-Path (Join-Path $Out "pair.md"))) { throw "pair.md was not written (see $Out\pair-err.log)" }
 
     if ($Audit) {
         Write-Step "running CompareRunMain audit"
         $cp = (Get-Content (Join-Path $Out "snap\cp.txt") -Raw).Trim()
-        & java "-Dfile.encoding=UTF-8" -cp $cp io.github.bulixengine.bench.CompareRunMain audit (Join-Path $Out "audit.md") | Out-Null
+        & java "-Dfile.encoding=UTF-8" -cp $cp io.github.bulixengine.benchmark.engine_comparison.CompareRunMain audit (Join-Path $Out "audit.md") | Out-Null
     }
 } finally {
     [void][LowEnd.Power]::SetThreadExecutionState([uint32]2147483648) # ES_CONTINUOUS: back to normal

@@ -1,13 +1,11 @@
 package io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot;
 
-import io.github.bulixengine.core.l4_paint.RenderBackend;
-import io.github.bulixengine.core.l4_paint.scene_traversal.frame_snapshot.RenderFrame;
+import io.github.bulixengine.test_support.NoPaintRenderer;
 import io.github.bulixengine.test_support.page_samples.TestItems;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
-import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,19 +23,12 @@ import org.junit.jupiter.api.Test;
  */
 class FrameBoundarySnapshotTest {
 
-    private static final class NoDrawBackend implements RenderBackend, AutoCloseable {
-        @Override public void render(io.github.bulixengine.core.l4_paint.scene_traversal.damage_tracking.PreparedFrame frame) { }
-        @Override public Pixmap pixmap() { return null; }
-        @Override public float devicePixelRatio() { return 1f; }
-        @Override public void close() {}
-    }
-
     @Test
     void committedFramesHoldImmutableOffsetsIsolatedFromLaterMutations() {
         StandaloneHost view = new StandaloneHost(
                 "<style>body{margin:0}#box{position:absolute;left:0;top:0;width:80px;height:80px;background:#369}</style><div id='box'>hi</div>",
                 120, 120, FontResolver.FALLBACK);
-        try (var backend = new NoDrawBackend()) {
+        try (var backend = new NoPaintRenderer()) {
             view.frame(1000, backend, true);
             view.ui().setPaintOffset("box", 15f, 25f);
             view.frame(1016, backend, false);
@@ -63,7 +54,7 @@ class FrameBoundarySnapshotTest {
         StandaloneHost view = new StandaloneHost(
                 "<style>body{margin:0}#box{position:absolute;left:0;top:0;width:20px;height:20px;background:#0f0}</style><div id='box'></div>",
                 100, 100, FontResolver.FALLBACK);
-        try (var noDraw = new NoDrawBackend();
+        try (var noDraw = new NoPaintRenderer();
              SoftwareRenderBackend sw = new SoftwareRenderBackend(100, 100, 1f)) {
             view.frame(1000, noDraw, true);
             AtomicReference<RenderFrame> bus = new AtomicReference<>(view.committedFrame());

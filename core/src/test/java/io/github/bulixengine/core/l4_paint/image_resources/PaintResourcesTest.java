@@ -1,8 +1,6 @@
 package io.github.bulixengine.core.l4_paint.image_resources;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.core.l4_paint.image_resources.ImageProvider;
-import io.github.bulixengine.core.l4_paint.image_resources.PaintResources;
 
 import io.github.bulixengine.core.l1_base.raster.Pixmap;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;

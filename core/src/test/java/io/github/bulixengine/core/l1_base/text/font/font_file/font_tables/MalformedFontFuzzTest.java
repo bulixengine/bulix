@@ -5,11 +5,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import io.github.bulixengine.core.l1_base.text.font.LoadedFace;
 import io.github.bulixengine.core.l1_base.text.font.SystemFonts;
-import io.github.bulixengine.core.l1_base.text.font.font_file.font_tables.ColorTables;
-import io.github.bulixengine.core.l1_base.text.font.font_file.font_tables.FontData;
-import io.github.bulixengine.core.l1_base.text.font.font_file.font_tables.MalformedFontException;
 import io.github.bulixengine.core.l1_base.text.font.font_file.SfntFont;
-import io.github.bulixengine.core.l1_base.text.font.font_file.font_tables.TestFonts;
 import io.github.bulixengine.core.l1_base.text.font.font_file.woff_decoding.Woff;
 import io.github.bulixengine.whole_page.text.BitmapEmojiTest;
 import io.github.bulixengine.whole_page.text.ColrV1EmojiTest;

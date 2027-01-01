@@ -13,7 +13,7 @@
 /scripts/consumer-check/build/
 /scripts/wpt-js/.gradle/
 /scripts/wpt-js/build/
-/core/src/bench-crossengine/px27/
+/core/src/benchmark/paper_experiments/
 
 # ---- 生成物・実行時の出力 ----
 # LWJGL が実行時に展開するネイティブライブラリ

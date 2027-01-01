@@ -1,7 +1,6 @@
 package io.github.bulixengine.core.l4_paint.shape_emission;
 
 import io.github.bulixengine.test_support.page_samples.TestItems;
-import io.github.bulixengine.core.l4_paint.shape_emission.ShapeGeometry;
 
 import static org.junit.jupiter.api.Assertions.*;
 

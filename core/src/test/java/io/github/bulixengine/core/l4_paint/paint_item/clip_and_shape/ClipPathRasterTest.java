@@ -9,7 +9,6 @@ import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.SoftwareRende
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
 import io.github.bulixengine.core.l2_document.css.property_values.shape_and_corner.ClipPath;
 import io.github.bulixengine.core.l2_document.css.property_values.shape_and_corner.PathEdges;
-import io.github.bulixengine.core.l4_paint.paint_item.clip_and_shape.ClipShape;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_query.SceneHit;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import org.junit.jupiter.api.Test;

@@ -114,7 +114,7 @@ public class RegressionCatalogTest {
                 Matcher m = TEST_REF.matcher(t);
                 assertTrue(m.matches());
                 if (m.group(3) != null) {
-                    if (!gradle.contains("tasks.register('" + m.group(3) + "'")) missing.add("行 " + e.line() + ": gradle のタスクが無い: " + t);
+                    if (!Pattern.compile("(tasks\\.register|measuring)\\('" + m.group(3) + "'").matcher(gradle).find()) missing.add("行 " + e.line() + ": gradle のタスクが無い: " + t);
                     continue;
                 }
                 List<Path> files = sources.get(m.group(1));

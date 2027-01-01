@@ -15,7 +15,6 @@ import io.github.bulixengine.test_support.page_samples.TestItem;
 import io.github.bulixengine.core.l4_paint.scene_building.display_scene.DisplayScene;
 import io.github.bulixengine.core.l4_paint.scene_building.scroll_and_motion.PropertyTrees;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneChunk;
-import io.github.bulixengine.core.l4_paint.scene_building.SceneEmitter;
 import io.github.bulixengine.core.l4_paint.scene_building.scene_layer.SceneLayer;
 import io.github.bulixengine.core.l4_paint.scene_building.draw_ops.SceneRun;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;

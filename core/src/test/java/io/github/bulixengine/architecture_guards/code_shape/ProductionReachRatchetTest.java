@@ -41,7 +41,7 @@ class ProductionReachRatchetTest {
     /** 呼ぶ側に数える本番のコード（:core 系だけ。MOD は読まない〔BX-339〕。ホストだけが呼ぶ口は表の HOST の行に載せる）。 */
     static final List<String> CALLER_ROOTS = TARGET_ROOTS;
     /** テスト・計測・見本の置き場（ここからだけ呼ばれるなら表に載せる）。 */
-    static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/jmh/java",
+    static final List<String> TEST_ROOTS = List.of("core/src/test/java", "core/src/testFixtures/java", "core/src/benchmark/java", "core-desktop/src/benchmark/java",
             "core/src/apiSample/java", "core/src/coreOnlySmoke/java", "core/src/shaderCompiler/java", "core/demo/java",
             "core-vulkan/src/test/java", "core-desktop/src/test/java", // Java 25 のモジュールの試験は自分のモジュールに置く（BX-259 ⑤）
             "core-gl/src/test/java", "core-lwjgl/src/test/java"); // GL の描画器の試験も自分のモジュールに置く（BX-367D）

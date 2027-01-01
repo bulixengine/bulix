@@ -186,6 +186,9 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 場面・手順・期待する値は、葉の `…Check` に書く。OpenGL と Vulkan の試験は取りまとめを継ぎ、装置（`GlUnderTest`・`VkUnderTest`）を渡すだけにする。
 片方の装置だけの検証を足すときも、もう片方で通せるなら取りまとめへ足す。
 
+**計測は全て `core/src/benchmark` に置く。** 何を知りたいときにどれを走らせるかは [計測の案内](core/src/benchmark/README.md) に書く。
+合否を出す検査（`regression_gates` の直下の 3 つ）も、「測る・基準と比べる・知らせる」を呼ぶだけの取りまとめにし、中身は下のフォルダーに置く。
+
 ### ファイルの分け方
 
 以前の規約は「ファイルを増やさない」ことを優先したため、複数のパッケージから使う型まで
@@ -279,7 +282,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
     減ったときは合格で、全体が合格した回に基準値の行も下がる（`git diff` に出るので一緒にコミットする。`-Pcostgate.readonly` なら書き換えない）。
     途中の確認は `-Pcostgate.only=voidwave`（名前で絞る）。
   - **`startupGate`** は暖機をせず、公開済みの版の JAR と今の JAR を 1 組ずつ交互に起動して比だけを見る。上限を超えても、遅いと言い切れないほど揺れた回は
-    `UNSURE` と出して落とさない。機械を空けて測り直す。基準の版と上限は `core/src/bench-crossengine/startup-baseline.txt`。
+    `UNSURE` と出して落とさない。機械を空けて測り直す。基準の版と上限は `core/src/benchmark/baselines/start-up.txt`。
 - **エンジンは利用者（MOD）のファイルを読まない。** 試験・道具・ビルド・CI は公開した成果物の利用者を参照しない（`ModIsolationTest`）。
   実文書などの資料は `core/src/testFixtures/resources` に置いてクラスパスで読む。
 - **管理指標の上限は下げる方向にだけ動かす。** M1〜M8 は
@@ -385,7 +388,7 @@ core/src/testFixtures/resources/    :core 系のテストが読む実文書（do
 | `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。`dev` の全件緑のコミットから `scripts/MakeDistribution.java` が生成する（下の「公開」）。直接コミットしない。最初の生成は BX-251 の alpha（それまで枝は無い） |
 
 ビルドの設定は 2 つに分けて置く。公開物を組むのに要るものは各モジュールの `build.gradle`（`main` にも入る）、試験・計測・デモ・検査の道具は
-`dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない）。`main` に入れるファイルを増やすときは `scripts/distribution/files.txt`
+`dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない。`:core` の計測のタスクは `gradle/core-benchmarks.gradle`）。`main` に入れるファイルを増やすときは `scripts/distribution/files.txt`
 に足し、`main` だけのファイル（`release.yml` ほか）は `scripts/distribution/main/` に置く。番人は `DistributionTest`。
 
 配布物（Maven Central の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。

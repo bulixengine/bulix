@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.strip
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.bulixengine.bench.AuditLoads;
+import io.github.bulixengine.benchmark.engine_comparison.AuditLoads;
 import io.github.bulixengine.test_support.RendererMaker;
 import io.github.bulixengine.core.l4_paint.software_renderer.SoftwareRenderBackend;
 import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.pixel_ops.Op;
