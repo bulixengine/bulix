@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * FFM 版の GL の呼び出しの部品（BX-259 ③）: {@code GlFunctions} は {@code scripts/GenGlBindings.java} が Khronos の {@code gl.xml} と
+ * FFM 版の GL の呼び出しの部品（BX-259 ③）: {@code GlFunctions} は {@code scripts/file-generation/GenGlBindings.java} が Khronos の {@code gl.xml} と
  * 使う関数の一覧から作った生成物のままで、手で直していないこと（生成し直して比べる）。関数の番地を持たない部品は、呼ぶと
  * JVM を落とさずに名前つきで断る。ネイティブの GL は使わない（どの OS でも回る）。
  */
@@ -28,13 +28,13 @@ class GlFunctionsTest {
         Path out = Files.createTempFile("GlFunctions", ".java");
         try {
             String java = ProcessHandle.current().info().command().orElseThrow();
-            Process p = new ProcessBuilder(java, "scripts/GenGlBindings.java", "scripts/khronos/gl.xml", "scripts/khronos/gl-functions.txt",
+            Process p = new ProcessBuilder(java, "scripts/file-generation/GenGlBindings.java", "scripts/file-generation/khronos/gl.xml", "scripts/file-generation/khronos/gl-functions.txt",
                     out.toString()).redirectErrorStream(true).start();
             String log = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(p.waitFor(2, TimeUnit.MINUTES), "生成が終わらない");
             assertEquals(0, p.exitValue(), log);
             assertEquals(normalize(Files.readString(out)), normalize(Files.readString(GENERATED)),
-                    "GlFunctions.java が生成物と違う（手で直さない。gl-functions.txt を変えたら scripts/GenGlBindings.java で生成し直す）");
+                    "GlFunctions.java が生成物と違う（手で直さない。gl-functions.txt を変えたら scripts/file-generation/GenGlBindings.java で生成し直す）");
         } finally {
             Files.deleteIfExists(out);
         }
@@ -46,7 +46,7 @@ class GlFunctionsTest {
 
     @Test
     void theListIsWhatTheGeneratedClassBinds() throws IOException {
-        List<String> listed = Files.readAllLines(Path.of("scripts/khronos/gl-functions.txt"), StandardCharsets.UTF_8).stream()
+        List<String> listed = Files.readAllLines(Path.of("scripts/file-generation/khronos/gl-functions.txt"), StandardCharsets.UTF_8).stream()
                 .map(String::strip).filter(l -> !l.isEmpty() && !l.startsWith("#")).toList();
         assertEquals(listed, GlFunctions.NAMES);
         for (String name : listed) {

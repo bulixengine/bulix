@@ -66,7 +66,7 @@ Node・Chrome・JavaFX・Playwright が要るので、この場所は配布用�
 - **暖機の長さ**（BX-355）: 既定の 600 フレームは詰めて回すと約 1 秒で、小さな場面ではまだ JIT がコンパイルしている。`cpu` は全スレッドの合計なので、
   コンパイラのスレッドの時間が 1 フレームに 1〜4 ms 乗る。落ち着いた後の値は `CORE_JVM="-Dpair.warmup=8000"` で測り、既定の値と並べて書く。
 - **CPU 描画の写し**: `PAIR_CPU=all` で GL の全場面に CPU 描画の写し（`…/cpu`。Chrome は `--disable-gpu`）を足す。低性能 PC の
-  計測（`scripts/lowend-measure.ps1`。手順は [低性能 PC での計測の手順](../../../../docs/LOW_END_PC_MEASUREMENT.html)）が使う。
+  計測（`core/src/benchmark/other_engines/lowend-measure.ps1`。手順は [低性能 PC での計測の手順](../../../../docs/LOW_END_PC_MEASUREMENT.html)）が使う。
 
 ```bash
 ./gradlew :core:profileClasspath

@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Wayland の呼び出しの表（BX-258 ①）: {@code WlProtocol} は {@code scripts/GenWaylandProtocols.java} がプロトコルの XML と使う interface の
+ * Wayland の呼び出しの表（BX-258 ①）: {@code WlProtocol} は {@code scripts/file-generation/GenWaylandProtocols.java} がプロトコルの XML と使う interface の
  * 一覧から作った生成物のままで、手で直していないこと（生成し直して比べる）。署名は {@code wayland-scanner} が C で吐く表と同じ形で、
  * 引数の interface は表の中にあるものだけを指す。ネイティブは使わない（どの OS でも回る）。
  */
@@ -28,13 +28,13 @@ class WlProtocolTest {
         Path out = Files.createTempFile("WlProtocol", ".java");
         try {
             String java = ProcessHandle.current().info().command().orElseThrow();
-            Process p = new ProcessBuilder(java, "scripts/GenWaylandProtocols.java", "scripts/wayland", "scripts/wayland/wayland-interfaces.txt",
+            Process p = new ProcessBuilder(java, "scripts/file-generation/GenWaylandProtocols.java", "scripts/file-generation/wayland", "scripts/file-generation/wayland/wayland-interfaces.txt",
                     out.toString()).redirectErrorStream(true).start();
             String log = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(p.waitFor(2, TimeUnit.MINUTES), "生成が終わらない");
             assertEquals(0, p.exitValue(), log);
             assertEquals(Files.readString(out).replace("\r\n", "\n"), Files.readString(GENERATED).replace("\r\n", "\n"),
-                    "WlProtocol.java が生成物と違う（手で直さない。wayland-interfaces.txt を変えたら scripts/GenWaylandProtocols.java で生成し直す）");
+                    "WlProtocol.java が生成物と違う（手で直さない。wayland-interfaces.txt を変えたら scripts/file-generation/GenWaylandProtocols.java で生成し直す）");
         } finally {
             Files.deleteIfExists(out);
         }
@@ -43,7 +43,7 @@ class WlProtocolTest {
     @Test
     void theListIsWhatTheTableHolds() throws IOException {
         List<String> listed = new ArrayList<>();
-        for (String line : Files.readAllLines(Path.of("scripts/wayland/wayland-interfaces.txt"), StandardCharsets.UTF_8)) {
+        for (String line : Files.readAllLines(Path.of("scripts/file-generation/wayland/wayland-interfaces.txt"), StandardCharsets.UTF_8)) {
             String s = line.strip();
             if (s.isEmpty() || s.startsWith("#")) continue;
             listed.addAll(Arrays.asList(s.substring(s.indexOf(':') + 1).strip().split("\\s+")));

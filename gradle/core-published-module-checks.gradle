@@ -22,12 +22,12 @@ tasks.register('runCoreOnlySmoke', JavaExec) {
 }
 tasks.named('check') { dependsOn 'runCoreOnlySmoke' }
 
-// BX-104・BX-367F: project 依存を持たない別のビルド（scripts/consumer-check）が、公開物の POM と JAR だけで外部利用例を動かす
+// BX-104・BX-367F: project 依存を持たない別のビルド（scripts/release/consumer-check）が、公開物の POM と JAR だけで外部利用例を動かす
 tasks.register('verifyPublishedModules', GradleBuild) {
     group = 'verification'
     description = 'GPU・窓モジュールを含む公開物だけで、別のビルドが外部利用例を動かし公開物を検査する（BX-104・BX-367F）'
     dependsOn 'verifyPublishedPoms'
-    dir = rootProject.file('scripts/consumer-check')
+    dir = rootProject.file('scripts/release/consumer-check')
     tasks = ['inspectTest', 'inspectCandidate', 'consumerChecks']
     def props = ['bulix.version': engine_version.toString(), 'bulix.repo': rootProject.file('build/repo').absolutePath]
     if (project.hasProperty('consumer.gpuOptional')) props['consumer.gpuOptional'] = 'true'

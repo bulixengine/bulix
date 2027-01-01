@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
  */
 class AccessibilityWptTest {
     private static final Path PAGES = Path.of("core/src/test/resources/wpt/accessibility");
-    private static final Path KNOWN = Path.of("core/src/test/resources/accessibility/wpt-differences.txt");
+    private static final Path KNOWN = Path.of("core/src/test/resources/chrome_comparison/accessibility/wpt-differences.txt");
 
     @Test
     void namesAndRolesMatchTheExpectationsWrittenInWpt() throws IOException {

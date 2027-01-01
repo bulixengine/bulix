@@ -1,5 +1,5 @@
 // :core の開発だけのビルドの設定の取りまとめ。build.gradle が、このファイルがあるときだけ最後に読む。中身は関心事ごとに gradle/core-*.gradle に置く。
-// 配布用の枝 main には、このファイルも gradle/core-*.gradle も入れない（BX-251。scripts/MakeDistribution.java）。公開物の中身を変える設定は
+// 配布用の枝 main には、このファイルも gradle/core-*.gradle も入れない（BX-251。scripts/release/MakeDistribution.java）。公開物の中身を変える設定は
 // ここに置かない。
 
 apply plugin: 'java-test-fixtures'

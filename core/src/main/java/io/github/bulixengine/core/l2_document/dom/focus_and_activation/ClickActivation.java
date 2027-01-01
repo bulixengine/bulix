@@ -20,7 +20,7 @@ import java.util.List;
  * クリックの既定の動作（HTML の activation behavior。BX-390）。的から根へ 1 度だけ上り、最も近い動く要素（部品・ラベル・{@code summary}・リンク）の動作を 1 つ行う。
  *
  * <p>クリックを自分で受ける中身（interactive content: 部品・ラベル・リンク・{@code details} ほか）の上のクリックは、それを囲むラベルと {@code summary} を動かさない。
- * 囲むリンクは動かす。規則は Chrome で測った表（{@code activation/chrome-clicks.txt}）と一致させる。</p>
+ * 囲むリンクは動かす。規則は Chrome で測った表（{@code chrome_comparison/activation/chrome-clicks.txt}）と一致させる。</p>
  */
 public final class ClickActivation {
     /** 部品へクリックを渡している途中のラベル（互いを指すラベルで回り続けない）。 */

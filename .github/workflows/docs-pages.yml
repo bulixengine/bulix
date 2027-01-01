@@ -1,6 +1,6 @@
 name: Documentation
 
-# 利用ガイドのサイト（scripts/docs-site）を作り、github-pages の環境で開発者本人が承認したら公開する。手動でだけ動く。
+# 利用ガイドのサイト（scripts/documentation/docs-site）を作り、github-pages の環境で開発者本人が承認したら公開する。手動でだけ動く。
 # 走らせてよいリポジトリと実行者の条件は build.yml の説明と CiWorkflowGuardTest を見る
 on:
   workflow_dispatch:
@@ -23,8 +23,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - run: 'python -m pip install --only-binary=:all: --require-hashes -r scripts/docs-site/requirements.txt'
-      - run: python scripts/docs-site/build.py
+      - run: 'python -m pip install --only-binary=:all: --require-hashes -r scripts/documentation/docs-site/requirements.txt'
+      - run: python scripts/documentation/docs-site/build.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: build/docs-site

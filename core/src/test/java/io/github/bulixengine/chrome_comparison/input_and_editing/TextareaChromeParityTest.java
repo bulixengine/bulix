@@ -19,11 +19,11 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code <textarea>} の折り返した行の上の、点の当たり・キーの移動・打った後のスクロールを、実機の Chrome で測った表（{@code contenteditable/chrome-textarea.txt}。
- * {@code scripts/textarea-keys.mjs} が書く）と、公開 API だけで照合する（BX-345 ⑳）。
+ * {@code <textarea>} の折り返した行の上の、点の当たり・キーの移動・打った後のスクロールを、実機の Chrome で測った表（{@code chrome_comparison/contenteditable/chrome-textarea.txt}。
+ * {@code scripts/chrome-recordings/textarea-keys.mjs} が書く）と、公開 API だけで照合する（BX-345 ⑳）。
  */
 class TextareaChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/contenteditable/chrome-textarea.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/contenteditable/chrome-textarea.txt");
     private static final Path AHEM = Path.of("core/src/test/resources/wpt/smoke/tree/fonts/Ahem.ttf");
     private static final String STYLE = "body{margin:0}textarea{display:block;box-sizing:content-box;margin:0;border:0;padding:0;width:70px;height:60px;font:10px/10px Ahem;"
             + "resize:none;scrollbar-width:none}";

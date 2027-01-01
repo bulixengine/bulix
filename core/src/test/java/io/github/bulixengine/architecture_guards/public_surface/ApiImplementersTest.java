@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  */
 class ApiImplementersTest {
 
-    static final Path LEDGER = Path.of("core/src/test/resources/api-implementers.txt");
+    static final Path LEDGER = Path.of("core/src/test/resources/architecture_guards/api-implementers.txt");
     /** 実装する者の欄に書ける値。装置は {@code platform} の契約（窓・GPU・動画・OS 呼び出し）の実装者。 */
     static final Set<String> ROLES = Set.of("利用者", "装置");
     /** 試験中の面（計画書 §2.5 の BX-359 の表）。最上位の型は全て {@code @ApiStatus.Experimental}、ほかの面には付けない。 */

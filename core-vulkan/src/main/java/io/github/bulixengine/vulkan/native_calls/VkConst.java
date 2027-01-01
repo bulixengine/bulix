@@ -1,5 +1,5 @@
-// 生成物: scripts/GenVkBindings.java が scripts/khronos/vk.xml（KhronosGroup/Vulkan-Headers v1.3.296（29f979ee））と
-// scripts/khronos/vk-bindings.txt の [constants] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
+// 生成物: scripts/file-generation/GenVkBindings.java が scripts/file-generation/khronos/vk.xml（KhronosGroup/Vulkan-Headers v1.3.296（29f979ee））と
+// scripts/file-generation/khronos/vk-bindings.txt の [constants] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
 package io.github.bulixengine.vulkan.native_calls;
 
 /** Vulkan の描画器が使う定数 194 個（値は {@code vk.xml} の列挙・印・API の定数・拡張の番号から求めた）。 */

@@ -6,7 +6,7 @@ import java.util.Arrays;
 
 /**
  * 値を伏せる欄（{@code ElementDefinition#secret}）に見えている文字（BX-410）: 値の書記素 1 つを、伏せ字 {@link #MARK} 1 つに替えたもの（Chrome と同じ。
- * {@code controls/chrome-password.txt}）。描く文字・キャレット・選択・点の当たりは、全てこの文字の上で決め、値の中の位置と写し合う。
+ * {@code chrome_comparison/controls/chrome-password.txt}）。描く文字・キャレット・選択・点の当たりは、全てこの文字の上で決め、値の中の位置と写し合う。
  */
 public final class MaskedText {
     /** 伏せ字（Chrome の {@code -webkit-text-security: disc}）。 */

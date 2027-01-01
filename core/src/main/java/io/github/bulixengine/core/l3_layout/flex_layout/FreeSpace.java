@@ -7,7 +7,7 @@ import io.github.bulixengine.core.l1_base.primitives.LayoutUnit;
  * flex の 1 つの軸の余り {@code free} の配り方（主軸の {@code justify-content} と auto 余白、折り返す容器の行の {@code align-content}。不変・値等価）。
  *
  * <p>割り切れない余りは、1 つ分を丸めて足し重ねず、<b>軸の始まりから何番目か</b>から位置を直に求める（先頭のずれは切り捨て、{@code i} 個分の間隔は
- * 最も近い格子点。Chrome の実測 {@code flex-chrome/shares.txt}）。答えは番号だけで決まるので、項目をどの塊・区画に分けて置いても同じ位置になり
+ * 最も近い格子点。Chrome の実測 {@code chrome_comparison/flex/shares.txt}）。答えは番号だけで決まるので、項目をどの塊・区画に分けて置いても同じ位置になり
  * （{@code ChunkDivisionTest}）、最後の項目が端からずれない。{@code *-reverse} では、丸めの向きだけが物理の上（左）から数えたものになる。</p>
  *
  * @param free    配る余り（格子の上）

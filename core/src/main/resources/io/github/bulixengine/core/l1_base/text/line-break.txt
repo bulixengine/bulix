@@ -1,6 +1,6 @@
-# 生成物（scripts/GenLineBreakTable.java が LineBreak-15.0.0.txt から作る。手で直さない）
+# 生成物（scripts/file-generation/GenLineBreakTable.java が LineBreak-15.0.0.txt から作る。手で直さない）
 # UAX #14 の行分割クラスの区間: <始まりの符号位置（16 進）> <クラス>。次の行の始まりの手前まで同じクラス。0x80 から。
-# 使い分けないクラスは畳んである（scripts/GenLineBreakTable.java の注釈）。
+# 使い分けないクラスは畳んである（scripts/file-generation/GenLineBreakTable.java の注釈）。
 80 CM
 85 SP
 86 CM

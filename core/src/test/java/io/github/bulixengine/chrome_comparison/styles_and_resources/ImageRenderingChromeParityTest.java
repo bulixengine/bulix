@@ -55,7 +55,7 @@ class ImageRenderingChromeParityTest {
         int rows = 0;
         try (View v = BulixEngine.html("<div id=d></div>").size(10, 10).build()) {
             HTMLElement d = (HTMLElement) v.window().getDocument().getElementById("d");
-            for (String line : Files.readAllLines(Path.of("core/src/test/resources/activation/chrome-image-rendering.txt"))) {
+            for (String line : Files.readAllLines(Path.of("core/src/test/resources/chrome_comparison/activation/chrome-image-rendering.txt"))) {
                 String[] c = line.split("\t");
                 if (!c[0].equals("value") || c[1].startsWith("-webkit-")) continue;
                 rows++;

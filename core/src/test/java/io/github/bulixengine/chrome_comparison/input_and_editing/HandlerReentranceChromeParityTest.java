@@ -26,11 +26,11 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 頁のコードから始めた操作（{@code click()}・{@code dispatchEvent}・ラベル・送信・リセット・検証・フォーカス・{@code showModal}）の途中で、受け手が頁を変えたときの続きを、
- * 実機の Chrome の表（{@code activation/chrome-handlers.txt}。{@code scripts/handler-reentrance.mjs}）と突き合わせる（BX-391）。操作と変化の書き方は道具と同じ。
+ * 実機の Chrome の表（{@code chrome_comparison/activation/chrome-handlers.txt}。{@code scripts/chrome-recordings/handler-reentrance.mjs}）と突き合わせる（BX-391）。操作と変化の書き方は道具と同じ。
  * わざと違える所は {@link #DIFFERENT} に理由を書く。別のビューへ移す変化は Chrome に無いので、{@code HandlerChangeMatrixTest} が確かめる。
  */
 class HandlerReentranceChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/activation/chrome-handlers.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/activation/chrome-handlers.txt");
     private static final List<String> TYPES = List.of("click", "input", "change", "submit", "formdata", "reset", "invalid", "focus", "blur");
     private static final String PAGE = "<form id=f><input id=a name=a value=A><input id=x type=checkbox><label id=l for=x>label</label><button id=go name=go>go</button>"
             + "<button id=undo type=reset>undo</button></form><form id=g></form><input id=s><input id=n><button id=b type=button>b</button>"

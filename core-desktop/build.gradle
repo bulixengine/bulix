@@ -1,7 +1,7 @@
 // デスクトップのモジュール（計画書 §3.8 BX-259 ②・BX-216。決定 BD・CF）: OS を FFM（java.lang.foreign）で直に呼ぶ部品を置く、唯一の Java 25 の
 // モジュール。動画と音の復号（Java の分離器と OS のデコーダ。Windows は Media Foundation・Linux は GStreamer）を FFM 版の
 // NativeCall で呼び、ServiceLoader で VideoDecoder を出す。Win32 の窓（WindowSystem）と、その DC に作る WGL のコンテキストで GL の
-// 描画器（:core-gl）を FFM 版の GlApi で呼ぶ（BX-259 ③。呼び出しの部品は scripts/GenGlBindings.java の生成物）。窓の VkSurfaceKHR に
+// 描画器（:core-gl）を FFM 版の GlApi で呼ぶ（BX-259 ③。呼び出しの部品は scripts/file-generation/GenGlBindings.java の生成物）。窓の VkSurfaceKHR に
 // :core-vulkan（FFM の Vulkan）で描くこともできる（BX-259 ⑤。--render vulkan）。LWJGL・JNA・同梱のネイティブを持たない。
 // FFM を使うのはこのモジュールと :core-vulkan だけで、起動引数 --enable-native-access もその 2 つだけが求める（KernelBaselineTest が番をする）。
 // 名前は仮（BX-251 ③ で bulix-desktop・io.github.bulixengine.desktop に改める。決定 AY・CD）。

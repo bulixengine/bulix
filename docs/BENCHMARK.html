@@ -1662,7 +1662,7 @@ varied-list の幅の変更だけが、60 Hz の 1 フレーム（16.7 ms）に�
 </tbody>
 </table></div>
 <h3>Chrome との比較（BX-353・2026-12-18。全 71 場面）</h3>
-<p><code>run-matrix.sh pair</code>（<code>PAIR_CPU=all</code>。<code>scripts/lowend-measure.ps1</code> で回した）。開発機（Windows 11・Core i9-12900K・論理 24・RTX 3070 Ti・JDK 21.0.12・
+<p><code>run-matrix.sh pair</code>（<code>PAIR_CPU=all</code>。<code>core/src/benchmark/other_engines/lowend-measure.ps1</code> で回した）。開発機（Windows 11・Core i9-12900K・論理 24・RTX 3070 Ti・JDK 21.0.12・
 既定のワーカー数）と Chrome 159.0.8154.107（headless・トレースを取りながら）。800×600・Arial を強制・同じ文書のバイト。全 71 場面（GL 35・その CPU 描画の
 写しと DPR 2 の 36）を 3 組ずつ測り、47 分 43 秒。BX-331 の照合に加えて、時間とは別の走りで要素の矩形と 20 CSS px の升の色（k=23・47）・補間の途中・
 反映した入力の数を照らし、<strong>71 場面すべてが「同じ」</strong>（矩形の差の最大 0.36px、varied-list は行の高さ <code>normal</code> の丸めが 300 行で積もる 3px。升の色の差が
@@ -1952,7 +1952,7 @@ style 3.77 が最も重い。コールドの開く（CPU）の 10〜14 倍は、
 <h3>低性能 PC での Chrome との比較（BX-353・2026-12-18）</h3>
 <ul>
 <li>機械: Microsoft Surface Pro 8（Core i7-1185G7 4 コア 8 スレッド・15.8 GiB LPDDR4x・Intel Iris Xe〔ドライバ 32.0.101.7085〕・内蔵の画面 2880×1920 60 Hz・拡大率 200% で DPR 2）、AC 接続・電源プラン「バランス」、Windows 11 Home 10.0.26300、Temurin 21.0.12.1、Node v26.13.0、Chrome 159.0.8154.110、リポジトリ <code>143e3a45</code>。</li>
-<li>走らせ方: <a href="LOW_END_PC_MEASUREMENT.html">手順書</a> の既定（<code>scripts/lowend-measure.ps1</code>。71 場面・交互 3 回・CPU 描画の写しあり）。72 分（開発機の 1.5 倍）。</li>
+<li>走らせ方: <a href="LOW_END_PC_MEASUREMENT.html">手順書</a> の既定（<code>core/src/benchmark/other_engines/lowend-measure.ps1</code>。71 場面・交互 3 回・CPU 描画の写しあり）。72 分（開発機の 1.5 倍）。</li>
 <li>表示の照合は 71 場面とも「同じ」（varied-list-2000 の 12 場面は矩形の差 3.00px・文書の高さ 21,509 / 21,512 で、許す差 4px の内）。</li>
 <li>cpu の比は 1.15 倍以下 59（1 未満 51）・超える 6・未判定 2（large-list-2000 の hover の CPU、showcase の hover の CPU。どちらも 1 組で Chrome が hover を 300 中 297 だけ反映）。開発機より比が良いのは、この機械で Chrome 側の時間が相対的に大きく伸びたため（showcase の文字の Chrome の toSubmit p50 18.5 ms）。</li>
 <li>§4.6 の暫定目標との照らし合わせ・フレーム落ち・最初の 1 回の開くは <a href="plan/ENGINE_REARCHITECTURE_PLAN.md#targets">計画書 §4.6</a> の「初回の実測」。60 Hz を割る :core 固有の場面は table-2000 の文字（268 / 300 落ち）と子の挿入（300 / 300。確保 約 18 MB / フレーム）。</li>

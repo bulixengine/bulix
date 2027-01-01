@@ -19,7 +19,7 @@
 #             CORE_JVM="-XX:ActiveProcessorCount=2 -Xmx512m" で :core の JVM を絞れる（Chrome 側は絞らない。記録の env に残る）
 #             CORE_JVM="-Dpair.warmup=8000" で :core の暖機を延ばす（既定は 600 フレーム。JIT のコンパイルが落ち着いた後の値。BX-355）
 #             PAIR_CPU=all で GL の全場面に CPU 描画の写し（…/cpu。Chrome は --disable-gpu）を足す（低性能 PC で CPU・GPU の両方を測る。
-#             docs/LOW_END_PC_MEASUREMENT.html。scripts/lowend-measure.ps1 が使う）
+#             docs/LOW_END_PC_MEASUREMENT.html。core/src/benchmark/other_engines/lowend-measure.ps1 が使う）
 #   rss     : プロセスのメモリ（決定 BG の ④）。文書ごとに :core の JVM（RssProbeMain・GL・実書体）と Chrome の全プロセスを交互に測る（rss.js）。
 #             JAVA_BIN=<java>（既定は PATH の java。単体アプリの推奨の JDK 25 で測る）
 #

@@ -15,8 +15,8 @@
 # CI との揃え方:
 #   - 追跡されているファイルと、無視されていない未追跡ファイルだけを作業ディレクトリへ写す（CI の checkout と同じ内容。
 #     .gitignore の基準画像・build 出力・run/ などは持ち込まない）
-#   - WSLg の表示環境を使わず、CI と同じ画面の無い X（scripts/x11-headless.sh）と Weston（scripts/wayland-headless.sh）を使う。GL・Vulkan は
-#     Mesa の llvmpipe・lavapipe が描く。GPU の試験が黙って中断していないかは scripts/CiAbortedTests.java が見る（BX-372）
+#   - WSLg の表示環境を使わず、CI と同じ画面の無い X（scripts/continuous-integration/x11-headless.sh）と Weston（scripts/continuous-integration/wayland-headless.sh）を使う。GL・Vulkan は
+#     Mesa の llvmpipe・lavapipe が描く。GPU の試験が黙って中断していないかは scripts/continuous-integration/CiAbortedTests.java が見る（BX-372）
 #   - JDK 21（Temurin）。無ければ ~/.cache/efl-jdk へ取得する
 #   - 実行する Gradle コマンドも CI と同じ（build test と、Weston の上の :core-desktop:test）
 #     （ただし CI が外す実時間のテスト @Tag("timing") は、ここでは流す。共有ランナーより空いた開発機で速さの回帰を見る）
@@ -112,9 +112,9 @@ if ! ls /usr/share/vulkan/explicit_layer.d/*khronos_validation*.json >/dev/null 
   fi
   layers=("VK_LAYER_PATH=$vk/root/usr/share/vulkan/explicit_layer.d" "LD_LIBRARY_PATH=$vk/root/usr/lib/$(uname -m)-linux-gnu")
 fi
-run_step env -u DISPLAY -u WAYLAND_DISPLAY "${layers[@]}" bash scripts/x11-headless.sh ./gradlew build test -x :core-desktop:test --continue --stacktrace --console=plain
-run_step env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/wayland-headless.sh ./gradlew :core-desktop:test --stacktrace --console=plain
-run_step java scripts/CiAbortedTests.java linux core core-demo core-gl core-lwjgl core-vulkan core-desktop
+run_step env -u DISPLAY -u WAYLAND_DISPLAY "${layers[@]}" bash scripts/continuous-integration/x11-headless.sh ./gradlew build test -x :core-desktop:test --continue --stacktrace --console=plain
+run_step env -u DISPLAY -u WAYLAND_DISPLAY bash scripts/continuous-integration/wayland-headless.sh ./gradlew :core-desktop:test --stacktrace --console=plain
+run_step java scripts/continuous-integration/CiAbortedTests.java linux core core-demo core-gl core-lwjgl core-vulkan core-desktop
 if [ "$status" = 0 ]; then
   touch .gradle/ci-linux-tests-passed || exit 1
 fi
@@ -134,7 +134,7 @@ fi
 
 echo "[ci-linux] 合計 ${SECONDS}s" | tee -a "$log"
 echo "[ci-linux] ===== 失敗したテスト ====="
-java scripts/CiSummarizeTests.java --plain "$WORK" || true
+java scripts/continuous-integration/CiSummarizeTests.java --plain "$WORK" || true
 if [ "$status" = 0 ]; then
   echo "[ci-linux] OK（CI と同じ手順で全て成功）"
 else

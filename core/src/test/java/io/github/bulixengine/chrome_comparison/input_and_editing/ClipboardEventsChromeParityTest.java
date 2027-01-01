@@ -36,11 +36,11 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 /**
- * コピー・切り取り・貼り付けのキーで起きるイベントと、受け手がしたことの後の結果を、実機の Chrome の表（{@code activation/chrome-clipboard.txt}。
- * {@code scripts/clipboard-events.mjs}）と突き合わせる（BX-376）。所と受け手の名前は道具と同じ。わざと違える所は {@link #DIFFERENT} に理由を書く。
+ * コピー・切り取り・貼り付けのキーで起きるイベントと、受け手がしたことの後の結果を、実機の Chrome の表（{@code chrome_comparison/activation/chrome-clipboard.txt}。
+ * {@code scripts/chrome-recordings/clipboard-events.mjs}）と突き合わせる（BX-376）。所と受け手の名前は道具と同じ。わざと違える所は {@link #DIFFERENT} に理由を書く。
  */
 class ClipboardEventsChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/activation/chrome-clipboard.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/activation/chrome-clipboard.txt");
     private static final String PAGE = "<div id=host contenteditable>abcdef</div><div id=plain contenteditable=plaintext-only>abcdef</div><p id=p>paragraph</p><input id=line value=abcdef>"
             + "<textarea id=area>abcdef</textarea><input id=pw type=password value=abcdef><input id=ro readonly value=abcdef><button id=b>b</button><textarea id=seed></textarea>";
 

@@ -1,0 +1,256 @@
+# 生成物: node scripts/chrome-recordings/stylesheets.mjs（手で直さない）。組は cases.txt
+= import at the head of the second sheet
+ask #t color	rgb(1, 1, 1)
+ask #u color	rgb(2, 2, 2)
+ask #u left	3px
+sheets	2
+names	css/a.css css/b.css css/c.css
+= missing brace at the end of the first sheet
+ask #t color	rgb(1, 1, 1)
+ask #u color	rgb(2, 2, 2)
+ask #u left	1px
+ask #u top	auto
+names	css/a.css css/b.css
+= missing brace in a declaration block
+ask #t color	rgb(1, 1, 1)
+ask #u color	rgb(2, 2, 2)
+names	css/a.css
+= comment left open at the end of the first sheet
+ask #t color	rgb(1, 1, 1)
+ask #u color	rgb(2, 2, 2)
+names	
+= string and function left open
+ask #t color	rgb(1, 1, 1)
+ask #t background-image	url("x.png")
+ask #u color	rgb(2, 2, 2)
+names	x.png
+= names in a linked sheet
+ask #t background-image	url("css/img/bg.png")
+ask #u background-image	url("css/img/b.png")
+written 0 1 background-image	url("img/bg.png")
+names	css/a.css css/b.css css/img/b.png css/img/bg.png
+= dots in names
+ask #t background-image	url("css/img/a.png")
+ask #u background-image	url("css/deep/c.png")
+names	css/deep/a.css css/deep/c.png css/img/a.png
+= dots above the page
+ask #t background-image	url("../up.png")
+ask #u background-image	url("same.png")
+names	../up.png css/a.css same.png
+= dots in the name of the sheet
+ask #t background-image	url("../shared/a.png")
+ask #u background-image	url("css/b.png")
+names	../shared/a.css ../shared/a.png css/b.css css/b.png
+= names that do not count from the sheet
+ask #t background-image	url("/abs-a.png")
+ask #u background-image	url("data:image/gif;base64,R0lGODlhAQABAAAAACw=")
+names	/abs-a.png css/a.css
+= query and fragment
+ask #t background-image	url("css/a.png?q=1/2")
+ask #u background-image	url("css/a.css?z=1")
+names	css/a.css?v=1/2 css/a.css?z=1 css/a.png?q=1/2
+= names with spaces and signs
+ask #t background-image	url("css/my%20look/a%20b.png")
+ask #u background-image	url("css/my%20look/c(1)'d.png")
+names	css/my%20look/a%20b.png css/my%20look/a.css css/my%20look/c(1)'d.png
+= empty names
+ask #t background-image	url("")
+ask #u background-image	url("")
+names	css/a.css
+= escaped names
+ask #t background-image	url("css/ab.png")
+ask #u background-image	url("css/cd.png")
+names	css/a.css css/ab.png css/cd.png
+= shorthands and other properties
+ask #t background-image	url("css/bg.png")
+ask #t list-style-image	url("css/dot.png")
+ask #u border-image-source	url("css/edge.png")
+ask #u mask-image	url("css/mask.png")
+names	css/a.css css/bg.png css/dot.png css/edge.png css/mark.png css/mask.png
+= several layers
+ask #t background-image	url("css/one.png"), linear-gradient(rgb(1, 2, 3), rgb(4, 5, 6)), url("css/two.png")
+names	css/a.css css/one.png css/two.png
+= image-set
+names	css/a.css css/one.png css/three.png
+= fragments stay in the page
+ask #t clip-path	url("#c")
+names	css/a.css
+= font files
+ask #t font-family	Face
+names	css/a.css css/g.ttf fonts/f.woff2
+= names in keyframes
+ask #t background-image	url("css/k.png")
+names	css/a.css css/k.png
+= style element and style attribute
+ask #t background-image	url("img/t.png")
+ask #u background-image	url("img/u.png")
+ask #u list-style-image	url("css/c.png")
+names	css/a.css css/c.css css/c.png img/t.png img/u.png
+= variable used in the sheet that declares it
+ask #t background-image	url("css/x.png")
+ask #t --x	url(x.png)
+names	css/a.css css/x.png
+= variable declared in a sheet and used in the page
+ask #t background-image	url("x.png")
+ask #u background-image	url("x.png")
+names	css/a.css x.png
+= variable declared in the page and used in a sheet
+ask #t background-image	url("css/x.png")
+ask #u background-image	url("css/x.png")
+names	css/a.css css/x.png
+= variable declared in one sheet and used in another
+ask #t background-image	url("other/x.png"), url("other/own.png")
+ask #u background-image	url("other/x.png")
+names	css/a.css other/b.css other/own.png other/x.png
+= fallback of a variable
+ask #t background-image	url("css/f.png")
+ask #u background-image	url("css/g.png")
+names	css/a.css css/f.png css/g.png
+= registered variable of images
+ask #t background-image	url("other/x.png")
+ask #t --x	url("x.png")
+names	css/a.css other/b.css other/x.png
+= registered variable of urls
+ask #t background-image	url("css/x.png")
+names	css/a.css css/x.png other/b.css
+= variable in keyframes
+ask #t background-image	url("other/x.png")
+names	css/a.css other/b.css other/x.png
+= media of the link
+ask #t color	rgb(4, 4, 4)
+ask #u color	rgb(2, 2, 2)
+ask #u top	3px
+names	css/a.css css/b.css css/c.css css/d.css
+= media list that is not valid
+ask #t color	rgb(0, 0, 0)
+ask #u color	rgb(2, 2, 2)
+ask #u left	auto
+names	
+= named rules of a sheet that does not match
+ask #t left	1px
+ask #t --p	1
+names	
+= font of a sheet that does not match
+ask #t font-family	Face
+names	
+= changed media
+ask #t color	rgb(1, 1, 1)
+names	css/a.css
+= disabled attribute
+ask #t color	rgb(0, 0, 0)
+ask #u color	rgb(2, 2, 2)
+sheets	1
+names	css/b.css
+= sheet turned off and on
+ask #t color	rgb(0, 0, 0)
+ask #t left	2px
+ask #u left	auto
+names	css/a.css
+= rule inserted into a linked sheet
+ask #t background-image	url("css/i.png")
+ask #t left	1px
+ask #u background-image	url("j.png")
+ask #u left	auto
+written 0 1 background-image	url("i.png")
+names	css/a.css css/i.png j.png
+= rule inserted after a sheet left open
+ask #t color	rgb(1, 1, 1)
+ask #t left	3px
+ask #u color	rgb(2, 2, 2)
+names	
+= adopted sheet
+ask #t left	2px
+ask #t background-image	url("k.png")
+names	css/a.css k.png
+= changed href
+ask #t background-image	url("other/a.png")
+ask #t left	auto
+names	css/a.css css/a.png other/a.png other/b.css
+= same sheet under another folder with a variable
+ask #t background-image	url("css/x.png")
+names	css/a.css css/x.png other/a.css
+= sheet put in front and a sheet taken away
+ask #t left	1px
+ask #t top	9px
+ask #t color	rgb(1, 1, 1)
+names	
+= changed text
+ask #t left	3px
+ask #u left	2px
+names	
+= the same sheet twice
+ask #t left	1px
+sheets	3
+names	css/a.css
+= layers in several sheets
+ask #t left	2px
+ask #u left	3px
+names	css/a.css css/b.css
+= layers without a name in several sheets
+ask #t left	2px
+ask #u left	4px
+names	
+= imports into layers
+ask #t left	3px
+ask #u left	3px
+names	css/a.css css/b.css css/c.css
+= imports without a layer name
+ask #t left	1px
+ask #u left	2px
+names	css/a.css css/b.css
+= imports with conditions
+ask #t left	4px
+ask #u left	1px
+names	css/a.css css/b.css css/d.css
+= imports after a rule
+ask #t left	1px
+ask #u left	auto
+names	css/a.css
+= imports in a ring
+ask #t left	1px
+ask #u left	2px
+names	css/a.css css/b.css
+= imports left open
+ask #t left	1px
+ask #u left	2px
+names	css/a.css css/b.css
+= names of imports several folders down
+ask #t background-image	url("css/theme/b.png")
+ask #u background-image	url("css/img/c.png")
+names	css/a.css css/base/c.css css/img/c.png css/theme/b.css css/theme/b.png
+= same names in several sheets
+ask #t left	2px
+ask #t --p	2
+names	css/a.css
+= import after style rules
+ask #t left	auto
+names	css/b.css css/c.css css/d.css css/e.css css/f.css css/g.css css/j.css
+= import after unknown and incomplete at-rules
+ask #t left	auto
+names	css/a.css css/b.css css/c.css css/d.css css/e.css css/f.css css/g.css css/h.css css/i.css css/j.css css/k.css css/l.css css/m.css css/n.css css/o.css css/p.css css/q.css css/r.css css/s.css css/t.css css/v.css css/w.css css/x.css css/y.css css/z.css
+= import after complete at-rules
+ask #t left	auto
+names	css/j.css css/k.css css/none.css css/x.css css/y.css
+= import after layers between imports
+ask #t left	auto
+names	css/a.css css/b.css css/c.css css/d.css css/e.css css/none.css
+= values with broken tokens
+ask #a color	rgb(1, 1, 1)
+ask #b color	rgb(1, 1, 1)
+ask #c color	rgb(1, 1, 1)
+ask #d color	rgb(1, 1, 1)
+ask #e color	rgb(2, 2, 2)
+ask #f color	rgb(2, 2, 2)
+ask #g color	rgb(0, 0, 0)
+ask #h color	rgb(9, 9, 9)
+ask #i color	rgb(2, 2, 2)
+ask #j color	rgb(1, 1, 1)
+ask #k color	rgb(1, 1, 1)
+ask #l color	rgb(9, 9, 9)
+ask #m color	rgb(2, 2, 2)
+ask #n color	rgb(0, 0, 0)
+names	
+= string cut by the last line break
+ask #t color	rgb(1, 1, 1)
+ask #u color	rgb(9, 9, 9)
+names	

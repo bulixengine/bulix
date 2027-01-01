@@ -17,14 +17,14 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * BX-361C（GraalJS で WPT を原文のまま実行する。{@code :core:wptJsSmoke}）の番人。実行器（単独のビルド {@code scripts/wpt-js}）は利用者と同じ公開の面
+ * BX-361C（GraalJS で WPT を原文のまま実行する。{@code :core:wptJsSmoke}）の番人。実行器（単独のビルド {@code scripts/web-platform-tests/wpt-js}）は利用者と同じ公開の面
  * だけで書き、内部の型（{@code core}）・試験の補助（{@code test}・{@code testFixtures}）を使わない。JS には任意の Java の
  * クラス・ファイルを見せない。固定した一覧は夜間の検査と同じ WPT の版を指し、試験の原文は写しの木にあり、{@code testharnessreport.js} は
  * 木に置かない（実行環境の差し替え）。
  */
 class WptJsRunnerUsesPublicApiTest {
 
-    private static final Path BUILD = Path.of("scripts/wpt-js");
+    private static final Path BUILD = Path.of("scripts/web-platform-tests/wpt-js");
     private static final Path SOURCES = BUILD.resolve("src/main/java");
     private static final Path RESOURCES = BUILD.resolve("src/main/resources/wpt-js");
     private static final Path TREE = BUILD.resolve("tree");

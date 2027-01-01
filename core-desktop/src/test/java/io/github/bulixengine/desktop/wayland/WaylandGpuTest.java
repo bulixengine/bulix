@@ -53,7 +53,7 @@ class WaylandGpuTest {
     }
 
     private static void compositor() {
-        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/wayland-headless.sh で回す）");
+        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/continuous-integration/wayland-headless.sh で回す）");
         assumeTrue(VkContext.loaderAvailable(), "Vulkan のローダが無い（CI は libvulkan1 と mesa-vulkan-drivers を入れる）");
     }
 
@@ -218,7 +218,7 @@ class WaylandGpuTest {
 
     @Test
     void theNextFrameWaitsForTheCompositorsFrameCallback() {
-        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/wayland-headless.sh で回す）");
+        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/continuous-integration/wayland-headless.sh で回す）");
         try (WindowApp app = app()) {
             StandaloneHost view = new StandaloneHost(BOXES, 160, 100);
             WindowedView win = app.open(spec(WindowSpec.Render.SOFTWARE).decorated(false), view, null);

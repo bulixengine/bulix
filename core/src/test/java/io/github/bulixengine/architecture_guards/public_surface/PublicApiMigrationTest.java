@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
  * </ul>
  */
 class PublicApiMigrationTest {
-    static final Path TABLE = Path.of("core/src/test/resources/public-api-migration.txt");
+    static final Path TABLE = Path.of("core/src/test/resources/architecture_guards/public-api-migration.txt");
 
     /** 台帳の 1 行。{@code key} は {@code api.dom.Element}・{@code api.dom.Document$LayoutObserver}・{@code api.dom.Element#play}。 */
     record Row(String key, String face, String stage, String destination, String test) {

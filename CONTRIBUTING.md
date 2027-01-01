@@ -19,7 +19,7 @@ Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwj
 ./gradlew :core:test               # Minecraft 非依存の :core の全件。slow を含み、timing は後から直列
 ./gradlew :core:test --tests '*StandaloneMultiClickTest'       # クラス名・パターンで絞る（--tests は重ねられる）
 ./gradlew :core:test --tests '*ArchitectureHealthTest' --tests '*GuardTest'   # 構造の番人（行数と、依存の向き・状態・描画とレイアウトの境界・消した型）
-./gradlew :core-gl:test            # GL の描画器の試験（GoldenFrameTest・GpuBaselineTest ほか。GPU の無い Linux では scripts/x11-headless.sh を前に付ける。無いと自分で中断する）
+./gradlew :core-gl:test            # GL の描画器の試験（GoldenFrameTest・GpuBaselineTest ほか。GPU の無い Linux では scripts/continuous-integration/x11-headless.sh を前に付ける。無いと自分で中断する）
 ./gradlew :core-desktop:test --tests '*JpmsDescriptorTest'    # 5 成果物の明示の JPMS（記述子・export・requires・サービス・モジュールパスでの描画）
 ./gradlew :core:costGate           # 確保量・描画経路の回数・起動で読み込むクラスの数の回帰ゲート（約 30 秒）
 ./gradlew :core:startupGate        # 起動から初回フレームまでと最初の 200 フレームを、公開済みの版と比べる（1〜3 分）
@@ -28,11 +28,11 @@ Minecraft に依存しない UI エンジン（`:core`・`:core-gl`・`:core-lwj
 # ビルド・配布
 ./gradlew :core:jar                # core 単体の jar（core/build/libs）
 ./gradlew publishMavenJavaPublicationToLocalRepoRepository   # エンジンのモジュールを ./build/repo へ
-./gradlew :core:verifyPublishedModules   # 公開物の POM・JAR の中身の検査と、build/repo の POM と JAR だけを見る外部利用例（scripts/consumer-check）を
+./gradlew :core:verifyPublishedModules   # 公開物の POM・JAR の中身の検査と、build/repo の POM と JAR だけを見る外部利用例（scripts/release/consumer-check）を
                                          # クラスパス・モジュールパス × JDK 21（core・core+gl+lwjgl）・25（core+gl+vulkan+desktop）の 6 通りで回す
-./gradlew -p scripts/consumer-check windowChecks -Pbulix.version=<版>   # Windows: GLFW・Win32 の実窓を開き、駆動（window-drive.ps1）の入力で初回表示・クリック・更新・終了を確かめる（窓に触れない）
-./gradlew :core:wptJsSmoke               # GraalJS で WPT の原文を回す（単独のビルド scripts/wpt-js。build/repo の公開物だけを読む）
-bash scripts/publish-candidate.sh <版>   # 配布候補: クリーンな作業木から空の置き場所 build/candidates/<版> へ 1 度だけ発行し、検査と外部利用例を回す（同じ版を上書きしない）
+./gradlew -p scripts/release/consumer-check windowChecks -Pbulix.version=<版>   # Windows: GLFW・Win32 の実窓を開き、駆動（window-drive.ps1）の入力で初回表示・クリック・更新・終了を確かめる（窓に触れない）
+./gradlew :core:wptJsSmoke               # GraalJS で WPT の原文を回す（単独のビルド scripts/web-platform-tests/wpt-js。build/repo の公開物だけを読む）
+bash scripts/release/publish-candidate.sh <版>   # 配布候補: クリーンな作業木から空の置き場所 build/candidates/<版> へ 1 度だけ発行し、検査と外部利用例を回す（同じ版を上書きしない）
 ```
 
 テスト結果の XML は `core/build/test-results/`、HTML のレポートは各プロジェクトの `build/reports/tests/` に出る。
@@ -179,6 +179,9 @@ Chrome に合わせる・Minecraft の書体）、`@media` の `prefers-*` は�
 
 使い方の見本は `core-demo`（開発だけのモジュール）、開発だけのビルドの設定は `gradle/core-*.gradle` に置く（`core/dev.gradle` はそれを読む取りまとめ）。
 
+試験の資料（`core/src/test/resources`）は、番人の台帳を `architecture_guards/`、Chrome の記録を `chrome_comparison/<題目>/` に置く。道具の置き場は
+[道具の案内](scripts/README.md) に書く。
+
 どこから読むかに迷ったら、`core/package-info.java` の「次に読む」を辿る。
 
 試験のフォルダーも 20 型までで、置き場は次のように決める。
@@ -236,9 +239,9 @@ CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・l
 - `build`（毎回の push）: 4 つのジョブを並べて回す。
   - `build`（Ubuntu）: `./gradlew build -x test`（全モジュールのコンパイル・ビルド時 SPIR-V 検証・`:core` の依存グラフ検査・`:core` 単独のスモーク）、`:core:test`、WPT の JS。
   - `gates`（Ubuntu）: 確保量と経路の回数（`:core:costGate`）、保持ヒープ（`:core:memoryAndLatencyGate -Pgate.only=heap`）。
-  - `devices`（Ubuntu）: 画面の無い X（Xvfb。`scripts/x11-headless.sh`）の上の `:core-gl:test`・`:core-lwjgl:test`・`:core-vulkan:test`（検証レイヤつき）と、Weston（`scripts/wayland-headless.sh`）の上の `:core-desktop:test`。
+  - `devices`（Ubuntu）: 画面の無い X（Xvfb。`scripts/continuous-integration/x11-headless.sh`）の上の `:core-gl:test`・`:core-lwjgl:test`・`:core-vulkan:test`（検証レイヤつき）と、Weston（`scripts/continuous-integration/wayland-headless.sh`）の上の `:core-desktop:test`。
   - `windows`: `:core:test`・`:core-desktop:test`。
-- `full-tests`（手動 + 毎日 1 回）: 全テスト。書体・GPU が開発機と違うので環境差で落ちうる。毎回は回さず、失敗は注釈とサマリーに出す。同じ流れの `wpt` の仕事が WPT の段の全件を版を固定した木で走らせ、合格の一覧と比べて後退で赤になる（`scripts/wpt-nightly.sh`。容器 `ubuntu:24.04` で書体を 4 つの包みに固定。Linux の書体で合わない分は `tiers/platform-linux.txt` に指紋つきで明示し、取り直しは WSL で `bash scripts/wpt-nightly.sh -Pwpt.update` か Run workflow の `wpt_update`）。
+- `full-tests`（手動 + 毎日 1 回）: 全テスト。書体・GPU が開発機と違うので環境差で落ちうる。毎回は回さず、失敗は注釈とサマリーに出す。同じ流れの `wpt` の仕事が WPT の段の全件を版を固定した木で走らせ、合格の一覧と比べて後退で赤になる（`scripts/web-platform-tests/wpt-nightly.sh`。容器 `ubuntu:24.04` で書体を 4 つの包みに固定。Linux の書体で合わない分は `tiers/platform-linux.txt` に指紋つきで明示し、取り直しは WSL で `bash scripts/web-platform-tests/wpt-nightly.sh -Pwpt.update` か Run workflow の `wpt_update`）。
 
 全テストの責任は開発機が持つ（下の `ci-linux.ps1` と pre-push フック）。開発は Windows が中心なので、
 **Windows で `test` が緑でも Linux だけ赤くなる**ことがある。過去の原因と、それを防ぐ仕組み:
@@ -249,8 +252,8 @@ CI は 2 本ある。GPU は無いので、GL と Vulkan は Mesa（llvmpipe・l
 | MOD の配布 JAR が専用サーバー（LWJGL なし）で起動しない（内包した `bulix-lwjgl` が LWJGL を必須にしていた） | `bulix-lwjgl` の LWJGL は `requires static`。`JpmsDescriptorTest#theLwjglModuleResolvesWhereNoLwjglExists`、`runPackagedGameTestServer` |
 | 書体の幅・種類に依るテスト（OS の書体が内蔵書体と同じ見た目になる、文字の位置が環境で違うなど） | テストは書体・OS に依存した値を断定しない（座標は文字を避ける、環境ごとに違う差を比較しない）。`scripts/ci-linux.ps1` で Linux の結果を先に見る |
 | OS ごとに通る・通らないが違う合格一覧（WPT の reftest） | 常時回す WPT のスモークの組（`WptSmokeTest`。BX-324）は、テストと依存するファイルを `core/src/test/resources/wpt/smoke` に複製し、木の書体（Ahem・CSSTest）だけで描くので、どの OS でも同じ判定になり、Linux の CI でも強制する。段の全件（`:core:wptTiers`）は OS の書体を使うので Windows で更新し、Linux で合わない分は夜間の検査の `platform-linux.txt` に明示する |
-| GPU の試験が、装置が無いために中断したまま緑になる（GL の 228 件中 216 件が毎回そうなっていた） | `scripts/ci-linux.sh` と CI は Mesa・Xvfb・Weston で GPU の試験を動かし、`scripts/CiAbortedTests.java` が走った数の下限と中断の上限（`scripts/ci-aborted-tests.txt`）を見る。落ちたら上限を上げず、画面とドライバーを直す |
-| Vulkan の試験の終わりのほうで、GLFW を初期化できずに落ちる（`POSIX: Failed to create context TLS`）。CI の Ubuntu 26.04 では、インスタンスを作るたびに全てのドライバを読み、gfxstream のドライバがスレッドの鍵を残して、上限の 1,024 個を使い切っていた | `scripts/x11-headless.sh`・`scripts/wayland-headless.sh` が、読むドライバを lavapipe に絞る（`VK_DRIVER_FILES`）。CI と `ci-linux.sh` は同じ台本を通る |
+| GPU の試験が、装置が無いために中断したまま緑になる（GL の 228 件中 216 件が毎回そうなっていた） | `scripts/ci-linux.sh` と CI は Mesa・Xvfb・Weston で GPU の試験を動かし、`scripts/continuous-integration/CiAbortedTests.java` が走った数の下限と中断の上限（`scripts/continuous-integration/ci-aborted-tests.txt`）を見る。落ちたら上限を上げず、画面とドライバーを直す |
+| Vulkan の試験の終わりのほうで、GLFW を初期化できずに落ちる（`POSIX: Failed to create context TLS`）。CI の Ubuntu 26.04 では、インスタンスを作るたびに全てのドライバを読み、gfxstream のドライバがスレッドの鍵を残して、上限の 1,024 個を使い切っていた | `scripts/continuous-integration/x11-headless.sh`・`scripts/continuous-integration/wayland-headless.sh` が、読むドライバを lavapipe に絞る（`VK_DRIVER_FILES`）。CI と `ci-linux.sh` は同じ台本を通る |
 
 - **Linux で検証する**には `powershell -File scripts/ci-linux.ps1` を使う。WSL の Ubuntu で `rsync` と `flock` を使い、JDK 21 はスクリプトが、JDK 25 は Gradle が取得する。大きな変更・モジュールや依存の追加・テストの追加の前後に回す。下のいずれかを 1 回選べばよい。
 
@@ -358,7 +361,7 @@ core/src/test/fixtures/resources/   :core 系のテストが読む実文書（do
 - **性能は全件テストの実時間で判定しない。**
   エンジンの性能は、絶対の上限と増分 / 全再計算の比を見る `./gradlew :core:memoryAndLatencyGate`、確保量の `:core:costGate`、
   起動の `:core:startupGate`、時間の主張の交互 A/B（`powershell -File scripts/ab-gate.ps1`）で判定する（計画書 §5）。
-- 見た目を変えないはずの変更（鍵・記憶・データ構造の作り直し）は、WPT の全頁を前の版と描き比べる: `java scripts/wpt-page-diff/WptPageDiff.java <WPT の木> [--base <コミット>]`
+- 見た目を変えないはずの変更（鍵・記憶・データ構造の作り直し）は、WPT の全頁を前の版と描き比べる: `java scripts/web-platform-tests/wpt-page-diff/WptPageDiff.java <WPT の木> [--base <コミット>]`
   （画素・配置・当たり判定。違う頁の一覧を書き、1 頁でもあれば終了コード 1。手早い下見は `--every 50`）。1 度だけ描くので、変更の後に古い結果が残る誤りは見つからない。
   ラスタの実測 `RasterBenchmarkTest` は `-Dbenchmark.enforce=true` のときだけ閾値で落とす。
 - **UA の既定値は `ua.css` が唯一の出所。** ブラウザプレビューは
@@ -396,11 +399,11 @@ core/src/test/fixtures/resources/   :core 系のテストが読む実文書（do
 | 枝 | 役割 |
 | :--- | :--- |
 | `dev` | **既定の枝。** 開発・テスト・計測・計画書の全て。依存の要る検証（他エンジンとの比較〔Node・Chrome・Firefox・JavaFX・Playwright〕・`docs/COVERAGE.html` の生成〔Python〕・これから足すファズ〔Jazzer〕・JS が要る WPT〔GraalJS〕・macOS の CI・見本の動画）もここに置く。コミットと push はこの枝へ |
-| `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。`dev` の全件緑のコミットから `scripts/MakeDistribution.java` が生成する（下の「公開」）。直接コミットしない。最初の生成は BX-251 の alpha（それまで枝は無い） |
+| `main` | **配布用の枝。** テストと道具を外し、エンジンの源・ビルドの設定・LICENSE・利用者向けの文書だけを持つ。`dev` の全件緑のコミットから `scripts/release/MakeDistribution.java` が生成する（下の「公開」）。直接コミットしない。最初の生成は BX-251 の alpha（それまで枝は無い） |
 
 ビルドの設定は 2 つに分けて置く。公開物を組むのに要るものは各モジュールの `build.gradle`（`main` にも入る）、試験・計測・デモ・検査の道具は
-`dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない。`:core` の中身は関心事ごとに `gradle/core-*.gradle` に分けた）。`main` に入れるファイルを増やすときは `scripts/distribution/files.txt`
-に足し、`main` だけのファイル（`release.yml` ほか）は `scripts/distribution/main/` に置く。番人は `DistributionTest`。
+`dev.gradle`（`build.gradle` があるときだけ読む。`main` には入らない。`:core` の中身は関心事ごとに `gradle/core-*.gradle` に分けた）。`main` に入れるファイルを増やすときは `scripts/release/distribution/files.txt`
+に足し、`main` だけのファイル（`release.yml` ほか）は `scripts/release/distribution/main/` に置く。番人は `DistributionTest`。
 
 配布物（Maven Central の jar・POM）に依存を出さないことは、枝の形ではなくビルドの設定で守る（`verifyPublishedPoms`）。
 
@@ -411,9 +414,9 @@ core/src/test/fixtures/resources/   :core 系のテストが読む実文書（do
 出した版は消せず、上書きもできない。手順は alpha・beta・RC・GA で同じ。
 
 1. `dev` で全件の試験と `scripts/ci-linux.ps1 -Full` を緑にしてコミットする。
-2. 配布の木を試しに組む（出力先は空のディレクトリ）: `java scripts/MakeDistribution.java <コミット> <版> --out <ディレクトリ>` の後、その中で
+2. 配布の木を試しに組む（出力先は空のディレクトリ）: `java scripts/release/MakeDistribution.java <コミット> <版> --out <ディレクトリ>` の後、その中で
    `./gradlew publishMavenJavaPublicationToLocalRepoRepository :core:verifyPublishedPoms`。同じ版で `dev` から組んだ公開物とバイトで一致する。
-3. 手元の `main` に積む: `java scripts/MakeDistribution.java <コミット> <版> --branch main`。作業木に触れず、push もしない。中身を見てからタグ
+3. 手元の `main` に積む: `java scripts/release/MakeDistribution.java <コミット> <版> --branch main`。作業木に触れず、push もしない。中身を見てからタグ
    `v<版>` を付け、`main`、続けてタグを push する。
 4. タグの push で `release` が動き、確かめの後に環境 `maven-central` の承認を待つ。GitHub の Actions で承認すると、組み立て・署名・bundle の検査をして
    Central Portal へ送る（公開はしない）。

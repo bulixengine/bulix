@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /**
- * UAX #14 の行分割クラスの全表（ASCII の外。BX-345）。{@code line-break.txt} は {@code scripts/GenLineBreakTable.java} が Unicode の
+ * UAX #14 の行分割クラスの全表（ASCII の外。BX-345）。{@code line-break.txt} は {@code scripts/file-generation/GenLineBreakTable.java} が Unicode の
  * {@code LineBreak.txt} から作る生成物で、{@link LineBreaker.Cls} が使い分けないクラスは畳んである（生成器の注釈）。
  *
  * <p>以前は和文の括弧・約物を数十字だけ手で並べ、他の括弧（{@code ⟨}・{@code ⦅}・{@code ﹙}・半角の {@code ｢} ほか）や閉じの約物を

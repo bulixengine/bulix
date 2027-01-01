@@ -52,7 +52,7 @@ public class ShowcaseChromeParityTest {
     static Map<String, Rect> chrome(int w, int h) throws Exception {
         Map<String, Rect> out = new LinkedHashMap<>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(Objects.requireNonNull(
-                ShowcaseChromeParityTest.class.getResourceAsStream("/showcase-chrome/showcase-" + w + "x" + h + ".txt")),
+                ShowcaseChromeParityTest.class.getResourceAsStream("/chrome_comparison/showcase/showcase-" + w + "x" + h + ".txt")),
                 StandardCharsets.UTF_8))) {
             String line;
             while ((line = r.readLine()) != null) {

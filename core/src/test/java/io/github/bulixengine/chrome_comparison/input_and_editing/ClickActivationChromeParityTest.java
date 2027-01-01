@@ -21,11 +21,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 入れ子になったラベル・{@code summary}・リンク・部品のクリックで動く要素を、実機の Chrome の表（{@code activation/chrome-clicks.txt}。{@code scripts/click-activation.mjs}）と
+ * 入れ子になったラベル・{@code summary}・リンク・部品のクリックで動く要素を、実機の Chrome の表（{@code chrome_comparison/activation/chrome-clicks.txt}。{@code scripts/chrome-recordings/click-activation.mjs}）と
  * 突き合わせる（BX-390）。{@code progress}・{@code meter} のラベルは、前は自分のクリックを受け直して、1 回のクリックで際限なく回った。
  */
 class ClickActivationChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/activation/chrome-clicks.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/activation/chrome-clicks.txt");
 
     @Test
     void everyNestingActsLikeChrome() throws IOException {

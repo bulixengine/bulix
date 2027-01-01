@@ -22,7 +22,7 @@
 <h1>低性能 PC での計測の手順（BX-353）</h1>
 <p class="intro">短い動作確認から本番の測定、結果の保存まで、順番に進めてください。</p>
 <p>内蔵 GPU の低性能 PC で、エンジン（:core）と Chrome を同じ文書・同じ入力で交互に測り、CPU 描画と GPU 描画の両方の値と機械の記録を持ち帰るための手順。結果は計画書 §4.6 の低性能 PC の行と、BX-354・BX-355 の優先順位に使う（計画書 <a href="plan/ENGINE_REARCHITECTURE_PLAN.md#bx-353">BX-353</a>）。比べ方の詳細は <a href="../core/src/benchmark/other_engines/README.md">比較手順</a>。</p>
-<p>測るのは 1 本のスクリプト <code>scripts/lowend-measure.ps1</code> で、次を自動で行う。</p>
+<p>測るのは 1 本のスクリプト <code>core/src/benchmark/other_engines/lowend-measure.ps1</code> で、次を自動で行う。</p>
 <ol>
 <li>機械の記録（CPU・コア数・メモリと各モジュール・GPU とドライバ・解像度とリフレッシュレート・画面の拡大率・電源・OS・Java/Node/Chrome の版・リポジトリの版）を <code>env.txt</code> と <code>env.json</code> に書く。</li>
 <li>計測用のクラスパスを作る（<code>gradlew :core:profileClasspath</code>）。</li>
@@ -89,7 +89,7 @@
 </ul>
 <h2 id="section-3">3. 動作の確認（約 5 分。初回はビルドで +数分）</h2>
 <p>PowerShell をリポジトリの直下で開き、次を走らせる。</p>
-<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1 -Smoke
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File core\src\benchmark\other_engines\lowend-measure.ps1 -Smoke
 </code></pre>
 <p><code>showcase/hover/gl</code> と <code>showcase/hover/cpu</code> の 2 場面だけを測る。最後に <code>Send this file back: …\build\lowend-&lt;日時&gt;.zip</code> と出れば成功。</p>
 <ul>
@@ -97,7 +97,7 @@
 <li>初回は Gradle の取得とビルドで数分余計にかかる。</li>
 </ul>
 <h2 id="section-4">4. 本番の計測</h2>
-<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File core\src\benchmark\other_engines\lowend-measure.ps1
 </code></pre>
 <ul>
 <li>
@@ -108,7 +108,7 @@
 </li>
 <li>
 <p>時間が足りないときは、GPU 描画だけに絞れる（CPU 描画の写しを省く。40 場面で所要は 6 割ほど）:</p>
-<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File scripts\lowend-measure.ps1 -GpuOnly
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File core\src\benchmark\other_engines\lowend-measure.ps1 -GpuOnly
 </code></pre>
 </li>
 </ul>

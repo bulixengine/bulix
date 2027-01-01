@@ -1,5 +1,5 @@
 // 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（BX-251。
-// scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
+// scripts/release/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
 
 // LWJGL の版とネイティブの分類（lwjglVersion・lwjglNatives）
 apply from: rootProject.file('gradle/lwjgl.gradle')
@@ -23,8 +23,8 @@ tasks.named('test', Test) {
     jvmArgs '--enable-native-access=ALL-UNNAMED'
     maxHeapSize = '2g'
     // 生成物の比べ（VkBindingsTest）は scripts/ の生成の道具と vk.xml を読む
-    inputs.dir(rootProject.file('scripts/khronos')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('khronosRegistry')
-    inputs.file(rootProject.file('scripts/GenVkBindings.java')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('vkGenerator')
+    inputs.dir(rootProject.file('scripts/file-generation/khronos')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('khronosRegistry')
+    inputs.file(rootProject.file('scripts/file-generation/GenVkBindings.java')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('vkGenerator')
     inputs.dir(rootProject.file('core/src/test/resources')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('coreTestResources')
     testLogging { showStandardStreams = true }
 }

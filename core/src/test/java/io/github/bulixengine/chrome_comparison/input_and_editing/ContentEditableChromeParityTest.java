@@ -28,11 +28,11 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code contenteditable} の実測表（{@code core/src/test/resources/contenteditable/chrome-reference.txt}。
+ * {@code contenteditable} の実測表（{@code core/src/test/resources/chrome_comparison/contenteditable/chrome-reference.txt}。
  * 実機の Chrome で取得）と公開 API だけで照合する試験（BX-361E）。
  */
 class ContentEditableChromeParityTest {
-    private static final Path REF = Path.of("core/src/test/resources/contenteditable/chrome-reference.txt");
+    private static final Path REF = Path.of("core/src/test/resources/chrome_comparison/contenteditable/chrome-reference.txt");
 
     private record CaseDef(String html, String aPath, int aOff, String fPath, int fOff, boolean prevent, List<String[]> ops) {}
 

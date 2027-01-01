@@ -28,7 +28,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 行の中の配置が、実機の Chrome と 1/64 px まで同じ（BX-345）。表は {@code scripts/inline-chrome.mjs} が Chrome で測った、要素の border box
+ * 行の中の配置が、実機の Chrome と 1/64 px まで同じ（BX-345）。表は {@code scripts/chrome-recordings/inline-chrome.mjs} が Chrome で測った、要素の border box
  * （行に割れた箱は行ごと）・スクロールの範囲・文字の続きごとの左上。
  */
 class InlineChromeParityTest {
@@ -117,12 +117,12 @@ class InlineChromeParityTest {
 
     /** 表 {@code name} の全ての行を比べる。わざと違える形は {@code <name>-different.txt} に理由ごとに書く（同じになった形が残っていれば落とす）。 */
     private static void compare(String name, int atLeast, UnaryOperator<String> measured, BiFunction<SpikeView, LayoutFragment, String> laidOut) throws IOException {
-        Path file = Path.of("core/src/test/resources/inline-chrome/" + name + "-different.txt");
+        Path file = Path.of("core/src/test/resources/chrome_comparison/inline/" + name + "-different.txt");
         List<String> different = Files.exists(file) ? Files.readAllLines(file).stream().filter(l -> l.startsWith("\"")).toList() : List.of();
         List<String> bad = new ArrayList<>();
         String head = null;
         int rows = 0;
-        for (String line : Files.readAllLines(Path.of("core/src/test/resources/inline-chrome/" + name + ".txt"))) {
+        for (String line : Files.readAllLines(Path.of("core/src/test/resources/chrome_comparison/inline/" + name + ".txt"))) {
             if (line.startsWith("# head ")) head = line.substring(7);
             if (line.startsWith("#")) continue;
             rows++;

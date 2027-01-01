@@ -1,5 +1,5 @@
 // 開発だけのビルドの設定（試験・JPMS の検査・デモ）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（BX-251。
-// scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
+// scripts/release/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
 
 dependencies {
     // 試験は :core の補助（OS のデコーダの契約の試験・見本の読み方）を借りる。見本の動画は core/src/test/resources/media（dev だけ）

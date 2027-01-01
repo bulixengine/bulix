@@ -36,15 +36,15 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * 文字のドラッグ＆ドロップ・その途中の入力とスクリプト・取り消しの結果を、実機の Chrome の結果の表（{@code contenteditable/chrome-drags.txt}。
- * {@code scripts/contenteditable-drags.mjs} が書く。操作の書き方も同じ所）と照合する（BX-381）。操作は公開の入力（{@link HostInput}）で送り、中身・フォーカスと
+ * 文字のドラッグ＆ドロップ・その途中の入力とスクリプト・取り消しの結果を、実機の Chrome の結果の表（{@code chrome_comparison/contenteditable/chrome-drags.txt}。
+ * {@code scripts/chrome-recordings/contenteditable-drags.mjs} が書く。操作の書き方も同じ所）と照合する（BX-381）。操作は公開の入力（{@link HostInput}）で送り、中身・フォーカスと
  * 選択・イベントの順を比べる。
  *
  * <p>合わせない行は、全て {@code drag-differences.txt} に理由の符号と今の結果を載せる。載っていない違い・載っているのに一致した行・書いてある結果と違う行は、
  * どれも落ちる。書き直すときは {@code -Dgolden.update=true}（新しい違いは {@code [?]} に入る。理由の符号の下へ移すまで通らない）。</p>
  */
 class ContentEditableDragsTest {
-    private static final Path DIR = Path.of("core/src/test/resources/contenteditable");
+    private static final Path DIR = Path.of("core/src/test/resources/chrome_comparison/contenteditable");
     private static final Path TABLE = DIR.resolve("chrome-drags.txt"), DIFFERENCES = DIR.resolve("drag-differences.txt");
     private static final String UNEXPLAINED = "?";
     private static final byte[] AHEM = read(Path.of("core/src/test/resources/wpt/smoke/tree/fonts/Ahem.ttf"));

@@ -81,7 +81,7 @@ public class EngineStateGuardTest {
     void globalMutableStaticsAreBounded() throws IOException {
         Path coreMain = repoRoot().resolve("core/src/main/java/io/github/bulixengine");
         Set<String> immutable = new TreeSet<>();
-        try (java.io.InputStream in = EngineStateGuardTest.class.getResourceAsStream("/static-state-classification.txt")) {
+        try (java.io.InputStream in = EngineStateGuardTest.class.getResourceAsStream("/architecture_guards/static-state-classification.txt")) {
             assertTrue(in != null, "static-state-classification.txt がテストのリソースに無い");
             StaticFieldScan.readTable(in).forEach((k, v) -> { if (v[0].equals("IMMUTABLE_TABLE")) immutable.add(k); });
         }

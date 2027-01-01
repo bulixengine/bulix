@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * Wayland の窓を窓の口で通しで確かめる（BX-258 ①）: 描いたフレームが {@code wl_shm} のバッファで窓に出て、席の出来事がビューの入力になり
  * （クリック・文字・キーの DOM の名前）、頁の Java の口（{@code WindowControls}）の最大化がコンポジタの configure で描画先とビューの大きさに
- * なり、閉じる求めで回しが終わる。コンポジタは CI と ci-linux ではヘッドレスの Weston（{@code scripts/wayland-headless.sh}）。
+ * なり、閉じる求めで回しが終わる。コンポジタは CI と ci-linux ではヘッドレスの Weston（{@code scripts/continuous-integration/wayland-headless.sh}）。
  */
 @EnabledOnOs(OS.LINUX)
 class WaylandWindowedViewTest {
@@ -42,7 +42,7 @@ class WaylandWindowedViewTest {
 
     @BeforeEach
     void compositor() {
-        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/wayland-headless.sh で回す）");
+        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/continuous-integration/wayland-headless.sh で回す）");
     }
 
     private static WindowSpec spec() {

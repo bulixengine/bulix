@@ -1,5 +1,5 @@
-// 生成物: scripts/GenGlBindings.java が scripts/khronos/gl.xml（KhronosGroup/OpenGL-Registry 6af574a1）と
-// scripts/khronos/gl-functions.txt から作った。手で直さない（GlFunctionsTest が生成し直して比べる）。
+// 生成物: scripts/file-generation/GenGlBindings.java が scripts/file-generation/khronos/gl.xml（KhronosGroup/OpenGL-Registry 6af574a1）と
+// scripts/file-generation/khronos/gl-functions.txt から作った。手で直さない（GlFunctionsTest が生成し直して比べる）。
 package io.github.bulixengine.desktop.gl;
 
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;

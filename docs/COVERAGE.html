@@ -33,10 +33,10 @@
 <li>§5 ブラウザとの差異の台帳（<code>WebFidelityTest</code> が読む。旧 <code>FIDELITY.md</code>）</li>
 <li>§6 更新のしかた</li>
 </ul>
-<p>§1〜§4 は <code>scripts/gen-coverage.py</code> の生成物（下の印の間を書き換える。手で直さない）。生成の道具（Python）は配布用の枝 <code>main</code> には入れない（計画書 §1.17 決定 CC）。§5・§6 は手で書く。</p>
+<p>§1〜§4 は <code>scripts/documentation/gen-coverage.py</code> の生成物（下の印の間を書き換える。手で直さない）。生成の道具（Python）は配布用の枝 <code>main</code> には入れない（計画書 §1.17 決定 CC）。§5・§6 は手で書く。</p>
 <!-- coverage:begin -->
 <h2 id="section-1">1. まとめ</h2>
-<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>bbc0430af</code>。<code>python scripts/gen-coverage.py</code> で作り直す（§6）。</p>
+<p>数えた時点: 2026-12-02（分母の取得日）、エンジンは <code>bbc0430af</code>。<code>python scripts/documentation/gen-coverage.py</code> で作り直す（§6）。</p>
 <ul>
 <li><strong>拡充率</strong> = ✅ / 分母。部分（読めるが一部だけ効く・近似）と ✖（未対応・登録のみ・一時的に無い）は数えない。</li>
 <li><strong>段</strong>は §2.9（部品で割れるか。素因数は §2.1）。対応していない機能にも、足すときの見込みとして付ける。<strong>割り切れる率</strong> = （合成＋素＋積）/ 段を付けた数。残りは余り（エンジンが名前で特別扱いする）と新部品（今の部品で表せない）。</li>
@@ -7761,7 +7761,7 @@ BX-011 以降は HTML 標準の既定値と同じなので、ブラウザ自身�
 </tr>
 <tr>
 <td><code>ShowcaseChromeParityTest</code></td>
-<td><code>core/src/test/resources/showcase-chrome/showcase-*.txt</code></td>
+<td><code>core/src/test/resources/chrome_comparison/showcase/showcase-*.txt</code></td>
 <td><code>showcase.html</code> の要素の矩形（854×480・1366×768・1920×1080・2560×1440）</td>
 </tr>
 <tr>
@@ -7771,27 +7771,27 @@ BX-011 以降は HTML 標準の既定値と同じなので、ブラウザ自身�
 </tr>
 <tr>
 <td><code>ToggleBaselineTest</code></td>
-<td><code>core/src/test/resources/inline-chrome/</code></td>
+<td><code>core/src/test/resources/chrome_comparison/inline/</code></td>
 <td>チェックボックス・ラジオ・range を含む行の高さと位置</td>
 </tr>
 <tr>
 <td><code>InlineChromeParityTest</code></td>
-<td><code>core/src/test/resources/inline-chrome/{floats,white-space,order,ellipsis,decor}.txt</code></td>
-<td>行の中の float・空白とタブ・双方向の並び・<code>text-overflow</code>・行の中の箱の描く位置（わざと違える形は <code>*-different.txt</code>。取り直しは <code>scripts/inline-chrome.mjs</code>）</td>
+<td><code>core/src/test/resources/chrome_comparison/inline/{floats,white-space,order,ellipsis,decor}.txt</code></td>
+<td>行の中の float・空白とタブ・双方向の並び・<code>text-overflow</code>・行の中の箱の描く位置（わざと違える形は <code>*-different.txt</code>。取り直しは <code>scripts/chrome-recordings/inline-chrome.mjs</code>）</td>
 </tr>
 <tr>
 <td><code>StylesheetsChromeParityTest</code></td>
-<td><code>core/src/test/resources/stylesheet-chrome/</code></td>
-<td>頁の CSS を 1 枚ずつ読む規則: <code>@import</code> の効く場所・閉じ忘れ・壊れた字句・CSS の中の相対の名前・<code>media</code>・<code>disabled</code>・CSSOM での書き替え（わざと違える所は試験の <code>DIFFERENT</code>。取り直しは <code>scripts/stylesheets.mjs</code>）</td>
+<td><code>core/src/test/resources/chrome_comparison/stylesheet/</code></td>
+<td>頁の CSS を 1 枚ずつ読む規則: <code>@import</code> の効く場所・閉じ忘れ・壊れた字句・CSS の中の相対の名前・<code>media</code>・<code>disabled</code>・CSSOM での書き替え（わざと違える所は試験の <code>DIFFERENT</code>。取り直しは <code>scripts/chrome-recordings/stylesheets.mjs</code>）</td>
 </tr>
 <tr>
 <td><code>TextareaChromeParityTest</code></td>
-<td><code>core/src/test/resources/contenteditable/chrome-textarea.txt</code></td>
-<td><code>&lt;textarea&gt;</code> のクリックとキーでのキャレットの移動（取り直しは <code>scripts/textarea-keys.mjs</code>）</td>
+<td><code>core/src/test/resources/chrome_comparison/contenteditable/chrome-textarea.txt</code></td>
+<td><code>&lt;textarea&gt;</code> のクリックとキーでのキャレットの移動（取り直しは <code>scripts/chrome-recordings/textarea-keys.mjs</code>）</td>
 </tr>
 <tr>
 <td><code>FieldsetLegendChromeParityTest</code></td>
-<td><code>core/src/test/resources/fieldset-chrome/</code></td>
+<td><code>core/src/test/resources/chrome_comparison/fieldset/</code></td>
 <td><code>legend</code> を枠線に重ねる配置</td>
 </tr>
 <tr>
@@ -7921,9 +7921,9 @@ stretch された flex / grid アイテムの中の % height、
 </ul>
 <h2 id="section-6">6. 更新のしかた</h2>
 <ul>
-<li><strong>作り直す</strong>: <code>.\gradlew.bat :core:compileJava</code> の後に <code>python -m pip install -r scripts/docs-site/requirements.txt</code> で生成用ライブラリを入れ、<code>python scripts/gen-coverage.py</code>。分母（mdn/data の <code>css/*.json</code>・WHATWG HTML の
+<li><strong>作り直す</strong>: <code>.\gradlew.bat :core:compileJava</code> の後に <code>python -m pip install -r scripts/documentation/docs-site/requirements.txt</code> で生成用ライブラリを入れ、<code>python scripts/documentation/gen-coverage.py</code>。分母（mdn/data の <code>css/*.json</code>・WHATWG HTML の
 索引と <code>input</code> の節）は <code>build/coverage-data</code> に置き、無ければ取る。取り直すときは <code>--refresh</code>。</li>
-<li><strong>分類を直す</strong>: 部品・描画の単位と式・相互作用の種類・機械で判定できない状態は <code>scripts/coverage/classify.py</code> に書く。登録済みのロングハンド・
+<li><strong>分類を直す</strong>: 部品・描画の単位と式・相互作用の種類・機械で判定できない状態は <code>scripts/documentation/coverage/classify.py</code> に書く。登録済みのロングハンド・
 標準のセレクタ・関数・要素のどれかが分類に無いと、生成は止まる（足し忘れを見つけるため）。<code>classify.UNREAD</code>（読み手が無い）に挙げた
 プロパティを読むコードが現れたときも止まる。</li>
 <li><strong>プロパティを足したら</strong>: 宣言の表（<code>core/src/main/generators/css_properties</code> の <code>PropertySpecs</code>。登録表・定数・スタイル群・公開 API はビルドが生成する）へ足し、<code>classify.PROPS</code> に種類・部品を書いて作り直す。種類は「主に効く道」で決める。

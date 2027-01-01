@@ -20,13 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 配布用の枝の生成（{@code scripts/MakeDistribution.java}。BX-251）: 小さい使い捨てのリポジトリで、許したものだけが入ること・開発の
+ * 配布用の枝の生成（{@code scripts/release/MakeDistribution.java}。BX-251）: 小さい使い捨てのリポジトリで、許したものだけが入ること・開発の
  * ものが入らないこと・作業木と index に触れないことを見る。実物の許す一覧とワークフローは、このリポジトリのファイルと照らす。
  */
 class DistributionTest {
-    private static final Path SCRIPT = Path.of("scripts/MakeDistribution.java").toAbsolutePath();
-    private static final Path LIST = Path.of("scripts/distribution/files.txt");
-    private static final Path OVERLAY = Path.of("scripts/distribution/main");
+    private static final Path SCRIPT = Path.of("scripts/release/MakeDistribution.java").toAbsolutePath();
+    private static final Path LIST = Path.of("scripts/release/distribution/files.txt");
+    private static final Path OVERLAY = Path.of("scripts/release/distribution/main");
 
     @TempDir
     Path tmp;
@@ -77,8 +77,8 @@ class DistributionTest {
         for (String[] c : new String[][]{{"user.name", "t"}, {"user.email", "t@example.invalid"}, {"core.autocrlf", "false"}, {"commit.gpgsign", "false"}}) {
             git("config", c[0], c[1]);
         }
-        put("scripts/distribution/files.txt", "# 注釈\ncore/src/main/\ncore/build.gradle\ngradle.properties\nREADME.md\ndocs/guide.html\n");
-        put("scripts/distribution/main/.gitignore", "/build/\n");
+        put("scripts/release/distribution/files.txt", "# 注釈\ncore/src/main/\ncore/build.gradle\ngradle.properties\nREADME.md\ndocs/guide.html\n");
+        put("scripts/release/distribution/main/.gitignore", "/build/\n");
         put("core/src/main/A.java", "class A {}\r\n");
         put("core/src/test/ATest.java", "class ATest {}\n");
         put("core/build.gradle", "// b\n");
@@ -154,12 +154,12 @@ class DistributionTest {
         assertRefused(make(side, "2.0.0", "--branch", "main"), "dev の履歴に無い");
         assertRefused(make(good, "2.0.0", "--branch", "side"), "取り出している作業木がある");
 
-        String list = Files.readString(repo.resolve("scripts/distribution/files.txt"));
-        put("scripts/distribution/files.txt", list + "gone.txt\n");
+        String list = Files.readString(repo.resolve("scripts/release/distribution/files.txt"));
+        put("scripts/release/distribution/files.txt", list + "gone.txt\n");
         assertRefused(make(commitAll(), "2.0.0", "--out", out), "当たるファイルが無い: gone.txt");
-        put("scripts/distribution/files.txt", list + "core/dev.gradle\n");
+        put("scripts/release/distribution/files.txt", list + "core/dev.gradle\n");
         assertRefused(make(commitAll(), "2.0.0", "--out", out), "開発だけのファイル");
-        put("scripts/distribution/files.txt", list + "scripts/distribution/files.txt\n");
+        put("scripts/release/distribution/files.txt", list + "scripts/release/distribution/files.txt\n");
         put("README.md", "[x](docs/none.md)\n");
         assertRefused(make(commitAll(), "2.0.0", "--out", out), "dev にも無いファイルへのリンク: [README.md → docs/none.md]");
         assertFalse(Files.exists(Path.of(out)), "止めたときは何も書かない");
@@ -224,7 +224,7 @@ class DistributionTest {
             assertTrue(licenses.contains(words), file + " の許諾が無い: " + words);
         });
         // 生成元の XML の著作権者が 1 人でも欠けない
-        try (Stream<Path> s = Files.list(Path.of("scripts/wayland"))) {
+        try (Stream<Path> s = Files.list(Path.of("scripts/file-generation/wayland"))) {
             for (Path xml : s.filter(f -> f.toString().endsWith(".xml")).toList()) {
                 String text = Files.readString(xml, StandardCharsets.UTF_8);
                 String copyright = text.substring(text.indexOf("<copyright>"), text.indexOf("</copyright>"));

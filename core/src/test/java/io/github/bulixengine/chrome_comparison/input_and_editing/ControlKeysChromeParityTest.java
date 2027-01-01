@@ -28,8 +28,8 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * つまみ・ラジオボタン・数の欄の、値の読み書き・キー・ドラッグ・{@code Tab} を、実機の Chrome の表（{@code controls/chrome-keys.txt}。
- * {@code scripts/control-keys.mjs} が書く）と突き合わせる（BX-402）。
+ * つまみ・ラジオボタン・数の欄の、値の読み書き・キー・ドラッグ・{@code Tab} を、実機の Chrome の表（{@code chrome_comparison/controls/chrome-keys.txt}。
+ * {@code scripts/chrome-recordings/control-keys.mjs} が書く）と突き合わせる（BX-402）。
  *
  * <p>何が壊れていたか: 矢印は、つまみとラジオボタンの値を変えずに隣の部品へ移り、数の欄では何もしなかった。{@code Tab} はラジオボタンに 1 つずつ
  * 止まった。つまみを引くと {@code step} を見ずに整数へ丸め、{@code value} の無いつまみの値は空文字だった。</p>
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test;
  * 比べる前に Chrome の側を直す。残る違いは {@link #KNOWN} と {@link #hidden} だけ（計画書の「分かっている制限」）。</p>
  */
 class ControlKeysChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/controls/chrome-keys.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/controls/chrome-keys.txt");
     private static final String STYLE = "body{margin:0;font:16px sans-serif}input{margin:0}input[type=range]{display:block;width:216px;height:20px}input.v{width:20px;height:216px}";
     private static final Pattern EXPONENT = Pattern.compile("(?<![\\w.])-?\\d+(?:\\.\\d+)?e\\+\\d+");
 

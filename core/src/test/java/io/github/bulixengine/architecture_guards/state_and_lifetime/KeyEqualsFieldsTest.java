@@ -63,7 +63,7 @@ class KeyEqualsFieldsTest {
 
     KeyEqualsFieldsTest() throws IOException {
         all = ClassRefs.types(CORE);
-        try (var in = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/key-uncompared-fields.txt"), StandardCharsets.UTF_8))) {
+        try (var in = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/architecture_guards/key-uncompared-fields.txt"), StandardCharsets.UTF_8))) {
             for (String l; (l = in.readLine()) != null; ) {
                 if (l.isBlank() || l.startsWith("#")) continue;
                 String[] p = l.split("\\|", 2);

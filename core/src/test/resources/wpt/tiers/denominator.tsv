@@ -1,4 +1,4 @@
-# 生成物（scripts/SelectWptTiers.java。手で直さない）。WPT 76f161bdd16e4272010661f29d3e6bb97113e304。Chrome と Firefox がどちらも合格するテスト
+# 生成物（scripts/web-platform-tests/SelectWptTiers.java。手で直さない）。WPT 76f161bdd16e4272010661f29d3e6bb97113e304。Chrome と Firefox がどちらも合格するテスト
 # 段	仕様	種類	テスト	小テストの数	印
 1	CSS2	reftest	css/CSS2/abspos/abspos-containing-block-initial-001.xht	0	sx
 1	CSS2	reftest	css/CSS2/abspos/abspos-containing-block-initial-004a.xht	0	x

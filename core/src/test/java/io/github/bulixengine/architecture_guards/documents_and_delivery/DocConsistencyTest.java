@@ -71,7 +71,9 @@ class DocConsistencyTest {
                     .sorted().forEach(out::add);
         }
         out.add(CORE_README);
-        out.add(ROOT.resolve("core/src/benchmark/other_engines/README.md"));
+        for (String guide : List.of("core/src/benchmark/README.md", "core/src/benchmark/other_engines/README.md", "core-demo/README.md", "scripts/README.md", "scripts/documentation/docs-site/README.md")) {
+            out.add(ROOT.resolve(guide));
+        }
         return out;
     }
 
@@ -122,7 +124,7 @@ class DocConsistencyTest {
     }
 
     /**
-     * docs/ の直下の HTML が XML として読める。利用ガイドのサイト（{@code scripts/docs-site/render.py}）は原稿を XML として読むので、
+     * docs/ の直下の HTML が XML として読める。利用ガイドのサイト（{@code scripts/documentation/docs-site/render.py}）は原稿を XML として読むので、
      * HTML だけの実体参照（{@code &nbsp;} ほか）や閉じていないタグが 1 つでもあると、サイトの全体を生成できない。
      */
     @Test

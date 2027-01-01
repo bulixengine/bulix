@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>何が壊れていたか: つまみの丸めを描画・ドラッグ・検証が別々に持ち、ドラッグだけが {@code step} を見ずに整数へ丸めた。{@code value} の無い
  * つまみの値を読むと、中央の値でなく空文字だった。</p>
  *
- * <p>範囲や刻みの決め方で標準とブラウザが割れる所は、Chrome の実測（{@code controls/chrome-keys.txt}）に合わせる: 妥当な数でない属性は無いものとし、
+ * <p>範囲や刻みの決め方で標準とブラウザが割れる所は、Chrome の実測（{@code chrome_comparison/controls/chrome-keys.txt}）に合わせる: 妥当な数でない属性は無いものとし、
  * ちょうど中間の値は刻みの始まりから遠い方へ丸める。</p>
  */
 public final class NumberRange {

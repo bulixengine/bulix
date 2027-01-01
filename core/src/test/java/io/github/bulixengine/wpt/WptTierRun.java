@@ -33,7 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * M6g ①: WPT の段 1・段 2 の分母（{@code tiers/denominator.tsv}。{@code scripts/SelectWptTiers.java} の生成物）を WPT の木から
+ * M6g ①: WPT の段 1・段 2 の分母（{@code tiers/denominator.tsv}。{@code scripts/web-platform-tests/SelectWptTiers.java} の生成物）を WPT の木から
  * エンジンにかけ、合格の一覧と段・仕様・種類ごとの合格数を出す。JS の要らない種類だけを走らせる:
  * <ul>
  *   <li>{@code reftest}: 参照をたどって画素で比べる（wptrunner と同じ: 同じ段の参照は「どれか 1 つ」、参照がさらに参照を持てば続けて比べる）。

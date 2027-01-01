@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 機能拡張の P7c: WPT の {@code css/*}{@code /parsing/*.html} から抜き出した構文と算出値のテスト（{@code cases.tsv}。
- * {@code scripts/ExtractWptParsing.java} の生成物）を、JS なしでエンジンにかける。合格の一覧は {@code parsing-passing.txt} に
+ * {@code scripts/web-platform-tests/ExtractWptParsing.java} の生成物）を、JS なしでエンジンにかける。合格の一覧は {@code parsing-passing.txt} に
  * ラチェットで固定する（落ちたら回帰、増えたら {@code -Dwpt.parsing.update=true} で締める）。
  *
  * <p>判定は WPT の {@code computed-testcommon.js}・{@code parsing-testcommon.js} が外から見る形に合わせ、エンジンの外から見える

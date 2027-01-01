@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 表の違反が直ったら表から消すよう落ちる。{@code -Dcontract.update=true} で表を今の違反へ書き直す。
  */
 class CssPropertyContractTest {
-    private static final Path EXCEPTIONS = Path.of("core/src/test/resources/property-contract-exceptions.txt");
+    private static final Path EXCEPTIONS = Path.of("core/src/test/resources/architecture_guards/property-contract-exceptions.txt");
     /** 1 つのプロパティで試す値の数の上限（文書 1 つの要素の数）。 */
     private static final int MAX_VALUES = 24;
 

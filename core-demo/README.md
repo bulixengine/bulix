@@ -10,7 +10,7 @@ IntelliJ の実行構成（`.run/demo - *.run.xml`）を作る（App を足せ�
 ```
 
 起動の引数は全デモ共通（`DemoLaunch`）: 先頭に任意で `幅 高さ`、続けて任意で `true|false`（大きさを変えられるか）、
-残りは `StandaloneViewer` へ渡る（`--png`・`--after`・`--gpu` など。[standalone-viewer](../../docs/standalone-viewer.html)）。
+残りは `StandaloneViewer` へ渡る（`--png`・`--after`・`--gpu` など。[standalone-viewer](../docs/standalone-viewer.html)）。
 
 | タスク | パッケージ | 頁 | 何を見せるか |
 |---|---|---|---|

@@ -69,7 +69,7 @@ publishing {
             name = 'localRepo'
             url = uri(rootProject.file('build/repo'))
         }
-        // 配布候補（BX-367F。scripts/publish-candidate.sh が空の置き場所を渡す）。同じ版を上書きしない（下の検査）
+        // 配布候補（BX-367F。scripts/release/publish-candidate.sh が空の置き場所を渡す）。同じ版を上書きしない（下の検査）
         if (project.hasProperty('bulix.candidateRepo')) {
             maven {
                 name = 'candidate'

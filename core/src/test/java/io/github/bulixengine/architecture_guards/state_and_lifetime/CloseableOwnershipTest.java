@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * （持ち主・閉じる順・閉じた後の呼び出し・試験）。型を足したのに持ち主と試験を決めていない・消した型の行が残る・試験が無くなったときに落ちる。
  */
 class CloseableOwnershipTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/closeable-types.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/architecture_guards/closeable-types.txt");
     /** 閉じられる型の根（JDK）。 */
     private static final Set<String> ROOTS = Set.of("AutoCloseable", "Closeable", "InputStream", "OutputStream", "FilterInputStream", "FilterOutputStream");
     private static final Pattern TYPE = Pattern.compile("\\b(class|interface|enum|record)\\s+([A-Z]\\w*)");

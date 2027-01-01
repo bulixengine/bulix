@@ -263,11 +263,11 @@ Windows の Win32、Linux の Wayland、GL と Vulkan の FFM、動画と音は�
 
 ### JavaScript を使う WPT
 
-エンジンは JavaScript を実行しない。試験の側だけで GraalJS を動かし、公開 API を Web の名前へ束ねて、WPT の原文を走らせる。今は [代表の 7 件](../../scripts/wpt-js/src/main/resources/wpt-js/selection.tsv) を固定している。
+エンジンは JavaScript を実行しない。試験の側だけで GraalJS を動かし、公開 API を Web の名前へ束ねて、WPT の原文を走らせる。今は [代表の 7 件](../../scripts/web-platform-tests/wpt-js/src/main/resources/wpt-js/selection.tsv) を固定している。
 
 | 部品 | 場所 |
 | --- | --- |
-| 実行器 | 別のビルド `scripts/wpt-js`（公開した JAR だけを読む）。タスク `:core:wptJsSmoke`、引数 `-Pwpt.root`・`-Pwpt.only`・`-Pwpt.update`・`-Pwpt.diag` |
+| 実行器 | 別のビルド `scripts/web-platform-tests/wpt-js`（公開した JAR だけを読む）。タスク `:core:wptJsSmoke`、引数 `-Pwpt.root`・`-Pwpt.only`・`-Pwpt.update`・`-Pwpt.diag` |
 | 束縛の元 | 対応表 `web-idl-mapping.txt` |
 | 一覧 | `selection.tsv`（版・区分・参照・依存の資源・期待する小試験） |
 | 無いもの | `document.write`、モジュール、`readyState`、`iframe`、`testdriver.js`、`idlharness.js`、画像と書体を待つ `load` |

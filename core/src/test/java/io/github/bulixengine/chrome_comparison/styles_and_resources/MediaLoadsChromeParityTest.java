@@ -44,13 +44,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 画像の {@code load}・{@code error} と動画の {@code loadeddata}・{@code error} の届き方を、実機の Chrome で測った表（{@code activation/chrome-media-loads.txt}。
- * {@code scripts/media-loads.mjs} が書く）と照合する（BX-397）。することの名前は、両方で同じ。
+ * 画像の {@code load}・{@code error} と動画の {@code loadeddata}・{@code error} の届き方を、実機の Chrome で測った表（{@code chrome_comparison/activation/chrome-media-loads.txt}。
+ * {@code scripts/chrome-recordings/media-loads.mjs} が書く）と照合する（BX-397）。することの名前は、両方で同じ。
  *
  * <p>すぐ返るファイルは一時の置き場から読み、{@code slow-} のファイルは、静かになるのを待つとき（{@link Rig#quiet}）まで返さない。</p>
  */
 class MediaLoadsChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/activation/chrome-media-loads.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/activation/chrome-media-loads.txt");
     /** 比べるイベント（ほかの、取得の段階のイベントは送らない）。 */
     private static final Set<String> COMPARED = Set.of("load", "error", "loadeddata");
 
@@ -434,7 +434,7 @@ class MediaLoadsChromeParityTest {
         @Override public void close() { }
     }
 
-    // ---- ファイル（scripts/media-loads.mjs と同じ中身）
+    // ---- ファイル（scripts/chrome-recordings/media-loads.mjs と同じ中身）
 
     private static void writeFiles() throws IOException {
         byte[] a = png(8, 6, 0xFF0000), body = a.clone();

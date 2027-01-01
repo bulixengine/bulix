@@ -113,7 +113,7 @@ MOD への取り込み（[BX-398](#bx-398) の残り）は、rc.13 の後に行�
 | 35 | 中 | スクロールする箱の中身が縮むか、箱が大きくなると、`scrollTop` が新しい上限を超えたまま残る（`overflow: auto` と `hidden`。上限 50 に対して 110）。次にスクロールするまで、中身の外の空白が見える | 配置の後に、スクロール量を新しい範囲へ収める所が無い。確定したフレームの範囲と台帳の量を比べ、収めた量を `scroll` のイベントと一緒に知らせる。順番は未定 |
 | 36 | 中 | 層を保つ CPU の描画で、編集した後に前の画素が残る文書がある（乱数の文書と編集で見つけた）。同じビューを新しい描画器で描けば正しいので、シーンは合っていて、描き直す範囲が足りない | 原因は調べていない。再現する種は 79・110・387・457・561・563・722・874・1095・1184・1191・1289。`position: sticky` を含む種 109 は、新しい描画器でも違うので別の原因。順番は未定 |
 | 37 | 中 | 段組の列の切れ目に来た最後の子の下の余白が、器の高さに入る。Chrome は切れ目で余白を捨てる。高さの無い箱の `clear` も、前の列にある float を数える（流れを 1 本に組んでから列に割るため） | 断片化の側（`Fragmenter`）が、列の末の余白を次の列へも器へも送らない形にする。[BX-343](#bx-343) の css-multicol と一緒に直す |
-| 38 | 低 | 閉じたインラインか、縁のあるインラインだけが先にある行で、元がブロック水準の流れの外の箱（`<span></span><div style="position:absolute">`）の静的位置が、今の行の頭になる。Chrome は次の行の頭 | 行に中身があるかの判定（`InlineLineBuilder` の `hasContent`）が、文字の無いインラインの端を数えない。代表の 4 行は `flow-chrome/flow-different.txt`。[BX-346](#bx-346) で直す |
+| 38 | 低 | 閉じたインラインか、縁のあるインラインだけが先にある行で、元がブロック水準の流れの外の箱（`<span></span><div style="position:absolute">`）の静的位置が、今の行の頭になる。Chrome は次の行の頭 | 行に中身があるかの判定（`InlineLineBuilder` の `hasContent`）が、文字の無いインラインの端を数えない。代表の 4 行は `chrome_comparison/flow/flow-different.txt`。[BX-346](#bx-346) で直す |
 | 48 | 低 | 根の字の単位 `rex`・`rch` が、根の書体を測らず、いつも字の大きさの 0.5 倍になる（`ex`・`ch` は測る）。Chrome は根の書体の字形で測る。増分と最初から作った絵は同じなので、鍵の漏れではない | 測った 2 つの値を、根の行の高さと同じように継承する群（鍵）へ足せば直る。全ての要素の群が 8 B 増え、使う頁はまれなので、[BX-399B](#bx-399b) では足さなかった。順番は未定 |
 | 51 | 中 | `contain: size`・`contain: strict`・`container-type: size` が、箱の高さに効かない。高さが auto の箱は、中身の無い箱として測るはずが、中身の高さまで伸びる。中の `100cqh` は、その伸びた高さを基準にする | レイアウトが寸法の封じ込めを読むのは、途中で分けるかどうか（`BreakRules`）だけ。測る前に中身を空として扱い、`contain-intrinsic-size` があればその大きさにする。鍵の漏れではない（増分と全体は同じ絵）。[BX-346](#bx-346) で直す。見つけた試験は WPT の `flex-basis-with-container-type` |
 | 69 | 低 | スクリプトの `focus()` が、描かれない要素（`display: none`・`visibility: hidden`）へもフォーカスを移す。Chrome は何もしない。利用者の Tab・矢印・クリックでは起きない | `HTMLElement#focus` が、箱があって見えているかを見ない。[BX-402](#bx-402) の Chrome の表の 13 行で見つけた。直すなら、`ControlInput#isShown` と同じ判定を、呼び出しの直前の変更まで反映してから行う。順番は未定 |
@@ -450,7 +450,7 @@ DOM の後、描画器の前に置く中間表現は `BoxNode` → `LayoutFragme
 
 | 起きたこと | 検討すること |
 | --- | --- |
-| 鍵の欄を足した・外した、欄の意味が変わった、箱の文脈の符号か `ConstraintSpace` の作り方を変えた | **全件の取り直し**: 全ての鍵の型を見直し、WPT の全頁を始める前の版と突き合わせ（画素・配置・当たり判定。`java scripts/wpt-page-diff/WptPageDiff.java <WPT の木> --base <始める前の版>`。1 度だけ描いた結果を比べるので、鍵の漏れは手順 5 の試験で見る）、実文書のゴールデンと性能の検査を取り直す |
+| 鍵の欄を足した・外した、欄の意味が変わった、箱の文脈の符号か `ConstraintSpace` の作り方を変えた | **全件の取り直し**: 全ての鍵の型を見直し、WPT の全頁を始める前の版と突き合わせ（画素・配置・当たり判定。`java scripts/web-platform-tests/wpt-page-diff/WptPageDiff.java <WPT の木> --base <始める前の版>`。1 度だけ描いた結果を比べるので、鍵の漏れは手順 5 の試験で見る）、実文書のゴールデンと性能の検査を取り直す |
 | 見張りの試験か利用者の報告で、鍵の漏れが見つかった | 上と同じ全件の取り直し。同じ前提に頼るほかの型も調べる |
 | 使い回した数が、理由なく減った | 上と同じ全件の取り直し。原因が分かるまで、性能の基準を変えない |
 | 同じ値を 2 つ以上の鍵の型へ足す、使い回しを切る例外の条件が欲しくなる、欄を足すと少しの変化で毎回外れる | **鍵の扱いの変更**: 値を前の段で解いて渡す、値の比べを `==` にする、塊の分け方を変える、鍵の型を分けるかまとめる、効かない記憶をやめる。例外の条件は足さない |
@@ -936,7 +936,7 @@ MOD の 2 度目の要望から足した [BX-402](#bx-402)・[BX-403](#bx-403)�
 | 39 | [BX-404](#bx-404) | 公式の動画の復号器が、ホストの渡すバイト列（JAR の中など）を直に読む。動画と音の相対の名前が、頁の場所から数えられる。使い終えた画像を、ホストへ知らせる | **完了**（2026-12-31）。[結果](#bx-404)。JAR の中の動画は、メモリの増え方が `file:` と同じで、ディスクへ書かない |
 | 40 | [BX-410](#bx-410) | パスワードの欄に打った文字を伏せる（不具合 72） | **完了**（2026-12-31）。[結果](#bx-410)。キャレットの周りの文字と、IME へ渡す文字からも漏れていたので、一緒に直した |
 | 41 | [BX-222A](#bx-222a) | 頁の役割・名前・状態の木を、ホストが読める | **完了**（2027-01-01）。[結果](#bx-222a)。使わない頁の費用は 0。不具合 81・82 を見つけた |
-| 42 | [BX-419](#bx-419) | ソースのフォルダーを層（L1〜L5）と関心事で分け、枝の根の型と葉のフォルダーの形にそろえる | 本体は**完了**（2027-01-01）: BX-419A（層のフォルダー）・BX-419B（根と葉）・BX-419C（DOM の節）・BX-419D（20 型までと名前）。本体の外は途中: BX-419E（試験）・BX-419F（計測）・BX-419H（モジュールの形）は**完了**、BX-419G（道具と資料）は未着手 |
+| 42 | [BX-419](#bx-419) | ソースのフォルダーを層（L1〜L5）と関心事で分け、枝の根の型と葉のフォルダーの形にそろえる | 本体は**完了**（2027-01-01）: BX-419A（層のフォルダー）・BX-419B（根と葉）・BX-419C（DOM の節）・BX-419D（20 型までと名前）。本体の外も**完了**（2027-01-01）: BX-419E（試験）・BX-419F（計測）・BX-419H（モジュールの形）・BX-419G（道具と資料） |
 | 43 | [BX-407A](#bx-407) | 単体のアプリを、起動用の保存ファイルを入れた形で配れる（Java 25 は AOT キャッシュ、Java 21 は AppCDS） | 未着手。開発機の試作で、中身が出るまで 711 → 342 ms と 459 ms |
 | 44 | [BX-407B](#bx-407) | 窓とエンジンの用意を同時に進め、窓を早く出す | 未着手。効き目を順 43 の形で測ってから入れる |
 | 45 | [BX-407C](#bx-407) | GPU の用意を待たずに窓を出し、用意ができたら GPU で描く | 未着手。同じ窓で替えられるかを先に確かめる |
@@ -1336,7 +1336,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 #### BX-402　フォーム部品のキー操作と値、白黒の画像の明るさ
 
-**結果**（2026-12-30）　MOD の 2 度目の要望（[§1.5](#mod-requests-2)）から見つかった、Web の標準と違う動作（不具合 65〜67）を直した。公開 API は変えていない。動作は、始める前に実機の Chrome で取った表（`controls/chrome-keys.txt`、1,219 行。作り直しは `scripts/control-keys.mjs`）と照らす。合わないのは 6 行（[§1.4](#limits)）で、`focus()` の違い（[不具合 69](#defects)）で始められない 13 行は比べていない。
+**結果**（2026-12-30）　MOD の 2 度目の要望（[§1.5](#mod-requests-2)）から見つかった、Web の標準と違う動作（不具合 65〜67）を直した。公開 API は変えていない。動作は、始める前に実機の Chrome で取った表（`chrome_comparison/controls/chrome-keys.txt`、1,219 行。作り直しは `scripts/chrome-recordings/control-keys.mjs`）と照らす。合わないのは 6 行（[§1.4](#limits)）で、`focus()` の違い（[不具合 69](#defects)）で始められない 13 行は比べていない。
 
 | 直した所 | 何が壊れていたか | 今の形 |
 | --- | --- | --- |
@@ -1462,7 +1462,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 **名前と役割の決まり**　名前と説明は W3C の Accessible Name and Description Computation、役割は ARIA in HTML と HTML AAM のとおり。独自の属性は足していない。
 
-**Chrome との突き合わせ**　331 頁の木（DevTools の `Accessibility.getFullAXTree`）と、役割・名前・説明・値・状態を比べた。297 頁は同じで、34 頁は違う理由を書いて表にした（`accessibility/known-differences.txt`）。多いのは、エンジンに中の部品の無い日付と時刻の欄（15 頁）と、Chrome が数だけを答える `aria-valuetext`（4 頁）。
+**Chrome との突き合わせ**　331 頁の木（DevTools の `Accessibility.getFullAXTree`）と、役割・名前・説明・値・状態を比べた。297 頁は同じで、34 頁は違う理由を書いて表にした（`chrome_comparison/accessibility/known-differences.txt`）。多いのは、エンジンに中の部品の無い日付と時刻の欄（15 頁）と、Chrome が数だけを答える `aria-valuetext`（4 頁）。
 
 **WPT**　`accname`・`html-aam`・`wai-aria` の、役割と名前を尋ねる 63 頁を取り込んだ。1,123 の期待のうち 1,037 を満たす。残る 86 のうち 71 は、Chrome も満たさない（草案か、値が決まっていない）。Chrome だけが満たす 15 は、`content` の `/` の後ろの `counter()`（9）、shadow DOM（3）、草案（2）、画像の地図（1）。
 
@@ -1501,7 +1501,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 | BX-419E | 試験のフォルダーを、試す対象と関心事で分ける。GL と Vulkan が同じ検証をする所は、呼び出しを並べた取りまとめ 1 つに畳む | **完了**（2027-01-01） |
 | BX-419F | 計測とベンチマークを 1 か所へ集める。入口・場面・基準の値・ほかのエンジンとの比較を分ける | **完了**（2027-01-01） |
 | BX-419H | どのモジュールも、`src` の直下を `main`・`test`・`benchmark` だけにする（BX-419G より先に行う） | **完了**（2027-01-01） |
-| BX-419G | `scripts/` の道具と、試験の資料を、役割ごとに分ける | 未着手 |
+| BX-419G | `scripts/` の道具と、試験の資料を、役割ごとに分ける | **完了**（2027-01-01） |
 
 **葉の一覧**　ここには写さない。どのフォルダーにも案内 `package-info.java` があり、何の置き場か、入口の型、次に読むフォルダーを書いてある。全体は `core/package-info.java` から辿り、ほかのモジュールは `gl`・`lwjgl`・`vulkan`・`desktop` の直下から辿る。
 
@@ -1514,6 +1514,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 - 試験は、1 つの型を試すものをその型と同じ名前のフォルダーに置く。型をまたぐものは、`whole_page`（頁を動かす）・`web` と `host`（公開の口）・`chrome_comparison`（Chrome の記録との比較）・`architecture_guards`（ソースの番人）の下に、関心事ごとに置く。本体に同じ名前のフォルダーが無い所だけ、案内を書く。
 - 同じ検証を 2 つ以上の装置で通すときは、呼び出しだけを並べた取りまとめ（`test_support/renderer_checks` の `…Contract`）を 1 つ置き、装置ごとの試験は装置を渡すだけにする。場面・手順・期待する値は葉の `…Check` に書く。
 - どのモジュールも、直下のフォルダーは `src` だけ、`src` の直下は `main`・`test`・`benchmark` だけにする（`FolderShapeGuardTest#everyModuleHasOnlyMainTestAndBenchmark`）。本体を作る生成器は `main/generators`、試験の共有の部品は `test/fixtures`、使い方の見本は別のモジュール `core-demo`、開発だけのビルドの設定は `gradle/core-*.gradle` に置く。
+- `scripts/` の直下は、開発者が手で打つ物だけにする。ほかは役割ごとのフォルダーに置き、何がどこにあるかを `scripts/README.md` に書く。試験の資料も、番人の台帳は `architecture_guards/`、Chrome の記録は `chrome_comparison/<題目>/` に置き、読む試験のフォルダーと名前をそろえる。
 - 計測は全て `core/src/benchmark` に置く（ゲームの画面の計測だけは、デスクトップのモジュールの `src/benchmark`）。何を知りたいときにどれを走らせるかは `core/src/benchmark/README.md` に書く。合否を出す検査は、「測る・基準と比べる・知らせる」を呼ぶだけの取りまとめを `regression_gates` の直下に置き、中身はその下のフォルダーに置く。
 
 <a id="bx-419c"></a>
@@ -1553,7 +1554,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 1. rc.12 と、公開 API の署名・既定の値・動作の違いを洗い出し、Release の文と MOD への引き渡しの文書を書く。
 2. rc.12 と WPT の 52,741 頁を突き合わせ（`WptPageDiff --base ab21a22e2`）、違った頁を、それぞれの段の意図した変更と結びつける。段ごとの比較は済んでいるが、rc.12 から通しては見ていない。`startupGate` と主な場面の時間も、rc.12 と比べる。
 3. 発行するコミットで、[§4.1](#checks) の検査、GitHub の `build` と、手動で回す `full-tests` を通す。コードを変えたら取り直す。
-4. `bash scripts/publish-candidate.sh 2.0.0-rc.13`。続けて、実窓 4 通り（GLFW・Win32 × クラスパス・モジュールパス）と、別の clone からの組み直しの SHA-256 の一致を見る。
+4. `bash scripts/release/publish-candidate.sh 2.0.0-rc.13`。続けて、実窓 4 通り（GLFW・Win32 × クラスパス・モジュールパス）と、別の clone からの組み直しの SHA-256 の一致を見る。
 5. MOD の写しを候補へつなぎ替え、`manualTime()` を外した形にして、試験・GameTest・実機の Minecraft の台本を回す。26.3 は、この版で初めて固定した版のまま動かせるので、合わせて確かめる。別の MOD に負けている 2 つの場面（[§1.5](#mod-requests-3)）も同じ条件で測り、原因がエンジンなら、発行の前に直すかを決める。発行した後にエンジンの不足が見つかると、版をもう 1 つ出すことになるので、つなぎ替えは発行の前に試す。
 6. 同じ写しを Surface で測る（[計測の 2 回目](#surface-run)）。届かない線が残ったら、原因と値を示し、直すか、分かっている制限として出すかを利用者が決める。
 7. 利用者の確認を得てから、GitHub の Release `v2.0.0-rc.13`（プレリリース）を公開し、取り直したファイルが手元と一致することを見る。
@@ -1615,7 +1616,7 @@ BX-392 の試験は、頁の足す文字を未確定の文字と混ざらない�
 
 後回しにし、[§3.1](#roadmap) の順番から外した（2026-12-26 の利用者の決定）。ほかの段はこれを待たずに進める。待つのは、配った alpha と照らす [beta](#bx-358) と、その先の GA だけ。それまで `main` 枝は作り直さない。
 
-準備は済んでいる（2026-12-23）。`main` の木は `scripts/MakeDistribution.java` が `dev` から作り、`main` の `release.yml` が署名し、`scripts/CentralBundle.java` が検査して Central Portal へ送る。公開は人が押す。手順は [CONTRIBUTING の「公開」](../../CONTRIBUTING.md)、記録は [記録 16](archive/16_rearchitecture_plan_2026-12-24.md#alpha-prep)。
+準備は済んでいる（2026-12-23）。`main` の木は `scripts/release/MakeDistribution.java` が `dev` から作り、`main` の `release.yml` が署名し、`scripts/release/CentralBundle.java` が検査して Central Portal へ送る。公開は人が押す。手順は [CONTRIBUTING の「公開」](../../CONTRIBUTING.md)、記録は [記録 16](archive/16_rearchitecture_plan_2026-12-24.md#alpha-prep)。
 
 - **残り**　利用者が User Token・署名の鍵・GitHub の環境 `maven-central` を用意する。Central への実際の送信と、GitHub での `release.yml` は、まだ 1 度も動かしていない。
 - **完了条件**　`2.0.0-alpha.1` を空の環境から解決し、外部の利用例と MOD が動く。
@@ -1648,7 +1649,7 @@ CSS の追加と変更は `PropertySpecs` から始め、文法・格納する�
 - **解析の使い回し**は 1 枚ずつ。鍵は、オリジン・CSS の名前・字句（`ParsedSheet.Key`）。画面の大きさは鍵から外れ、幅を変えても解析し直さない。1 枚を替えても、ほかの CSS は解析し直さない。
 - 小さい `<style>` を 1 枚替えた 1 フレーム（論理の側。毎回新しい字句。前の版と交互に 3 回の中央値）は、ほかに 2,000 規則のある頁で 30.5 → 0.75 ms、8,000 規則（4 枚）の頁で 123 → 3.7 ms（`<link>` なら 124 → 4.6 ms）。確保は 286 → 5.2 MB（8,000 規則）。
 
-**試験**　実機の Chrome で取った 60 組の表（`stylesheet-chrome/`。作り直しは `scripts/stylesheets.mjs`）と、算出値・CSSOM の答え・ホストへ聞いた名前を照らす（`StylesheetsChromeParityTest`）。違うのは 7 組で、理由は試験の `DIFFERENT` に書いた。WPT の道具は、`<link>` と `@import` を自分で `<style>` に埋め込んでいたので、エンジンに読ませる形に直した（`WptTreeDocument#sheet`）。文法に合わない規則の後の `@import` と、壊れた字句の誤りは、これで見つかった。段 1 の合格は 22 本増えた。
+**試験**　実機の Chrome で取った 60 組の表（`stylesheet-chrome/`。作り直しは `scripts/chrome-recordings/stylesheets.mjs`）と、算出値・CSSOM の答え・ホストへ聞いた名前を照らす（`StylesheetsChromeParityTest`）。違うのは 7 組で、理由は試験の `DIFFERENT` に書いた。WPT の道具は、`<link>` と `@import` を自分で `<style>` に埋め込んでいたので、エンジンに読ませる形に直した（`WptTreeDocument#sheet`）。文法に合わない規則の後の `@import` と、壊れた字句の誤りは、これで見つかった。段 1 の合格は 22 本増えた。
 
 **一緒に見つけたもの**　画像の SVG の中の 2 つの `<style>` にも同じ誤りがあり、同じ道で直した。前からある不具合 [78・79](#defects) は、直していない。
 
@@ -2471,7 +2472,7 @@ F3 の文字の帯が HUD に重なると、その部分だけ HUD が消える�
 | <a id="bx-323d"></a>BX-323D | 確定したフレームから DOM への読み書き 0 | [12](archive/12_implementation_notes_2026-12-17.md#bx-323d) |
 | <a id="bx-329"></a>BX-329 | 補間の持ち手をビューに 1 つにした | [14](archive/14_completed_stages_2026-12-21.md#bx-329) |
 | <a id="bx-371"></a>BX-371 | 論理と描画の待ちを無くした。スクロールの減速は、時刻から量を引く曲線を確定したフレームに載せ、描画の側も同じ曲線で進める（論理を 200 ms 塞いだ間に止まるフレームは 12 枚中 12 → 0）。画像は 1 回の命令に 8 種類まで貼る。種類が 8 を超えれば 8 種類ごとに 1 回で、「枚数によらず 1 回」ではない（400 枚の全面の描き直しは GL 6.8 → 1.8 ms、8 種類の繰り返しなら 0.56 ms）。Vulkan の提示は、写す命令の枠を面ごとに 2 つ持ち、直前の提示を待たない（GPU の仕事が約 7 ms の頁で 7.8 → 0.19 ms）。装置を失った後に作り直さないことは、コードを読んで確かめ、制限として残した。残る制限は [§1.4](#limits) | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `BX-371` |
-| <a id="bx-399e"></a>BX-399E | 全ての鍵（34 型）を見直し、ほかの入力から必ず決まる欄を 18 外した。入力の数は 187 → 170（1 つは不具合の直しで足した）。計画にあったのは `GridBand.Frame` の 3 欄と描画命令の印 2 つ。ほかは調べて見つけた: `GridBand.Frame` の残り 4 欄・`GridBand.Input` の始めの行・grid の 2 欄・flex と grid と表の書字方向・`BreakToken` の位置・`AnimKey` の 2 欄・シートの雛形の組み込みの字句・ホストの画素の高さ。**大きさ**（欄の幅から計算）: `FlowEntry` は印 5 つと種類 1 つを詰めて 64 → 56 B。`LayoutFragment` は余白の 4 個を、自分の余白のままなら持たない形にして 96 → 88 B（目標の 80 には届かない。実文書 9 本の断片 2,217 個で、余分に要る箱は 0）。`FlexRun.Context` と `TableBand.Input` は、欄を外しただけなので詰めていない。保持ヒープ（`heap-stages`）は 10.42 → 10.38 MB で、ほとんど変わらない（鍵は塊か容器に 1 つで、数が少ない）。**直した不具合**（どれも前からある）: 57 書字方向の根の中で断片と塊を 1 つも使い回さない（縦書き 640 行の 1 行の編集で、組み直す箱 645 → 6）。隠れていた flex の鍵の漏れ（`text-orientation`）も直した。58 `vertical-rl` の中の `sideways-rl` の字の向き。59 包含ブロックの書字方向だけが変わると、位置指定の置換要素に前の軸の幅が残る。60 疑似要素の `writing-mode` が効かない。**見張り**: `KeyInputsTest`・`ContainerStyleSweepTest`・`WritingModeRootReuseTest`。機能を足すたびにやり直す手順は [§2.3](#key-review)、全頁を前の版と比べる道具は `scripts/wpt-page-diff/` | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `BX-399E` |
+| <a id="bx-399e"></a>BX-399E | 全ての鍵（34 型）を見直し、ほかの入力から必ず決まる欄を 18 外した。入力の数は 187 → 170（1 つは不具合の直しで足した）。計画にあったのは `GridBand.Frame` の 3 欄と描画命令の印 2 つ。ほかは調べて見つけた: `GridBand.Frame` の残り 4 欄・`GridBand.Input` の始めの行・grid の 2 欄・flex と grid と表の書字方向・`BreakToken` の位置・`AnimKey` の 2 欄・シートの雛形の組み込みの字句・ホストの画素の高さ。**大きさ**（欄の幅から計算）: `FlowEntry` は印 5 つと種類 1 つを詰めて 64 → 56 B。`LayoutFragment` は余白の 4 個を、自分の余白のままなら持たない形にして 96 → 88 B（目標の 80 には届かない。実文書 9 本の断片 2,217 個で、余分に要る箱は 0）。`FlexRun.Context` と `TableBand.Input` は、欄を外しただけなので詰めていない。保持ヒープ（`heap-stages`）は 10.42 → 10.38 MB で、ほとんど変わらない（鍵は塊か容器に 1 つで、数が少ない）。**直した不具合**（どれも前からある）: 57 書字方向の根の中で断片と塊を 1 つも使い回さない（縦書き 640 行の 1 行の編集で、組み直す箱 645 → 6）。隠れていた flex の鍵の漏れ（`text-orientation`）も直した。58 `vertical-rl` の中の `sideways-rl` の字の向き。59 包含ブロックの書字方向だけが変わると、位置指定の置換要素に前の軸の幅が残る。60 疑似要素の `writing-mode` が効かない。**見張り**: `KeyInputsTest`・`ContainerStyleSweepTest`・`WritingModeRootReuseTest`。機能を足すたびにやり直す手順は [§2.3](#key-review)、全頁を前の版と比べる道具は `scripts/web-platform-tests/wpt-page-diff/` | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `BX-399E` |
 | <a id="bx-399d"></a>BX-399D | 鍵の欄を並べて比べる所を、型ごとに 1 つにした（[§2.3](#contracts) の「鍵の書き方」）。容器の中で 1 つの値（6 型）は `of(…, prior)` だけが比べ、ほかは `==`。flex と grid が別々に持っていた要約の並びは、共通の土台 `RunInput` に 1 つ。小数は `Float.compare` と `Float.hashCode` の 1 通り。**見つけた違い**: 表の帯 `TableBand.Input` と勾配 `ShaderGradient` が小数を `==` で比べていた（`NaN` は自分とも等しくならず、`0` と `-0` は等しいのにハッシュが違う）。絵の誤りは見つかっていない。比べ忘れた欄は無かった。**採らなかった案**: 値を作ってから `equals` で比べる第 1 候補は、文字の編集の確保が約 1.2%、起動の確保が 260 KB、クラスが 30 増えた。**直した不具合**: 56（鍵とは別。`bc07beac2` の CI で落ちて見つけた）。**見張り**: `ChunkKeyFieldsTest`・`KeyEqualsFieldsTest`（[§4.4](#structure-kpi)） | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `BX-399D` |
 | <a id="bx-399c"></a>BX-399C | シーンの層を、絵 `SceneLayer`・まとまりの性質 `LayerGroup`（要る層だけ）・控え `LayerSource` の 3 つに分けた。描画・当たり判定・入力が層から `style` を読み返す型は 16 → 0（要る値は、層を作るときに `LayerMaker` が解く。例外は `background-clip: text` のマスクの 1 か所）。何も描かない四角は命令にせず、兼ねていた 3 つの役は、`backdrop-filter` の土台を箱の錨へ、描き直す範囲と動く物の範囲を箱の値へ移した。箱と断片から引ける値の写しを消した。**1 箱あたりのシーン**（B。`SceneSizeTest` の物差しで両版を測った。始める前の表とは数え方が違う）: 空の `div` 458 → 282、カード 690 → 590、`guidebook` 596 → 456、`showcase` 699 → 568。**直した不具合**（どれも前からある）: 53 高さ 0 の不透明度の箱で、重なった字が濃くなる。54 背景の色と画像を文字の形で切ると、字の縁が濃くなる。55 `background-clip` で内側だけに塗る箱の、動く背景色が枠の箱の全面に出る。**見張り**: 番人 `layer-source`・`layer-style`、`SceneSizeTest`、`RealDocumentFramesTest`（何も描かない四角が 0） | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `BX-399C` |
 | <a id="bx-399b"></a>BX-399B | 結果を左右する値を全て鍵に入れ、鍵の外で使い回しを切る条件（3 つ）を 0 にした。**調べ方**: 引けない値を 16px・ビューの大きさ・0・空の集まりで埋めている所を全て挙げ、鍵に入れる・前の段で解く・仕様の代わりの値・未定のまま持つ、に分けた（[§2.3](#contracts) の「値が無いときの代わりの値」）。**直した不具合**（11 件）: 39 スクロールする疑似要素で落ちる。40 `rlh`・`@keyframes` と `@position-try` の変数と文字色・SVG の中の単位。41・47・49 `style` 属性か `var()` だけに書いたコンテナ・`capitalize`・カウンタと引用符。42 直交する書字方向の根の行の長さが、ビューの大きさを追わない。43 生成した箱に、流れの書字方向が無い。44 SVG の字が文書の書体を継がず、勾配の `currentcolor` が黒。45 登録した変数の長さを、見積もった字と行の高さで解く。46 `html` 自身の `rem`・`rlh` がいつも 16px。50 変形・フィルター・`color-mix()`・カウンタ・`repeat()`・補間の数に書いた `calc()` を読めず、1 か 0 で代用するか宣言を捨てる（読み手を `NumericValues` 1 つにした）。鍵とは別に、検査で落ちて見つけた 52（ビューを閉じる間に動き出したフレームが、閉じた後にタイマーと rAF を呼ぶ。閉じた印を 1 つにした）も直した。**見張り**: `UnitBasisSweepTest` の例外は、絵に出ない `blind` の 7 行だけ。番人 `view-size` を足した。**足した鍵**: 継承の群に根の行の高さ、`BoxExtras` に直交する根の行の長さ、生成した箱に書字方向、`<svg>` の写しの署名に使う文書の値。**外した鍵**: `FlexRun.Context`・`GridBand.Frame` のビューの大きさ | [付録 5.A](ENGINE_REARCHITECTURE_PLAN_ARCHIVE.md)・`regression-catalog.txt` の `BX-399B` |
@@ -2573,7 +2574,7 @@ F3 の文字の帯が HUD に重なると、その部分だけ HUD が消える�
 | 構文と算出値 | 6,661 / 10,637 | `WptParsingRatchetTest`。321 プロパティの文法 |
 | スモーク | 833 件・42 仕様 | 全 OS で常時 |
 | 夜の全件 | 一覧と比べた後退 0 | Linux の書体で合わない 78 件は `platform-linux.txt` |
-| JavaScript | 7 / 7 | 公開 API だけの [固定の例](../../scripts/wpt-js/src/main/resources/wpt-js/selection.tsv)。広げるのは機能の候補の [JavaScript を使う WPT](ENGINE_FEATURE_PLAN.md#wpt-js)。上の分母と合わせない |
+| JavaScript | 7 / 7 | 公開 API だけの [固定の例](../../scripts/web-platform-tests/wpt-js/src/main/resources/wpt-js/selection.tsv)。広げるのは機能の候補の [JavaScript を使う WPT](ENGINE_FEATURE_PLAN.md#wpt-js)。上の分母と合わせない |
 
 段 1 の不合格 2,839 件の内訳は、直す段ごとに [§3.3〜§3.5](#fixes) に書いた（2026-12-14 の分類。その後に直った分を含む上限）。大きい系統は、値と寸法の規則（BX-346）、flex と grid の揃え（BX-347）。
 
@@ -2612,7 +2613,7 @@ F3 の文字の帯が HUD に重なると、その部分だけ HUD が消える�
 | 範囲を通らないイベントの配送・既定の動作 / エンジンの中から呼ぶ公開の入口 / 頁のコードの後に引き直す文書 | 0 / 0 / 0 | 0（`EventScopeGuardTest`） |
 | 行の形 2,941 と、`textarea` のクリックとキー 2,219 の、表に理由を書いていない Chrome との差 | 0 / 0 | 0（`InlineChromeParityTest`・`TextareaChromeParityTest`。わざと違える形と未対応の形は `*-different.txt`） |
 | 子の塊の切れ目を変えたときに動く箱（2,465 の文書） / 余りと中央揃えの Chrome との差 | 0 / 0 | 0（`ChunkDivisionTest`・`FreeSpaceChromeParityTest`） |
-| 余白の相殺・`clear`・静的位置の形 1,043 の、理由の無い Chrome との差 | 0 | 0（`FlowChromeParityTest`。違う 5 行の理由は `flow-chrome/flow-different.txt`） |
+| 余白の相殺・`clear`・静的位置の形 1,043 の、理由の無い Chrome との差 | 0 | 0（`FlowChromeParityTest`。違う 5 行の理由は `chrome_comparison/flow/flow-different.txt`） |
 | 子が 100 個ある入れ物 21 種で、描く値だけの変化が届かない子 / `display` を替えた 867 組の、最初から作った面との差 | 0 / 0 | 0（`ManyChildrenTest`） |
 | 画像と動画の成否 91 の場面で、理由の無い Chrome との差 / 見える範囲 13 の形の差 | 0 / 0 | 0（`MediaLoadsChromeParityTest`・`VisibleBoundsTest`。理由のある差は 8） |
 | 頁の CSS の読み方 60 組の、理由の無い Chrome との差 / 描く側の 19 の口が動かした、ほかのスレッドの仕事 | 0 / 0 | 0（`StylesheetsChromeParityTest`・`DrawSideQueueTest`。理由のある差は 7 組） |

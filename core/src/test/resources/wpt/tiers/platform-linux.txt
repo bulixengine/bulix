@@ -1,4 +1,4 @@
-# 生成物（WptTierRun。-Pwpt.platform=linux -Pwpt.update で締める）。合格の一覧（passing.txt・passing-crash.txt）にあるが、この環境の書体では合わないテスト。夜間の検査（scripts/wpt-nightly.sh）はここに無いテストが落ちたら回帰にする
+# 生成物（WptTierRun。-Pwpt.platform=linux -Pwpt.update で締める）。合格の一覧（passing.txt・passing-crash.txt）にあるが、この環境の書体では合わないテスト。夜間の検査（scripts/web-platform-tests/wpt-nightly.sh）はここに無いテストが落ちたら回帰にする
 # fonts 506dbc3d-42
 css/CSS2/bidi-text/unicode-bidi-applies-to-001.xht
 css/CSS2/bidi-text/unicode-bidi-applies-to-002.xht

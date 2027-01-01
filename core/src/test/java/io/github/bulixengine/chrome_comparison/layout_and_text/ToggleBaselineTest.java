@@ -27,8 +27,8 @@ public class ToggleBaselineTest {
     @Test
     void linesWithTogglesMatchChrome() throws Exception {
         SystemFonts fonts = ChromeRects.requireFonts("Arial");
-        Map<String, ChromeRects.Rect> expected = ChromeRects.chrome("/inline-chrome/toggle-baseline-300.txt");
-        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("core/src/test/resources/inline-chrome/toggle-baseline.html", 300, 800, fonts);
+        Map<String, ChromeRects.Rect> expected = ChromeRects.chrome("/chrome_comparison/inline/toggle-baseline-300.txt");
+        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("core/src/test/resources/chrome_comparison/inline/toggle-baseline.html", 300, 800, fonts);
         List<String> failures = ChromeRects.differences(expected, actual, 0.5f);
         assertTrue(expected.size() >= 27, "比べた要素が少なすぎる: " + expected.size());
         assertTrue(failures.isEmpty(), failures.size() + "/" + expected.size() + " 個の要素が Chrome と違う:\n" + String.join("\n", failures));
@@ -38,8 +38,8 @@ public class ToggleBaselineTest {
     @Test
     void linesWithRangesMatchChrome() throws Exception {
         SystemFonts fonts = ChromeRects.requireFonts("Arial");
-        Map<String, ChromeRects.Rect> expected = ChromeRects.chrome("/inline-chrome/range-layout-300.txt");
-        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("core/src/test/resources/inline-chrome/range-layout.html", 300, 200, fonts);
+        Map<String, ChromeRects.Rect> expected = ChromeRects.chrome("/chrome_comparison/inline/range-layout-300.txt");
+        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("core/src/test/resources/chrome_comparison/inline/range-layout.html", 300, 200, fonts);
         List<String> failures = ChromeRects.differences(expected, actual, 0.5f);
         assertTrue(failures.isEmpty(), failures.size() + "/" + expected.size() + " 個の要素が Chrome と違う:\n" + String.join("\n", failures));
     }

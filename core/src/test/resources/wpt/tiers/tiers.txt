@@ -1,4 +1,4 @@
-# WPT の段（M6g ①・機能拡張の P7b）。1 行 1 つの css/ の下のディレクトリと段。scripts/SelectWptTiers.java・scripts/ExtractWptParsing.java・WptTierRun が読む。
+# WPT の段（M6g ①・機能拡張の P7b）。1 行 1 つの css/ の下のディレクトリと段。scripts/web-platform-tests/SelectWptTiers.java・scripts/web-platform-tests/ExtractWptParsing.java・WptTierRun が読む。
 # 段 1: UI の中核（CSS 2.1 の箱と整形は CSS2、flexbox と grid の整列は css-align、枠線は css-borders〈2026 年に css-backgrounds から分かれた〉）。段 2: 広く使われる拡張。
 # 入れない: 印刷（css-page・css-break の印刷）・regions・exclusions・grid-lanes（2026-11-18 決定。テストの名前に grid-lanes を含むものも除く）・speech・-webkit- の互換。
 # 「-」の行は、パスにその文字列を含むテストを段に入れない（段の中の印刷・ページの断片化と grid-lanes）。

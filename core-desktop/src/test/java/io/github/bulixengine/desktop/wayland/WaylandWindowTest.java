@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Wayland の窓をコンポジタ（CI と ci-linux はヘッドレスの Weston。{@code scripts/wayland-headless.sh}）に開き、窓の口の出来事への写し方を
+ * Wayland の窓をコンポジタ（CI と ci-linux はヘッドレスの Weston。{@code scripts/continuous-integration/wayland-headless.sh}）に開き、窓の口の出来事への写し方を
  * 確かめる（BX-258 ①）。ヘッドレスの Weston には入力の機器が無い（席が無い）ので、ポインタとキーボードの出来事は引数の配列を組み立てて
  * 席の受け手へ渡す（キーボードの配列は名前 {@code us} から作る）。押しっぱなしの繰り返しは {@link Clock.Manual} で進める。
  */
@@ -38,7 +38,7 @@ class WaylandWindowTest {
 
     @BeforeEach
     void compositor() {
-        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/wayland-headless.sh で回す）");
+        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/continuous-integration/wayland-headless.sh で回す）");
         system = new WaylandWindowSystem(null, clock::nanos);
         arena = Arena.ofConfined();
     }

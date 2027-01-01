@@ -81,10 +81,9 @@ public final class RatchetSupport {
         return all.toString();
     }
 
-    /** 表のファイルの場所（{@code core/src/test/resources/<name>}）。 */
+    /** 番人の表のファイルの場所（{@code core/src/test/resources/architecture_guards/<name>}）。 */
     public static Path table(String name) {
-        Path p = Path.of("core/src/test/resources", name);
-        return Files.isDirectory(Path.of("core/src/test/resources")) ? p : Path.of("src/test/resources", name);
+        return Path.of("core/src/test/resources/architecture_guards", name);
     }
 
     /** {@code root} の下の {@code .java} を、{@code root} からの相対パス（区切りは {@code /}）の順で返す。 */

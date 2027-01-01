@@ -1,4 +1,4 @@
-# 生成物（scripts/ExtractWptParsing.java。手で直さない）。WPT 76f161bdd16e4272010661f29d3e6bb97113e304
+# 生成物（scripts/web-platform-tests/ExtractWptParsing.java。手で直さない）。WPT 76f161bdd16e4272010661f29d3e6bb97113e304
 # ファイル	スクリプトを除いた文書
 css/css-box/parsing/clear-computed.html	<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>CSS basic box model: getComputedStyle().clear</title>\n<link rel="help" href="https://drafts.csswg.org/css-box-3/#propdef-clear">\n<link rel="help" href="https://drafts.csswg.org/css-logical/#float-clear">\n\n\n\n</head>\n<body>\n<div id="target"></div>\n\n</body>\n</html>
 css/css-box/parsing/float-computed.html	<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>CSS basic box model: getComputedStyle().float</title>\n<link rel="help" href="https://drafts.csswg.org/css-box-3/#propdef-float">\n<link rel="help" href="https://drafts.csswg.org/css-logical/#float-clear">\n\n\n\n</head>\n<body>\n<div id="target"></div>\n\n</body>\n</html>

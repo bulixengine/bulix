@@ -2,8 +2,8 @@
 //   ./gradlew :core:verifyPublishedPoms
 //   ./gradlew :core:verifyPublishedModules [-Pconsumer.gpuOptional]   さらに外部利用例を回す（開発の枝だけ）
 // エンジンのモジュール（:core・:core-gl・:core-vulkan・:core-lwjgl・:core-desktop）を build/repo/ へ公開し、POM の依存（モジュール間・LWJGL の版）を検査したうえで、
-// project 依存を持たない別のビルド（scripts/consumer-check）が POM と JAR だけで外部利用例を Java 21・25 × クラスパス・モジュールパスで動かし、
-// 公開物の中身（改名前の資源・試験の資料・重複・fastutil）を検査する。配布候補は scripts/publish-candidate.sh で固有の版を発行して同じ検査を回す。
+// project 依存を持たない別のビルド（scripts/release/consumer-check）が POM と JAR だけで外部利用例を Java 21・25 × クラスパス・モジュールパスで動かし、
+// 公開物の中身（改名前の資源・試験の資料・重複・fastutil）を検査する。配布候補は scripts/release/publish-candidate.sh で固有の版を発行して同じ検査を回す。
 def publishTaskPaths = [':core', ':core-gl', ':core-vulkan', ':core-lwjgl', ':core-desktop'].collect { it + ':publishMavenJavaPublicationToLocalRepoRepository' }
 tasks.register('verifyPublishedPoms') {
     dependsOn publishTaskPaths

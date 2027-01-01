@@ -25,14 +25,14 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * 読み上げの木（役割・名前・説明・値・状態・親子）を、実機の Chrome の表（{@code accessibility/chrome-tree.txt}。{@code scripts/accessibility-tree.mjs} が書く）と
+ * 読み上げの木（役割・名前・説明・値・状態・親子）を、実機の Chrome の表（{@code chrome_comparison/accessibility/chrome-tree.txt}。{@code scripts/chrome-recordings/accessibility-tree.mjs} が書く）と
  * 突き合わせる（BX-222A）。残る違いは {@link #KNOWN} の頁だけで、そこではエンジンの木を理由と一緒に決めてある。
  *
  * <p>比べ方: Chrome だけにある内部の役割は、いちばん近い ARIA の役割へ読み替える（{@link #ROLES}）。文字は、続く節をつないで空白を除いて比べる（分け方は
  * ブラウザの行の箱で決まり、読む物は変わらない）。真偽の状態は、真の物だけを比べる。</p>
  */
 class AccessibilityChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/accessibility/chrome-tree.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/accessibility/chrome-tree.txt");
 
     /** Chrome の内部の役割 → 公開の役割。 */
     private static final Map<String, AccessibilityRole> ROLES = Map.ofEntries(
@@ -59,7 +59,7 @@ class AccessibilityChromeParityTest {
     private static final Pattern ACT = Pattern.compile("<script>(\\w+)\\.(\\w+)(?:\\(\\)| = true)</script>");
 
     /** Chrome と違う頁の、エンジンの木（{@code #=} の行は理由）。 */
-    private static final Path KNOWN = Path.of("core/src/test/resources/accessibility/known-differences.txt");
+    private static final Path KNOWN = Path.of("core/src/test/resources/chrome_comparison/accessibility/known-differences.txt");
 
     @Test
     void theTreeMatchesChrome() throws IOException {

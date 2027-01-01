@@ -1,4 +1,4 @@
-// 生成物: scripts/GenWaylandProtocols.java が scripts/wayland の XML と scripts/wayland/wayland-interfaces.txt から作った。
+// 生成物: scripts/file-generation/GenWaylandProtocols.java が scripts/file-generation/wayland の XML と scripts/file-generation/wayland/wayland-interfaces.txt から作った。
 // 手で直さない（WlProtocolTest が生成し直して比べる）。
 package io.github.bulixengine.desktop.wayland.wire_protocol;
 

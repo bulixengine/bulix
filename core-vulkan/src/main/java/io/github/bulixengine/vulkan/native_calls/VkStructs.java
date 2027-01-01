@@ -1,5 +1,5 @@
-// 生成物: scripts/GenVkBindings.java が scripts/khronos/vk.xml（KhronosGroup/Vulkan-Headers v1.3.296（29f979ee））と
-// scripts/khronos/vk-bindings.txt の [structs] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
+// 生成物: scripts/file-generation/GenVkBindings.java が scripts/file-generation/khronos/vk.xml（KhronosGroup/Vulkan-Headers v1.3.296（29f979ee））と
+// scripts/file-generation/khronos/vk-bindings.txt の [structs] から作った。手で直さない（VkBindingsTest が生成し直して比べる）。
 package io.github.bulixengine.vulkan.native_calls;
 
 /**

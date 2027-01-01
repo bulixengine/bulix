@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 値を持つ部品の操作（BX-402）: つまみ（{@code <input type=range>}）のドラッグとキー、ラジオボタンの矢印、数の欄の上下の矢印。動く先の値は
- * {@link NumberRange}、ラジオボタンの組は {@link FormRules} が決める。動作は Chrome と同じ（{@code controls/chrome-keys.txt}）。
+ * {@link NumberRange}、ラジオボタンの組は {@link FormRules} が決める。動作は Chrome と同じ（{@code chrome_comparison/controls/chrome-keys.txt}）。
  *
  * <p>何が壊れていたか: 矢印は、つまみとラジオボタンの値を変えずに隣の部品へフォーカスを移し、数の欄では何もしなかった。</p>
  */

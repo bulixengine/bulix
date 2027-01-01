@@ -1,5 +1,5 @@
 // 開発だけのビルドの設定（試験）。build.gradle が、このファイルがあるときだけ最後に読む。配布用の枝 main には入れない（BX-251。
-// scripts/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
+// scripts/release/MakeDistribution.java）。公開物の中身を変える設定はここに置かない。
 
 // この機械の LWJGL のネイティブ。:core-gl の試験（GLFW の見えない窓で GL の描画器を動かす）が借りる。公開物には入らない。
 configurations {

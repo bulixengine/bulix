@@ -63,7 +63,7 @@ class StaticStateRatchetTest {
     }
 
     private static Map<String, String[]> readTable() throws IOException {
-        try (InputStream in = StaticStateRatchetTest.class.getResourceAsStream("/static-state-classification.txt")) {
+        try (InputStream in = StaticStateRatchetTest.class.getResourceAsStream("/architecture_guards/static-state-classification.txt")) {
             assertTrue(in != null, "static-state-classification.txt がテストのリソースに無い");
             return StaticFieldScan.readTable(in);
         }

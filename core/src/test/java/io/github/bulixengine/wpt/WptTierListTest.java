@@ -45,7 +45,7 @@ class WptTierListTest {
             if (!p[0].equals("-")) tiers.put(p[1], p[0]);
         }
         List<WptTierRun.Row> rows = WptTierRun.denominator();
-        assertFalse(rows.isEmpty(), "分母が空（scripts/SelectWptTiers.java で作る）");
+        assertFalse(rows.isEmpty(), "分母が空（scripts/web-platform-tests/SelectWptTiers.java で作る）");
         Set<String> kinds = Set.of("reftest", "crashtest", "parsing", "layout", "script");
         Set<String> seen = new HashSet<>();
         for (WptTierRun.Row r : rows) {

@@ -9,11 +9,11 @@
 /core-demo/build/
 /out/
 /bin/
-# 公開物だけを読む単独のビルド（scripts/consumer-check・scripts/wpt-js。BX-367F）の生成物
-/scripts/consumer-check/.gradle/
-/scripts/consumer-check/build/
-/scripts/wpt-js/.gradle/
-/scripts/wpt-js/build/
+# 公開物だけを読む単独のビルド（scripts/release/consumer-check・scripts/web-platform-tests/wpt-js。BX-367F）の生成物
+/scripts/release/consumer-check/.gradle/
+/scripts/release/consumer-check/build/
+/scripts/web-platform-tests/wpt-js/.gradle/
+/scripts/web-platform-tests/wpt-js/build/
 /core/src/benchmark/paper_experiments/
 
 # ---- 生成物・実行時の出力 ----

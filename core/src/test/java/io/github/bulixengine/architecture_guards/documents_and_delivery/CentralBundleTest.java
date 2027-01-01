@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Maven Central へ送る bundle の道具（{@code scripts/CentralBundle.java}。BX-251）: 欠けや壊れがあれば送る前に止まり、送るときは人が
+ * Maven Central へ送る bundle の道具（{@code scripts/release/CentralBundle.java}。BX-251）: 欠けや壊れがあれば送る前に止まり、送るときは人が
  * 公開を押す形（{@code USER_MANAGED}）であること。送り先はこの機械の中の受け口で、外へは何も送らない。
  */
 class CentralBundleTest {
@@ -35,7 +35,7 @@ class CentralBundleTest {
     private static Run tool(String portal, String... args) throws Exception {
         List<String> cmd = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString()));
         if (portal != null) cmd.add("-Dcentral.portal=" + portal);
-        cmd.add("scripts/CentralBundle.java");
+        cmd.add("scripts/release/CentralBundle.java");
         cmd.addAll(List.of(args));
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         pb.environment().remove("CENTRAL_USERNAME");

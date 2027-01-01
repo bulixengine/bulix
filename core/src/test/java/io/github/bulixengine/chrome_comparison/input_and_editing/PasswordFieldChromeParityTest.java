@@ -22,8 +22,8 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 
 /**
- * パスワードの欄の、伏せ字の数・キー・押下・ドラッグ・変換・種類の切り替えを、実機の Chrome の表（{@code controls/chrome-password.txt}。
- * {@code scripts/password-field.mjs} が書く）と突き合わせる（BX-410）。
+ * パスワードの欄の、伏せ字の数・キー・押下・ドラッグ・変換・種類の切り替えを、実機の Chrome の表（{@code chrome_comparison/controls/chrome-password.txt}。
+ * {@code scripts/chrome-recordings/password-field.mjs} が書く）と突き合わせる（BX-410）。
  *
  * <p>何が壊れていたか: 描く側も編集の側も、欄の種類が {@code password} かを見ず、打った文字がそのまま見えた。語の移動は語の切れ目を、ダブルクリックは語の範囲を、
  * ドラッグは中身を、それぞれ教えていた。</p>
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
  * <p>残る違い: Chrome は、引けないのに {@code dragstart} だけを送る（中身は伏せ字。続く {@code drag} も {@code dragend} も無い）。エンジンは送らない。ほかは {@link #KNOWN}。</p>
  */
 class PasswordFieldChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/controls/chrome-password.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/controls/chrome-password.txt");
     private static final String STYLE = "body{margin:0}input{display:block;box-sizing:border-box;width:300px;height:30px;margin:0;padding:4px;border:1px solid;font:16px Arial}";
 
     /** Chrome と違う行と、エンジンの結果。 */

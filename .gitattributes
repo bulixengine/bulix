@@ -9,4 +9,4 @@ gradlew text eol=lf
 *.woff2 binary
 *.ttf binary
 # WPT の原文の写し（BX-361C の :core:wptJsSmoke）はバイト列のまま（試験を改変しない）
-core/src/wptJs/tree/** -text
+scripts/web-platform-tests/wpt-js/tree/** -text

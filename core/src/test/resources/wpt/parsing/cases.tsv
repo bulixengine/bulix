@@ -1,4 +1,4 @@
-# 生成物（scripts/ExtractWptParsing.java。手で直さない）。WPT 76f161bdd16e4272010661f29d3e6bb97113e304
+# 生成物（scripts/web-platform-tests/ExtractWptParsing.java。手で直さない）。WPT 76f161bdd16e4272010661f29d3e6bb97113e304
 # 段	ファイル	種類	プロパティ	値	期待値...
 1	css/css-box/parsing/clear-computed.html	computed	clear	none
 1	css/css-box/parsing/clear-computed.html	computed	clear	left

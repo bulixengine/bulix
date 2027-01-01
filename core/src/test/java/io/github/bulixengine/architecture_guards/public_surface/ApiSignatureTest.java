@@ -37,7 +37,7 @@ class ApiSignatureTest {
     static final String API_PACKAGE = "io.github.bulixengine.api";
     /** 表では、読みやすさのために型の名前からこの接頭辞を除く（{@code api.dom.Element} のように書く）。 */
     static final String PREFIX = "io.github.bulixengine.";
-    static final Path TABLE = Path.of("core/src/test/resources/api-signatures.txt");
+    static final Path TABLE = Path.of("core/src/test/resources/architecture_guards/api-signatures.txt");
     static final String HEADER = "# 公開 API の署名（ENGINE_REARCHITECTURE_PLAN BX-135。ApiSignatureTest が生成・検査する）。手で書き換えない。\n"
             + "# 更新: ./gradlew :core:test --tests '*ApiSignatureTest' -Papi.update（差分を目で見てからコミット）。\n"
             + "# 形式: 型の行（総称の宣言・上位の型・sealed の許可リスト）の下に、字下げしてメンバーの行（Java の toGenericString。名前の io.github.bulixengine. は省く）。型もメンバーも名前順。\n"

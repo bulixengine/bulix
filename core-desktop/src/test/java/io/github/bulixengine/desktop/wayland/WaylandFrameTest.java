@@ -45,7 +45,7 @@ class WaylandFrameTest {
     }
 
     private static void compositor() {
-        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/wayland-headless.sh で回す）");
+        assumeTrue(new WaylandWindowSystem().available(), "Wayland のコンポジタが無い（scripts/continuous-integration/wayland-headless.sh で回す）");
     }
 
     /** コンポジタが枠を描く（xdg-decoration で枠をコンポジタに任せた）なら自前の枠は付かない。 */

@@ -14,14 +14,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * flex・グリッドの余りの配り方が、実機の Chrome と 1/64 px まで同じ（BX-390）。表は {@code flex-chrome/shares.html} を Chrome 143 で開いて取った
+ * flex・グリッドの余りの配り方が、実機の Chrome と 1/64 px まで同じ（BX-390）。表は {@code chrome_comparison/flex/shares.html} を Chrome 143 で開いて取った
  * 項目の左上で、向き（reverse・rtl）・折り返し・auto 余白・間隔・割り切れない大きさ・はみ出す大きさを組み合わせる。
  */
 class FreeSpaceChromeParityTest {
     @Test
     void everyShareMatchesChrome() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> rows = Files.readAllLines(Path.of("core/src/test/resources/flex-chrome/shares.txt"));
+        List<String> rows = Files.readAllLines(Path.of("core/src/test/resources/chrome_comparison/flex/shares.txt"));
         for (String row : rows) {
             String[] f = row.split("\\|", -1);
             StringBuilder html = new StringBuilder("<style>body{margin:0;font:13px/20px sans-serif}.b{position:relative;width:101px;height:101px}"
@@ -38,7 +38,7 @@ class FreeSpaceChromeParityTest {
     @Test
     void everyHalfMatchesChrome() throws IOException {
         List<String> bad = new ArrayList<>();
-        List<String> rows = Files.readAllLines(Path.of("core/src/test/resources/flex-chrome/halves.txt"));
+        List<String> rows = Files.readAllLines(Path.of("core/src/test/resources/chrome_comparison/flex/halves.txt"));
         for (String row : rows) {
             int cut = row.lastIndexOf('|');
             LayoutFragment root = new SpikeView("<style>body{margin:0;font:13px/20px sans-serif}#b{position:relative}#i{width:10px;height:10px}"

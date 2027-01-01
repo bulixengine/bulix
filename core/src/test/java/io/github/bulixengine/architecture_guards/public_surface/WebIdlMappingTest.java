@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
  * {@code -Dratchet.update=true} で、表に無いメンバーの行を規約から作って足す（期待値は PENDING。手で埋める）。
  */
 class WebIdlMappingTest {
-    static final Path TABLE = Path.of("core/src/test/resources/web-idl-mapping.txt");
+    static final Path TABLE = Path.of("core/src/test/resources/architecture_guards/web-idl-mapping.txt");
     private static final String WEB = PublicFaces.ROOT + "web.";
     private static final String HEADER = """
             # Web IDL と Java の対応表（計画書 §2.5 の BX-361A。WebIdlMappingTest が検査する）。

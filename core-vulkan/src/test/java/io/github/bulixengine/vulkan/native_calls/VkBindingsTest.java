@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * FFM 版の Vulkan の呼び出しの部品（計画書 §3.8 BX-259 ⑤）: {@code VkFunctions}・{@code VkStructs}・{@code VkConst} は
- * {@code scripts/GenVkBindings.java} が Khronos の {@code vk.xml} と使うものの一覧から作った生成物のままで、手で直していないこと
+ * {@code scripts/file-generation/GenVkBindings.java} が Khronos の {@code vk.xml} と使うものの一覧から作った生成物のままで、手で直していないこと
  * （生成し直して比べる）。構造体の配置は C の規則（64 ビット）で、Vulkan の仕様の値と合うこと。番地を引けない関数は JVM を落とさずに
  * 名前つきで断る。ネイティブの Vulkan は使わない（どの OS でも回る）。
  */
@@ -28,14 +28,14 @@ class VkBindingsTest {
         Path out = Files.createTempDirectory("vk-bindings");
         try {
             String java = ProcessHandle.current().info().command().orElseThrow();
-            Process p = new ProcessBuilder(java, "scripts/GenVkBindings.java", "scripts/khronos/vk.xml", "scripts/khronos/vk-bindings.txt",
+            Process p = new ProcessBuilder(java, "scripts/file-generation/GenVkBindings.java", "scripts/file-generation/khronos/vk.xml", "scripts/file-generation/khronos/vk-bindings.txt",
                     out.toString()).redirectErrorStream(true).start();
             String log = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(p.waitFor(2, TimeUnit.MINUTES), "生成が終わらない");
             assertEquals(0, p.exitValue(), log);
             for (String name : GENERATED) {
                 assertEquals(normalize(Files.readString(out.resolve(name))), normalize(Files.readString(DIR.resolve(name))),
-                        name + " が生成物と違う（手で直さない。vk-bindings.txt を変えたら scripts/GenVkBindings.java で生成し直す）");
+                        name + " が生成物と違う（手で直さない。vk-bindings.txt を変えたら scripts/file-generation/GenVkBindings.java で生成し直す）");
             }
         } finally {
             try (var files = Files.list(out)) {
@@ -53,7 +53,7 @@ class VkBindingsTest {
     void theListIsWhatTheGeneratedClassBinds() throws IOException {
         List<String> functions = new ArrayList<>();
         String section = "";
-        for (String raw : Files.readAllLines(Path.of("scripts/khronos/vk-bindings.txt"), StandardCharsets.UTF_8)) {
+        for (String raw : Files.readAllLines(Path.of("scripts/file-generation/khronos/vk-bindings.txt"), StandardCharsets.UTF_8)) {
             String l = raw.strip();
             if (l.isEmpty() || l.startsWith("#")) continue;
             if (l.startsWith("[")) section = l;

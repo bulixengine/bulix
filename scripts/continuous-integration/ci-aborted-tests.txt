@@ -1,0 +1,20 @@
+# GPU・画面の試験が実際に走ったことの表（計画書 BX-372。読むのは scripts/continuous-integration/CiAbortedTests.java）
+# 環境 | モジュール | 実行の下限 | GPU・画面が無くて中断した数の上限
+# 上限は、理由を下に書けるものだけを数に入れる。試験を足したら下限を上げてよい。CI が落ちたときに上限を上げて通さない。
+#
+# linux = Xvfb（scripts/continuous-integration/x11-headless.sh）と Weston（scripts/continuous-integration/wayland-headless.sh）の上の Mesa（llvmpipe・lavapipe）
+#   core-vulkan の 1 件: autoFallsThroughToVulkanWhenGlIsUnavailable は GL が使えない機械だけの試験
+linux | core | 4900 | 0
+linux | core-demo | 29 | 0
+linux | core-gl | 255 | 0
+linux | core-lwjgl | 3 | 0
+linux | core-vulkan | 108 | 1
+linux | core-desktop | 60 | 0
+#
+# windows = GitHub の Windows Server（GL は 1.1 だけ、Vulkan の装置なし）。GPU の試験は linux の行が受け持つ
+#   core の 14 件: OpenGL 3.2 のコンテキストか GL の装置が要る試験
+#   core-desktop の 19 件: Wayland のコンポジタが要る 5（コンポジタだけのクラスは Linux でしか回さない）・WGL の GL 3.2 が要る 9・Vulkan の窓の描画先が要る 5
+#     WGL の 9 件目は、GLFW を使わないホストの試験（BX-398）。同じ確認を、linux の core-desktop が EGL で走らせる（WaylandGpuTest）
+windows | core | 4900 | 14
+windows | core-demo | 29 | 0
+windows | core-desktop | 68 | 19

@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 今ある違いは {@code unit-basis-exceptions.txt} に理由を付けて持つ。表に無い違いが出れば落ち、直ったのに表に残っていても落ちる。
  */
 class UnitBasisSweepTest {
-    private static final Path EXCEPTIONS = Path.of("core/src/test/resources/unit-basis-exceptions.txt");
+    private static final Path EXCEPTIONS = Path.of("core/src/test/resources/architecture_guards/unit-basis-exceptions.txt");
 
     /** 同じ長さ（10px）の書き方。頁の基準: ビュー 1000×1250・字 20px・根の字 40px・行 25px・根の行 50px・コンテナ 100×80。 */
     private static final String[][] UNITS = {{"vw", "1vw"}, {"vh", ".8vh"}, {"vmin", "1vmin"}, {"vmax", ".8vmax"}, {"vi", "1vi"}, {"svh", ".8svh"},

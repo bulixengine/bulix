@@ -15,10 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * ブロックの流れの位置が、実機の Chrome と同じ（BX-369）: 余白が通り抜ける箱と float・行・流れの外の箱の並び、流れの外の箱の静的位置、行と float の順。
- * 表は {@code flow-chrome/flow.html} を Chrome 159 で開いて取った。{@code flow-different.txt} は今も違う形で、同じになったら落ちるので消す。
+ * 表は {@code chrome_comparison/flow/flow.html} を Chrome 159 で開いて取った。{@code flow-different.txt} は今も違う形で、同じになったら落ちるので消す。
  */
 class FlowChromeParityTest {
-    private static final Path DIR = Path.of("core/src/test/resources/flow-chrome");
+    private static final Path DIR = Path.of("core/src/test/resources/chrome_comparison/flow");
     private static final String HEAD = "<!DOCTYPE html><style>body{margin:0;font-size:0;line-height:0} .t{display:flow-root;width:200px;position:relative}"
             + " i{display:inline-block;height:14px;width:30px} li{list-style:none} td,fieldset,legend{padding:0} fieldset{display:flow-root;border:1px solid}</style><div class=t id=T>";
 

@@ -26,12 +26,12 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Chrome/159.0.8154.112 で採取した参照表（{@code core/src/test/resources/dnd/chrome-reference.txt}）と
+ * Chrome/159.0.8154.112 で採取した参照表（{@code core/src/test/resources/chrome_comparison/dnd/chrome-reference.txt}）と
  * 公開 API の挙動を照合する試験（BX-361F）。
  */
 class DragAndDropChromeParityTest {
 
-    private static final Path REF = Path.of("core/src/test/resources/dnd/chrome-reference.txt");
+    private static final Path REF = Path.of("core/src/test/resources/chrome_comparison/dnd/chrome-reference.txt");
 
     private static Map<String, String> loadReference() throws IOException {
         Map<String, String> map = new LinkedHashMap<>();

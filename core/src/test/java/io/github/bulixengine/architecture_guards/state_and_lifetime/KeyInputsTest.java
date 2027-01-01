@@ -84,7 +84,7 @@ class KeyInputsTest {
     private Map<String, Row> table() throws IOException {
         Map<String, Row> out = new LinkedHashMap<>();
         Row at = null;
-        try (var in = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/key-inputs.txt"), StandardCharsets.UTF_8))) {
+        try (var in = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream("/architecture_guards/key-inputs.txt"), StandardCharsets.UTF_8))) {
             for (String l; (l = in.readLine()) != null; ) {
                 if (l.isBlank() || l.startsWith("# ") || l.equals("#")) continue;
                 String[] p = l.split("\\|", 2);

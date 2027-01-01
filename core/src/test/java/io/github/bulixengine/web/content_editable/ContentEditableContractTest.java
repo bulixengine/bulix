@@ -164,7 +164,7 @@ class ContentEditableContractTest {
             v.frame(16, true);
 
             v.input().dispatch(HostInput.keyDown("ArrowRight", "ArrowRight", KeyMods.CONTROL));
-            assertEquals(6, sel.getFocusOffset(), "次の単語の始め（Windows の Chrome の実測。contenteditable/chrome-navigation.txt の words）");
+            assertEquals(6, sel.getFocusOffset(), "次の単語の始め（Windows の Chrome の実測。chrome_comparison/contenteditable/chrome-navigation.txt の words）");
 
             v.input().dispatch(HostInput.keyDown("ArrowRight", "ArrowRight", KeyMods.SHIFT | KeyMods.CONTROL));
             assertEquals("beta", sel.toString());

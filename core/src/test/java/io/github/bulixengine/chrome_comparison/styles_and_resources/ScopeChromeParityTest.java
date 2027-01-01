@@ -25,10 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@code querySelector}・{@code matches}・{@code closest} の {@code :scope}（と最上位の {@code &}）が、実機の Chrome と同じ（不具合 34）。表は
- * {@code selector-chrome/scope.html} を Chrome 159 で開いて取った。要素から問えばその要素、文書から問えば {@code html}、断片から問えば何にも当たらない。
+ * {@code chrome_comparison/selector/scope.html} を Chrome 159 で開いて取った。要素から問えばその要素、文書から問えば {@code html}、断片から問えば何にも当たらない。
  */
 class ScopeChromeParityTest {
-    private static final Path DIR = Path.of("core/src/test/resources/selector-chrome");
+    private static final Path DIR = Path.of("core/src/test/resources/chrome_comparison/selector");
 
     @Test
     void everyQueryMatchesChrome() throws IOException {

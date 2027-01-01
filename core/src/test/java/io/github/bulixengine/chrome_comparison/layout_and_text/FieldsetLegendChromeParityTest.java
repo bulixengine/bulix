@@ -34,8 +34,8 @@ public class FieldsetLegendChromeParityTest {
     @Test
     void layoutMatchesChrome() throws Exception {
         SystemFonts fonts = ChromeRects.requireFonts("Arial");
-        Map<String, ChromeRects.Rect> expected = ChromeRects.chrome("/fieldset-chrome/fieldset-800.txt");
-        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("core/src/test/resources/fieldset-chrome/fieldset.html", 800, 1800, fonts);
+        Map<String, ChromeRects.Rect> expected = ChromeRects.chrome("/chrome_comparison/fieldset/fieldset-800.txt");
+        Map<String, ChromeRects.Rect> actual = ChromeRects.engine("core/src/test/resources/chrome_comparison/fieldset/fieldset.html", 800, 1800, fonts);
         List<String> failures = ChromeRects.differences(expected, actual, 0.5f);
         assertTrue(expected.size() > 60, "比べた要素が少なすぎる: " + expected.size());
         assertTrue(failures.isEmpty(), failures.size() + "/" + expected.size() + " 個の要素が Chrome と違う:\n" + String.join("\n", failures));

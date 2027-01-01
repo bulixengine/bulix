@@ -52,20 +52,20 @@ jobs:
             gstreamer1.0-plugins-good gstreamer1.0-libav
 
       - name: Build and test
-        run: bash scripts/x11-headless.sh ./gradlew build test -x :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
+        run: bash scripts/continuous-integration/x11-headless.sh ./gradlew build test -x :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
 
       - name: Desktop tests (headless Weston)
         if: always()
-        run: bash scripts/wayland-headless.sh ./gradlew :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
+        run: bash scripts/continuous-integration/wayland-headless.sh ./gradlew :core-desktop:test -Ptest.excludeTags=timing --stacktrace --continue
 
       - name: Device tests really ran
         if: always()
-        run: java scripts/CiAbortedTests.java linux core core-demo core-gl core-lwjgl core-vulkan core-desktop
+        run: java scripts/continuous-integration/CiAbortedTests.java linux core core-demo core-gl core-lwjgl core-vulkan core-desktop
 
       # 失敗したテストを注釈（::error）とジョブのサマリーへ出す。ログの取得に権限が要らない形で原因が読める
       - name: Summarize test failures
         if: always()
-        run: java scripts/CiSummarizeTests.java
+        run: java scripts/continuous-integration/CiSummarizeTests.java
 
       - name: Upload test report
         if: always()
@@ -81,7 +81,7 @@ jobs:
   # WPT の段の全件（BX-351）。版を固定した WPT の木で :core:wptTiers を走らせ、合格の一覧（passing.txt・passing-crash.txt）と比べて後退があれば落ちる
   # （直前の HEAD とは比べない）。段の一覧は Windows の書体で締めるので、Linux の書体で合わないテストは tiers/platform-linux.txt に書体の指紋つきで
   # 明示する。書体を開発機の WSL（Ubuntu 24.04）と同じ 4 つの包みだけにするため容器で走らせ、指紋が記録と違えば比べずに落ちる。
-  # 一覧の取り直しは Run workflow の wpt_update（成果物の platform-linux.txt を取り込む）か、WSL で bash scripts/wpt-nightly.sh -Pwpt.update。
+  # 一覧の取り直しは Run workflow の wpt_update（成果物の platform-linux.txt を取り込む）か、WSL で bash scripts/web-platform-tests/wpt-nightly.sh -Pwpt.update。
   wpt:
     if: >-
       github.repository_id == '1506292885' &&
@@ -116,7 +116,7 @@ jobs:
           key: wpt-${{ hashFiles('core/src/test/resources/wpt/tiers/denominator.tsv') }}
 
       - name: WPT tiers against the passing lists
-        run: bash scripts/wpt-nightly.sh ${{ inputs.wpt_update && '-Pwpt.update' || '' }}
+        run: bash scripts/web-platform-tests/wpt-nightly.sh ${{ inputs.wpt_update && '-Pwpt.update' || '' }}
 
       - name: Upload the WPT results
         if: always()

@@ -48,7 +48,7 @@
 </code></pre>
 <p>オフライン環境では <code>--offline</code> を付けます。</p>
 <h3>Windows: LWJGL の窓を使わない単体ビューア（Java 25）</h3>
-<p><code>:core-desktop</code> を載せた単体ビューアは、Windows では Win32 の窓を FFM（<code>java.lang.foreign</code>）で直に開き、窓の DC に WGL で OpenGL 3.2 core のコンテキストを作って GPU で描きます（GL の関数は FFM で呼ぶ。呼び出しの部品は <code>scripts/GenGlBindings.java</code> が Khronos の <code>gl.xml</code> から生成）。OpenGL 3.2 を作れない環境では CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体も純 Java の読み手と塗りです）。<code>&lt;video&gt;</code> は Java の分離器と OS のデコーダ（Media Foundation）で、音は <code>javax.sound.sampled</code> で再生します。Windows 以外は GLFW の窓（<code>:core-lwjgl</code>）で開きます。</p>
+<p><code>:core-desktop</code> を載せた単体ビューアは、Windows では Win32 の窓を FFM（<code>java.lang.foreign</code>）で直に開き、窓の DC に WGL で OpenGL 3.2 core のコンテキストを作って GPU で描きます（GL の関数は FFM で呼ぶ。呼び出しの部品は <code>scripts/file-generation/GenGlBindings.java</code> が Khronos の <code>gl.xml</code> から生成）。OpenGL 3.2 を作れない環境では CPU で描いて出します。GLFW も OpenGL の LWJGL も使いません（書体も純 Java の読み手と塗りです）。<code>&lt;video&gt;</code> は Java の分離器と OS のデコーダ（Media Foundation）で、音は <code>javax.sound.sampled</code> で再生します。Windows 以外は GLFW の窓（<code>:core-lwjgl</code>）で開きます。</p>
 <pre><code class="language-bash">./gradlew :core-desktop:runViewer --args=&quot;C:/path/to/page.html 1280 800&quot;
 # CPU で描く（--render gpu は GPU で描けなければ開かない）
 ./gradlew :core-desktop:runViewer --args=&quot;C:/path/to/page.html 1280 800 --render software&quot;
@@ -79,7 +79,7 @@
 <li>見本: <code>core-demo/src/main/java/io/github/bulixengine/demo/public_api_examples/WindowSamples.java</code>（電源のボタンと上のカウンター。公開 API だけを使う。<code>ApiSampleTest</code> が検査する）</li>
 </ul>
 <h3>Linux: Wayland の窓（作っている途中。計画書 §3.8 BX-258）</h3>
-<p><code>:core-desktop</code> は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（<code>libwayland-client</code>・<code>libxkbcommon</code>・<code>libwayland-cursor</code> を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は <code>scripts/GenWaylandProtocols.java</code> が <code>scripts/wayland</code> の XML から生成）。描き方は CPU（<code>--render software</code>。<code>wl_shm</code>）・GL（<code>gpu</code>。EGL の <code>libEGL</code>・<code>libwayland-egl</code>）・Vulkan（<code>vulkan</code>。<code>VK_KHR_wayland_surface</code>）から選べ、<code>auto</code> は GL を作れなければ CPU で描きます。分数の倍率・IME などがまだ無いので、Linux の既定は GLFW の窓のままです。名前で選びます:</p>
+<p><code>:core-desktop</code> は Linux の Wayland のコンポジタに FFM で直に繋ぐ窓の系も持ちます（<code>libwayland-client</code>・<code>libxkbcommon</code>・<code>libwayland-cursor</code> を呼ぶ。LWJGL・GLFW を使わない。プロトコルの呼び出しの表は <code>scripts/file-generation/GenWaylandProtocols.java</code> が <code>scripts/file-generation/wayland</code> の XML から生成）。描き方は CPU（<code>--render software</code>。<code>wl_shm</code>）・GL（<code>gpu</code>。EGL の <code>libEGL</code>・<code>libwayland-egl</code>）・Vulkan（<code>vulkan</code>。<code>VK_KHR_wayland_surface</code>）から選べ、<code>auto</code> は GL を作れなければ CPU で描きます。分数の倍率・IME などがまだ無いので、Linux の既定は GLFW の窓のままです。名前で選びます:</p>
 <pre><code class="language-bash">./gradlew :core-desktop:runViewer --args=&quot;page.html 1280 800 --window wayland --render gpu&quot;
 </code></pre>
 <ul>
@@ -87,7 +87,7 @@
 <li>枠: コンポジタが枠を描かない（GNOME・Weston・WSLg）枠つきの窓には自前の枠を付ける。題の棒（最小化・最大化と元に戻す・閉じるのボタン。前面でなければ淡い色）はエンジン自身が描き、題の棒と頁の <code>app-region: drag</code> を押すと窓を動かす（二度押しで最大化、右で窓のメニュー）。大きさは窓の内側の縁（6 px）から変える。<code>zxdg_decoration_manager_v1</code> のあるコンポジタ（KDE ほか）はコンポジタの枠。<code>--frameless</code> の窓は枠を付けず、大きさを変えられれば中身の縁から変える</li>
 <li>描く拍: 出した絵が画面に出たというコンポジタの知らせ（<code>wl_surface.frame</code>）が来るまで次のフレームを描かない（隠れた窓は描かない）。自前の枠の題の棒は GL・Vulkan でも窓の面の上の帯に写す</li>
 <li>まだ無いもの（後の段）: 分数の倍率・IME（<code>text-input-v3</code>）・OS のクリップボード（今は窓の間だけ）・ポップアップ</li>
-<li>試験はヘッドレスの Weston に繋いで回す（<code>scripts/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*'</code>。Weston が無ければ sudo なしで Ubuntu の <code>.deb</code> を <code>~/.cache/efl-weston</code> へ展開する）</li>
+<li>試験はヘッドレスの Weston に繋いで回す（<code>scripts/continuous-integration/wayland-headless.sh ./gradlew :core-desktop:test --tests 'io.github.bulixengine.desktop.wayland.*'</code>。Weston が無ければ sudo なしで Ubuntu の <code>.deb</code> を <code>~/.cache/efl-weston</code> へ展開する）</li>
 <li>まだ無いもの: DWM の透過と背景・HTML と画像のクリップボード・OS の窓のポップアップ・複数窓。計画書 §3.8 BX-259 ②</li>
 </ul>
 <h3>自前の枠（窓の操作を Java から注入する）</h3>

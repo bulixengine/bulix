@@ -18,7 +18,7 @@ import java.util.Base64;
 import java.util.List;
 
 /**
- * {@code image-rendering} の見本（BX-397）: Chrome で測った表（{@code activation/chrome-image-rendering.txt}。{@code scripts/image-rendering.mjs} が書く）の
+ * {@code image-rendering} の見本（BX-397）: Chrome で測った表（{@code chrome_comparison/activation/chrome-image-rendering.txt}。{@code scripts/chrome-recordings/image-rendering.mjs} が書く）の
  * 要素を、表と同じ並びで 1 枚の頁に置く。CPU の試験は Chrome の取った画素と、OpenGL と Vulkan の試験は CPU の絵と比べる。
  */
 public final class ImageRenderingSamples {
@@ -35,7 +35,7 @@ public final class ImageRenderingSamples {
     public static List<Case> cases(float dpr) {
         List<Case> out = new ArrayList<>();
         try {
-            for (String line : Files.readAllLines(Path.of("core/src/test/resources/activation/chrome-image-rendering.txt"))) {
+            for (String line : Files.readAllLines(Path.of("core/src/test/resources/chrome_comparison/activation/chrome-image-rendering.txt"))) {
                 String[] c = line.split("\t", -1);
                 if (c.length == 4 && !line.startsWith("#") && !c[0].equals("value") && Float.parseFloat(c[1]) == dpr) out.add(new Case(c[0], c[2], c[3]));
             }

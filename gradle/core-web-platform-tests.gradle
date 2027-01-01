@@ -1,9 +1,9 @@
 // WPT（Web Platform Tests）を回すタスク。常時回す分は :core:test の WptSmokeTest にある。core/dev.gradle が読む。
 
-// BX-263 ①: WPT の段 1・段 2 の分母（core/src/test/resources/wpt/tiers/denominator.tsv。scripts/SelectWptTiers.java の生成物）を
+// BX-263 ①: WPT の段 1・段 2 の分母（core/src/test/resources/wpt/tiers/denominator.tsv。scripts/web-platform-tests/SelectWptTiers.java の生成物）を
 // WPT の木（その版のチェックアウト）からかけ、合格の一覧（tiers/passing.txt ほか。BX-324 で真の合格・crashtest・<script> の印・疑いに分けた。WptTierLists）と要約（tiers/summary.tsv）を判定・更新する（WptTierRun）。
 //   ./gradlew :core:wptTiers -Pwpt.root=<WPT の木> [-Pwpt.jobs=6] [-Pwpt.only=css-flexbox] [-Pwpt.update] [-Pwpt.diag=<テスト>,...]
-//   夜間の検査（BX-351。scripts/wpt-nightly.sh）は -Pwpt.platform=linux: 一覧と比べ、Linux の書体で合わないテストは tiers/platform-linux.txt に明示する
+//   夜間の検査（BX-351。scripts/web-platform-tests/wpt-nightly.sh）は -Pwpt.platform=linux: 一覧と比べ、Linux の書体で合わないテストは tiers/platform-linux.txt に明示する
 tasks.register('wptTiers', JavaExec) {
     group = 'verification'
     description = 'WPT の段の分母を WPT の木からかけ、合格の一覧と要約を判定・更新する（WptTierRun）'
@@ -26,16 +26,16 @@ tasks.register('wptSmokeSelect', JavaExec) {
     if (project.hasProperty('wpt.root')) systemProperty 'wpt.root', project.property('wpt.root').toString()
 }
 
-// BX-361C・BX-367F: GraalJS で少数の WPT を原文のまま実行する（計画書 §2.5 の BX-361C）。実行器は単独のビルド scripts/wpt-js にあり、
+// BX-361C・BX-367F: GraalJS で少数の WPT を原文のまま実行する（計画書 §2.5 の BX-361C）。実行器は単独のビルド scripts/web-platform-tests/wpt-js にあり、
 // エンジンを公開物（build/repo の JAR）から版で引く（エンジンのソース・main の出力・試験のクラス・testFixtures を見ない。GraalJS は
 // そのビルドだけに載る）。ここでは開発版を build/repo へ公開してから、そのビルドを回す。配布候補は同じビルドに候補の置き場所を渡す。
 //   ./gradlew :core:wptJsSmoke [-Pwpt.root=<WPT の木>] [-Pwpt.only=<パスの一部>] [-Pwpt.diag=<パスの一部>]
-//   ./gradlew :core:wptJsSmoke -Pwpt.root=<WPT の木> -Pwpt.update   一覧のファイルを既定の木（scripts/wpt-js/tree）へ写し直してから回す
+//   ./gradlew :core:wptJsSmoke -Pwpt.root=<WPT の木> -Pwpt.update   一覧のファイルを既定の木（scripts/web-platform-tests/wpt-js/tree）へ写し直してから回す
 tasks.register('wptJsSmoke', GradleBuild) {
     group = 'verification'
-    description = 'GraalJS で固定した WPT の原文を公開物の公開 API の上で実行する（BX-361C。scripts/wpt-js）'
+    description = 'GraalJS で固定した WPT の原文を公開物の公開 API の上で実行する（BX-361C。scripts/web-platform-tests/wpt-js）'
     dependsOn ':core:publishMavenJavaPublicationToLocalRepoRepository'
-    dir = rootProject.file('scripts/wpt-js')
+    dir = rootProject.file('scripts/web-platform-tests/wpt-js')
     tasks = ['wptJsSmoke']
     def props = ['bulix.version': engine_version.toString(), 'bulix.repo': rootProject.file('build/repo').absolutePath]
     ['wpt.root', 'wpt.only', 'wpt.diag'].each { k -> if (project.hasProperty(k)) props[k] = project.property(k).toString() }

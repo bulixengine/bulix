@@ -226,7 +226,7 @@ final class WptTierLists {
         if (update) {
             List<String> out = new ArrayList<>();
             out.add("# 生成物（WptTierRun。-Pwpt.platform=" + platform + " -Pwpt.update で締める）。合格の一覧（passing.txt・passing-crash.txt）に"
-                    + "あるが、この環境の書体では合わないテスト。夜間の検査（scripts/wpt-nightly.sh）はここに無いテストが落ちたら回帰にする");
+                    + "あるが、この環境の書体では合わないテスト。夜間の検査（scripts/web-platform-tests/wpt-nightly.sh）はここに無いテストが落ちたら回帰にする");
             out.add(io.github.bulixengine.test_support.FontEnvironment.HEADER + fonts);
             out.addAll(differs);
             Files.write(file, out, StandardCharsets.UTF_8);

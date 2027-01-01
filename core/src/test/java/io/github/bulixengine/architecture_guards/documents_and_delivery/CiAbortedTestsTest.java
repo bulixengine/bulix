@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * GPU の試験が緑のまま中断したことを落とす検査 {@code scripts/CiAbortedTests.java}（BX-372）が、走っていない形を見逃さないこと。
+ * GPU の試験が緑のまま中断したことを落とす検査 {@code scripts/continuous-integration/CiAbortedTests.java}（BX-372）が、走っていない形を見逃さないこと。
  */
 class CiAbortedTestsTest {
     @TempDir
@@ -33,7 +33,7 @@ class CiAbortedTestsTest {
     private int run(String... args) throws IOException, InterruptedException {
         Path table = Files.writeString(root.resolve("t.txt"), "# 表\nlinux | core-gl | 2 | 1\n", StandardCharsets.UTF_8);
         List<String> cmd = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                Path.of("scripts/CiAbortedTests.java").toAbsolutePath().toString(), "--root=" + root, "--table=" + table));
+                Path.of("scripts/continuous-integration/CiAbortedTests.java").toAbsolutePath().toString(), "--root=" + root, "--table=" + table));
         cmd.addAll(List.of(args));
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         pb.environment().remove("GITHUB_STEP_SUMMARY"); // CI の中で動いても、この試験の結果をジョブのサマリーへ書かない

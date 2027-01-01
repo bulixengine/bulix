@@ -22,11 +22,11 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code scrollIntoView} の引数ごとの着く所を、実機の Chrome の表（{@code activation/chrome-scroll-into-view.txt}。{@code scripts/scroll-into-view.mjs}）と突き合わせる
+ * {@code scrollIntoView} の引数ごとの着く所を、実機の Chrome の表（{@code chrome_comparison/activation/chrome-scroll-into-view.txt}。{@code scripts/chrome-recordings/scroll-into-view.mjs}）と突き合わせる
  * （BX-376）。頁の形は表の {@code page} の行にある。
  */
 class ScrollIntoViewChromeParityTest {
-    private static final Path TABLE = Path.of("core/src/test/resources/activation/chrome-scroll-into-view.txt");
+    private static final Path TABLE = Path.of("core/src/test/resources/chrome_comparison/activation/chrome-scroll-into-view.txt");
 
     /** わざと違える形と理由。 */
     private static final Map<String, String> DIFFERENT = new LinkedHashMap<>();
