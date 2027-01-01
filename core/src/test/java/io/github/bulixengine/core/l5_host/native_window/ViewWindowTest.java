@@ -53,7 +53,7 @@ class ViewWindowTest {
             if (v == null || v.isClosed()) return;
             settle(v);
             FakeWindowSystem.FakeWindow w = current();
-            if (w.presents() > 0 && !w.closeRequested() && !script.step(v, w)) w.requestClose();
+            if (w.presents() > 1 && !w.closeRequested() && !script.step(v, w)) w.requestClose(); // 1 度目は、ビューを待つ間の地の色（BX-407B）
         };
         WindowOpening.open(builder, v -> {
             shown.set(v);
@@ -141,7 +141,7 @@ class ViewWindowTest {
             }
         }), v -> { }, (v, w) -> false); // 最初に描いた後の眠りで閉じる
         assertTrue(drawn.get() > 0, "窓が描いた回が届く");
-        assertEquals(current().presents(), drawn.get(), "描いた回の数は窓が出した回の数と同じ");
+        assertEquals(current().presents() - 1, drawn.get(), "描いた回の数は、窓が出した回から、ビューを待つ間の地の色の 1 回を引いた数");
         assertEquals(0, afterClose.get(), "閉じた後は知らせない");
         assertEquals(1, threads.stream().distinct().count(), "窓のスレッドで知らせる: " + threads.stream().distinct().toList());
     }

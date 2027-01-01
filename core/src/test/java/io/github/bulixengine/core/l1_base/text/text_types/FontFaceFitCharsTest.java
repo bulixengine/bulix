@@ -9,7 +9,7 @@ class FontFaceFitCharsTest {
 
     @Test
     void fitCharsStopsAtCodePointBoundaries() {
-        FontFace face = FontFace.FALLBACK;
+        FontFace face = FallbackFontFace.INSTANCE;
         FontStyle font = new FontStyle(16.0f, false, false, 0.0f);
         String text = "ab😀cd"; // 絵文字はサロゲートペア
         int fit = face.fitChars(text, font, face.advance("ab😀", font));

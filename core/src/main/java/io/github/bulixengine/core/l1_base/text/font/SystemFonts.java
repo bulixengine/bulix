@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
@@ -24,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>照合: ファミリの中から太さ・斜体に最も近い面を選ぶ（CSS Fonts 4 §5.2）。</li>
  *   <li>総称ファミリ: {@code sans-serif} などを Chrome（Windows）の既定の書体に割り当てる（言語ごと）。</li>
  *   <li>解決: {@code font-family} の並びのうちインストールされている書体と代替書体から {@link OutlineFontFace} を作る。
- *       どれも無ければ標準フォント。システムに書体が 1 つも無ければ {@link FontFace#FALLBACK}。</li>
+ *       どれも無ければ標準フォント。システムに書体が 1 つも無ければ {@link FallbackFontFace#INSTANCE}。</li>
  * </ul>
  */
 public final class SystemFonts implements FontResolver {
@@ -293,7 +294,7 @@ public final class SystemFonts implements FontResolver {
     }
 
     private FontFace create(String fontFamily, FontLocales.ScriptLang sl, String ot) {
-        if (byFamily.isEmpty() && !web.any()) return FontFace.FALLBACK;
+        if (byFamily.isEmpty() && !web.any()) return FallbackFontFace.INSTANCE;
         List<String> families = new ArrayList<>();
         for (FamilyEntry e : parseFamilyList(fontFamily)) {
             if (e.generic()) {
@@ -307,7 +308,7 @@ public final class SystemFonts implements FontResolver {
 
         List<String> fallbacks = new ArrayList<>();
         for (List<String> group : FontLocales.fallbackGroups(sl)) addFirstInstalled(fallbacks, group);
-        if (families.isEmpty() && fallbacks.isEmpty()) return FontFace.FALLBACK;
+        if (families.isEmpty() && fallbacks.isEmpty()) return FallbackFontFace.INSTANCE;
         return new OutlineFontFace(this, families, fallbacks, ot);
     }
 

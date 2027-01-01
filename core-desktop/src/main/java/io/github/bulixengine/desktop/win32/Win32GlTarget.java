@@ -19,12 +19,8 @@ final class Win32GlTarget implements PresentTarget {
     }
 
     static PresentTarget open(Win32Window window) {
-        Win32Handles handles = window.handles();
-        long dc = handles.currentDC(), context = handles.currentContext();
         OwnedResources undo = new OwnedResources();
-        undo.own(() -> {
-            if (!handles.makeCurrent(dc, context)) throw new IllegalStateException("前の GL のコンテキストへ戻せない");
-        });
+        undo.own(backToCurrent(window.handles()));
         try {
             WglPlatform platform = new WglPlatform(window);
             return new Win32GlTarget(platform, new GlSurface(platform)); // 面が platform の持ち主（作れなければ消す）
@@ -32,6 +28,23 @@ final class Win32GlTarget implements PresentTarget {
             undo.closeAfter(e);
             throw e;
         }
+    }
+
+    /**
+     * まだ窓につながない描画先（BX-407C）: 見えない窓の DC {@code hidden} にコンテキストを作る。窓には {@link WglPlatform#moveTo} でつなぐ。DC は、
+     * これを閉じるか窓につないだ後に返すこと。
+     */
+    static Win32GlTarget later(Win32Handles handles, long hidden) {
+        WglPlatform platform = new WglPlatform(handles, hidden);
+        return new Win32GlTarget(platform, new GlSurface(platform));
+    }
+
+    /** 今のスレッドの GL のコンテキストへ戻す手順（窓につなぎ損ねたときに使う）。 */
+    static AutoCloseable backToCurrent(Win32Handles handles) {
+        long dc = handles.currentDC(), context = handles.currentContext();
+        return () -> {
+            if (!handles.makeCurrent(dc, context)) throw new IllegalStateException("前の GL のコンテキストへ戻せない");
+        };
     }
 
     WglPlatform platform() {

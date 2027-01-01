@@ -37,7 +37,9 @@ EnginePrewarm | 自分（1 度だけ動いて終わる daemon のスレッド）
 WindowSystem | WindowApp | 残りの窓 → 系の物 | open は投げるか、また始める（実装の行） | HostFailureInjectionTest#aFailingWindowSystemClosesTheViewItWasShowing
 PlatformWindow, PresentTarget | WindowedView（窓）と、窓（描画先） | 描画先 → 窓 | 出来事は届かない | HostFailureInjectionTest#everyCallOfTheWindowsMayFail
 WindowApp | 回した呼び手（ViewWindow・単体のビューア） | 新しい窓から → 窓の系 | open は渡された物を閉じて投げる | HostFailureInjectionTest#everyCallOfTheWindowsMayFail, HostFailureInjectionTest#aFailingWindowSystemClosesTheViewItWasShowing
-WindowedView | WindowApp | 描画器 → 窓 → 結び（起こす口・ドラッグ・窓の操作）→ 渡されたビュー・画像・書体 | 出来事は捨てる | HostFailureInjectionTest#everyCallOfTheWindowsMayFail
+WindowedView | WindowApp | 描画器 → 窓 → GPU の用意（終わるのを待つ）→ 結び（起こす口・ドラッグ・窓の操作）→ 渡された中身（ビュー・画像・書体） | 出来事は捨てる | HostFailureInjectionTest#everyCallOfTheWindowsMayFail, WindowGpuSwitchTest#closingWhileTheGpuIsPreparedClosesTheWindowFirst
+Preparation | ViewWindow・StandaloneViewer（エンジンとビュー）・WindowedView（GPU の描画器） | 要らないと言う → 用意のスレッド（daemon）が、受け取られなかった物を自分で閉じて終わるのを待つ | 何もしない | WindowOpensFirstTest#aFailingWindowClosesTheViewThatIsStillBeingMade, WindowGpuSwitchTest#aGpuThatCannotBeAttachedIsGivenBackToTheThreadThatMadeIt
+ViewWindow.Made, StandaloneViewer.Page | 用意のスレッド（Preparation）。窓が受け取ったら WindowedView | ビュー（Page は書体と画像も） | 何もしない | WindowOpensFirstTest#closingTheWindowBeforeTheViewExistsEndsQuietly, WindowOpensFirstTest#aFailingWindowClosesTheViewThatIsStillBeingMade
 WindowRenderer | WindowedView | 描画器（GPU なら窓の面も） | resize は投げる | HostFailureInjectionTest#everyCallOfTheWindowsMayFail, WindowedViewTest#failingToOpenClosesWhatWasHandedOver
 #
 # ---- 画像・書体・音・動画
@@ -110,14 +112,14 @@ GlfwWindowSystem, GlfwWindow, GlfwWindow.Target | WindowApp（系）・GlfwWindo
 Win32WindowSystem | WindowApp | 残りの窓 → 起こす合図 → メモリ → OLE | 窓を開けばまた始める | Win32FailureInjectionTest#everyCallOfGlWindowsMayFail, Win32FailureInjectionTest#aWindowSystemIsClosedByTheThreadThatOpenedIt
 Win32Window | Win32WindowSystem | 落とす先 → 描画先 → 捕捉を放す → 窓とクラス → 画素 → メモリ | 捕捉・ドラッグ・求めは何もしない | Win32FailureInjectionTest#everyCallOfSoftwareWindowsMayFail, Win32FailureInjectionTest#everyCallOfThePointerLockMayFail
 Win32WindowClass, Win32Pixels, Win32DropTarget | Win32Window | 自分の番号とメモリ | 呼ばれない | Win32FailureInjectionTest#everyCallOfSoftwareWindowsMayFail
-Win32GlTarget, WglPlatform | Win32Window | GL の物 → コンテキストを離れる → コンテキスト → 窓の DC（開けなければ、前のコンテキストへ戻す） | 何もしない | Win32FailureInjectionTest#everyCallOfGlWindowsMayFail, Win32FailureInjectionTest#everyCallMayFailWhenTheCpuTakesOver
+Win32GlTarget, WglPlatform | Win32Window（CPU で開いた窓につなぐまでは、用意のスレッド） | GL の物 → コンテキストを離れる → コンテキスト → 窓の DC（開けなければ、前のコンテキストへ戻す） | 何もしない | Win32FailureInjectionTest#everyCallOfGlWindowsMayFail, Win32FailureInjectionTest#everyCallMayFailWhenTheCpuTakesOver, Win32FailureInjectionTest#everyCallOfSwitchingToTheGpuMayFail
 Win32VkTarget | Win32Window | VkSurfaceHost | 何もしない | VkFailureInjectionTest#everyCallOfAWindowMayFail
 #
 # ---- Wayland の窓（開いたスレッドで閉じる）
 WaylandWindowSystem, WlConnection, WlConnection.Proxy | WindowApp（系）・WaylandWindowSystem（つながり）・WlConnection（代理） | 残りの窓 → EGL → 渡し口（クリップボード・ドラッグ）→ 座席 → 代理 → 起こす合図 → つながり → メモリ | 窓を開けばまた始める | WaylandFailureInjectionTest#everyCallOfSoftwareWindowsMayFail, WaylandFailureInjectionTest#everyCallOfTheSeatMayFail
 WaylandWindow, WaylandFrame, WaylandTitleBar | WaylandWindowSystem（窓）・WaylandWindow（枠と題の棒） | 描画先 → 枠と題の棒 → 待っている拍 → 窓の代理 → 要求を送り出す | 捕捉・ドラッグ・求めは何もしない | WaylandFailureInjectionTest#everyCallOfGlWindowsMayFail, WaylandFailureInjectionTest#everyCallOfSoftwareWindowsMayFail
 WaylandShm, WaylandShm.Buffer, WaylandShmTarget | WaylandWindow | バッファ → 写したメモリ → ファイルの番号 | 描かない | WaylandFailureInjectionTest#everyCallOfSoftwareWindowsMayFail
-WaylandGpuTarget, Egl, EglPlatform | WaylandWindow | GL の物 → コンテキストを離れる → 面 → コンテキスト → EGL の窓（開けなければ、前のコンテキストへ戻す。Vulkan なら VkSurfaceHost） | 何もしない | WaylandFailureInjectionTest#everyCallOfGlWindowsMayFail, WaylandFailureInjectionTest#everyCallMayFailWhenTheCpuTakesOver
+WaylandGpuTarget, Egl, EglPlatform | WaylandWindow（CPU で開いた窓につなぐまでは、用意のスレッド） | GL の物 → コンテキストを離れる → 面 → コンテキスト → EGL の窓（開けなければ、前のコンテキストへ戻す。Vulkan なら VkSurfaceHost） | 何もしない | WaylandFailureInjectionTest#everyCallOfGlWindowsMayFail, WaylandFailureInjectionTest#everyCallMayFailWhenTheCpuTakesOver, WaylandFailureInjectionTest#everyCallOfSwitchingToTheGpuMayFail
 WaylandSeat, WaylandCursors, Xkb | WaylandWindowSystem（Xkb は座席の鍵盤） | 捕捉 → 鍵盤と配列の表 → ポインタとカーソルの絵 | 出来事は届かない | WaylandFailureInjectionTest#everyCallOfTheSeatMayFail, WaylandFailureInjectionTest#everyCallOfTheSeatMayFailWithCursorShapes
 WaylandDataDevice, WaylandDataDevice.OfferState, WaylandDataDevice.SourceState | WaylandWindowSystem（申し出と出どころは WaylandDataDevice） | 申し出と出どころ → 装置の代理 | 何もしない | WaylandFailureInjectionTest#everyCallOfDragAndDropMayFail
 #

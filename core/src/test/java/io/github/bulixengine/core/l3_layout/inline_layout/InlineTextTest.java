@@ -2,7 +2,7 @@ package io.github.bulixengine.core.l3_layout.inline_layout;
 
 import io.github.bulixengine.core.l2_document.css.computed_style.Style;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l3_layout.layout_fragment.FlowChunk;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LineFragment;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * BX-181 のインライン・文字の完成（計画書 §3.4.1）: 新経路の行組み（{@link InlineLineBuilder}）と内在サイズ（{@link InlineMeasure}）が、
  * 文字の規則（タブ・節ごとの {@code white-space}・{@code pre-wrap} / {@code break-spaces}・{@code letter-spacing}・両端揃え・
  * {@code direction}・{@code text-transform}・内在サイズの語・{@code keep-all} と {@code <wbr>}・ぶら下がる空白）を守ること。
- * 期待値は同じ書体の {@code advance} から求める（書体はヘッドレスの {@link FontFace#FALLBACK}）。
+ * 期待値は同じ書体の {@code advance} から求める（書体はヘッドレスの {@link FallbackFontFace#INSTANCE}）。
  */
 public class InlineTextTest {
     private static final float EPS = 0.02f;
@@ -57,7 +57,7 @@ public class InlineTextTest {
     }
 
     private static float adv(String s, Style st) {
-        return FontFace.FALLBACK.advance(s, st.facts.fontStyle);
+        return FallbackFontFace.INSTANCE.advance(s, st.facts.fontStyle);
     }
 
     private static String lineText(LineFragment l) {

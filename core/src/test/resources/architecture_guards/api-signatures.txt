@@ -4519,6 +4519,9 @@ public abstract interface spi.media.VideoStream extends java.lang.AutoCloseable 
     public default void spi.media.VideoStream.setLoop(boolean)
     public default void spi.media.VideoStream.setPaused(boolean)
     public default void spi.media.VideoStream.setSpeed(double)
+public abstract interface spi.window.GpuUpgrade [実装: 装置]
+    public abstract void spi.window.GpuUpgrade.attach(spi.window.PlatformWindow)
+    public abstract void spi.window.GpuUpgrade.prepare(java.util.function.Consumer<? super spi.gpu.GpuSurface>)
 public abstract interface spi.window.PlatformWindow extends java.lang.AutoCloseable [実装: 装置]
     public abstract boolean spi.window.PlatformWindow.closeRequested()
     public abstract float spi.window.PlatformWindow.contentScale()
@@ -4630,6 +4633,7 @@ public abstract interface spi.window.WindowSystem extends java.lang.AutoCloseabl
     public abstract void spi.window.WindowSystem.pollEvents()
     public abstract void spi.window.WindowSystem.waitEvents(long)
     public default int spi.window.WindowSystem.priority()
+    public default spi.window.GpuUpgrade spi.window.WindowSystem.gpuUpgrade()
     public default void spi.window.WindowSystem.close()
     public default void spi.window.WindowSystem.wakeUp()
     public static spi.window.WindowSystem spi.window.WindowSystem.choose(java.lang.Iterable<spi.window.WindowSystem>,java.lang.String)

@@ -185,8 +185,8 @@ class Win32GlTest {
     void gpuWindowDrawsAndFollowsResize() {
         Win32WindowSystem system = new Win32WindowSystem();
         try (WindowApp app = new WindowApp(system, new Clock.Manual())) {
-            WindowedView win = app.open(spec(160, 100), new StandaloneHost(BOXES, 160, 100), null);
-            assertEquals(PresentTarget.Kind.GPU, win.window().target().kind(), "既定（AUTO）は GPU で描く");
+            WindowedView win = app.open(spec(160, 100).render(WindowSpec.Render.GPU), new StandaloneHost(BOXES, 160, 100), null);
+            assertEquals(PresentTarget.Kind.GPU, win.window().target().kind(), "GPU と名指した窓は、初めから GPU で描く");
             assertTrue(app.step(), "最初のフレームを描く");
             assertEquals(0xFFFF0000, TestWindowRenderer.backendOf(win).pixmap().pixels()[10 * 160 + 10]);
 
@@ -208,8 +208,8 @@ class Win32GlTest {
         String blue = BOXES.replace("#f00", "#00f");
         Win32WindowSystem system = new Win32WindowSystem();
         try (WindowApp app = new WindowApp(system, new Clock.Manual())) {
-            WindowedView a = app.open(spec(120, 80), new StandaloneHost(BOXES, 120, 80), null);
-            WindowedView b = app.open(spec(120, 80), new StandaloneHost(blue, 120, 80), null);
+            WindowedView a = app.open(spec(120, 80).render(WindowSpec.Render.GPU), new StandaloneHost(BOXES, 120, 80), null);
+            WindowedView b = app.open(spec(120, 80).render(WindowSpec.Render.GPU), new StandaloneHost(blue, 120, 80), null);
             assertTrue(app.step());
             // b が最後に描いたので b のコンテキストが現在のまま。a の読み戻しは a のコンテキストへ切り替えて読む
             assertEquals(0xFFFF0000, TestWindowRenderer.backendOf(a).pixmap().pixels()[10 * 120 + 10], "窓 a は赤");

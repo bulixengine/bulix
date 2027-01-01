@@ -13,7 +13,10 @@ import org.jetbrains.annotations.ApiStatus;
 public final class WindowSpec {
     /** 描き方の選び。 */
     public enum Render {
-        /** GPU で描けるならそうし、描画先を作れなければ CPU で描く（既定）。 */
+        /**
+         * GPU で描けるならそうし、描画先を作れなければ CPU で描く（既定）。後から替えられる窓の系（{@link WindowSystem#gpuUpgrade()}）では、エンジンは
+         * CPU で開いて先に見せ、GPU の用意が済んだら替える（BX-407C）。
+         */
         AUTO,
         /** CPU で描いて画素を窓へ写す（GPU で描けない窓の系は開かない）。 */
         SOFTWARE,

@@ -18,38 +18,92 @@ import java.lang.foreign.MemorySegment;
  *
  * <p>窓のスレッドだけが触る。窓のメッセージは窓の系が回すので、{@link #pollEvents()} は何もしない。窓の画素の形は 1 度しか
  * 決められないので、窓 1 つにこのコンテキストは 1 つ。</p>
+ *
+ * <p>コンテキストは窓より先に、別のスレッドでも作れる（BX-407C。{@link Win32GlUpgrade}）: そのスレッドの見えない窓の DC に作り、窓につなぐ
+ * （{@link #moveTo}）までは {@link #enter()} と {@link #exit()} の間だけ現在にする（現在のままだと、窓のスレッドが受け取れない）。同じ画素の形の
+ * DC なら、どの窓の DC でも現在にできる。</p>
  */
 final class WglPlatform implements GlPlatform {
-    private final Win32Window window;
     private final Win32Handles handles;
     private final OwnedResources mine = new OwnedResources();
-    private final long hwnd;
-    private final long dc;
+    /** 出す窓とその番号（つなぐまでは無い）。 */
+    private Win32Window window;
+    private long hwnd;
+    /** 描く DC（つなぐまでは見えない窓のもの。それを返すのは作った側）。 */
+    private long dc;
     private final long context;
     private final FfmGlApi gl;
 
     /** {@code window} にコンテキストを作って現在にする（作れなければ、作りかけの物を消して投げる。前のコンテキストへ戻すのは {@link Win32GlTarget#open}）。 */
     WglPlatform(Win32Window window) {
-        this.window = window;
-        this.handles = window.handles();
-        this.hwnd = window.handle();
+        this(window.handles(), window, 0L);
+    }
+
+    /** 見えない窓の DC {@code hidden} にコンテキストを作って現在にする（窓には {@link #moveTo} でつなぐ）。DC はこれを閉じた後に返すこと。 */
+    WglPlatform(Win32Handles handles, long hidden) {
+        this(handles, null, hidden);
+    }
+
+    private WglPlatform(Win32Handles handles, Win32Window window, long hidden) {
+        this.handles = handles;
         try {
-            long d = dc = handles.getDC(hwnd);
-            if (d == 0L) throw new IllegalStateException("窓の DC を取れない");
-            mine.own(() -> handles.releaseDC(hwnd, d));
-            choosePixelFormat();
+            mine.own(this::leaveWindow);
+            if (window != null) enterWindow(window);
+            else dc = hidden;
+            choosePixelFormat(dc);
             long c = context = createCoreContext();
             mine.own(() -> handles.deleteContext(c));
             mine.own(this::leave);
             makeCurrent(context);
-            MemorySegment swapInterval = Wgl.proc("wglSwapIntervalEXT");
-            if (swapInterval.address() != 0L) {
-                int ok = (int) Wgl.bind(swapInterval, Wgl.SWAP_INTERVAL).invokeExact(1);
-            }
-            this.gl = FfmGlApi.open(Wgl::proc, mine.own(handles.arena()));
+            if (window != null) waitForTheScreen();
+            this.gl = FfmGlApi.open(Wgl::proc, mine.own(window != null ? handles.arena() : handles.sharedArena()));
         } catch (Throwable t) {
             mine.closeAfter(t);
             throw Win32.rethrow(t);
+        }
+    }
+
+    /** 窓の DC を取り、そこへ描くことにする。 */
+    private void enterWindow(Win32Window w) {
+        long h = w.handle(), d = handles.getDC(h);
+        if (d == 0L) throw new IllegalStateException("窓の DC を取れない");
+        window = w;
+        hwnd = h;
+        dc = d;
+    }
+
+    private void leaveWindow() {
+        if (window != null) handles.releaseDC(hwnd, dc);
+    }
+
+    /**
+     * 窓なしで作ったコンテキストを {@code w} につないで現在にする（BX-407C。窓のスレッドで呼ぶ。ほかのスレッドで現在でないこと）。つなげなければ、
+     * 前の DC のまま投げる。
+     */
+    void moveTo(Win32Window w) {
+        long before = dc;
+        enterWindow(w);
+        try {
+            choosePixelFormat(dc);
+            makeCurrent(context);
+            waitForTheScreen();
+        } catch (Throwable t) {
+            OwnedResources undo = new OwnedResources();
+            undo.own(this::leaveWindow);
+            undo.own(this::leave);
+            undo.closeAfter(t);
+            window = null;
+            hwnd = 0L;
+            dc = before;
+            throw Win32.rethrow(t);
+        }
+    }
+
+    /** 表へ出すのを垂直同期に合わせる（今のコンテキストと窓に効く）。 */
+    private static void waitForTheScreen() throws Throwable {
+        MemorySegment swapInterval = Wgl.proc("wglSwapIntervalEXT");
+        if (swapInterval.address() != 0L) {
+            int ok = (int) Wgl.bind(swapInterval, Wgl.SWAP_INTERVAL).invokeExact(1);
         }
     }
 
@@ -62,7 +116,7 @@ final class WglPlatform implements GlPlatform {
         if (!handles.makeCurrent(0L, 0L)) throw new IllegalStateException("GL のコンテキストを外せない");
     }
 
-    private void choosePixelFormat() throws Throwable {
+    private static void choosePixelFormat(long dc) throws Throwable {
         try (Arena temp = Arena.ofConfined()) {
             MemorySegment pfd = temp.allocate(Wgl.PFD_SIZE, 8);
             Wgl.windowPixelFormat(pfd);
@@ -117,11 +171,12 @@ final class WglPlatform implements GlPlatform {
 
     @Override
     public void exit() {
-        // 自分の窓のコンテキストは現在のまま置く（次に描く窓が enter で切り替える）
+        if (window == null) leave(); // 自分の窓のコンテキストは現在のまま置く（次に描く窓が enter で切り替える）
     }
 
     @Override
     public void framebufferSize(int[] out) {
+        if (window == null) throw new IllegalStateException("まだ窓につないでいない");
         window.clientSize(out);
     }
 
@@ -132,11 +187,12 @@ final class WglPlatform implements GlPlatform {
         } catch (Throwable t) {
             throw Win32.rethrow(t);
         }
+        window.drewOnGpu();
     }
 
     @Override
     public boolean shouldClose() {
-        return window.closeRequested();
+        return window != null && window.closeRequested();
     }
 
     @Override

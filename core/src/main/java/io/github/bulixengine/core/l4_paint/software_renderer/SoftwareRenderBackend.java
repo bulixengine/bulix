@@ -35,6 +35,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
     SceneWalker walker;
     private ResourceAccount account;
     private long seenCreated;
+    private java.util.function.BooleanSupplier giveUp;
 
     /** CSS px の大きさ {@code cssW × cssH}・等倍の描画先を作る。 */
     public SoftwareRenderBackend(int cssW, int cssH) { this(cssW, cssH, 1f); }
@@ -94,6 +95,7 @@ public final class SoftwareRenderBackend implements RenderBackend {
         raster = next;
         walker = next.walker;
         next.retained.cpu().account(account);
+        next.giveUpWhen(giveUp);
         seenCreated = 0;
     }
 
@@ -117,6 +119,16 @@ public final class SoftwareRenderBackend implements RenderBackend {
     @Override
     public void close() {
         account.close();
+    }
+
+    /**
+     * 描いている途中で {@code stop} が真になったら、そのフレームをやめて {@link java.util.concurrent.CancellationException} を投げる（BX-407C。もっと速い
+     * 描画器が用意できたとき）。null なら最後まで描く。やめた後の画素は不定で、次のフレームは全面を描く。{@code stop} は描くのを手伝うスレッドからも
+     * 聞かれ、一度真になったら真のままであること。
+     */
+    public void giveUpWhen(java.util.function.BooleanSupplier stop) {
+        giveUp = stop;
+        raster.giveUpWhen(stop);
     }
 
     /** 根の画素を確保済みか（診断・テスト用）。 */

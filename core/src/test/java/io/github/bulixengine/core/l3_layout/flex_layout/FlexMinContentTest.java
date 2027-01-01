@@ -7,7 +7,7 @@ import io.github.bulixengine.test_support.page_samples.TestBoxes;
 import io.github.bulixengine.core.l5_host.document_loading.Document;
 import io.github.bulixengine.core.l2_document.dom.InteractionState;
 import io.github.bulixengine.core.l5_host.live_view.scroll_state.ScrollState;
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import org.junit.jupiter.api.Test;
@@ -117,7 +117,7 @@ public class FlexMinContentTest {
                 </select>
                 """);
         TestBoxes.Box sel = byId(root, "sel");
-        float longest = FontFace.FALLBACK.advance("Computers & Laptops ▾",
+        float longest = FallbackFontFace.INSTANCE.advance("Computers & Laptops ▾",
                 new FontStyle(sel.style().fontSizePx(), false, false, 0));
         assertEquals(longest, sel.w(), 0.5f, "閉じた select の幅は最も長い選択肢のラベル");
     }

@@ -16,6 +16,9 @@ class Win32Handles {
     /** 作ったスレッドだけが触る、ネイティブのメモリと受け口の区画。 */
     Arena arena() { return Arena.ofConfined(); }
 
+    /** 別のスレッドで作って窓のスレッドで使う区画（後からつなぐ GL のコンテキストの口。BX-407C）。 */
+    Arena sharedArena() { return Arena.ofShared(); }
+
     // ------------------------------------------------------------------ OLE・合図
 
     /** このスレッドの OLE（STA）を始める（始められたら {@link #oleUninitialize} で終える）。 */
@@ -69,6 +72,13 @@ class Win32Handles {
                     width, height, 0L, 0L, instance, 0L);
         } catch (Throwable t) {
             throw Win32.rethrow(t);
+        }
+    }
+
+    /** 見えない 1 画素の窓（OS に元からある種類。作ったスレッドが消す）。GL のコンテキストを、見せる窓に触らずに作るため（BX-407C）。 */
+    long createHiddenWindow() {
+        try (Arena a = Arena.ofConfined()) {
+            return createWindow(Win32.wide(a, "STATIC").address(), 0L, Win32.WS_POPUP, 1, 1, 0L);
         }
     }
 

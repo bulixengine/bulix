@@ -106,24 +106,4 @@ public interface FontFace {
         }
         return text.length();
     }
-
-    /** ヘッドレステストと Minecraft 不在時のための実装。 */
-    FontFace FALLBACK = new BitmapFontFace() {
-        @Override
-        protected float naturalAdvance(String text, boolean bold) {
-            if (text == null || text.isEmpty()) return 0;
-            int width = 0;
-            for (int i = 0; i < text.length(); i++) {
-                char c = text.charAt(i);
-                if (ZeroWidth.is(c)) continue; // &shy;・ZWSP・書式文字は幅 0（描画と同じ判定。BX-308 ②）
-                if (c == 'l' || c == 'i' || c == '!' || c == '.' || c == ':' || c == '|') width += 3;
-                else if (c == ' ') width += 4;
-                else if (c <= 0x00FF) width += 7;
-                else width += 12;
-            }
-            if (bold) width += text.length(); // 太字は少し広く
-            return width;
-        }
-    };
-
 }

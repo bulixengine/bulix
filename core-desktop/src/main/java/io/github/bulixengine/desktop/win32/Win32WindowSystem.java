@@ -1,6 +1,7 @@
 package io.github.bulixengine.desktop.win32;
 
 import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.window.GpuUpgrade;
 import io.github.bulixengine.spi.window.PlatformWindow;
 import io.github.bulixengine.spi.window.WindowEvents;
 import io.github.bulixengine.spi.window.WindowSpec;
@@ -70,6 +71,12 @@ public final class Win32WindowSystem implements WindowSystem {
     @Override
     public int priority() {
         return 10;
+    }
+
+    /** CPU で開いた窓は、後から WGL の面に替えられる（{@link Win32GlUpgrade}。BX-407C）。 */
+    @Override
+    public GpuUpgrade gpuUpgrade() {
+        return gpu.later(handles);
     }
 
     @Override

@@ -6,8 +6,6 @@ import io.github.bulixengine.api.input.DragData;
 import io.github.bulixengine.api.input.DropEffect;
 import org.jetbrains.annotations.ApiStatus;
 
-
-
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
 
@@ -29,7 +27,7 @@ public interface PlatformWindow extends AutoCloseable {
     /** 閉じるよう求められたか（窓は {@link #close()} まで残る）。 */
     boolean closeRequested();
 
-    /** この窓の描画先（窓が持ち、窓と一緒に閉じる）。 */
+    /** この窓の描画先（窓が持ち、窓と一緒に閉じる）。{@link GpuUpgrade#attach} でつなぐと GPU の描画先に替わる。 */
     PresentTarget target();
 
     /** 印字キーの表示名（今のキーボードの配列。不変の表で、論理のスレッドから読んでよい）。 */

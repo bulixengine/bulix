@@ -12,6 +12,7 @@ import io.github.bulixengine.core.l1_base.text.font.FontSources;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * 窓の系 1 つの上の窓（複数）を回す（計画書 §3.8 BX-259 ①）: 出来事を配り、閉じるよう求められた窓を閉じ、残りの窓のフレームを描く。
@@ -45,12 +46,15 @@ public final class WindowApp implements AutoCloseable {
 
     /** 窓を開いて {@code view} を出す（{@link WindowedView}。受け取った物は窓と一緒に閉じる）。 */
     public WindowedView open(WindowSpec spec, StandaloneHost view, FontSources fonts) {
-        return add(new WindowedView(system, spec, view, fonts, clock));
+        return add(new WindowedView(system, spec, clock, WindowContent.owned(view, fonts, () -> { }), null));
     }
 
-    /** 公開の {@code View} の中身 {@code view} を窓に出す（窓を閉じてもビューは閉じない。{@link ViewWindow}。BX-365I）。 */
-    WindowedView openBorrowed(WindowSpec spec, StandaloneHost view) {
-        return add(new WindowedView(system, spec, view, null, clock, false));
+    /**
+     * 中身を待たずに窓を開く（BX-407B）: 回るたびに {@code content} に聞き、null でなくなったら出す。{@code content} が投げた例外は {@link #step()} から
+     * 呼び手へ出る。
+     */
+    WindowedView open(WindowSpec spec, Supplier<WindowContent> content) {
+        return add(new WindowedView(system, spec, clock, null, content));
     }
 
     /** 開いた窓の持ち主になる（閉じた後に開いた窓は、その場で閉じて投げる）。 */

@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.inline_layout;
 
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LineFragment;
@@ -36,7 +36,7 @@ class LineContinuationTest {
 
     private static float adv(String s) {
         FontStyle fs = FontStyle.DEFAULT.withSize(16);
-        return FontFace.FALLBACK.advance(s, fs);
+        return FallbackFontFace.INSTANCE.advance(s, fs);
     }
 
     @Test

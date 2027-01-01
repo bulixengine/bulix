@@ -17,7 +17,8 @@ import io.github.bulixengine.vulkan.VkSurfaceHost;
  * 面に絵を渡さない（渡すと窓が出る。描いた画素は描画器から読める）。窓の面は {@link WaylandWindow} が消す。
  */
 final class WaylandGpuTarget implements PresentTarget {
-    private final WaylandWindow window;
+    /** 出す窓（後からつなぐ描画先では、つなぐまで無い）。 */
+    private WaylandWindow window;
     private final VkSurfaceHost vulkan;
     private final EglPlatform egl;
     private final GpuSurface surface;
@@ -39,6 +40,7 @@ final class WaylandGpuTarget implements PresentTarget {
                 if (!WaylandGpuTarget.this.window.shown()) return;
                 if (WaylandGpuTarget.this.vulkan != null) beforeVulkanPresent();
                 super.present(colorTarget, width, height);
+                WaylandGpuTarget.this.window.drewOnGpu();
             }
 
             @Override
@@ -59,6 +61,17 @@ final class WaylandGpuTarget implements PresentTarget {
             undo.closeAfter(e);
             throw e;
         }
+    }
+
+    /** 窓より先に作ったコンテキスト {@code platform}（面なし）の上の描画先。窓には {@link #moveTo} でつなぐ（BX-407C）。 */
+    static WaylandGpuTarget later(EglPlatform platform) {
+        return new WaylandGpuTarget(null, new GlSurface(platform), null, platform); // 面が platform の持ち主（作れなければ消す）
+    }
+
+    /** 窓 {@code w} につなぐ（窓のスレッド。つなげなければ投げ、窓には触らない）。 */
+    void moveTo(WaylandWindow w) {
+        egl.moveTo(w);
+        window = w;
     }
 
     static WaylandGpuTarget vulkan(WaylandWindow window, long wlDisplay, int widthPx, int heightPx) {

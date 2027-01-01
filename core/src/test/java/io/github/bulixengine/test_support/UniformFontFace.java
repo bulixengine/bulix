@@ -1,6 +1,7 @@
 package io.github.bulixengine.test_support;
 
 import io.github.bulixengine.core.l1_base.text.text_types.BitmapFontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 
@@ -9,7 +10,7 @@ import java.util.Map;
 /**
  * ゲーム内で Web の sans-serif 系に割り当てる {@code minecraft:uniform}（unifont）の字幅を写したテスト用の書体。
  *
- * {@link FontFace#FALLBACK} は 1 字 7 単位（約 0.78em）の粗い見積もりで、ゲーム内（約 0.44em）や
+ * {@link FallbackFontFace#INSTANCE} は 1 字 7 単位（約 0.78em）の粗い見積もりで、ゲーム内（約 0.44em）や
  * ブラウザの Segoe UI（約 0.5em）より 1.5 倍ほど広い。ゲーム内の見た目を検証するテストはこちらを使う。
  *
  * 字幅は unifont_all_no_pua-15.1.05.hex（1.21.1 の minecraft:font/unifont.zip）の各グリフの

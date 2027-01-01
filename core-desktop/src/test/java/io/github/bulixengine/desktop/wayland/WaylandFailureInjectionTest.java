@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.bulixengine.desktop.UpgradeSteps;
 import io.github.bulixengine.desktop.wayland.wire_protocol.WlProtocol;
 import io.github.bulixengine.test_support.Faults;
 import io.github.bulixengine.spi.gpu.GpuSurface;
@@ -11,6 +12,7 @@ import io.github.bulixengine.spi.gpu.description.TextureDesc;
 import io.github.bulixengine.api.input.CursorShape;
 import io.github.bulixengine.api.input.DragData;
 import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.GpuUpgrade;
 import io.github.bulixengine.spi.window.PresentTarget;
 import io.github.bulixengine.spi.window.WindowEvents;
 import io.github.bulixengine.spi.window.WindowSpec;
@@ -91,20 +93,57 @@ class WaylandFailureInjectionTest {
             assertTrue(!a.pointerLock(true) && !a.startDrag(DragData.builder().build(), e -> { }));
             assertNotNull(a.keyNames());
         }
+    }
 
-        private void draw(WaylandWindow w) {
-            int width = w.pixelWidth(), height = w.pixelHeight();
-            GpuSurface s = w.target().surface();
-            if (s == null) {
-                w.target().blit(new int[width * height], width, height);
-                return;
+    /** CPU で描いている窓を、後から GPU に替える（BX-407C。{@code take} が偽なら、用意した面を受け取らない）。替えられなければ CPU で描き続けられる。 */
+    private static final class Upgrade extends Way {
+        private final boolean take;
+        private WaylandWindow window;
+
+        Upgrade(boolean take) {
+            this.take = take;
+        }
+
+        @Override
+        void use() {
+            GpuUpgrade upgrade = system.gpuUpgrade();
+            window = open(WindowSpec.Render.SOFTWARE, true);
+            draw(window);
+            UpgradeSteps.run(upgrade, window, take, surface -> {
+                surface.enter();
+                surface.exit();
+            });
+            assertEquals(take ? PresentTarget.Kind.GPU : PresentTarget.Kind.SOFTWARE, window.target().kind());
+            draw(window);
+            wayland.resize(window.surface(), window.toplevel(), 80, 60);
+            system.pollEvents();
+            draw(window);
+            window.close();
+            system.close();
+        }
+
+        @Override
+        protected void after(String when) {
+            if (window != null && window.surface() != 0L && window.target().kind() == PresentTarget.Kind.SOFTWARE) {
+                assertEquals(0L, wayland.currentContext(), when + ": 替えられなければ、前のコンテキスト（無し）のまま");
             }
-            s.enter();
-            try {
-                s.present(s.device().createTexture(TextureDesc.rgba8(width, height, true)), width, height);
-            } finally {
-                s.exit();
-            }
+            super.after(when);
+        }
+    }
+
+    /** 窓に 1 枚出す。 */
+    private static void draw(WaylandWindow w) {
+        int width = w.pixelWidth(), height = w.pixelHeight();
+        GpuSurface s = w.target().surface();
+        if (s == null) {
+            w.target().blit(new int[width * height], width, height);
+            return;
+        }
+        s.enter();
+        try {
+            s.present(s.device().createTexture(TextureDesc.rgba8(width, height, true)), width, height);
+        } finally {
+            s.exit();
         }
     }
 
@@ -196,6 +235,10 @@ class WaylandFailureInjectionTest {
     @Test void everyCallMayFailWhenTheCpuTakesOver() { Faults.failEveryCall(() -> new Windows(WindowSpec.Render.GPU, WindowSpec.Render.AUTO, false)); }
 
     @Test void everyCallOfSoftwareWindowsMayFail() { Faults.failEveryCall(() -> new Windows(WindowSpec.Render.SOFTWARE, WindowSpec.Render.SOFTWARE, true)); }
+
+    @Test void everyCallOfSwitchingToTheGpuMayFail() { Faults.failEveryCall(() -> new Upgrade(true)); }
+
+    @Test void everyCallOfAnUnwantedGpuMayFail() { Faults.failEveryCall(() -> new Upgrade(false)); }
 
     @Test void everyCallOfTheSeatMayFail() { Faults.failEveryCall(() -> new Input(false)); }
 

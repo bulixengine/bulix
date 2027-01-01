@@ -1,6 +1,7 @@
 package io.github.bulixengine.spi.window;
 
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 
 import java.util.ArrayList;
@@ -26,6 +27,15 @@ public interface WindowSystem extends AutoCloseable {
      */
     default int priority() {
         return 0;
+    }
+
+    /**
+     * これから CPU の描画先で開く窓 1 つを、後から GPU の描画先に替える口（BX-407C。窓のスレッドで、窓を開く前に呼ぶ）。替えられない系は null（既定）。
+     * 渡すと、描き方を選ばない窓（{@link WindowSpec.Render#AUTO}）を、エンジンは {@link WindowSpec.Render#SOFTWARE} で開いて先に見せ、その間に別の
+     * スレッドで GPU を用意して、済んだら替える。null なら AUTO のまま開く。
+     */
+    default @Nullable GpuUpgrade gpuUpgrade() {
+        return null;
     }
 
     /** 窓を開く（出来事は {@code events} へ。開く途中にも届くことがある）。 */

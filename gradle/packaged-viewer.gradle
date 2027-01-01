@@ -62,9 +62,11 @@ project.ext.packagedViewers.each { sample ->
             def modulePath = jars.files.findAll { it.name.endsWith('.jar') }.join(File.pathSeparator)
             run([new File(tools, 'jlink'), '--module-path', modulePath, '--add-modules', sample.modules.join(','),
                  '--no-header-files', '--no-man-pages'] + saved.link + ['--output', runtime], new File(logs, 'link.log'))
-            // 2. その実行環境で 1 度動かして閉じる（訓練）。閉じるときに JVM が保存ファイルを書く
+            // 2. その実行環境で 1 度動かして閉じる（訓練）。閉じるときに JVM が保存ファイルを書く。窓の前に 1 枚を画像に描く: 窓の最初の 1 枚は CPU で
+            //    描くが、GPU の用意が先に済むと途中でやめるので、窓だけでは CPU で描くクラスを覚えないことがある（BX-407C）
             def file = new File(runtime, "lib/${saved.file}")
-            run([java(runtime), "${saved.make}${file}"] + jvmArgs + ['-m', viewerMain, page, '800', '600', '--close-after', '1000'], new File(logs, 'training.log'))
+            run([java(runtime), "${saved.make}${file}"] + jvmArgs + ['-m', viewerMain, page, '800', '600', '--png', new File(logs, 'training.png'), '--close-after', '1000'],
+                new File(logs, 'training.log'))
             if (!file.isFile()) throw new GradleException("訓練が保存ファイルを作らなかった: ${new File(logs, 'training.log')}")
             // 3. 起動役を付ける。JVM の引数は訓練と同じ物に、保存ファイルを使う指定を足す
             def pages = new File(out, 'page')

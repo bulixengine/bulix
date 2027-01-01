@@ -24,6 +24,9 @@ public class WaylandHandles {
     /** 作ったスレッドだけが触る、ネイティブのメモリと受け口の区画。 */
     public Arena arena() { return Arena.ofConfined(); }
 
+    /** 別のスレッドで作って窓のスレッドで使う区画（後からつなぐ GL のコンテキストの口。BX-407C）。 */
+    public Arena sharedArena() { return Arena.ofShared(); }
+
     // ------------------------------------------------------------------ 接続
 
     /** 名前 {@code name}（{@code null} なら {@code WAYLAND_DISPLAY} か {@code wayland-0}）のコンポジタへ繋ぐ。 */
@@ -183,6 +186,15 @@ public class WaylandHandles {
             MemorySegment config = a.allocate(JAVA_LONG), count = a.allocate(JAVA_INT);
             int ok = (int) Egl.eglChooseConfig.invokeExact(display, attribs.address(), config.address(), 1, count.address());
             return ok != Egl.EGL_TRUE || count.get(JAVA_INT, 0) < 1 ? 0L : config.get(JAVA_LONG, 0);
+        } catch (Throwable t) {
+            throw rethrow(t);
+        }
+    }
+
+    /** 今のスレッドの EGL で OpenGL を使うことにする（EGL はこの選びをスレッドごとに持ち、既定は OpenGL ES）。できたか。 */
+    public boolean bindOpenGl() {
+        try {
+            return (int) Egl.eglBindAPI.invokeExact(Egl.EGL_OPENGL_API) == Egl.EGL_TRUE;
         } catch (Throwable t) {
             throw rethrow(t);
         }

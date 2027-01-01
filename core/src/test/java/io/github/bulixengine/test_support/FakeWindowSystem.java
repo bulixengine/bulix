@@ -6,6 +6,7 @@ import io.github.bulixengine.api.input.Clipboard;
 import io.github.bulixengine.api.input.CursorShape;
 import io.github.bulixengine.api.input.DragData;
 import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.GpuUpgrade;
 import io.github.bulixengine.spi.window.PlatformWindow;
 import io.github.bulixengine.spi.window.PresentTarget;
 import io.github.bulixengine.spi.window.WindowEvents;
@@ -19,6 +20,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.function.IntFunction;
 
 /**
@@ -38,6 +40,17 @@ public final class FakeWindowSystem implements WindowSystem {
     /** 窓が画素を出すたびに呼ぶ（BX-365I。出した画素を全て見る試験）。 */
     public Consumer<FakeWindow> onPresent = w -> {};
 
+    /** 窓を開き始めたときに呼ぶ。 */
+    public Runnable onOpen = () -> { };
+
+    /** これから開く窓を後から GPU に替える口の作り方（null なら替えられない系。BX-407C）。 */
+    public Supplier<GpuUpgrade> upgrade;
+
+    @Override
+    public GpuUpgrade gpuUpgrade() {
+        return upgrade == null ? null : upgrade.get();
+    }
+
     public FakeWindowSystem(Clock.Manual clock) {
         this.clock = clock;
     }
@@ -54,6 +67,7 @@ public final class FakeWindowSystem implements WindowSystem {
 
     @Override
     public FakeWindow open(WindowSpec spec, WindowEvents events) {
+        onOpen.run();
         FakeWindow w = new FakeWindow(spec, events, screenScale, keyNames);
         opened.add(w);
         events.resized(w.pixelW, w.pixelH); // Win32 と同じく、窓を作る途中にも大きさの出来事が届く
@@ -86,7 +100,9 @@ public final class FakeWindowSystem implements WindowSystem {
         final WindowEvents events;
         final IntFunction<String> names;
         final Clipboard clipboard = Clipboard.inMemory();
-        final PresentTarget target;
+        PresentTarget target;
+        /** 窓を開いた求め。 */
+        public final WindowSpec spec;
         int pixelW, pixelH;
         float scale;
         boolean closeRequested, closed;
@@ -136,6 +152,7 @@ public final class FakeWindowSystem implements WindowSystem {
         final List<DropEffect> dragResponses = new ArrayList<>();
 
         FakeWindow(WindowSpec spec, WindowEvents events, float scale, IntFunction<String> names) {
+            this.spec = spec;
             this.events = events;
             this.names = names;
             this.scale = scale;
@@ -329,6 +346,9 @@ public final class FakeWindowSystem implements WindowSystem {
         @Override public float contentScale() { return scale; }
         @Override public boolean closeRequested() { return closeRequested; }
         @Override public PresentTarget target() { return target; }
+
+        /** この後は {@code next} が描く（{@link GpuUpgrade#attach} の中で呼ぶ）。 */
+        public void drawnBy(PresentTarget next) { target = next; }
         @Override public IntFunction<String> keyNames() { return names; }
         @Override public Clipboard clipboard() { return clipboard; }
 

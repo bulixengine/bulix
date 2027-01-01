@@ -38,6 +38,7 @@ spi.media.VideoDecoder | 装置 | 動画の復号器を ServiceLoader で出す
 spi.media.VideoStream | 装置 | 復号器が開いた 1 本の流れ
 api.input.Clipboard | 装置 | 窓の系・埋め込むホストのクリップボード
 api.input.DragFile$Source | 利用者 | ドラッグで運ぶファイルの中身を開く
+spi.window.GpuUpgrade | 装置 | 開いた窓を CPU から GPU の描画先に替える
 spi.window.PlatformWindow | 装置 | 窓の系が開いた窓
 spi.window.PresentTarget | 装置 | 窓へ出す描画先
 spi.window.PresentTarget$Blit | 装置 | CPU で描いた画素を窓へ写す

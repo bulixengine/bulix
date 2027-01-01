@@ -17,6 +17,6 @@ public interface FontResolver {
         return resolve(fontFamily);
     }
 
-    /** ヘッドレステスト用。常に {@link FontFace#FALLBACK}。 */
-    FontResolver FALLBACK = fontFamily -> FontFace.FALLBACK;
+    /** ヘッドレステスト用。常に {@link FallbackFontFace#INSTANCE}。 */
+    FontResolver FALLBACK = fontFamily -> FallbackFontFace.INSTANCE;
 }

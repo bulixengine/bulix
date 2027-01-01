@@ -70,6 +70,7 @@ final class FaultyWayland extends WaylandHandles {
     private void drop(String kind, long id) { faults.delete(kind, id); }
 
     @Override public Arena arena() { return new FaultyArena(faults); }
+    @Override public Arena sharedArena() { return new FaultyArena(faults, true); }
 
     // ------------------------------------------------------------------ 接続
 
@@ -296,6 +297,7 @@ final class FaultyWayland extends WaylandHandles {
     @Override public boolean eglInitialize(long d) { return (egl = make("EGL")) != 0L; }
     @Override public void eglTerminate(long d) { drop("EGL", egl); }
     @Override public long eglConfig(long d) { return faults.fails("eglConfig") ? 0L : 78L; }
+    @Override public boolean bindOpenGl() { return !faults.fails("eglBindAPI"); }
     @Override public String eglError() { return "0x0"; }
     @Override public long createEglWindow(long surface, int width, int height) { return make("EGL の窓"); }
     @Override public void resizeEglWindow(long window, int width, int height) { faults.step("wl_egl_window_resize"); }

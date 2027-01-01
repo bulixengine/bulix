@@ -194,6 +194,8 @@ BulixEngine.empty().size(320, 200).openWindow(view -> {
 });
 ```
 
+The window appears before the view is ready: the window and the view are prepared at the same time, the window shows the clear colour meanwhile, and input that arrives early is handed to the page after the setup. The view (and the `install` of its extensions) is therefore made on another thread than the one that called `openWindow`. The Win32 and Wayland windows draw the first frames on the CPU and change to the GPU, in the same window, as soon as the GPU is ready; if it is not available they stay on the CPU.
+
 The window is opened by the first available `WindowSystem` on the class path: the Win32 window of `:core-desktop` (Java 25, FFM, no LWJGL; OpenGL through WGL, or the CPU when OpenGL 3.2 is unavailable) on Windows, otherwise the GLFW window of `:core-lwjgl`. `openWindow(setup)` uses the builder's fonts, images, translations, extensions and engine. The window decides the size after opening, the device pixel ratio, how it draws and the clock; the logic runs on its own thread; `manualTime()`, `sink(...)` and `hostDevice(...)` are rejected before the window opens. The window draws the view, so `frame`, `render`, `pixels` and `resize` throw on it. The setup is not run again on resize or `view.load(...)` (use `ViewLifecycleListener#onLoaded`). When the window closes, fails to open or the setup throws, the view is closed, together with a dedicated engine (`BulixEngine.html`/`empty`); an engine passed with `engine.createView()` and its other views stay open. Exceptions from the setup are rethrown. `core-demo/src/main/java/io/github/bulixengine/demo/public_api_examples/WindowSamples.java` builds both examples with the public API only.
 
 The `StandaloneViewer` command line (a development tool, not public API) opens a file or URL: add `--window win32|glfw` to pick the window system and `--render auto|software|gpu|vulkan` to choose how it draws (`vulkan` needs the Win32 window and `:core-vulkan`).
@@ -470,10 +472,12 @@ Process start to a visible window, and to the first frame with the page in it (s
 
 | | Window | Page |
 | :--- | ---: | ---: |
-| Java 25, started with `java` | `508 ms` | `702 ms` |
-| Java 25 + AOT cache, packaged as below | `415 ms` | `502 ms` |
-| Java 21, started with `java` | `436 ms` | `845 ms` |
-| Java 21 + AppCDS, packaged as below | `345 ms` | `525 ms` |
+| Java 25, started with `java` | `229 ms` | `598 ms` |
+| Java 25 + AOT cache, packaged as below | `252 ms` | `340 ms` |
+| Java 21, started with `java` | `344 ms` | `725 ms` |
+| Java 21 + AppCDS, packaged as below | `313 ms` | `469 ms` |
+
+The Win32 window draws its first frames on the CPU; in the packaged Java 25 app the GPU takes over after `492 ms`.
 
 You need a JDK 25 (`jlink` and `jpackage` are in its `bin` folder), your app as a named module (`my.app` here), and every JAR it needs, its own included, in one folder `libs`. Build on the OS you ship for. The app must be able to end by itself, because the JVM writes the file when the app ends normally:
 
@@ -481,13 +485,23 @@ You need a JDK 25 (`jlink` and `jpackage` are in its `bin` folder), your app as 
 package my.app;
 
 import io.github.bulixengine.api.BulixEngine;
+import io.github.bulixengine.api.View;
 
 public class Main {
+    static final String PAGE = "<h1>Hello</h1>";
+
     public static void main(String[] args) {
         boolean training = args.length > 0 && args[0].equals("--train");
-        BulixEngine.html("<h1>Hello</h1>").size(1024, 768).openWindow(view -> {
+        if (training) {
+            // A window draws on the CPU until the GPU is ready. Draw one frame that way first: the window alone may not get that far
+            try (View once = BulixEngine.html(PAGE).size(1024, 768).build()) {
+                once.frame(0, true);
+            }
+        }
+        BulixEngine.html(PAGE).size(1024, 768).openWindow(view -> {
             // Use the features your first screen needs here: only classes loaded in this run are saved
-            if (training) view.window().setTimeout(() -> System.exit(0), 1_000);
+            // Stay open until the window has changed to the GPU
+            if (training) view.window().setTimeout(() -> System.exit(0), 5_000);
         });
     }
 }

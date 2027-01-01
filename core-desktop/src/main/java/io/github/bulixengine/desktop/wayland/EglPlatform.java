@@ -25,13 +25,19 @@ import java.nio.ByteOrder;
  * 大きさ。GL の既定の framebuffer は下が原点なので、描画器が中身を下に写した後、表へ出す前（{@link #swapBuffers}）に題の棒の画素を上の帯へ
  * 写す。表へ出すのは {@code eglSwapBuffers}（間隔 0: 待たない。描く拍は窓が {@code wl_surface.frame} で合わせる）で、その commit に窓の
  * 倍率と拍の求めを載せる（{@link WaylandWindow#beforeCommit()}）。窓の系のスレッドだけが触る。窓 1 つにこのコンテキストは 1 つ。</p>
+ *
+ * <p>コンテキストは窓より先に、別のスレッドでも作れる（BX-407C。{@link WaylandGlUpgrade}）: 窓につなぐ（{@link #moveTo}）までは面なし
+ * （{@code EGL_KHR_surfaceless_context}）で、{@link #enter()} と {@link #exit()} の間だけ現在にする（現在のままだと、窓のスレッドが受け取れない）。</p>
  */
 final class EglPlatform implements GlPlatform {
-    private final WaylandWindow window;
     private final Egl egl;
     private final WaylandHandles handles;
     private final OwnedResources mine = new OwnedResources();
-    private final long eglWindow, surface, context;
+    private final long context;
+    /** 出す窓と、その面に付けた EGL の窓の面（つなぐまでは無い）。 */
+    private WaylandWindow window;
+    private OwnedResources onWindow;
+    private long eglWindow, surface;
     private final GlApi gl;
     private int windowW, windowH;
     /** 題の棒の帯の写し（テクスチャと読む framebuffer・送った画素とその描いた回）。コンテキストの中の物で、コンテキストと一緒に消える。 */
@@ -44,29 +50,73 @@ final class EglPlatform implements GlPlatform {
 
     /** 窓 {@code window} の面にコンテキストを作って現在にする（作れなければ、作りかけの物を消して投げる。前のコンテキストへ戻すのは {@link WaylandGpuTarget#gl}）。 */
     EglPlatform(WaylandWindow window, Egl egl) {
-        this.window = window;
+        this(egl, window);
+    }
+
+    /** 面なしのコンテキストを作って現在にする（窓には {@link #moveTo} でつなぐ）。 */
+    EglPlatform(Egl egl) {
+        this(egl, null);
+    }
+
+    private EglPlatform(Egl egl, WaylandWindow window) {
         this.egl = egl;
         this.handles = egl.handles;
         try {
-            windowW = window.bufferPixelWidth();
-            windowH = window.bufferPixelHeight();
-            long w = eglWindow = handles.createEglWindow(window.surface(), windowW, windowH);
-            if (w == 0L) throw new IllegalStateException("wl_egl_window を作れない");
-            mine.own(() -> handles.destroyEglWindow(w));
+            bindOpenGl();
             long c = context = handles.createContext(egl.display, egl.config);
             if (c == 0L) throw new IllegalStateException("OpenGL 3.2 core のコンテキストを作れない: " + handles.eglError());
             mine.own(() -> handles.destroyContext(egl.display, c));
-            long s = surface = handles.createSurface(egl.display, egl.config, w);
-            if (s == 0L) throw new IllegalStateException("EGL の窓の面を作れない: " + handles.eglError());
-            mine.own(() -> handles.destroySurface(egl.display, s));
-            mine.own(this::leave);
-            makeCurrent();
-            handles.swapInterval(egl.display, 0);
-            this.gl = handles.gl().open(mine.own(handles.arena()));
+            mine.own(() -> { // コンテキストを外してから、窓の面を消す
+                try (OwnedResources faces = onWindow) {
+                    leave();
+                }
+            });
+            if (window != null) enterWindow(window);
+            else makeCurrent();
+            this.gl = handles.gl().open(mine.own(window != null ? handles.arena() : handles.sharedArena()));
         } catch (RuntimeException | Error e) {
             mine.closeAfter(e);
             throw e;
         }
+    }
+
+    private void bindOpenGl() {
+        if (!handles.bindOpenGl()) throw new IllegalStateException("EGL で OpenGL を使えない: " + handles.eglError());
+    }
+
+    /** 窓 {@code w} の面に EGL の窓の面を付け、コンテキストをそこで現在にする（できなければ、付けた物を消して投げる）。 */
+    private void enterWindow(WaylandWindow w) {
+        OwnedResources faces = new OwnedResources();
+        try {
+            int pxW = w.bufferPixelWidth(), pxH = w.bufferPixelHeight();
+            long ew = handles.createEglWindow(w.surface(), pxW, pxH);
+            if (ew == 0L) throw new IllegalStateException("wl_egl_window を作れない");
+            faces.own(() -> handles.destroyEglWindow(ew));
+            long s = handles.createSurface(egl.display, egl.config, ew);
+            if (s == 0L) throw new IllegalStateException("EGL の窓の面を作れない: " + handles.eglError());
+            faces.own(() -> handles.destroySurface(egl.display, s));
+            faces.own(this::leave);
+            if (!handles.makeCurrent(egl.display, s, context)) throw new IllegalStateException("GL のコンテキストを現在にできない: " + handles.eglError());
+            handles.swapInterval(egl.display, 0);
+            window = w;
+            eglWindow = ew;
+            surface = s;
+            windowW = pxW;
+            windowH = pxH;
+            onWindow = faces;
+        } catch (RuntimeException | Error e) {
+            faces.closeAfter(e);
+            throw e;
+        }
+    }
+
+    /**
+     * 窓なしで作ったコンテキストを {@code w} につないで現在にする（BX-407C。窓のスレッドで呼ぶ。ほかのスレッドで現在でないこと）。つなげなければ、
+     * 面なしのまま投げる。
+     */
+    void moveTo(WaylandWindow w) {
+        bindOpenGl();
+        enterWindow(w);
     }
 
     private void makeCurrent() {
@@ -94,12 +144,13 @@ final class EglPlatform implements GlPlatform {
 
     @Override
     public void exit() {
-        // 自分の窓のコンテキストは現在のまま置く（次に描く窓が enter で切り替える）
+        if (window == null) leave(); // 自分の窓のコンテキストは現在のまま置く（次に描く窓が enter で切り替える）
     }
 
     /** 中身の画素の大きさ（窓の面は題の棒の分だけ高い。面の大きさが変わっていれば {@code wl_egl_window} を合わせる）。 */
     @Override
     public void framebufferSize(int[] out) {
+        if (window == null) throw new IllegalStateException("まだ窓につないでいない");
         int w = window.bufferPixelWidth(), h = window.bufferPixelHeight();
         if (w != windowW || h != windowH) {
             handles.resizeEglWindow(eglWindow, w, h); // 次に描く裏の面から新しい大きさ
@@ -195,7 +246,7 @@ final class EglPlatform implements GlPlatform {
 
     @Override
     public boolean shouldClose() {
-        return window.closeRequested();
+        return window != null && window.closeRequested();
     }
 
     @Override
@@ -205,7 +256,7 @@ final class EglPlatform implements GlPlatform {
 
     @Override
     public long windowHandle() {
-        return window.surface();
+        return window != null ? window.surface() : 0L;
     }
 
     @Override

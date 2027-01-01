@@ -29,7 +29,7 @@ class ScrollableOverflowTest {
     /** 行末にぶら下がる {@code pre-wrap} の空白はスクロールの幅を広げない（CSS Text 3 §4.1.3。BX-345 ⑬。以前は横のスクロールバーができた）。 */
     @Test
     void hangingSpacesDoNotWidenTheScrollableOverflow() {
-        float w = io.github.bulixengine.core.l1_base.text.text_types.FontFace.FALLBACK.advance("XX",
+        float w = io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace.INSTANCE.advance("XX",
                 io.github.bulixengine.core.l1_base.text.text_types.FontStyle.DEFAULT.withSize(16));
         float[] r = of("<div id=s style='overflow-x:auto;height:100px;font-size:16px;white-space:pre-wrap;width:" + w + "px'>XX       XX</div>", "s");
         assertEquals(w, r[0], 0.5f);

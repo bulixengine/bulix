@@ -314,6 +314,7 @@ spi.media.NativeCall | spi.media | BX-365A | 済み（BX-365A）: platform の O
 spi.media.UnsupportedVideoException | spi.media | BX-366D | 済み（BX-366D）: platform の「この環境では解けない形式」（旧 core.media.UnsupportedVideoException。VideoDecoder#open が投げると要素に「再生できない」と描き、取得の失敗と分ける。ホストの復号の口も伝えられる） | OfficialDecodersContractTest
 spi.media.VideoDecoder | spi.media | BX-365A | 済み（BX-365A）: platform の動画の復号の契約（旧 api.spi.VideoDecoder。既定はクラスパスの口、無ければ NativeCall の上にエンジンが組む OS のデコーダ） | VideoDecoderBridgeTest
 spi.media.VideoStream | spi.media | BX-365A | 済み（BX-365A）: platform の動画の復号の流れ（旧 api.spi.VideoStream） | VideoDecoderBridgeTest
+spi.window.GpuUpgrade | spi.window | BX-407C | 済み（BX-407C）: CPU で開いた窓を、開いたまま GPU の描画先に替える口（窓の外のスレッドで用意する prepare と、窓のスレッドでつなぐ attach。替えられる窓の系だけが渡す） | WindowGpuSwitchTest
 spi.window.PlatformWindow | spi.window | BX-365A | 済み（BX-365A）: platform の窓 1 つ（旧 common.PlatformWindow） | WindowedViewTest
 spi.window.PresentTarget | spi.window | BX-365A | 済み（BX-365A）: platform の窓の描画先（GPU の面 surface か、CPU の画素を受ける blit。描画器はエンジンが作り、窓の実装は持たない） | PlatformContractTest
 spi.window.WindowEvents | spi.window | BX-365A | 済み（BX-365A）: platform の窓の出来事の受け手（旧 common.WindowEvents） | WindowedViewTest

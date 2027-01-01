@@ -161,7 +161,7 @@ class HostFailureInjectionTest {
             FakeWindowSystem real = new FakeWindowSystem(new Clock.Manual());
             real.onWait = () -> {
                 FakeWindowSystem.FakeWindow w = real.opened.get(0);
-                if (w.presents() > 0) w.requestClose();
+                if (w.presents() > 1) w.requestClose(); // 1 度目は、ビューを待つ間の地の色
             };
             int view = faults.made("ビュー");
             Faults.Injected e = assertThrows(Faults.Injected.class, () -> WindowOpening.open(

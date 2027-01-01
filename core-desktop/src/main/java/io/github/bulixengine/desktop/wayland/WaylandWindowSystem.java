@@ -7,6 +7,7 @@ import io.github.bulixengine.spi.lifetime.OwnedResources;
 
 import io.github.bulixengine.api.input.DragData;
 import io.github.bulixengine.api.input.DropEffect;
+import io.github.bulixengine.spi.window.GpuUpgrade;
 import io.github.bulixengine.spi.window.PlatformWindow;
 import io.github.bulixengine.spi.window.WindowEvents;
 import io.github.bulixengine.spi.window.WindowSpec;
@@ -156,8 +157,15 @@ public final class WaylandWindowSystem implements WindowSystem {
         return clock;
     }
 
-    /** 接続の EGL の画面（無ければ開く。使えなければ投げる）。 */
-    Egl egl() {
+    /** CPU で開いた窓は、後から EGL の面に替えられる（{@link WaylandGlUpgrade}。BX-407C）。 */
+    @Override
+    public GpuUpgrade gpuUpgrade() {
+        connect();
+        return new WaylandGlUpgrade(this);
+    }
+
+    /** 接続の EGL の画面（無ければ開く。使えなければ投げる）。窓の GPU を用意するスレッドからも呼ぶ。 */
+    synchronized Egl egl() {
         if (egl == null) egl = drawing.own(new Egl(handles, connection.display()));
         return egl;
     }

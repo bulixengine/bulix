@@ -1,5 +1,6 @@
 package io.github.bulixengine.core.l1_base.text.font;
 
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.core.l1_base.text.text_types.TextMemo;
@@ -30,7 +31,7 @@ class RangeAdvanceTest {
             "office waffle", "a", "#", "あいう kana", "f­i f‌i"};
 
     private static List<FontFace> faces() {
-        List<FontFace> out = new ArrayList<>(List.of(SHAPE_TEST, FontFace.FALLBACK));
+        List<FontFace> out = new ArrayList<>(List.of(SHAPE_TEST, FallbackFontFace.INSTANCE));
         SystemFonts system = SystemFonts.system();
         if (system.hasFamily("Arial")) out.add(system.resolve("Arial"));
         return out;

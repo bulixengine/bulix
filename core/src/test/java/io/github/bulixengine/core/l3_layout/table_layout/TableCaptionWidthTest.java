@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.table_layout;
 
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.core.l3_layout.inline_layout.InlineTextTest;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TableCaptionWidthTest {
 
     private static float adv(String s) {
-        return FontFace.FALLBACK.advance(s, FontStyle.DEFAULT.withSize(16));
+        return FallbackFontFace.INSTANCE.advance(s, FontStyle.DEFAULT.withSize(16));
     }
 
     private static float width(String tableStyle, String id) {

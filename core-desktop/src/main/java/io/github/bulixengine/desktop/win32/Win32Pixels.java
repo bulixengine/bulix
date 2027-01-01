@@ -29,6 +29,23 @@ final class Win32Pixels implements AutoCloseable {
         this.height = height;
     }
 
+    /** {@code width × height} の地の色を、出す画素にする（最初の画素が来る前の窓。BX-407B）。 */
+    void fill(int color, int width, int height) {
+        int[] blank = new int[width * height];
+        java.util.Arrays.fill(blank, color | 0xFF000000);
+        set(blank, width, height);
+    }
+
+    /** 画素とネイティブの面を手放す（窓は GPU が描いている。BX-407C）。もう無ければ何もしない。 */
+    void drop() {
+        if (argb == null) return;
+        set(null, 0, 0);
+        bits = info = null;
+        Arena old = arena;
+        arena = null;
+        mine.release(old);
+    }
+
     /** 最後に出した画素を {@code dc} へ描く。 */
     void blit(long dc) throws Throwable {
         if (argb == null || width <= 0 || height <= 0) return;

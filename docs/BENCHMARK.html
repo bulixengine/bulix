@@ -2889,6 +2889,12 @@ OS の書体の showcase は開く＋最初のフレーム <code>477 / 421 / 202
 showcase を 800×600・OS の書体・形を交互に 7 回の中央値。Java 25 は Win32 の窓、Java 21 は GLFW の窓で、どちらも GPU で描く）:
 Java 25 を <code>java</code> で起動 <code>508 ms</code> / <code>702 ms</code>、Java 25 + AOT キャッシュを入れて配る形 <code>415 ms</code> / <code>502 ms</code>、
 Java 21 を <code>java</code> で起動 <code>436 ms</code> / <code>845 ms</code>、Java 21 + AppCDS を入れて配る形 <code>345 ms</code> / <code>525 ms</code></li>
+<li>単体のアプリの起動、窓とビューの同時の用意と、CPU で先に出す窓（2027-01-01・BX-407B・BX-407C。中身は、論理の側が確定したフレームを描いた時刻。前の版〈BX-407A〉と今の版を交互に 11 回の中央値）:
+Java 25 + AOT キャッシュで <code>405 ms</code> / <code>494 ms</code> → <code>243 ms</code> / <code>327 ms</code>（GPU で描き始めるのは <code>481 ms</code>）、
+Java 21 + AppCDS で <code>350 ms</code> / <code>490 ms</code> → <code>318 ms</code> / <code>471 ms</code></li>
+<li>同じ版を、<code>java</code> で起動する形も合わせて <code>:core-desktop:packagedStartAb</code> で測った値（2027-01-01・交互に 7 回の中央値。窓 / 中身。<code>core/README.md</code> の表の出所）:
+Java 25 を <code>java</code> で起動 <code>229 ms</code> / <code>598 ms</code>、Java 25 + AOT キャッシュを入れて配る形 <code>252 ms</code> / <code>340 ms</code>（GPU で描き始めるのは <code>492 ms</code>）、
+Java 21 を <code>java</code> で起動 <code>344 ms</code> / <code>725 ms</code>、Java 21 + AppCDS を入れて配る形 <code>313 ms</code> / <code>469 ms</code></li>
 <li>裏での下準備 <code>BulixEngine.prewarm()</code>（2026-12-26・BX-376。<code>ColdStartMain</code>・<code>-Dcold.prewarm=join</code> の有無を交互に 7 回・新しい JVM の JDK 21・OS の書体・中央値）:
 showcase の開く＋最初のフレームは <code>631 ms</code> → 下準備が済んだ後 <code>116 ms</code>（0.18x）。下準備そのものは裏で <code>694 ms</code></li>
 <li>幅の変更（2026-12-04。<code>pair</code> 5 回の中央値。Chrome は文書を iframe に入れて幅を 800 / 799px で往復させ、描画まで含む 1 フレーム）: showcase <code>1.10 ms</code>

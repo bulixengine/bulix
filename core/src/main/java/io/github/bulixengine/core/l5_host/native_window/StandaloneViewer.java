@@ -122,18 +122,22 @@ public final class StandaloneViewer {
             }
         }
 
-        String html = ViewerPage.load(source);
+        String html = ViewerPage.load(source); // 読めない文書では、窓を開く前に投げる
+        if (png != null) {
+            savePng(source, html, w, h, Path.of(png), after, setup);
+            if (closeAfter == STAY_OPEN) return; // --close-after も付けば、続けて窓を開く（訓練が CPU で描くクラスも必ず覚えるように。BX-407C）
+        }
+        run(source, html, WindowSpec.of("Bulix", w, h).resizable(resizable).decorated(decorated).render(render), windowSystem, closeAfter, setup);
+    }
+
+    private static void savePng(String source, String html, int w, int h, Path png, long after, java.util.function.Consumer<StandaloneHost> setup) throws Exception {
         try (OwnedResources mine = new OwnedResources()) {
             FontSources fonts = ViewerPage.installFonts(source);
             mine.own(fonts::close);
             ImageProvider.Web images = ViewerPage.imagesFor(source);
             mine.own(images::close);
-            if (png != null) {
-                writePng(html, w, h, Path.of(png), after, fonts, images, setup);
-                System.out.println("wrote " + png);
-            } else {
-                run(html, w, h, resizable, decorated, windowSystem, render, closeAfter, fonts, images, setup);
-            }
+            writePng(html, w, h, png, after, fonts, images, setup);
+            System.out.println("wrote " + png);
         }
     }
 
@@ -167,37 +171,72 @@ public final class StandaloneViewer {
         for (int i = 0; i < 16 && view.settleImages(); i++) view.frame(t, cpu, true); // load のたびに src を替える頁でも終わる
     }
 
+    /** 窓に出す頁（窓が受け取るまでの持ち主）。 */
+    private record Page(StandaloneHost view, FontSources fonts, OwnedResources all) implements AutoCloseable {
+        /** 文書 {@code html}（{@code source} から読んだもの）の書体・画像・動画の読み方とビューを作る。論理の側はワーカー。 */
+        static Page make(String source, String html, int w, int h) {
+            OwnedResources all = new OwnedResources();
+            try {
+                FontSources fonts = ViewerPage.installFonts(source);
+                all.own(fonts::close);
+                ImageProvider.Web images = ViewerPage.imagesFor(source);
+                all.own(images::close);
+                StandaloneHost view = all.own(new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("bulix-logic")));
+                view.images(images);
+                ViewerPage.playVideos(images);
+                return new Page(view, fonts, all);
+            } catch (RuntimeException | Error e) {
+                all.closeAfter(e);
+                throw e;
+            }
+        }
+
+        @Override
+        public void close() {
+            all.close();
+        }
+    }
+
     /**
-     * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓に描き方 {@code render} で開いて、閉じるまで回す。論理の側（DOM・入力・レイアウト・シーン）は
-     * ワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（BX-273。計画書 §3.5c）。
+     * 窓の系 {@code windowSystem}（{@code null} ならこの OS の既定）の窓 {@code spec} を開いて、閉じるまで回す。窓を開く間に、別のスレッドが頁を
+     * 用意する（BX-407B）。論理の側（DOM・入力・レイアウト・シーン）はワーカーで動かし、窓のスレッドは確定したフレームを描いて出すだけ（BX-273。
+     * 計画書 §3.5c）。
      */
-    private static void run(String html, int w, int h, boolean resizable, boolean decorated, String windowSystem, WindowSpec.Render render,
-                            long closeAfterMs, FontSources fonts,
-                            ImageProvider.Web images,
+    private static void run(String source, String html, WindowSpec spec, String windowSystem, long closeAfterMs,
                             java.util.function.Consumer<StandaloneHost> setup) {
-        try (WindowApp app = new WindowApp(WindowSystem.load(windowSystem), Clock.SYSTEM)) {
-            StandaloneHost view = new StandaloneHost(html, w, h, SystemFonts.system(), LogicLoop.worker("bulix-logic")).images(images);
-            app.open(WindowSpec.of("Bulix", w, h).resizable(resizable).decorated(decorated).render(render),
-                    view, fonts);
-            ViewerPage.playVideos(images);
-            view.post(() -> setup.accept(view));
+        WindowSystem system = WindowSystem.load(windowSystem);
+        try (OwnedResources mine = new OwnedResources()) { // 窓の系は頁より先に閉じる
+            Preparation<Page> preparing = mine.own(Preparation.making("bulix-open", () -> Page.make(source, html, spec.width(), spec.height()), system::wakeUp));
+            WindowApp app = mine.own(new WindowApp(system, Clock.SYSTEM));
+            app.open(spec, () -> {
+                if (!preparing.isDone()) return null;
+                Page page = preparing.take();
+                return WindowContent.owned(page.view, page.fonts, () -> page.view.post(() -> setup.accept(page.view)));
+            });
             if (closeAfterMs == STAY_OPEN) app.run();
             else runThenClose(app, Clock.SYSTEM, closeAfterMs, System.out);
         }
     }
 
     /**
-     * 人の手なしで終わる起動（配布物の起動用の保存ファイルの訓練と、起動の計測。BX-407A）: 最初のフレームを出したら {@code first-frame <壁時計の ms>} を
-     * {@code out} へ書き、{@code closeAfterMs} 後に、頁の「閉じる」と同じ道で全ての窓を閉じる。
+     * 人の手なしで終わる起動（配布物の起動用の保存ファイルの訓練と、起動の計測。BX-407A）: 最初のフレームを出したら {@code first-frame <壁時計の ms>} を、
+     * GPU で描いた最初のフレームを出したら {@code gpu-frame <壁時計の ms>} を {@code out} へ書き、描き方が決まってから（{@link WindowedView#settled()}。
+     * 訓練が GPU のクラスも覚えるように）{@code closeAfterMs} 後に、頁の「閉じる」と同じ道で全ての窓を閉じる。
      */
     static void runThenClose(WindowApp app, Clock clock, long closeAfterMs, PrintStream out) {
+        boolean shown = false, onGpu = false;
         double closeAt = Double.POSITIVE_INFINITY;
         while (!app.windows().isEmpty()) {
             boolean drew = app.step();
-            if (drew && closeAt == Double.POSITIVE_INFINITY) {
+            if (drew && !shown) {
                 out.println("first-frame " + clock.millis());
-                closeAt = clock.now() + closeAfterMs;
+                shown = true;
             }
+            if (drew && !onGpu && app.windows().stream().anyMatch(WindowedView::onGpu)) {
+                out.println("gpu-frame " + clock.millis());
+                onGpu = true;
+            }
+            if (shown && closeAt == Double.POSITIVE_INFINITY && app.windows().stream().allMatch(WindowedView::settled)) closeAt = clock.now() + closeAfterMs;
             double left = closeAt - clock.now();
             if (left <= 0) app.windows().forEach(w -> w.view().windowControls().close());
             else if (!drew && !app.windows().isEmpty()) app.system().waitEvents(Math.min(app.idleWaitMs(), ViewClock.sleepMs(left)));

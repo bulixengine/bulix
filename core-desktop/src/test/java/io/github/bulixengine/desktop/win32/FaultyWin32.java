@@ -44,6 +44,7 @@ final class FaultyWin32 extends Win32Handles {
     private boolean on(String kind, BooleanSupplier make) { return made(kind, () -> make.getAsBoolean() ? 1L : 0L) != 0L; }
 
     @Override Arena arena() { return new FaultyArena(faults); }
+    @Override Arena sharedArena() { return new FaultyArena(faults, true); }
     @Override boolean oleInitialize() { return on("OLE", super::oleInitialize); }
     @Override void oleUninitialize() { gone("OLE", 1, super::oleUninitialize); }
     @Override long createEvent() { return made("合図", super::createEvent); }

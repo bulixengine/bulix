@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.inline_layout;
 
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.core.l3_layout.layout_fragment.Baselines;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 横は開始端（左の margin・border・padding）と終了端の間、縦は自分の書体の内容領域に上下の padding と border を足した範囲
  * （CSS 2.2 §10.6.1）。行をまたぐ箱は最初の行だけが開始端・最後の行だけが終了端を持ち（{@code box-decoration-break: slice}）、
  * 中身を置く前に折り返した箱は開始端ごと次の行へ移る。直後に閉じる箱の終了端は最後の語と一緒に行に入る。
- * 期待値は同じ書体（ヘッドレスの {@link FontFace#FALLBACK}）の {@code advance} と ascent / descent から手で求める。
+ * 期待値は同じ書体（ヘッドレスの {@link FallbackFontFace#INSTANCE}）の {@code advance} と ascent / descent から手で求める。
  */
 class InlineBoxSpanTest {
     private static final float EPS = 0.02f;
@@ -36,7 +36,7 @@ class InlineBoxSpanTest {
     }
 
     private static float adv(String s, FontStyle fs) {
-        return FontFace.FALLBACK.advance(s, fs);
+        return FallbackFontFace.INSTANCE.advance(s, fs);
     }
 
     @Test
@@ -49,7 +49,7 @@ class InlineBoxSpanTest {
         // 箱の左端は前の空白の後（空白は箱の外の文字に属する）
         assertEquals(adv("aa ", fs), s[0], EPS);
         assertEquals(2 + 5 + adv("bb", fs) + 5 + 2, s[2], EPS);
-        float a = FontFace.FALLBACK.ascent(fs), d = FontFace.FALLBACK.descent(fs);
+        float a = FallbackFontFace.INSTANCE.ascent(fs), d = FallbackFontFace.INSTANCE.descent(fs);
         float base = Baselines.leadingAbove(20, a, d) + a; // 行の高さ 20 の中のベースライン
         assertEquals(base - a - 2, s[1], EPS);
         assertEquals(2 + a + d + 2, s[3], EPS);

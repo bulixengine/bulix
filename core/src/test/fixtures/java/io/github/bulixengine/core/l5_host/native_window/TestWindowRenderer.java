@@ -19,6 +19,16 @@ public final class TestWindowRenderer implements AutoCloseable {
         return new TestWindowRenderer(new WindowRenderer(target, cssW, cssH, scale, 0xFFFFFFFF, null, null));
     }
 
+    /** GPU の用意が片付いたか（{@code WindowedView#settled}）。 */
+    public static boolean settled(WindowedView win) {
+        return win.settled();
+    }
+
+    /** 今 GPU で描いているか。 */
+    public static boolean onGpu(WindowedView win) {
+        return win.onGpu();
+    }
+
     /** 窓のビュー {@code view} が窓の描画先に載せた描画器（描いた画素を読む）。 */
     public static RenderBackend backendOf(WindowedView view) {
         return view.renderer().backend();

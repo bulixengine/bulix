@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.SpikeView;
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,7 @@ class TypedLayoutValuesTest {
         LayoutFragment f = InlineTextTest.frag(root("<div id=t style=\"white-space:pre;tab-size:calc(2 * 2)\">a\tb</div>"), "t");
         assertNotNull(f);
         var font = f.lines[0].pieces()[0].text().style.facts.fontStyle;
-        float space = FontFace.FALLBACK.advance(" ", font);
-        assertEquals(InlineFlow.tabStop(FontFace.FALLBACK.advance("a", font), 4 * space, space), f.lines[0].pieces()[1].x(), EPS);
+        float space = FallbackFontFace.INSTANCE.advance(" ", font);
+        assertEquals(InlineFlow.tabStop(FallbackFontFace.INSTANCE.advance("a", font), 4 * space, space), f.lines[0].pieces()[1].x(), EPS);
     }
 }

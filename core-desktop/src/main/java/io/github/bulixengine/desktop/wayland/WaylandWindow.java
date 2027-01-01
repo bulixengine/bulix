@@ -57,7 +57,9 @@ final class WaylandWindow implements PlatformWindow {
     /** この窓の物（面・窓・枠・描画先）。逆順に壊し、最後に要求を送る。 */
     private final OwnedResources mine = new OwnedResources();
     private final long surface, xdgSurface, toplevel;
-    private final PresentTarget target;
+    private PresentTarget target;
+    /** GPU の描画先に替えた窓の、前の描画先（そのバッファは、GPU の絵を 1 度出すまで画面にある）。 */
+    private PresentTarget replaced;
     private final IntFunction<String> keyNames;
     private final List<Long> enteredOutputs = new ArrayList<>();
     private int preferredScale;
@@ -553,6 +555,19 @@ final class WaylandWindow implements PlatformWindow {
     @Override
     public PresentTarget target() {
         return target;
+    }
+
+    /** この後は {@code next} が描く（{@link WaylandGlUpgrade}）。 */
+    void drawnBy(WaylandGpuTarget next) {
+        replaced = target;
+        target = mine.own(next);
+    }
+
+    /** GPU の絵を窓へ出した: 前の描画先のバッファを消す。 */
+    void drewOnGpu() {
+        PresentTarget old = replaced;
+        replaced = null;
+        mine.release(old);
     }
 
     @Override

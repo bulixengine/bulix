@@ -54,8 +54,12 @@ final class Win32Frame {
     }
 
     /** このスレッドが作る窓を Per-Monitor DPI v2 にする（スレッドの設定。プロセスの設定は変えない。古い Windows では等倍のまま）。 */
-    static void awareThread() throws Throwable {
-        long previous = (long) Win32.SetThreadDpiAwarenessContext.invokeExact(Win32.DPI_PER_MONITOR_AWARE_V2);
+    static void awareThread() {
+        try {
+            long previous = (long) Win32.SetThreadDpiAwarenessContext.invokeExact(Win32.DPI_PER_MONITOR_AWARE_V2);
+        } catch (Throwable t) {
+            throw Win32.rethrow(t);
+        }
     }
 
     /** 窓の中が {@code clientW × clientH} 画素になる、DPI {@code d} での窓の外の大きさ（枠なしは同じ大きさ）。 */

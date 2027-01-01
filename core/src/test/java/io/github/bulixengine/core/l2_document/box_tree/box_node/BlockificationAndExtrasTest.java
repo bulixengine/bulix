@@ -137,7 +137,7 @@ class BlockificationAndExtrasTest {
         assertEquals(20, SpikeView.find(r, "v")[2], EPS, "縦書きの項目は直交フローの根（1 列の幅が行の高さ）");
         assertNotNull(box(v, "fl").firstLine(), "::first-line の容器");
         LinePiece first = InlineTextTest.frag(r, "fl").lines[0].pieces()[0];
-        float at16 = io.github.bulixengine.core.l1_base.text.text_types.FontFace.FALLBACK.advance("first", first.text().style.facts.fontStyle);
+        float at16 = io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace.INSTANCE.advance("first", first.text().style.facts.fontStyle);
         assertEquals(at16 * 40 / 16, first.width(), 0.5f, "1 行目は ::first-line の 40px で測る");
         assertEquals(BoxKind.BLOCK, box(v, "fl").kind);
         assertEquals(BoxKind.BLOCK, box(v, "im").kind, "置換要素もブロック水準");

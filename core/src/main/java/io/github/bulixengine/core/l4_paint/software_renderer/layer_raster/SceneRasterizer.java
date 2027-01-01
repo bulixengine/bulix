@@ -355,6 +355,9 @@ public final class SceneRasterizer {
      */
     public Pixmap overlayPixmap() { return raster.root(); }
 
+    /** 描きかけのフレームをやめる合図（{@link StripQueue#giveUpWhen}）。 */
+    public void giveUpWhen(java.util.function.BooleanSupplier stop) { queue.giveUpWhen(stop); }
+
     /** 根の画素を確保済みか（図形が全部 GPU の画布に受け取られている間は false）。 */
     public boolean isRootAllocated() { return screen.isRootAllocated(); }
 
@@ -396,7 +399,10 @@ public final class SceneRasterizer {
         @Override public float[] movingBounds() { return retained.movingBounds(); }
         @Override public float damageTile() { return over == null ? TileSurface.SIZE / dpr : 0f; }
         @Override public void syncLayers(List<Group> want, LayerContext at) { SceneRasterizer.this.syncLayers(want, at); }
-        @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) { SceneRasterizer.this.drawItem(el, item, flat); }
+        @Override public void drawItem(PaintItem el, LayerContext.Item item, float flat) {
+            queue.checkGivenUp();
+            SceneRasterizer.this.drawItem(el, item, flat);
+        }
     };
 
     // ------------------------------------------------------------------ グループの層

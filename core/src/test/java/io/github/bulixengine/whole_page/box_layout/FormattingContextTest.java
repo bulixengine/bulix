@@ -3,7 +3,7 @@ package io.github.bulixengine.whole_page.box_layout;
 import io.github.bulixengine.core.l5_host.document_loading.DocumentLoader;
 import io.github.bulixengine.core.l2_document.box_tree.box_types.Display;
 
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.core.l5_host.live_view.frame_pipeline.FrameRender;
@@ -131,8 +131,8 @@ public class FormattingContextTest {
                 """);
         FontStyle font = new FontStyle(16f, false, false, 0f);
         // 以前は改行を区切らず、全行を横に繋げた幅になっていた
-        assertEquals(FontFace.FALLBACK.advance("aaaaaaaa", font), find(root, "br").w(), 0.01f);
-        assertEquals(FontFace.FALLBACK.advance("aaaaaa", font), find(root, "pre").w(), 0.01f);
+        assertEquals(FallbackFontFace.INSTANCE.advance("aaaaaaaa", font), find(root, "br").w(), 0.01f);
+        assertEquals(FallbackFontFace.INSTANCE.advance("aaaaaa", font), find(root, "pre").w(), 0.01f);
     }
 
     @Test

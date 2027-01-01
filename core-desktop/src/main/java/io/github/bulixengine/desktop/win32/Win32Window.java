@@ -8,6 +8,7 @@ import io.github.bulixengine.api.input.CursorShape;
 import io.github.bulixengine.api.input.DragData;
 import io.github.bulixengine.api.input.DropEffect;
 import io.github.bulixengine.spi.lifetime.OwnedResources;
+import io.github.bulixengine.spi.window.GpuUpgrade;
 import io.github.bulixengine.spi.window.PlatformWindow;
 import io.github.bulixengine.spi.window.PresentTarget;
 import io.github.bulixengine.spi.window.WindowEvents;
@@ -50,6 +51,11 @@ public final class Win32Window implements PlatformWindow {
     @FunctionalInterface
     interface GpuTargets {
         PresentTarget open(Win32Window window);
+
+        /** CPU で開く窓を、後から GPU の描画先に替える口（BX-407C）。 */
+        default GpuUpgrade later(Win32Handles handles) {
+            return new Win32GlUpgrade(handles);
+        }
     }
 
     private final Win32Handles handles;
@@ -62,6 +68,8 @@ public final class Win32Window implements PlatformWindow {
     private final Win32Pixels pixels;
     private final long instance;
     private long hwnd;
+    /** まだ画素を受けていない（地の色を塗ってある）か。 */
+    private boolean blank;
     private boolean tracking;
     /** ポインタが最大化のボタン（{@code HTMAXBUTTON}）の上にあり、頁へ写しているか。 */
     private boolean overMaxButton;
@@ -123,6 +131,10 @@ public final class Win32Window implements PlatformWindow {
             this.dropTarget = mine.own(new Win32DropTarget(handles, hwnd, events, t -> { if (failure == null) failure = t; }));
             if (!dropTarget.isRegistered()) LOGGER.warn("RegisterDragDrop failed for hwnd={}", hwnd);
             if (spec.visible()) {
+                if (target.kind() == PresentTarget.Kind.SOFTWARE) { // 見せた瞬間から地の色（塗らないと、最初の画素まで黒く出る。BX-407B）
+                    pixels.fill(spec.clearColor(), Math.max(1, size[0]), Math.max(1, size[1]));
+                    blank = true;
+                }
                 int shown = (int) Win32.ShowWindow.invokeExact(hwnd, Win32.SW_SHOW);
             }
             rethrowFailure();
@@ -248,6 +260,16 @@ public final class Win32Window implements PlatformWindow {
     }
     @Override public boolean closeRequested() { return closeRequested; }
     @Override public PresentTarget target() { return target; }
+
+    /** この後は GPU の描画先 {@code next} が描く（{@link Win32GlUpgrade}）。 */
+    void drawnBy(PresentTarget next) {
+        target = mine.own(next);
+    }
+
+    /** GPU の絵を窓へ出した: CPU で描いた画素を手放す（窓の描き直しには、もう使わない）。 */
+    void drewOnGpu() {
+        pixels.drop();
+    }
     @Override public IntFunction<String> keyNames() { return keyNames; }
     @Override public Clipboard clipboard() { return clipboard; }
 
@@ -279,6 +301,7 @@ public final class Win32Window implements PlatformWindow {
      */
     public void present(int[] argb, int width, int height) {
         pixels.set(argb, width, height);
+        blank = false;
         long dc = handles.getDC(hwnd);
         if (dc == 0L) return;
         try {
@@ -367,7 +390,8 @@ public final class Win32Window implements PlatformWindow {
                     return 0;
                 }
                 case Win32.WM_ERASEBKGND -> {
-                    return 1; // 背景は画素で塗るので消さない（ちらつかない）
+                    if (blank) pixels.blit(wParam); // 見せるときの最初の求め。この後の背景は画素で塗るので消さない（ちらつかない）
+                    return 1;
                 }
                 case Win32.WM_PAINT -> {
                     boolean gpu = target != null && target.kind() == PresentTarget.Kind.GPU;

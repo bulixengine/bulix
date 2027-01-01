@@ -1,6 +1,6 @@
 package io.github.bulixengine.core.l3_layout.inline_layout;
 
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LineFragment;
@@ -28,7 +28,7 @@ class HangingSpaceAlignTest {
     }
 
     private static float adv(String s) {
-        return FontFace.FALLBACK.advance(s, FontStyle.DEFAULT.withSize(16));
+        return FallbackFontFace.INSTANCE.advance(s, FontStyle.DEFAULT.withSize(16));
     }
 
     /** 行の最初の片の左端（容器の内容の左から）。 */

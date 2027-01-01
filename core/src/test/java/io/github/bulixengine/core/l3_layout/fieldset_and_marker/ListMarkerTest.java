@@ -3,7 +3,7 @@ package io.github.bulixengine.core.l3_layout.fieldset_and_marker;
 import io.github.bulixengine.core.l2_document.box_tree.box_node.BoxNode;
 import io.github.bulixengine.core.l2_document.dom.html_elements.HtmlElement;
 import io.github.bulixengine.core.l2_document.dom.node_tree.HtmlNode;
-import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LayoutFragment;
 import io.github.bulixengine.core.l3_layout.layout_fragment.LineFragment;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 外側のマーカーは項目の border-box の行の始めの側の外（ltr は右の余白の端が項目の左端、rtl は左の余白の端が項目の右端）に最初の行の
  * ベースラインで揃え、内側のマーカーは行の先頭の原子。
  * 番号は兄弟の順に依るので、子の並びが変わったら数え直し、増分の結果が最初から作った結果と同じであること。
- * 期待値は同じ書体（ヘッドレスの {@link FontFace#FALLBACK}）の {@code advance} から求める。
+ * 期待値は同じ書体（ヘッドレスの {@link FallbackFontFace#INSTANCE}）の {@code advance} から求める。
  */
 class ListMarkerTest {
     private static final float EPS = 0.02f;
@@ -67,7 +67,7 @@ class ListMarkerTest {
         assertNotNull(m);
         FontStyle fs = InlineTextTest.frag(r, "a").box.style.facts.fontStyle;
         assertEquals("• ", text(m.frag()));
-        assertEquals(FontFace.FALLBACK.advance("• ", fs), m.frag().width, EPS);
+        assertEquals(FallbackFontFace.INSTANCE.advance("• ", fs), m.frag().width, EPS);
         assertEquals(-m.frag().width, m.x(), EPS); // 右の端が項目の左端
         assertEquals(0, m.y(), EPS); // 同じ書体・行の高さなのでベースラインが揃うと上端も揃う
         assertEquals(20, InlineTextTest.frag(r, "a").height, EPS); // マーカーは項目の高さに寄与しない
@@ -153,7 +153,7 @@ class ListMarkerTest {
         LineFragment l = li.lines[0];
         assertEquals(1, l.atoms().length);
         assertEquals(0, l.atoms()[0].x(), EPS);
-        assertEquals(FontFace.FALLBACK.advance("• ", fs), l.pieces()[0].x(), EPS); // 文字はマーカーの後ろ
+        assertEquals(FallbackFontFace.INSTANCE.advance("• ", fs), l.pieces()[0].x(), EPS); // 文字はマーカーの後ろ
     }
 
     @Test
@@ -299,7 +299,7 @@ class ListMarkerTest {
         List<float[]> s = SpikeView.spans(r, "s");
         assertEquals(1, s.size());
         FontStyle fs = InlineTextTest.frag(r, "p").box.style.facts.fontStyle;
-        assertEquals(FontFace.FALLBACK.advance("* one two", fs), s.get(0)[2], EPS);
+        assertEquals(FallbackFontFace.INSTANCE.advance("* one two", fs), s.get(0)[2], EPS);
         ((HtmlElement) v.byId("s")).setAttribute("style", "display:inline");
         assertEquals(0, InlineTextTest.frag(v.frame(), "p").lines[0].atoms().length);
         assertEquals(SpikeView.dump(v.scratch()), SpikeView.dump(v.frame()));

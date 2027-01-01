@@ -1,6 +1,7 @@
 package io.github.bulixengine.core.l3_layout.inline_layout;
 
 import io.github.bulixengine.core.l5_host.view_surface.standalone_view.StandaloneHost;
+import io.github.bulixengine.core.l1_base.text.text_types.FallbackFontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontFace;
 import io.github.bulixengine.core.l1_base.text.text_types.FontResolver;
 import io.github.bulixengine.core.l1_base.text.text_types.FontStyle;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class WrappedLineCostTest {
     /** 既定の書体のまま、全文を走査する問い（{@link FontFace#usedFontExtents}）の数と文字数を数える。 */
     private static final class Counting implements FontFace {
-        final FontFace base = FontFace.FALLBACK;
+        final FontFace base = FallbackFontFace.INSTANCE;
         int scans;
         long chars;
 

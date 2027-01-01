@@ -686,8 +686,12 @@ public interface View extends AutoCloseable {
          *
          * <p>{@code setup} は最初の文書を組んだ後、初めて描く前と入力を渡す前に、論理の側で、窓に出す {@link View} を渡して 1 度だけ呼ぶ
          * （中で {@code view.window()} の DOM を組み・リスナーや Java UI を登録した結果が最初の表示に出る）。大きさの変更・描き直し・
-         * {@link View#load} では呼び直さない（文書を替えたときの登録は {@link ViewLifecycleListener#onLoaded}）。{@code setup} を待つ間も窓は
-         * 出来事を回す。</p>
+         * {@link View#load} では呼び直さない（文書を替えたときの登録は {@link ViewLifecycleListener#onLoaded}）。</p>
+         *
+         * <p>窓とビューは同時に用意し、窓はビューと {@code setup} を待たずに出る（BX-407B）。待つ間は {@link #clearColor} の地の色を出して出来事に答え、その間の
+         * 入力は {@code setup} の後に順に渡す。ビューは呼んだスレッドとは別のスレッドで作るので、{@link #extension} で足した拡張の {@code install} も
+         * そこで呼ぶ（文脈のクラスローダーは、呼んだスレッドと同じ）。Win32 と Wayland の窓は、まず CPU で描いて出し、GPU の用意が済んだら、開いたまま
+         * GPU に替わる（BX-407C。用意できなければ CPU のまま）。</p>
          *
          * <p>書体・画像・翻訳・拡張・エンジン・スクリプトの設定は {@link #build} と同じ。窓が決めるもの: 大きさと倍率（{@link #size}・
          * {@link #devicePixelRatio} は最初の窓の大きさと、窓の倍率が分かるまでの値）、描き方（{@link #target}・{@link #gpu} は使わず窓の描画先に

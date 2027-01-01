@@ -337,7 +337,7 @@ class WindowedViewTest {
     void failingToOpenClosesWhatWasHandedOver() {
         WindowSystem broken = named("broken", true, 0);
         StandaloneHost view = new StandaloneHost(PAGE, 160, 100, SystemFonts.system(), LogicLoop.worker("test-logic"));
-        assertThrows(UnsupportedOperationException.class, () -> new WindowedView(broken, spec(160, 100), view, null, clock));
+        assertThrows(UnsupportedOperationException.class, () -> new WindowedView(broken, spec(160, 100), clock, WindowContent.owned(view, null, () -> { }), null));
         assertThrows(RejectedExecutionException.class, () -> view.post(() -> {}), "開けなければ受け取ったビューを閉じる（論理のワーカーは止まっている）");
     }
 }

@@ -5,7 +5,9 @@ import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.pixel_
 import io.github.bulixengine.core.l4_paint.software_renderer.layer_raster.pixel_ops.Scratch;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -30,6 +32,8 @@ public final class StripQueue {
     private final Consumer<Op> recycle;
     private final boolean strips;
     private final RasterProbe probe;
+    /** 描きかけのフレームをやめるか（やめないなら null。BX-407C）。 */
+    private BooleanSupplier giveUp;
 
     /**
      * @param recycle 実行し終えた命令を手放す（掴んでいる参照を捨てて置き場へ戻す）。
@@ -40,6 +44,16 @@ public final class StripQueue {
         this.recycle = recycle;
         this.strips = strips;
         this.probe = probe;
+    }
+
+    /** 描きかけのフレームをやめる合図（{@code SoftwareRenderBackend#giveUpWhen}。並列の帯からも聞く）。null なら最後まで描く。 */
+    public void giveUpWhen(BooleanSupplier stop) { giveUp = stop; }
+
+    private boolean givenUp() { return giveUp != null && giveUp.getAsBoolean(); }
+
+    /** やめる合図が来ていれば {@link CancellationException} を投げる。 */
+    public void checkGivenUp() {
+        if (givenUp()) throw new CancellationException("描きかけのフレームをやめた");
     }
 
     public boolean isEmpty() { return pending.isEmpty(); }
@@ -94,6 +108,7 @@ public final class StripQueue {
         int lanes = Rows.lanes();
         if (n == 1 || lanes < 2 || area < Rows.PARALLEL_MIN_PIXELS) {
             for (int i = 0; i < n; i++) {
+                checkGivenUp();
                 Op o = pending.get(i);
                 o.run(o.x0(), o.y0(), o.x1(), o.y1(), scratch);
             }
@@ -128,7 +143,7 @@ public final class StripQueue {
         nextStrip.set(0);
         Rows.forEachIndex(lanes, lane -> {
             Scratch s = laneScratch[lane];
-            for (int b = nextStrip.getAndIncrement(); b < bands; b = nextStrip.getAndIncrement()) {
+            for (int b = nextStrip.getAndIncrement(); b < bands && !givenUp(); b = nextStrip.getAndIncrement()) {
                 int top = b * ROWS, bottom = Math.min(h, top + ROWS);
                 for (int k = st[b]; k < st[b + 1]; k++) {
                     Op o = ops.get(ls[k]);
@@ -136,6 +151,7 @@ public final class StripQueue {
                 }
             }
         });
+        checkGivenUp(); // 帯を残してやめたなら、描き終えたことにしない
         releaseAll();
     }
 

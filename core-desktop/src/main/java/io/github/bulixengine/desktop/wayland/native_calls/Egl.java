@@ -5,7 +5,8 @@ import io.github.bulixengine.spi.lifetime.OwnedResources;
 /**
  * Wayland の接続 1 つの EGL の画面（計画書 §3.8 BX-258 ③）: 窓の系の {@code wl_display} の {@code EGLDisplay} と OpenGL の窓の形
  * （{@code EGLConfig}）を持つ。{@code EGLDisplay} は接続ごとに 1 つで、{@code eglTerminate} はその上の全てのコンテキストを消すので、窓の系が
- * 持って全ての窓の後に閉じる（窓ごとのコンテキストと面は {@code EglPlatform}）。LWJGL を使わない。窓の系のスレッドだけが触る。
+ * 持って全ての窓の後に閉じる（窓ごとのコンテキストと面は {@code EglPlatform}）。LWJGL を使わない。中身は変わらないので、後からつなぐコンテキストを
+ * 作るスレッド（BX-407C）も使う（EGL の初期化の往復は、libwayland が別の列で受ける）。
  */
 public final class Egl implements AutoCloseable {
     public final WaylandHandles handles;
